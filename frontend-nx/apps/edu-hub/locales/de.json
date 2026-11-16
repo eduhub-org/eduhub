@@ -4245,5 +4245,15 @@
       "FAILED": "Die Änderung konnte nicht gespeichert werden. Bitte versuch es noch einmal.",
       "METHOD_NOT_ALLOWED": "Die Änderung konnte nicht gespeichert werden. Bitte versuch es noch einmal."
     }
+  },
+  "matrixChat": {
+    "login_redirecting": "Du wirst zur Anmeldung für den Kurs-Chat weitergeleitet …",
+    "login_completing": "Deine Anmeldung für den Kurs-Chat wird abgeschlossen …",
+    "not_configured": "Der Kurs-Chat ist hier nicht eingerichtet.",
+    "login_failed": "Die Anmeldung beim Kurs-Chat hat nicht geklappt. Versuch es bitte noch einmal.",
+    "login_denied": "Du hast die Anmeldung beim Kurs-Chat abgebrochen.",
+    "session_missing": "Bitte melde dich zuerst bei EduHub an und versuch es dann noch einmal.",
+    "try_again": "Erneut versuchen",
+    "back_home": "Zur Startseite"
   }
 }

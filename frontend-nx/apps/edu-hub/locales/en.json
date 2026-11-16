@@ -4260,5 +4260,15 @@
       "FAILED": "The change couldn't be saved. Please try again.",
       "METHOD_NOT_ALLOWED": "The change couldn't be saved. Please try again."
     }
+  },
+  "matrixChat": {
+    "login_redirecting": "Taking you to the course chat login …",
+    "login_completing": "Finishing your course chat login …",
+    "not_configured": "The course chat is not set up here.",
+    "login_failed": "Logging in to the course chat did not work. Please try again.",
+    "login_denied": "You cancelled the course chat login.",
+    "session_missing": "Please log in to EduHub first, then try again.",
+    "try_again": "Try again",
+    "back_home": "Back to the start page"
   }
 }
