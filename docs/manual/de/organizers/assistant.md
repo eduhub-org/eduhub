@@ -43,6 +43,7 @@ Einstellungen, die Deine Rolle nicht von Hand ändern kann, kann auch er nicht �
 - E-Mails verschicken.
 - Absender, CC oder BCC einer E-Mail-Vorlage oder die Standardvorlagen ändern.
 - Anmeldeart, Preis oder Kurs-Chat ändern oder einen Kurs veröffentlichen.
+- Bei Dingen helfen, die nichts mit EduHub oder opencampus.sh zu tun haben, etwa allgemeinen Programmierfragen, Hausaufgaben oder dem Schreiben von Texten. Solche Anfragen lehnt er freundlich ab.
 
 ## Gut zu wissen
 

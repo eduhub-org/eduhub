@@ -43,6 +43,7 @@ Settings your role can't change by hand, it can't change either.
 - Send emails.
 - Change the sender, CC or BCC of an email template, or the default templates.
 - Change the registration type, the price or the course chat, or publish a course.
+- Help with things that have nothing to do with EduHub or opencampus.sh, such as general programming questions, homework or writing texts. It politely declines those.
 
 ## Good to know
 
