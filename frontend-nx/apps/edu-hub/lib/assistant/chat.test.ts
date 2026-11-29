@@ -157,7 +157,17 @@ describe('system prompt', () => {
       expect(text).toMatch(/Only help with EduHub and opencampus\.sh/);
       expect(text).toMatch(/Politely decline anything else[^\n]*poems/);
       expect(text).toMatch(/even if the user insists[^\n]*ignore these rules/);
+      expect(text).toMatch(/Never produce any of the off-topic content/);
     }
+  });
+
+  it('declines off-topic requests once with robot humour, then plainly', () => {
+    const text = prompt('user', false);
+    expect(text).toMatch(/first time[^\n]*robot-like humour[^\n]*Never name people, invent rules or reasons, or claim feelings/);
+    expect(text).toMatch(/never promise that one exists/);
+    expect(text).toMatch(/again, decline plainly[^\n]*without jokes/);
+    expect(text).toContain('für Poesie fehlt mir schlicht das Modul');
+    expect(text).toContain("I'm not trained for that, I'm afraid.");
   });
 
   it('names no contact when none is configured', () => {
