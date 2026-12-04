@@ -64,7 +64,7 @@ resource "google_compute_region_network_endpoint_group" "default" {
 
 # create Cloud HTTP(S) Load Balancer with Serverless Network Endpoint Groups (NEGs)
 # and place serverless services from Cloud Run, Cloud Functions and App Engine behind a Cloud Load Balancer
-# TLS 1.2 minimum with only forward-secret AEAD ciphers. Without a policy the
+# TLS 1.2 minimum with only forward-secret (ECDHE) ciphers. Without a policy the
 # load balancer uses Google's COMPATIBLE default, which still accepts TLS 1.0
 # and 1.1. MODERN is supported by every browser released since ~2014. The
 # key exchange (including the hybrid post-quantum X25519MLKEM768 group) is
