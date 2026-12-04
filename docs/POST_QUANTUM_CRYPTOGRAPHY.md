@@ -38,8 +38,9 @@ The only condition is that every secret above is a random value of at least
 
 | Connection | Controlled by | Post-quantum key exchange? |
 |---|---|---|
-| Browser ↔ Google load balancer (all public domains) | Google front end | **Unverified**, see TODO 1 |
-| Next.js server → Keycloak, Hasura, external APIs | `node:22-alpine` (Node 22.23.5, OpenSSL 3.5.9) | Client ✅: a default Node client offers `X25519MLKEM768` (tested against a local ML-KEM-only server). Server side unverified; Keycloak and Hasura sit behind the load balancer (TODO 1) |
+| Browser ↔ Google load balancer (all public domains) | Google front end | ✅ Verified 2026-12-04 on every prod, staging and StuJo portal domain (TODO 1) |
+| Browser ↔ Cloudflare (`stujo.net`) | Cloudflare | ✅ Verified 2026-12-04. The Worker's onward hop to the load balancer was not tested |
+| Next.js server → Keycloak, Hasura, external APIs | `node:22-alpine` (Node 22.23.5, OpenSSL 3.5.9) | Client ✅: a default Node client offers `X25519MLKEM768` (tested against a local ML-KEM-only server). Server side ✅: Keycloak and Hasura sit behind the load balancer, which offers it (TODO 1) |
 | Node Cloud Functions (`nodejs22`) → Hasura, Mailgun, Stripe, … | Google runtime | Very likely ✅ (same Node 22 line); not verified on the runtime image |
 | Python Cloud Functions (`python311`) → Hasura, Zoom, … | Google runtime (Ubuntu 22.04, OpenSSL 3.0.2) | ❌ See TODO 3 |
 | Hasura → cloud functions, Keycloak keys | Hasura (Haskell TLS stack) | ❓ Probably not; see TODO 5 |
@@ -58,40 +59,49 @@ The only condition is that every secret above is a random value of at least
 
 - Load balancer: `MODERN` SSL policy with TLS 1.2 minimum
   (`infrastructure/application/02_network.tf`). Before this, Google's
-  `COMPATIBLE` default still accepted TLS 1.0 and 1.1.
+  `COMPATIBLE` default still accepted TLS 1.0 and 1.1. Merged, but not live
+  yet: on 2026-12-04 prod and staging still completed TLS 1.0 and 1.1
+  handshakes. Check after the apply (TODO 2).
 - Database connections: `sslmode=require` for Hasura (`01_secrets.tf`) and
   Keycloak (`04_keycloak.tf`). Both drivers defaulted to `prefer`, which
   silently falls back to plaintext.
 
 ## TODO
 
-### 1. Verify post-quantum TLS at the load balancer
+### 1. ✅ Verify post-quantum TLS at the load balancer
 
-Not verifiable from the Claude Code cloud sandbox, because its proxy
-terminates TLS. From a machine with **OpenSSL 3.5 or newer**, run this for
-each domain:
+Done on 2026-12-04 with OpenSSL 3.5.10. Every host below negotiated
+`X25519MLKEM768`, both when it was the only group offered and with
+OpenSSL's default groups:
+
+- Prod: `edu`, `api-edu`, `keycloak`, `hasura`, `stujo`
+- Staging: `edu-staging`, `stujo-staging`, `keycloak-staging`, `hasura-staging`
+- StuJo portals: `stujo-cau`, `stujo-haw-kiel`, `stujo-flensburg` and their
+  `-staging` versions
+- `stujo.net` and `www.stujo.net` (served by Cloudflare)
+
+All names except `stujo.net` are under `.opencampus.sh`. To re-check (local
+OpenSSL older than 3.5 has no ML-KEM, so this uses a container):
 
 ```bash
-for h in edu.opencampus.sh api-edu.opencampus.sh keycloak.opencampus.sh hasura.opencampus.sh stujo.opencampus.sh; do
-  echo "== $h"
-  openssl s_client -connect "$h:443" -servername "$h" -groups X25519MLKEM768 </dev/null 2>&1 \
-    | grep -iE "negotiated|group|handshake failure"
-done
+docker run --rm alpine:3.22 sh -c 'apk add -q openssl; for h in edu.opencampus.sh api-edu.opencampus.sh keycloak.opencampus.sh hasura.opencampus.sh stujo.opencampus.sh stujo.net; do echo "== $h"; openssl s_client -connect "$h:443" -servername "$h" -groups X25519MLKEM768 </dev/null 2>&1 | grep -iE "negotiated|handshake failure"; done'
 ```
 
 - Success: `Negotiated TLS1.3 group: X25519MLKEM768`.
-- Failure: a handshake failure means the load balancer does not offer the
-  hybrid group yet.
-- Without OpenSSL 3.5: open the site in Chrome, go to DevTools → Security, and
+- A handshake failure means the host no longer offers the hybrid group.
+  EduHub cannot configure the key exchange; check the Cloud Load Balancing
+  (or Cloudflare) release notes.
+- Without Docker: open the site in Chrome, go to DevTools → Security, and
   look for `X25519MLKEM768` under *Connection*.
 
-Repeat for the staging domains (`edu-staging.opencampus.sh`,
-`stujo-staging.opencampus.sh`) and the StuJo portal domains. EduHub cannot
-configure the key exchange. If it is missing, check Google Cloud's
-release notes for Cloud Load Balancing support.
+### 2. Roll out and check the TLS changes on staging
 
-### 2. Roll out and check the Cloud SQL TLS change on staging
-
+- After the apply, check that the load balancer rejects TLS 1.1. The command
+  should print an `alert` line, not `New, TLSv1.x`:
+  ```bash
+  docker run --rm alpine:3.22 sh -c 'apk add -q openssl; openssl s_client -connect edu-staging.opencampus.sh:443 -servername edu-staging.opencampus.sh -tls1_1 -cipher "DEFAULT:@SECLEVEL=0" </dev/null 2>&1 | grep -E "^New,|alert"'
+  ```
+  Repeat for `edu.opencampus.sh` after the production apply.
 - After the staging apply, confirm that Keycloak and Hasura start and can
   reach the database.
 - Hasura reads `HASURA_GRAPHQL_DATABASE_URL` from Secret Manager (`latest`)
