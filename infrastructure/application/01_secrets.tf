@@ -126,10 +126,13 @@ resource "google_secret_manager_secret" "hasura_db_url" {
   }
 }
 
+# sslmode=require: libpq defaults to "prefer", which silently falls back to
+# plaintext if TLS cannot be negotiated. Cloud SQL accepts TLS on the private IP
+# with its own server certificate, so no client certificate is needed.
 resource "google_secret_manager_secret_version" "hasura_db_url" {
   provider    = google-beta
   secret      = google_secret_manager_secret.hasura_db_url.name
-  secret_data = "postgres://${var.hasura_db_user}:${var.hasura_db_pw}@${google_sql_database_instance.default.private_ip_address}:5432/${google_sql_database.hasura.name}"
+  secret_data = "postgres://${var.hasura_db_user}:${var.hasura_db_pw}@${google_sql_database_instance.default.private_ip_address}:5432/${google_sql_database.hasura.name}?sslmode=require"
 }
 
 # ===== Cloud Function Secrets =====
