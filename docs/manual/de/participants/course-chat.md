@@ -37,6 +37,14 @@ Bilder, Antworten und bearbeitete Nachrichten siehst Du im Kurs-Chat. Bilder sen
 
 Der Chat läuft immer nur in einem Browser-Tab. Ist er schon in einem anderen Tab offen, steht in diesem ein Hinweis; schließ ihn im anderen Tab, dann erscheint er hier.
 
+## Alle Kurs-Chats auf einen Blick
+
+Unter **Chats** im Menü hinter Deinem Profilbild, oder über das Sprechblasen-Symbol oben rechts, findest Du alle Kurs-Chats Deiner Kurse auf einer Seite. Links steht die Liste mit der jeweils letzten Nachricht und der Zahl neuer Nachrichten, rechts der gewählte Chat. Auf dem Handy siehst Du zuerst die Liste; tippe auf einen Kurs, um seinen Chat zu öffnen, und mit **Alle Chats** kommst Du zurück.
+
+Kurse, deren Semester vorbei ist, stehen eingeklappt unter **vergangene Kurse**. Mit **Zur Kursseite** wechselst Du zum Kurs des offenen Chats.
+
+Am Sprechblasen-Symbol steht die Zahl neuer Nachrichten, sobald der Chat in diesem Tab verbunden ist.
+
 ## Der Chat in der Element-App
 
 Element ist die Chat-App von opencampus.sh. Mit **ZUM CHAT** öffnest Du denselben Kurs-Chat dort. Du meldest Dich mit demselben EduHub-Konto an und schreibst mit demselben Chat-Konto; alle Nachrichten erscheinen an beiden Stellen.

@@ -49,6 +49,7 @@
     "menu": {
       "profile": "My Profile",
       "my_certificates": "My Certificates",
+      "chats": "Chats",
       "manual": "Manual",
       "faq": "FAQ",
       "user": "User",
@@ -4326,5 +4327,16 @@
     "tab_course": "Course",
     "tab_chat": "Chat",
     "tabs_label": "Course page"
+  },
+  "chatsPage": {
+    "title": "My chats",
+    "none": "You are not in a course with a course chat yet. Once you are confirmed for a course, its chat shows up here.",
+    "unavailable": "The course chat is not available here right now.",
+    "not_joined": "Not joined yet",
+    "past": "{count, plural, one {# past course} other {# past courses}}",
+    "back": "All chats",
+    "to_course": "Go to course page",
+    "unread_total": "{count, plural, one {# new message} other {# new messages}}",
+    "not_authenticated": "You need to be signed in to see your course chats."
   }
 }

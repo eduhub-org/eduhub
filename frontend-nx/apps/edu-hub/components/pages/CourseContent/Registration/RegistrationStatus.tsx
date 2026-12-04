@@ -9,6 +9,7 @@ import { CourseWithEnrollment_Course_by_pk_CourseEnrollments } from '../../../..
 import { Button } from '../../../common/Button';
 import { useDisplayDate } from '../../../../helpers/dateTimeHelpers';
 import { isInvitationExpired } from './types';
+import { elementRoomUrl } from '../../../../utils/matrixRoom';
 
 /**
  * Props for the RegistrationStatus component
@@ -62,12 +63,8 @@ const getSafeExternalUrl = (value: string | null | undefined): string | null => 
 };
 
 export const buildCourseChatLink = (course: Course_Course_by_pk & { matrixRoomId?: string | null }): string | null => {
-  const matrixRoomId = course.matrixRoomId;
-  const elementBaseUrl = process.env.NEXT_PUBLIC_MATRIX_ELEMENT_CLIENT_URL?.replace(/\/+$/, '');
-  if (matrixRoomId && elementBaseUrl) {
-    return `${elementBaseUrl}/#/room/${matrixRoomId}`;
-  }
-  return course.chatLink ?? null;
+  const elementUrl = course.matrixRoomId ? elementRoomUrl(course.matrixRoomId) : null;
+  return elementUrl ?? course.chatLink ?? null;
 };
 
 /**

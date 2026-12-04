@@ -49,6 +49,7 @@
     "menu": {
       "profile": "Mein Profil",
       "my_certificates": "Meine Zertifikate",
+      "chats": "Chats",
       "manual": "Handbuch",
       "faq": "FAQ",
       "user": "Benutzer",
@@ -4311,5 +4312,16 @@
     "tab_course": "Kurs",
     "tab_chat": "Chat",
     "tabs_label": "Kursseite"
+  },
+  "chatsPage": {
+    "title": "Meine Chats",
+    "none": "Du bist noch in keinem Kurs mit Kurs-Chat. Sobald Du in einem Kurs bestätigt bist, erscheint sein Chat hier.",
+    "unavailable": "Der Kurs-Chat ist hier gerade nicht verfügbar.",
+    "not_joined": "Noch nicht beigetreten",
+    "past": "{count, plural, one {# vergangener Kurs} other {# vergangene Kurse}}",
+    "back": "Alle Chats",
+    "to_course": "Zur Kursseite",
+    "unread_total": "{count, plural, one {# neue Nachricht} other {# neue Nachrichten}}",
+    "not_authenticated": "Du musst angemeldet sein, um Deine Kurs-Chats zu sehen."
   }
 }

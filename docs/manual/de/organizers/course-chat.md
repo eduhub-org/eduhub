@@ -7,7 +7,7 @@ language: de
 summary: Wie ein Kurs seinen Kurs-Chat bekommt, wie Kursleitungen darin Nachrichten anheften und löschen und wie Admins den Chat auf Kursseiten einschalten.
 ---
 
-Der **Kurs-Chat** ist der Chat-Raum eines Kurses. Bestätigte Teilnehmende und die Kursleitungen des Kurses sehen ihn auf der Kursseite, am Computer rechts neben dem Kurs und auf dem Handy im Reiter **Chat**, und schreiben dort direkt, ohne die Element-App zu öffnen. Wie das für Teilnehmende aussieht, steht in [Der Kurs-Chat](../participants/course-chat.md).
+Der **Kurs-Chat** ist der Chat-Raum eines Kurses. Bestätigte Teilnehmende und die Kursleitungen des Kurses sehen ihn auf der Kursseite, am Computer rechts neben dem Kurs und auf dem Handy im Reiter **Chat**, und schreiben dort direkt, ohne die Element-App zu öffnen. Alle Kurs-Chats, auch die der Kurse, die Du leitest, findest Du außerdem gesammelt unter **Chats** im Menü. Wie das für Teilnehmende aussieht, steht in [Der Kurs-Chat](../participants/course-chat.md).
 
 ## Einen Kurs-Chat anlegen
 

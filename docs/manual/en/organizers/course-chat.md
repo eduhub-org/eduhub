@@ -7,7 +7,7 @@ language: en
 summary: How a course gets its course chat, how instructors pin and delete messages in it and how admins switch the chat on for course pages.
 ---
 
-The **course chat** is a course's chat room. Confirmed participants and the course's instructors see it on the course page, to the right of the course on a computer and in the **Chat** tab on a phone, and write there directly, without opening the Element app. What it looks like for participants is described in [The course chat](../participants/course-chat.md).
+The **course chat** is a course's chat room. Confirmed participants and the course's instructors see it on the course page, to the right of the course on a computer and in the **Chat** tab on a phone, and write there directly, without opening the Element app. All course chats, including those of the courses you teach, are also gathered under **Chats** in the menu. What it looks like for participants is described in [The course chat](../participants/course-chat.md).
 
 ## Setting up a course chat
 

@@ -41,9 +41,15 @@ const STOP_DELAY_MS = 2000;
 
 let shared: Shared | null = null;
 
+type Watcher = (eduHubUserId: string | null, status: MatrixClientStatus | null) => void;
+
+/** Watchers only look: they neither start the client nor keep it running. */
+const watchers = new Set<Watcher>();
+
 const setStatus = (s: Shared, status: MatrixClientStatus) => {
   s.status = status;
   s.listeners.forEach((listener) => listener(status));
+  watchers.forEach((watcher) => watcher(s.eduHubUserId, status));
 };
 
 const stop = (s: Shared) => {
@@ -137,7 +143,28 @@ export const subscribeMatrixClient = (eduHubUserId: string, listener: Listener):
     if (s.listeners.size > 0) return;
     s.stopTimer = setTimeout(() => {
       stop(s);
-      if (shared === s) shared = null;
+      if (shared === s) {
+        shared = null;
+        watchers.forEach((watcher) => watcher(null, null));
+      }
     }, STOP_DELAY_MS);
+  };
+};
+
+/**
+ * Follows the client of this EduHub user while some chat in this tab runs it,
+ * without starting it: the header's unread count must not take the chat's
+ * one-tab lock on every page. The listener gets null while no client runs.
+ * Returns the unsubscribe function.
+ */
+export const watchMatrixClient = (
+  eduHubUserId: string,
+  listener: (status: MatrixClientStatus | null) => void
+): (() => void) => {
+  const watcher: Watcher = (userId, status) => listener(userId === eduHubUserId ? status : null);
+  watchers.add(watcher);
+  watcher(shared?.eduHubUserId ?? null, shared && !shared.stopped ? shared.status : null);
+  return () => {
+    watchers.delete(watcher);
   };
 };
