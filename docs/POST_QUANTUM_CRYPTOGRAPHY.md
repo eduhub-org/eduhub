@@ -39,7 +39,7 @@ The only condition is that every secret above is a random value of at least
 | Connection | Controlled by | Post-quantum key exchange? |
 |---|---|---|
 | Browser ↔ Google load balancer (all public domains) | Google front end | **Unverified**, see TODO 1 |
-| Next.js server → Keycloak, Hasura, external APIs | `node:22-alpine` (Node 22.23.5, OpenSSL 3.5.9) | ✅ Verified: a default Node client negotiates `X25519MLKEM768` |
+| Next.js server → Keycloak, Hasura, external APIs | `node:22-alpine` (Node 22.23.5, OpenSSL 3.5.9) | Client ✅: a default Node client offers `X25519MLKEM768` (tested against a local ML-KEM-only server). Server side unverified; Keycloak and Hasura sit behind the load balancer (TODO 1) |
 | Node Cloud Functions (`nodejs22`) → Hasura, Mailgun, Stripe, … | Google runtime | Very likely ✅ (same Node 22 line); not verified on the runtime image |
 | Python Cloud Functions (`python311`) → Hasura, Zoom, … | Google runtime (Ubuntu 22.04, OpenSSL 3.0.2) | ❌ See TODO 3 |
 | Hasura → cloud functions, Keycloak keys | Hasura (Haskell TLS stack) | ❓ Probably not; see TODO 5 |
