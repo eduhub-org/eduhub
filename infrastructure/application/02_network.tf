@@ -64,6 +64,18 @@ resource "google_compute_region_network_endpoint_group" "default" {
 
 # create Cloud HTTP(S) Load Balancer with Serverless Network Endpoint Groups (NEGs)
 # and place serverless services from Cloud Run, Cloud Functions and App Engine behind a Cloud Load Balancer
+# TLS 1.2 minimum with only forward-secret AEAD ciphers. Without a policy the
+# load balancer uses Google's COMPATIBLE default, which still accepts TLS 1.0
+# and 1.1. MODERN is supported by every browser released since ~2014. The
+# key exchange (including the hybrid post-quantum X25519MLKEM768 group) is
+# chosen by Google's front end and is not configurable here.
+resource "google_compute_ssl_policy" "modern" {
+  name            = "load-balancer-ssl-policy"
+  project         = var.project_id
+  profile         = "MODERN"
+  min_tls_version = "TLS_1_2"
+}
+
 module "lb-http" {
   source  = "GoogleCloudPlatform/lb-http/google//modules/serverless_negs"
   version = "~> 12.0.0"
@@ -90,6 +102,7 @@ module "lb-http" {
   managed_ssl_certificate_domains = concat(["${local.keycloak_service_name}.opencampus.sh", "${local.hasura_service_name}.opencampus.sh", "${local.eduhub_service_name}.opencampus.sh", "${local.eduhub_api_service_name}.opencampus.sh", local.stujo_domain], [for portal in local.stujo_portals : portal.domain])
   https_redirect                  = "true"
   random_certificate_suffix       = "true"
+  ssl_policy                      = google_compute_ssl_policy.modern.self_link
 
   backends = {
     default = {
