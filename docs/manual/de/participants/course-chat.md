@@ -7,7 +7,7 @@ language: de
 summary: Wie Du den Kurs-Chat auf der Kursseite verbindest, darin schreibst und wie er mit der Element-App zusammenhängt.
 ---
 
-Hat ein Kurs einen **Kurs-Chat**, tauschst Du Dich darin mit den anderen Teilnehmenden und der Kursleitung aus. Sobald Deine Anmeldung bestätigt ist, steht er auf der Kursseite unter **Kurs-Chat**. Ob ein Kurs einen Kurs-Chat hat, legen die Organisator:innen fest.
+Hat ein Kurs einen **Kurs-Chat**, tauschst Du Dich darin mit den anderen Teilnehmenden und der Kursleitung aus. Sobald Deine Anmeldung bestätigt ist, steht er auf der Kursseite: am Computer und Tablet rechts neben dem Kurs, auf dem Handy im Reiter **Chat** oben auf der Seite. Ob ein Kurs einen Kurs-Chat hat, legen die Organisator:innen fest.
 
 Der Kurs-Chat ist ein Raum im Chat von opencampus.sh. Du schreibst darin mit Deinem **Chat-Konto**, das zu Deinem EduHub-Konto gehört. Wer nicht zu opencampus.sh gehört, kann ihm nicht beitreten.
 
@@ -29,9 +29,9 @@ Schlägt die Anmeldeseite das Konto einer anderen Person vor, zum Beispiel auf e
 - Schreib Deine Nachricht und klicke auf **Senden** oder drück Enter. Mit Umschalt+Enter beginnst Du eine neue Zeile.
 - Mit **Ältere Nachrichten laden** siehst Du frühere Nachrichten.
 - Konnte eine Nachricht nicht gesendet werden, steht darunter **Nicht gesendet.** Mit **Erneut senden** versuchst Du es noch einmal.
-- Deine eigenen Nachrichten kannst Du **Löschen**. Sie verschwinden dann für alle; das lässt sich nicht rückgängig machen.
+- Deine eigenen Nachrichten kannst Du **Löschen**: Fahr mit der Maus über die Nachricht, oder halte sie auf dem Handy gedrückt. Sie verschwindet dann für alle; das lässt sich nicht rückgängig machen.
 - Unter **Angeheftet** stehen wichtige Nachrichten, die die Kursleitung oben festhält.
-- Der Chat zeigt an, wie viele neue Nachrichten Du noch nicht gesehen hast.
+- Der Chat zeigt an, wie viele neue Nachrichten Du noch nicht gesehen hast, auf dem Handy auch am Reiter **Chat**. Eine Linie **Neue Nachrichten** markiert, wo Du zuletzt aufgehört hast.
 
 Bilder, Antworten und bearbeitete Nachrichten siehst Du im Kurs-Chat. Bilder senden, auf eine Nachricht antworten oder eine Nachricht bearbeiten kannst Du in EduHub nicht; dafür nutzt Du die Element-App.
 

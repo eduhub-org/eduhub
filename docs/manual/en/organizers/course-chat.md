@@ -7,7 +7,7 @@ language: en
 summary: How a course gets its course chat, how instructors pin and delete messages in it and how admins switch the chat on for course pages.
 ---
 
-The **course chat** is a course's chat room. Confirmed participants and the course's instructors see it on the course page under **Course chat** and write there directly, without opening the Element app. What it looks like for participants is described in [The course chat](../participants/course-chat.md).
+The **course chat** is a course's chat room. Confirmed participants and the course's instructors see it on the course page, to the right of the course on a computer and in the **Chat** tab on a phone, and write there directly, without opening the Element app. What it looks like for participants is described in [The course chat](../participants/course-chat.md).
 
 ## Setting up a course chat
 
@@ -15,7 +15,7 @@ Org Admins and admins decide whether a course has a course chat in the course's 
 
 ## Pinning and deleting messages
 
-As an instructor, you see **Pin** and **Delete** on every message:
+As an instructor, **Pin** and **Delete** appear when you move the mouse over a message; on a phone, press and hold the message. Your messages show **Instructor** next to your name.
 
 - **Pin** keeps a message at the top under **Pinned** for everyone, for example a note about the next session. **Unpin** removes it from there.
 - **Delete** removes a message for everyone. This cannot be undone.
