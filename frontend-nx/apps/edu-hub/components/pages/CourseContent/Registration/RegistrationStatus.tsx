@@ -61,7 +61,7 @@ const getSafeExternalUrl = (value: string | null | undefined): string | null => 
   }
 };
 
-const buildCourseChatLink = (course: Course_Course_by_pk & { matrixRoomId?: string | null }): string | null => {
+export const buildCourseChatLink = (course: Course_Course_by_pk & { matrixRoomId?: string | null }): string | null => {
   const matrixRoomId = course.matrixRoomId;
   const elementBaseUrl = process.env.NEXT_PUBLIC_MATRIX_ELEMENT_CLIENT_URL?.replace(/\/+$/, '');
   if (matrixRoomId && elementBaseUrl) {

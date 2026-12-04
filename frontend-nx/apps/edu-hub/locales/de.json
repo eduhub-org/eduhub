@@ -4273,9 +4273,8 @@
     "load_older": "Ältere Nachrichten laden",
     "loading_older": "Wird geladen …",
     "no_more": "Hier beginnt der Chat.",
-    "empty": "Noch keine Nachrichten. Schreib die erste!",
     "composer_label": "Nachricht",
-    "composer_placeholder": "Nachricht schreiben … (Umschalt+Enter für eine neue Zeile)",
+    "composer_placeholder": "Nachricht schreiben …",
     "send": "Senden",
     "sending": "Wird gesendet …",
     "not_sent": "Nicht gesendet.",
@@ -4298,6 +4297,19 @@
     "image_failed": "Bild konnte nicht geladen werden.",
     "image_open": "Bild in voller Größe öffnen",
     "unread": "{count, plural, one {# neue Nachricht} other {# neue Nachrichten}}",
-    "connect_failed": "Der Chat konnte nicht verbunden werden. Prüf deine Internetverbindung und versuch es noch einmal."
+    "connect_failed": "Der Chat konnte nicht verbunden werden. Prüf deine Internetverbindung und versuch es noch einmal.",
+    "you": "Du",
+    "role_instructor": "Kursleitung",
+    "image_preview": "Bild",
+    "cancel": "Abbrechen",
+    "actions_title": "Aktionen für die Nachricht",
+    "empty_title": "Noch keine Nachrichten",
+    "empty_hint": "Schreib die erste!",
+    "new_messages": "Neue Nachrichten",
+    "members": "{count, plural, one {# Mitglied} other {# Mitglieder}}",
+    "open_in_element": "In der Element-App öffnen",
+    "tab_course": "Kurs",
+    "tab_chat": "Chat",
+    "tabs_label": "Kursseite"
   }
 }

@@ -54,25 +54,25 @@ const PinnedMessages: FC<PinnedMessagesProps> = ({ client, room, pinnedIds, even
   if (messages.length === 0) return null;
 
   return (
-    <section aria-label={t('pinned_title')} className="border-b border-border-primary bg-bg-secondary px-4 py-3">
-      <h3 className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-label-secondary">
-        <MdPushPin aria-hidden="true" />
-        {t('pinned_title')}
-      </h3>
-      <ul className="mt-2 flex flex-col gap-2">
+    <section aria-label={t('pinned_title')} className="border-b border-border-primary px-4 py-3">
+      <ul className="flex flex-col gap-2">
         {messages.map((message) => (
-          <li key={message.id} className="flex items-start gap-3 text-sm">
+          <li
+            key={message.id}
+            className="flex items-start gap-3 rounded-xl border border-[color-mix(in_srgb,var(--eduhub-warning)_40%,transparent)] bg-[color-mix(in_srgb,var(--eduhub-warning)_10%,transparent)] px-3 py-2 text-sm"
+          >
+            <MdPushPin aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />
             <div className="min-w-0 flex-1">
-              <span className="font-semibold text-label-primary">
-                {room.getMember(message.sender)?.name ?? message.sender}
-              </span>{' '}
-              <span
-                className={`text-label-primary line-clamp-2 whitespace-pre-wrap break-words ${
+              <p className="text-xs font-semibold text-warning">
+                {t('pinned_title')} · {room.getMember(message.sender)?.name ?? message.sender}
+              </p>
+              <p
+                className={`mt-0.5 line-clamp-2 whitespace-pre-wrap break-words text-label-primary ${
                   message.body === null ? 'italic opacity-80' : ''
                 }`}
               >
                 {message.body ?? t('deleted')}
-              </span>
+              </p>
             </div>
             {canPin && (
               <button

@@ -4288,9 +4288,8 @@
     "load_older": "Load older messages",
     "loading_older": "Loading …",
     "no_more": "This is the start of the chat.",
-    "empty": "No messages yet. Write the first one!",
     "composer_label": "Message",
-    "composer_placeholder": "Write a message … (Shift+Enter for a new line)",
+    "composer_placeholder": "Write a message …",
     "send": "Send",
     "sending": "Sending …",
     "not_sent": "Not sent.",
@@ -4313,6 +4312,19 @@
     "image_failed": "The image could not be loaded.",
     "image_open": "Open full-size image",
     "unread": "{count, plural, one {# new message} other {# new messages}}",
-    "connect_failed": "The chat could not connect. Check your internet connection and try again."
+    "connect_failed": "The chat could not connect. Check your internet connection and try again.",
+    "you": "You",
+    "role_instructor": "Instructor",
+    "image_preview": "Image",
+    "cancel": "Cancel",
+    "actions_title": "Message actions",
+    "empty_title": "No messages yet",
+    "empty_hint": "Write the first one!",
+    "new_messages": "New messages",
+    "members": "{count, plural, one {# member} other {# members}}",
+    "open_in_element": "Open in the Element app",
+    "tab_course": "Course",
+    "tab_chat": "Chat",
+    "tabs_label": "Course page"
   }
 }
