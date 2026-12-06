@@ -3606,11 +3606,11 @@ __metadata:
   linkType: hard
 
 "@tiptap/core@npm:^2.26.1":
-  version: 2.26.1
-  resolution: "@tiptap/core@npm:2.26.1"
+  version: 2.27.3
+  resolution: "@tiptap/core@npm:2.27.3"
   peerDependencies:
     "@tiptap/pm": ^2.7.0
-  checksum: c5787b4bae58912032f36454f738ca0a41d0712e6afa2a671ff9c5b9fa3f7af3295f8787c2abd145d8ce0441ab087219c47a80c2fca3ce572c633e86e1e92c39
+  checksum: 6f4c89c1c98c502b90b4474788393d55ad385f0453d504990f9883422ae684a06edc7d0fb843571106d9c668168a37eff6065a7fd5827be50815075de7ab2458
   languageName: node
   linkType: hard
 
