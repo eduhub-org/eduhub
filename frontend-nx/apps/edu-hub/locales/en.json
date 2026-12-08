@@ -4312,6 +4312,7 @@
     "image_loading": "Loading image",
     "image_failed": "The image could not be loaded.",
     "image_open": "Open full-size image",
+    "image_open_failed": "This image cannot be opened full size here.",
     "unread": "{count, plural, one {# new message} other {# new messages}}",
     "connect_failed": "The chat could not connect. Check your internet connection and try again.",
     "you": "You",

@@ -7,7 +7,7 @@ language: en
 summary: How you connect to the course chat on the course page, write in it and how it relates to the Element app.
 ---
 
-If a course has a **course chat**, you talk to the other participants and the instructors there. Once your registration is confirmed, it appears on the course page: on a computer or tablet to the right of the course, on a phone in the **Chat** tab at the top of the page. Whether a course has a course chat is up to its Organizers.
+If a course has a **course chat**, you talk to the other participants and the instructors there. Once your registration is confirmed, or right after you sign up for an event with direct registration, it appears on the course page: on a computer or tablet to the right of the course, on a phone in the **Chat** tab at the top of the page. Whether a course has a course chat is up to its Organizers.
 
 The course chat is a room in the opencampus.sh chat. You write in it with your **Chat Account**, which belongs to your EduHub account. People outside opencampus.sh cannot join it.
 

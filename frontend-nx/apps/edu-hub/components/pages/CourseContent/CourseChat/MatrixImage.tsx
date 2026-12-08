@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { Method } from 'matrix-js-sdk';
 import type { MatrixClient } from 'matrix-js-sdk';
 
+import NotificationSnackbar from '../../../common/dialogs/NotificationSnackbar';
 import { isSafeImageType, mediaPath, parseMxc } from './media';
 
 interface MatrixImageProps {
@@ -37,6 +38,7 @@ const MatrixImage: FC<MatrixImageProps> = ({ client, mxcUrl, alt }) => {
   const t = useTranslations('matrixChat');
   const [thumbnail, setThumbnail] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [openFailed, setOpenFailed] = useState(false);
 
   useEffect(() => {
     let objectUrl: string | null = null;
@@ -62,11 +64,13 @@ const MatrixImage: FC<MatrixImageProps> = ({ client, mxcUrl, alt }) => {
       // Only real raster images: a blob URL runs with EduHub's origin.
       if (!tab || !isSafeImageType(blob.type)) {
         tab?.close();
+        setOpenFailed(true);
         return;
       }
       tab.location.href = URL.createObjectURL(blob);
     } catch {
       tab?.close();
+      setOpenFailed(true);
     }
   };
 
@@ -74,10 +78,13 @@ const MatrixImage: FC<MatrixImageProps> = ({ client, mxcUrl, alt }) => {
   if (!thumbnail) return <span className="block h-32 w-48 animate-pulse rounded-lg bg-bg-secondary" aria-label={t('image_loading')} />;
 
   return (
-    <button type="button" onClick={openFull} className="block" title={t('image_open')}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- blob URL, not optimisable by next/image */}
-      <img src={thumbnail} alt={alt} className="max-h-72 max-w-full rounded-lg" />
-    </button>
+    <>
+      <button type="button" onClick={openFull} className="block" title={t('image_open')}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- blob URL, not optimisable by next/image */}
+        <img src={thumbnail} alt={alt} className="max-h-72 max-w-full rounded-lg" />
+      </button>
+      <NotificationSnackbar open={openFailed} onClose={() => setOpenFailed(false)} message={t('image_open_failed')} />
+    </>
   );
 };
 

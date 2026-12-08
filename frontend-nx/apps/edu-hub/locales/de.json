@@ -4297,6 +4297,7 @@
     "image_loading": "Bild wird geladen",
     "image_failed": "Bild konnte nicht geladen werden.",
     "image_open": "Bild in voller Größe öffnen",
+    "image_open_failed": "Dieses Bild kann hier nicht in voller Größe geöffnet werden.",
     "unread": "{count, plural, one {# neue Nachricht} other {# neue Nachrichten}}",
     "connect_failed": "Der Chat konnte nicht verbunden werden. Prüf deine Internetverbindung und versuch es noch einmal.",
     "you": "Du",
