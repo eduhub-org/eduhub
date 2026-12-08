@@ -5,7 +5,7 @@ import { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import { useState } from 'react';
 import { Page } from '../../components/layout/Page';
-import { PrototypeSwitcher, useVariant } from '../../components/prototype/PrototypeSwitcher';
+import { PrototypeSwitcher, ThemeScope, useVariant } from '../../components/prototype/PrototypeSwitcher';
 import { ORGANIZER_VARIANTS, StatePanel } from '../../components/prototype/ticketSetup/OrganizerVariants';
 import { COURSE, STUB_TICKET, Ticket } from '../../components/prototype/ticketSetup/stub';
 
@@ -35,7 +35,9 @@ export default function TicketTabPrototype() {
             </span>
           ))}
         </nav>
-        <V key={variant} ticket={ticket} setTicket={setTicket} />
+        <ThemeScope className="p-4">
+          <V key={variant} ticket={ticket} setTicket={setTicket} />
+        </ThemeScope>
         <div className="mt-6 flex gap-4 text-xs">
           <button className="underline" onClick={() => setTicket(STUB_TICKET)}>
             Reset stub data

@@ -37,7 +37,7 @@ const PriceInput: FC<{ value: number; onChange: (n: number) => void }> = ({ valu
       defaultValue={value.toString().replace('.', ',')}
       onBlur={(e) => onChange(Math.round(parseFloat(e.target.value.replace(',', '.') || '0') * 100) / 100)}
     />
-    <span className="pr-2 text-sm text-gray-400">€</span>
+    <span className="pr-2 text-sm text-label-secondary">€</span>
   </span>
 );
 
@@ -45,7 +45,7 @@ const Sales: FC<{ o: Option }> = ({ o }) => {
   if (!o.sold && !o.inCheckout) return null;
   const l = left(o);
   return (
-    <span className="text-xs text-gray-400">
+    <span className="text-xs text-label-secondary">
       {o.sold} sold{o.inCheckout ? ` · ${o.inCheckout} in checkout` : ''}
       {l !== null ? ` · ${l === 0 ? 'sold out' : `${l} left`}` : ''}
     </span>
@@ -62,7 +62,7 @@ const OnlyWith: FC<{
   const choices = [...ticket.tiers, ...ticket.addons].filter((o) => o.id !== selfId);
   return (
     <div>
-      <p className="text-xs text-gray-400">Show this {noun} only to buyers who chose …</p>
+      <p className="text-xs text-label-secondary">Show this {noun} only to buyers who chose …</p>
       <div className="mt-1 flex flex-wrap gap-2">
         {choices.map((o) => {
           const on = value.includes(o.id);
@@ -78,7 +78,7 @@ const OnlyWith: FC<{
           );
         })}
       </div>
-      <p className="mt-1 text-xs text-gray-400">{value.length === 0 ? 'Nothing chosen: shown to everyone.' : 'Any one of these is enough.'}</p>
+      <p className="mt-1 text-xs text-label-secondary">{value.length === 0 ? 'Nothing chosen: shown to everyone.' : 'Any one of these is enough.'}</p>
     </div>
   );
 };
@@ -89,14 +89,14 @@ const MoreOptions: FC<{ ticket: Ticket; o: Option; set: (o: Option) => void; kin
   set,
   kind,
 }) => (
-  <div className="mt-2 space-y-3 rounded bg-black/20 p-3">
+  <div className="mt-2 space-y-3 rounded bg-bg-secondary p-3">
     <label className="block text-xs">
       Description for buyers
       <input className={`${input} mt-1 w-full`} value={o.description} onChange={(e) => set({ ...o, description: e.target.value })} />
     </label>
     <label className="block text-xs">
       VAT
-      <select className={`${input} ml-2 bg-bg-card`} value={o.vat} onChange={(e) => set({ ...o, vat: e.target.value as Vat })}>
+      <select className={`${input} ml-2 bg-bg-secondary`} value={o.vat} onChange={(e) => set({ ...o, vat: e.target.value as Vat })}>
         {(Object.keys(VAT_LABEL) as Vat[]).map((v) => (
           <option key={v} value={v}>
             {VAT_LABEL[v]}
@@ -134,7 +134,7 @@ const OptionRow: FC<{
           onChange={(e) => set({ ...o, name: e.target.value })}
         />
         <PriceInput value={o.price} onChange={(price) => set({ ...o, price, freeConfirmed: false })} />
-        <label className="flex items-center gap-1 text-xs text-gray-400">
+        <label className="flex items-center gap-1 text-xs text-label-secondary">
           Limit
           <input
             className={`${input} w-16`}
@@ -147,25 +147,25 @@ const OptionRow: FC<{
           {more ? 'Fewer options' : 'More options'}
         </button>
         {o.sold > 0 ? (
-          <span className="text-xs text-gray-400" title="Sold options can be hidden, not deleted">
+          <span className="text-xs text-label-secondary" title="Sold options can be hidden, not deleted">
             🔒
           </span>
         ) : (
-          <button className="text-xs text-red-300" onClick={remove} aria-label="Delete">
+          <button className="text-xs text-error" onClick={remove} aria-label="Delete">
             Delete
           </button>
         )}
       </div>
       <div className="mt-1 flex flex-wrap gap-3">
         <Sales o={o} />
-        {o.hidden && <span className="text-xs text-orange-300">Hidden</span>}
+        {o.hidden && <span className="text-xs text-cta-text">Hidden</span>}
         {o.onlyWith.length > 0 && (
-          <span className="text-xs text-gray-400">Only with: {o.onlyWith.map((id) => nameOf(ticket, id)).join(' or ')}</span>
+          <span className="text-xs text-label-secondary">Only with: {o.onlyWith.map((id) => nameOf(ticket, id)).join(' or ')}</span>
         )}
-        {o.vat !== 'org' && <span className="text-xs text-gray-400">VAT {VAT_LABEL[o.vat]}</span>}
+        {o.vat !== 'org' && <span className="text-xs text-label-secondary">VAT {VAT_LABEL[o.vat]}</span>}
       </div>
       {kind === 'tier' && paid && o.price === 0 && (
-        <label className="mt-2 flex items-center gap-2 text-xs text-orange-300">
+        <label className="mt-2 flex items-center gap-2 text-xs text-cta-text">
           <input type="checkbox" checked={!!o.freeConfirmed} onChange={(e) => set({ ...o, freeConfirmed: e.target.checked })} />
           This ticket type is free on purpose
         </label>
@@ -192,7 +192,7 @@ const QuestionRow: FC<{ ticket: Ticket; q: Question; set: (q: Question) => void;
           value={q.label}
           onChange={(e) => set({ ...q, label: e.target.value })}
         />
-        <select className={`${input} bg-bg-card`} value={q.type} onChange={(e) => set({ ...q, type: e.target.value as QuestionType })}>
+        <select className={`${input} bg-bg-secondary`} value={q.type} onChange={(e) => set({ ...q, type: e.target.value as QuestionType })}>
           {(Object.keys(QUESTION_TYPE_LABEL) as QuestionType[]).map((t) => (
             <option key={t} value={t}>
               {QUESTION_TYPE_LABEL[t]}
@@ -206,7 +206,7 @@ const QuestionRow: FC<{ ticket: Ticket; q: Question; set: (q: Question) => void;
         <button className="text-xs underline" onClick={() => setMore(!more)}>
           {more ? 'Fewer options' : 'More options'}
         </button>
-        <button className="text-xs text-red-300" onClick={remove}>
+        <button className="text-xs text-error" onClick={remove}>
           Delete
         </button>
       </div>
@@ -219,10 +219,10 @@ const QuestionRow: FC<{ ticket: Ticket; q: Question; set: (q: Question) => void;
         />
       )}
       {q.onlyWith.length > 0 && (
-        <p className="mt-1 text-xs text-gray-400">Only with: {q.onlyWith.map((id) => nameOf(ticket, id)).join(' or ')}</p>
+        <p className="mt-1 text-xs text-label-secondary">Only with: {q.onlyWith.map((id) => nameOf(ticket, id)).join(' or ')}</p>
       )}
       {more && (
-        <div className="mt-2 rounded bg-black/20 p-3">
+        <div className="mt-2 rounded bg-bg-secondary p-3">
           <OnlyWith ticket={ticket} selfId={q.id} value={q.onlyWith} onChange={(v) => set({ ...q, onlyWith: v })} noun="question" />
         </div>
       )}
@@ -247,12 +247,12 @@ const Checklist: FC<{ ticket: Ticket; compact?: boolean }> = ({ ticket, compact 
   const all = checks(ticket);
   const bad = all.filter((c) => !c.ok);
   return (
-    <div className={`rounded border p-3 text-sm ${bad.length ? 'border-orange-400' : 'border-brand'}`}>
+    <div className={`rounded border p-3 text-sm ${bad.length ? 'border-warning' : 'border-brand'}`}>
       {bad.length === 0 ? (
         <p className="text-brand">✓ Ready to publish</p>
       ) : (
         <>
-          <p className="font-semibold text-orange-300">
+          <p className="font-semibold text-cta-text">
             {bad.length} thing{bad.length > 1 ? 's' : ''} to fix before publishing
           </p>
           {!compact && (
@@ -289,8 +289,8 @@ const PreviewPicker: FC<{ ticket: Ticket }> = ({ ticket }) => {
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <p className="text-xs uppercase tracking-wide text-gray-400">What buyers see</p>
-        <select className={`${input} bg-bg-card text-xs`} value={k} onChange={(e) => setK(e.target.value)}>
+        <p className="text-xs uppercase tracking-wide text-label-secondary">What buyers see</p>
+        <select className={`${input} bg-bg-secondary text-xs`} value={k} onChange={(e) => setK(e.target.value)}>
           {BUYER_VARIANTS.map((v) => (
             <option key={v.key} value={v.key}>
               Buyer {v.key}: {v.name}
@@ -298,7 +298,7 @@ const PreviewPicker: FC<{ ticket: Ticket }> = ({ ticket }) => {
           ))}
         </select>
       </div>
-      <div className="pointer-events-auto rounded-lg border border-dashed border-gray-500 p-2">
+      <div className="pointer-events-auto rounded-lg border border-dashed border-border-primary p-2">
         <V ticket={ticket} compact />
       </div>
     </div>
@@ -310,7 +310,7 @@ const Section: FC<{ title: string; hint: string; children: ReactNode; action?: R
     <div className="flex items-end justify-between">
       <div>
         <h3 className="font-semibold">{title}</h3>
-        <p className="text-xs text-gray-400">{hint}</p>
+        <p className="text-xs text-label-secondary">{hint}</p>
       </div>
       {action}
     </div>
@@ -319,7 +319,7 @@ const Section: FC<{ title: string; hint: string; children: ReactNode; action?: R
 );
 
 const AddButton: FC<{ onClick: () => void; children: ReactNode }> = ({ onClick, children }) => (
-  <button onClick={onClick} className="w-full rounded border border-dashed border-gray-500 py-2 text-sm hover:border-brand">
+  <button onClick={onClick} className="w-full rounded border border-dashed border-border-primary py-2 text-sm hover:border-brand">
     + {children}
   </button>
 );
@@ -408,17 +408,17 @@ export const OrganizerB: FC<OrganizerProps> = (p) => {
           <li key={st.key}>
             <button
               onClick={() => setI(n)}
-              className={`w-full rounded px-2 py-2 text-left ${n === i ? 'bg-brand text-white' : 'bg-bg-card'}`}
+              className={`w-full rounded px-2 py-2 text-left ${n === i ? 'bg-brand text-white' : 'bg-bg-secondary'}`}
             >
               <span className="block text-xs opacity-70">Step {n + 1}</span>
               {st.title}
-              {st.key !== 'check' && badHere(st.key) > 0 && <span className="ml-1 text-orange-300">●</span>}
+              {st.key !== 'check' && badHere(st.key) > 0 && <span className="ml-1 text-cta-text">●</span>}
             </button>
           </li>
         ))}
       </ol>
       <h3 className="text-xl font-semibold">{s.q}</h3>
-      <p className="mb-4 text-sm text-gray-400">{s.ex}</p>
+      <p className="mb-4 text-sm text-label-secondary">{s.ex}</p>
       <div className="space-y-2">
         {s.key === 'tiers' && <TiersEditor {...p} />}
         {s.key === 'addons' && <AddonsEditor {...p} />}
@@ -468,13 +468,13 @@ export const OrganizerC: FC<OrganizerProps> = (p) => {
         editing?.id === x.id ? 'border-brand ring-2 ring-brand' : 'border-border-primary'
       } ${x.hidden ? 'opacity-50' : ''}`}
     >
-      <span className="absolute right-2 top-2 text-xs text-gray-400 group-hover:text-brand">✎ Edit</span>
-      <span className="font-medium">{x.name || <em className="text-orange-300">Name missing</em>}</span>
+      <span className="absolute right-2 top-2 text-xs text-label-secondary group-hover:text-brand">✎ Edit</span>
+      <span className="font-medium">{x.name || <em className="text-cta-text">Name missing</em>}</span>
       <span className="ml-2">{kind === 'addon' ? '+ ' : ''}{x.price === 0 ? 'Free' : euro(x.price)}</span>
-      {x.description && <span className="block text-xs text-gray-400">{x.description}</span>}
+      {x.description && <span className="block text-xs text-label-secondary">{x.description}</span>}
       <span className="mt-1 flex flex-wrap gap-3">
         <Sales o={x} />
-        {x.onlyWith.length > 0 && <span className="text-xs text-gray-400">Only with {x.onlyWith.map((id) => nameOf(ticket, id)).join(' or ')}</span>}
+        {x.onlyWith.length > 0 && <span className="text-xs text-label-secondary">Only with {x.onlyWith.map((id) => nameOf(ticket, id)).join(' or ')}</span>}
       </span>
     </button>
   );
@@ -489,13 +489,13 @@ export const OrganizerC: FC<OrganizerProps> = (p) => {
 
   return (
     <div className="relative">
-      <div className={`mb-4 flex items-center justify-between rounded p-3 text-sm ${bad.length ? 'bg-orange-900/40' : 'bg-brand/20'}`}>
+      <div className={`mb-4 flex items-center justify-between rounded p-3 text-sm ${bad.length ? 'bg-bg-secondary border border-warning' : 'bg-bg-secondary border border-brand'}`}>
         <span>{bad.length ? `Before publishing: ${bad.map((b) => b.text).join(' · ')}` : '✓ Ready to publish'}</span>
         <PublishButton ticket={ticket} />
       </div>
-      <p className="mb-4 text-sm text-gray-400">This is what buyers see. Click anything to change it.</p>
+      <p className="mb-4 text-sm text-label-secondary">This is what buyers see. Click anything to change it.</p>
       <div className="grid gap-6 lg:grid-cols-[1fr_24rem]">
-        <div className="space-y-6 rounded-lg bg-bg-modal p-5">
+        <div className="space-y-6 rounded-lg border border-border-primary bg-bg-modal p-5">
           <h2 className="text-lg font-bold">{COURSE.title}</h2>
           <div className="space-y-2">
             <h3 className="font-semibold">Choose your ticket</h3>
@@ -517,9 +517,9 @@ export const OrganizerC: FC<OrganizerProps> = (p) => {
                   editing?.id === q.id ? 'border-brand ring-2 ring-brand' : 'border-border-primary'
                 }`}
               >
-                <span className="font-medium">{q.label || <em className="text-orange-300">Text missing</em>}</span>
+                <span className="font-medium">{q.label || <em className="text-cta-text">Text missing</em>}</span>
                 {q.required && <span className="text-brand"> *</span>}
-                <span className="block text-xs text-gray-400">
+                <span className="block text-xs text-label-secondary">
                   {QUESTION_TYPE_LABEL[q.type]}
                   {q.options.length ? `: ${q.options.join(', ')}` : ''}
                   {q.onlyWith.length ? ` · only with ${q.onlyWith.map((id) => nameOf(ticket, id)).join(' or ')}` : ''}
@@ -531,13 +531,13 @@ export const OrganizerC: FC<OrganizerProps> = (p) => {
         </div>
         <aside className="lg:sticky lg:top-4 lg:h-fit">
           {!editing && (
-            <div className="rounded border border-dashed border-gray-500 p-4 text-sm text-gray-400">
+            <div className="rounded border border-dashed border-border-primary p-4 text-sm text-label-secondary">
               Click a ticket type, extra or question to edit it here.
             </div>
           )}
           {edited && (
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-wide text-gray-400">{editing?.kind === 'tier' ? 'Ticket type' : 'Extra'}</p>
+              <p className="text-xs uppercase tracking-wide text-label-secondary">{editing?.kind === 'tier' ? 'Ticket type' : 'Extra'}</p>
               <OptionRow
                 ticket={ticket}
                 o={edited}
@@ -557,7 +557,7 @@ export const OrganizerC: FC<OrganizerProps> = (p) => {
           )}
           {editedQ && (
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-wide text-gray-400">Question</p>
+              <p className="text-xs uppercase tracking-wide text-label-secondary">Question</p>
               <QuestionRow
                 ticket={ticket}
                 q={editedQ}

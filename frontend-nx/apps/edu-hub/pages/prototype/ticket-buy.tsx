@@ -5,7 +5,7 @@ import { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import { useState } from 'react';
 import { Page } from '../../components/layout/Page';
-import { PrototypeSwitcher, useVariant } from '../../components/prototype/PrototypeSwitcher';
+import { PrototypeSwitcher, ThemeScope, useVariant } from '../../components/prototype/PrototypeSwitcher';
 import { BUYER_VARIANTS } from '../../components/prototype/ticketSetup/BuyerVariants';
 import { COURSE, STUB_TICKET, euro } from '../../components/prototype/ticketSetup/stub';
 
@@ -25,7 +25,9 @@ export default function TicketBuyPrototype() {
       </Head>
       <div className="mx-auto max-w-screen-xl px-4 pb-24 pt-24 text-label-primary">
         {fullPage ? (
-          <V key={variant} ticket={STUB_TICKET} />
+          <ThemeScope className="p-2">
+            <V key={variant} ticket={STUB_TICKET} />
+          </ThemeScope>
         ) : (
           <>
             <h1 className="mt-8 text-3xl font-bold">{COURSE.title}</h1>
@@ -35,9 +37,9 @@ export default function TicketBuyPrototype() {
               Register
             </button>
             {open && (
-              <div onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
+              <ThemeScope>
                 <V key={variant} ticket={STUB_TICKET} />
-              </div>
+              </ThemeScope>
             )}
           </>
         )}

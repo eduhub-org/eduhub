@@ -24,8 +24,8 @@ export type BuyerProps = { ticket: Ticket; compact?: boolean };
 const Availability: FC<{ o: Option }> = ({ o }) => {
   const l = left(o);
   if (l === null) return null;
-  if (l === 0) return <span className="rounded bg-gray-600 px-2 py-0.5 text-xs text-gray-200">Sold out</span>;
-  if (l <= 5) return <span className="text-xs text-orange-300">Only {l} left</span>;
+  if (l === 0) return <span className="rounded bg-fill-disabled px-2 py-0.5 text-xs text-label-secondary">Sold out</span>;
+  if (l <= 5) return <span className="text-xs text-cta-text">Only {l} left</span>;
   return null;
 };
 
@@ -34,8 +34,8 @@ const QuestionField: FC<{ q: Question; sel: Selection; set: (s: Selection) => vo
   const answer = (v: string | string[] | boolean) => set({ ...sel, answers: { ...sel.answers, [q.id]: v } });
   const label = (
     <span className="mb-1 block text-sm font-medium">
-      {q.label || <em className="text-gray-400">(question without text)</em>}
-      {q.required ? <span className="text-brand"> *</span> : <span className="text-xs text-gray-400"> (optional)</span>}
+      {q.label || <em className="text-label-secondary">(question without text)</em>}
+      {q.required ? <span className="text-brand"> *</span> : <span className="text-xs text-label-secondary"> (optional)</span>}
     </span>
   );
   const input = 'w-full rounded border border-border-primary bg-transparent px-3 py-2 text-sm';
@@ -137,7 +137,7 @@ const ContinueSimulation: FC<{ ticket: Ticket; sel: Selection; onBack: () => voi
 );
 
 export const StatePanel: FC<{ value: unknown }> = ({ value }) => (
-  <details className="mt-6 rounded border border-dashed border-yellow-500 p-2 font-mono text-xs text-yellow-200">
+  <details className="mt-6 rounded border border-dashed border-yellow-500 bg-black p-2 font-mono text-xs text-yellow-200">
     <summary className="cursor-pointer">Prototype state</summary>
     <pre className="overflow-auto whitespace-pre-wrap">{JSON.stringify(value, null, 2)}</pre>
   </details>
@@ -179,7 +179,7 @@ export const BuyerA: FC<BuyerProps> = ({ ticket, compact }) => {
                 />
                 <span className="flex-1">
                   <span className="font-medium">{t.name || '(unnamed)'}</span> <Availability o={t} />
-                  {t.description && <span className="block text-xs text-gray-400">{t.description}</span>}
+                  {t.description && <span className="block text-xs text-label-secondary">{t.description}</span>}
                 </span>
                 <span className="font-semibold">{t.price === 0 ? 'Free' : euro(t.price)}</span>
               </label>
@@ -190,7 +190,7 @@ export const BuyerA: FC<BuyerProps> = ({ ticket, compact }) => {
       {ticket.addons.some((a) => !a.hidden) && (
         <section>
           <h3 className="mb-2 font-semibold">Extras</h3>
-          {addons.length === 0 && <p className="text-sm text-gray-400">Choose a ticket to see the extras.</p>}
+          {addons.length === 0 && <p className="text-sm text-label-secondary">Choose a ticket to see the extras.</p>}
           <div className="space-y-2">
             {addons.map((a) => {
               const out = isSoldOut(a);
@@ -210,7 +210,7 @@ export const BuyerA: FC<BuyerProps> = ({ ticket, compact }) => {
                   />
                   <span className="flex-1">
                     <span className="font-medium">{a.name || '(unnamed)'}</span> <Availability o={a} />
-                    {a.description && <span className="block text-xs text-gray-400">{a.description}</span>}
+                    {a.description && <span className="block text-xs text-label-secondary">{a.description}</span>}
                   </span>
                   <span>+ {euro(a.price)}</span>
                 </label>
@@ -232,16 +232,16 @@ export const BuyerA: FC<BuyerProps> = ({ ticket, compact }) => {
 
   return (
     <div className={compact ? '' : 'fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4'}>
-      <div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-lg bg-bg-modal text-label-primary shadow-xl">
+      <div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-lg border border-border-primary bg-bg-modal text-label-primary shadow-xl">
         <header className="border-b border-border-primary p-4">
-          <p className="text-xs uppercase tracking-wide text-gray-400">Register</p>
+          <p className="text-xs uppercase tracking-wide text-label-secondary">Register</p>
           <h2 className="text-lg font-bold">{COURSE.title}</h2>
         </header>
         <div className="flex-1 overflow-y-auto p-4">{body}</div>
         {!done && (
           <footer className="flex items-center justify-between border-t border-border-primary p-4">
             <span>
-              <span className="text-xs text-gray-400">Total</span>
+              <span className="text-xs text-label-secondary">Total</span>
               <span className="block text-xl font-bold">{euro(total(ticket, sel))}</span>
             </span>
             <button
@@ -287,12 +287,12 @@ export const BuyerB: FC<BuyerProps> = ({ ticket, compact }) => {
                 disabled={out}
                 onClick={() => setSel(tidy(ticket, { ...sel, tierId: t.id }))}
                 className={`flex flex-col items-center rounded-lg border-2 p-4 text-center ${
-                  sel.tierId === t.id ? 'border-brand bg-brand/10' : 'border-border-primary'
+                  sel.tierId === t.id ? 'border-brand bg-bg-secondary' : 'border-border-primary'
                 } disabled:opacity-40`}
               >
                 <span className="text-sm">{t.name || '(unnamed)'}</span>
                 <span className="my-2 text-2xl font-bold">{t.price === 0 ? 'Free' : euro(t.price)}</span>
-                <span className="text-xs text-gray-400">{t.description}</span>
+                <span className="text-xs text-label-secondary">{t.description}</span>
                 <Availability o={t} />
               </button>
             );
@@ -310,7 +310,7 @@ export const BuyerB: FC<BuyerProps> = ({ ticket, compact }) => {
             <li key={a.id} className={`flex items-center justify-between py-3 ${out ? 'opacity-50' : ''}`}>
               <span>
                 <span className="font-medium">{a.name}</span> <Availability o={a} />
-                <span className="block text-xs text-gray-400">{a.description}</span>
+                <span className="block text-xs text-label-secondary">{a.description}</span>
               </span>
               <button
                 disabled={out}
@@ -322,7 +322,7 @@ export const BuyerB: FC<BuyerProps> = ({ ticket, compact }) => {
             </li>
           );
         })}
-        {list.length === 0 && <li className="py-3 text-sm text-gray-400">No extras for this ticket.</li>}
+        {list.length === 0 && <li className="py-3 text-sm text-label-secondary">No extras for this ticket.</li>}
       </ul>
     );
   } else if (step === 'Questions')
@@ -361,13 +361,13 @@ export const BuyerB: FC<BuyerProps> = ({ ticket, compact }) => {
 
   return (
     <div className={compact ? '' : 'fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/60 p-4'}>
-      <div className="w-full max-w-2xl rounded-lg bg-bg-modal p-5 text-label-primary shadow-xl">
+      <div className="w-full max-w-2xl rounded-lg border border-border-primary bg-bg-modal p-5 text-label-primary shadow-xl">
         <h2 className="text-lg font-bold">{COURSE.title}</h2>
         <ol className="my-4 flex gap-2 text-xs">
           {steps.map((s, n) => (
             <li
               key={s}
-              className={`flex-1 border-t-4 pt-1 ${n <= i ? 'border-brand text-label-primary' : 'border-gray-600 text-gray-400'}`}
+              className={`flex-1 border-t-4 pt-1 ${n <= i ? 'border-brand text-label-primary' : 'border-border-primary text-label-secondary'}`}
             >
               {n + 1}. {s}
             </li>
@@ -379,7 +379,7 @@ export const BuyerB: FC<BuyerProps> = ({ ticket, compact }) => {
             <button className="text-sm underline disabled:invisible" disabled={i === 0} onClick={() => setI(i - 1)}>
               Back
             </button>
-            <span className="text-sm text-gray-400">{euro(total(ticket, sel))}</span>
+            <span className="text-sm text-label-secondary">{euro(total(ticket, sel))}</span>
             {step === 'Summary' ? (
               <button onClick={() => setDone(true)} className="rounded bg-brand px-4 py-2 font-semibold text-white">
                 Log in and pay
@@ -418,7 +418,7 @@ export const BuyerC: FC<BuyerProps> = ({ ticket, compact }) => {
           <p className="font-medium">
             {o.name || '(unnamed)'} <Availability o={o} />
           </p>
-          <p className="text-xs text-gray-400">{o.description}</p>
+          <p className="text-xs text-label-secondary">{o.description}</p>
         </div>
         <p className="w-20 text-right">{kind === 'addon' ? '+ ' : ''}{o.price === 0 ? 'Free' : euro(o.price)}</p>
         <button
@@ -434,7 +434,7 @@ export const BuyerC: FC<BuyerProps> = ({ ticket, compact }) => {
 
   return (
     <div className={`text-label-primary ${compact ? '' : 'mx-auto max-w-5xl p-6'}`}>
-      {!compact && <p className="text-sm text-gray-400">eduhub.opencampus.sh/course/123/ticket</p>}
+      {!compact && <p className="text-sm text-label-secondary">eduhub.opencampus.sh/course/123/ticket</p>}
       <h1 className="mb-6 text-2xl font-bold">{COURSE.title}</h1>
       <div className={`grid gap-8 ${compact ? '' : 'md:grid-cols-[1fr_18rem]'}`}>
         <div>
@@ -461,13 +461,13 @@ export const BuyerC: FC<BuyerProps> = ({ ticket, compact }) => {
             </>
           )}
         </div>
-        <aside className="h-fit rounded-lg bg-bg-card p-4 md:sticky md:top-4">
+        <aside className="h-fit rounded-lg bg-bg-secondary p-4 md:sticky md:top-4">
           {done ? (
             <ContinueSimulation ticket={ticket} sel={sel} onBack={() => setDone(false)} />
           ) : (
             <>
               <h2 className="mb-3 font-semibold">Your order</h2>
-              {!tier && <p className="text-sm text-gray-400">No ticket chosen yet.</p>}
+              {!tier && <p className="text-sm text-label-secondary">No ticket chosen yet.</p>}
               {tier && (
                 <p className="flex justify-between text-sm">
                   <span>{tier.name}</span>
@@ -485,7 +485,7 @@ export const BuyerC: FC<BuyerProps> = ({ ticket, compact }) => {
                 <span>{euro(total(ticket, sel))}</span>
               </p>
               {missing.length > 0 && tier && (
-                <p className="mt-2 text-xs text-orange-300">Still needed: {missing.map((q) => q.label).join(', ')}</p>
+                <p className="mt-2 text-xs text-cta-text">Still needed: {missing.map((q) => q.label).join(', ')}</p>
               )}
               <button
                 disabled={!tier || missing.length > 0}
@@ -494,7 +494,7 @@ export const BuyerC: FC<BuyerProps> = ({ ticket, compact }) => {
               >
                 Continue to login
               </button>
-              <p className="mt-2 text-xs text-gray-400">You log in on the next step. Nothing is reserved yet.</p>
+              <p className="mt-2 text-xs text-label-secondary">You log in on the next step. Nothing is reserved yet.</p>
             </>
           )}
         </aside>
