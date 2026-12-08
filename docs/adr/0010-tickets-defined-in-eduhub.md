@@ -1,0 +1,75 @@
+# ADR 0010: Define Tickets in EduHub, not in a Formbricks questionnaire
+
+## Status
+Proposed (2026-12-08), under discussion
+
+## Context
+
+A paid course with options is set up today across two systems:
+
+1. In Formbricks, the organizer builds a link survey with the hidden fields
+   `eduhubUserId` and `eduhubCourseId`, turns on the completion event and
+   writes prices into the answer labels as text ("Certificate (+€50)").
+2. In EduHub (Manage Courses, expanded course row), the organizer pastes the
+   survey URL, enters the base price in cents, runs "Validate Add-ons", which
+   extracts prices from the labels by regex, and confirms each price again in
+   cents next to raw question and choice IDs.
+
+This fails the people who set up most tickets, organizers who are not
+technical, and lets setup errors reach buyers:
+
+- Prices live twice (labels and `CourseAddonMapping`) and drift apart; removed
+  choices and old surveys leave mappings behind, and the UI cannot delete them.
+- After the survey, EduHub polls Formbricks for the response. If it is not
+  found (missing hidden fields, timing), the buyer pays the base price only and
+  nobody is told.
+- The program default survey is saved without any check, and each course still
+  validates its add-ons on its own.
+- Formbricks has no notion of capacity, so limited options cannot be enforced
+  there.
+
+Alternatives considered:
+
+- **Guide the two-system setup** (wizard, live checks, deep links). Still two
+  sources of truth and the response polling.
+- **Define the Ticket in EduHub and generate the Formbricks survey from it.**
+  One source of truth, but keeps the polling and the iframe, and capacity must
+  be enforced in EduHub anyway.
+- **Define and collect the Ticket in EduHub; Formbricks only for application
+  questionnaires.** Chosen.
+- **Drop Formbricks everywhere.** Application questionnaires use it well; out
+  of scope.
+
+## Decision
+
+A **Ticket** (see `CONTEXT.md`) is defined and bought entirely in EduHub:
+
+- **Ticket Tiers**: the buyer picks exactly one; its price replaces the base
+  price. Eligibility (e.g. student) is the buyer's own statement.
+- **Add-ons**: optional extras on top of the tier.
+- **Option Capacity** per tier and add-on. Paid purchases and open checkouts
+  count; an open checkout releases its count when the Stripe session expires.
+  Sold-out options stay visible, greyed out.
+- **Ticket Questions** that collect information only.
+- **Ticket Template** per Program, copied into a course once, when it first
+  becomes a paid registration type.
+
+Formbricks remains for application questionnaires only.
+
+Paid courses keep today's model for refusals: the buyer pays first, the
+organizers may decline the registration and refund the money in Stripe.
+
+## Open questions
+
+Being settled in the design discussion; this ADR is updated as they are.
+
+- Conditional display (show an option or question only after another choice).
+- Migration of courses that use a Formbricks enrollment survey today.
+- The organizer's setup screen and its checks before a course goes on sale.
+
+## Success criteria
+
+- A new organizer sets up a Ticket with two tiers and two add-ons in under
+  10 minutes, without help or documentation.
+- No setup error reaches a buyer: every mistake is caught before the course is
+  on sale.
