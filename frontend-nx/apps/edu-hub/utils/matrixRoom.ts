@@ -72,3 +72,9 @@ export function isValidMatrixRoomId(roomId: string | null | undefined): boolean 
   const port = match[1]?.match(/:(\d+)$/)?.[1];
   return port === undefined || (Number(port) >= 1 && Number(port) <= 65535);
 }
+
+/** The room in the Element web app, or null when no Element URL is configured. */
+export function elementRoomUrl(roomId: string): string | null {
+  const elementBaseUrl = process.env.NEXT_PUBLIC_MATRIX_ELEMENT_CLIENT_URL?.replace(/\/+$/, '');
+  return elementBaseUrl ? `${elementBaseUrl}/#/room/${roomId}` : null;
+}
