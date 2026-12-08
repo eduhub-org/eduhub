@@ -50,22 +50,36 @@ A **Ticket** (see `CONTEXT.md`) is defined and bought entirely in EduHub:
 - **Option Capacity** per tier and add-on. Paid purchases and open checkouts
   count; an open checkout releases its count when the Stripe session expires.
   Sold-out options stay visible, greyed out.
-- **Ticket Questions** that collect information only.
 - **Ticket Template** per Program, copied into a course once, when it first
   becomes a paid registration type.
+- **Conditions**, one kind only: an Add-on or Ticket Question can be limited
+  to buyers who chose certain Ticket Tiers or Add-ons. Conditions do not chain.
+- **Ticket Questions** collect information only. Types: short text, long text, single choice,
+  multiple choice and checkbox, each required or optional. Answers appear in
+  the course's participant list and CSV export.
 
-Formbricks remains for application questionnaires only.
+Formbricks remains for application questionnaires only. The Formbricks
+enrollment survey, "Validate Add-ons", `CourseAddonMapping` and the response
+polling are removed (no course used them in the 2026-11-05 backup; confirm
+before removing).
+
+Setting up: a **Ticket** tab on the course's manage page, with a live preview
+of what the buyer sees. Prices are entered in euros with decimals. A paid
+course cannot be published until its Ticket passes the checks (at least one
+tier, prices above 0, no empty names); the tab lists what is missing. After
+the first sale, prices and options can still change for new buyers; a sold
+option can be hidden but not deleted.
+
+Public course page: every tier with its price when there are up to three,
+otherwise "from" the cheapest.
 
 Paid courses keep today's model for refusals: the buyer pays first, the
 organizers may decline the registration and refund the money in Stripe.
 
 ## Open questions
 
-Being settled in the design discussion; this ADR is updated as they are.
-
-- Conditional display (show an option or question only after another choice).
-- Migration of courses that use a Formbricks enrollment survey today.
-- The organizer's setup screen and its checks before a course goes on sale.
+- Buying from other websites (a "Buy ticket" button on an organizer's own
+  site): what to build now so it stays possible.
 
 ## Success criteria
 
