@@ -4339,6 +4339,8 @@
     "to_course": "Go to course page",
     "unread_total": "{count, plural, one {# new message} other {# new messages}}",
     "not_authenticated": "You need to be signed in to see your course chats.",
-    "not_found": "There is no chat for this course for you here. Choose a course from the list."
+    "not_found": "There is no chat for this course for you here. Choose a course from the list.",
+    "not_found_none": "There is no chat for this course for you here. You are not in a course with a course chat yet.",
+    "load_failed": "Your chats could not be loaded right now. Please try again in a moment."
   }
 }

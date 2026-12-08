@@ -7,7 +7,7 @@ language: de
 summary: Wie Du den Kurs-Chat auf der Kursseite verbindest, darin schreibst und wie er mit der Element-App zusammenhängt.
 ---
 
-Hat ein Kurs einen **Kurs-Chat**, tauschst Du Dich darin mit den anderen Teilnehmenden und der Kursleitung aus. Sobald Deine Anmeldung bestätigt ist, bei Events mit direkter Anmeldung gleich nach der Anmeldung, steht er auf der Kursseite: am Computer und Tablet rechts neben dem Kurs, auf dem Handy im Reiter **Chat** oben auf der Seite. Ob ein Kurs einen Kurs-Chat hat, legen die Organisator:innen fest.
+Hat ein Kurs einen **Kurs-Chat**, tauschst Du Dich darin mit den anderen Teilnehmenden und der Kursleitung aus. Sobald Deine Anmeldung bestätigt ist, bei Events mit direkter Anmeldung gleich nach der Anmeldung, steht er auf der Kursseite: am Computer und Tablet rechts neben dem Kurs, auf dem Handy im Reiter **Chat** oben auf der Seite. Hast Du Dich ohne Konto für ein Event angemeldet, siehst Du den Kurs-Chat nicht; dafür brauchst Du ein EduHub-Konto. Ob ein Kurs einen Kurs-Chat hat, legen die Organisator:innen fest.
 
 Der Kurs-Chat ist ein Raum im Chat von opencampus.sh. Du schreibst darin mit Deinem **Chat-Konto**, das zu Deinem EduHub-Konto gehört. Wer nicht zu opencampus.sh gehört, kann ihm nicht beitreten.
 

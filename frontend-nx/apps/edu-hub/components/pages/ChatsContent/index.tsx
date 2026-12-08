@@ -24,7 +24,7 @@ const ChatsContent: FC = () => {
   const t = useTranslations('chatsPage');
   const router = useRouter();
   const status = useMatrixClient();
-  const { current, past, loading } = useMyCourseChats();
+  const { current, past, loading, error } = useMyCourseChats();
   const connected = status.state === 'ready' || status.state === 'offline';
   const client = connected ? status.client : null;
   const all = useMemo(() => [...current, ...past], [current, past]);
@@ -46,7 +46,8 @@ const ChatsContent: FC = () => {
   const selected = all.find((entry) => entry.courseId === requested) ?? null;
   // A link to a course whose chat is not in the list: say so rather than
   // quietly showing another course's chat.
-  const requestedMissing = router.query.course !== undefined && !selected;
+  // Only once the list really loaded: a failed request says nothing about the course.
+  const requestedMissing = router.query.course !== undefined && !selected && !error;
   // Wide screens always show a chat; phones show the list until one is chosen.
   const shown = selected ?? (requestedMissing ? null : sortedCurrent[0] ?? null);
 
@@ -66,11 +67,14 @@ const ChatsContent: FC = () => {
       </div>
     );
   }
+  if (error && all.length === 0) {
+    return <p className="pt-32 text-center text-label-secondary">{t('load_failed')}</p>;
+  }
   if (all.length === 0) {
     return (
       <div className="mx-auto max-w-md px-6 pt-32 text-center">
         <h1 className="text-2xl font-bold text-label-primary">{t('title')}</h1>
-        <p className="mt-4 text-label-secondary">{t(requestedMissing ? 'not_found' : 'none')}</p>
+        <p className="mt-4 text-label-secondary">{t(requestedMissing ? 'not_found_none' : 'none')}</p>
       </div>
     );
   }

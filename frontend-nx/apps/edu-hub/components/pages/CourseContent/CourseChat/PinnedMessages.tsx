@@ -1,7 +1,7 @@
 import { FC, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { MdPushPin } from 'react-icons/md';
-import { RoomEvent } from 'matrix-js-sdk';
+import { EventType, RoomEvent } from 'matrix-js-sdk';
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk';
 
 interface PinnedMessage {
@@ -31,15 +31,18 @@ const PinnedMessages: FC<PinnedMessagesProps> = ({ client, room, pinnedIds, even
   const fetched = useRef(new Map<string, PinnedMessage>());
   const [redactions, setRedactions] = useState(0);
 
-  // A pin deleted after it was fetched has to be fetched again to show as deleted.
+  // A pin deleted after it was fetched has to be fetched again to show as
+  // deleted. RoomEvent.Redaction only fires for messages in the loaded
+  // timeline, so watch the redaction events themselves as they arrive.
   useEffect(() => {
-    const onRedaction = (event: MatrixEvent) => {
+    const onTimeline = (event: MatrixEvent, eventRoom: Room | undefined) => {
+      if (eventRoom?.roomId !== room.roomId || event.getType() !== EventType.RoomRedaction) return;
       const redacts = event.event.redacts ?? (event.getContent().redacts as string | undefined);
       if (redacts && fetched.current.delete(redacts)) setRedactions((count) => count + 1);
     };
-    room.on(RoomEvent.Redaction, onRedaction);
+    room.on(RoomEvent.Timeline, onTimeline);
     return () => {
-      room.off(RoomEvent.Redaction, onRedaction);
+      room.off(RoomEvent.Timeline, onTimeline);
     };
   }, [room]);
 

@@ -4324,6 +4324,8 @@
     "to_course": "Zur Kursseite",
     "unread_total": "{count, plural, one {# neue Nachricht} other {# neue Nachrichten}}",
     "not_authenticated": "Du musst angemeldet sein, um Deine Kurs-Chats zu sehen.",
-    "not_found": "Den Chat zu diesem Kurs gibt es für Dich hier nicht. Wähle einen Kurs aus der Liste."
+    "not_found": "Den Chat zu diesem Kurs gibt es für Dich hier nicht. Wähle einen Kurs aus der Liste.",
+    "not_found_none": "Den Chat zu diesem Kurs gibt es für Dich hier nicht. Du bist noch in keinem Kurs mit Kurs-Chat.",
+    "load_failed": "Deine Chats konnten gerade nicht geladen werden. Versuch es gleich noch einmal."
   }
 }
