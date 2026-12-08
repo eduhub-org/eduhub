@@ -2,13 +2,14 @@ import { safeReturnTo } from './config';
 import {
   abandonMatrixLogin,
   completeMatrixLogin,
+  createMatrixClientFromSession,
   logoutAllMatrixSessions,
   logoutMatrix,
   MatrixLoginError,
   parseMatrixCallback,
   startMatrixLogin,
 } from './oauth';
-import { loadMatrixSession, saveMatrixSession, takePendingMatrixLogin } from './session';
+import { clearMatrixSessionIfCurrent, loadMatrixSession, saveMatrixSession, takePendingMatrixLogin } from './session';
 
 const metadata = { issuer: 'https://auth.test/', authorization_endpoint: 'https://auth.test/authorize' };
 const registerClient = jest.fn(async () => 'client-1');
@@ -347,5 +348,42 @@ describe('logoutMatrix', () => {
     expect(logout).toHaveBeenCalledTimes(2);
     expect(loadMatrixSession('u1')).toBeNull();
     expect(loadMatrixSession('u2')).toBeNull();
+  });
+});
+
+describe('stored session from two tabs', () => {
+  const stored = {
+    homeserverUrl: 'https://matrix.test/',
+    userId: '@ina.lehr.abc123:test',
+    deviceId: 'DEVICE1',
+    accessToken: 'old-access',
+    refreshToken: 'old-refresh',
+    oauthClientId: 'client-1',
+    issuer: 'https://auth.test/',
+  };
+  type RefreshOpts = { onTokenRefresh: (tokens: { accessToken: string; refreshToken?: string }) => void };
+  const refreshOf = () => (createClient.mock.calls[0] as unknown as [RefreshOpts])[0].onTokenRefresh;
+
+  it('saves refreshed tokens of the session it runs', async () => {
+    saveMatrixSession('eduhub-1', stored);
+    await createMatrixClientFromSession('eduhub-1', stored);
+    refreshOf()({ accessToken: 'new-access', refreshToken: 'new-refresh' });
+    expect(loadMatrixSession('eduhub-1')).toMatchObject({ accessToken: 'new-access', refreshToken: 'new-refresh' });
+  });
+
+  it('keeps a newer login another tab saved', async () => {
+    saveMatrixSession('eduhub-1', stored);
+    await createMatrixClientFromSession('eduhub-1', stored);
+    saveMatrixSession('eduhub-1', { ...stored, accessToken: 'other-tab-access' });
+    refreshOf()({ accessToken: 'new-access', refreshToken: 'new-refresh' });
+    expect(loadMatrixSession('eduhub-1')?.accessToken).toBe('other-tab-access');
+  });
+
+  it('forgets only the session whose tokens ended', () => {
+    saveMatrixSession('eduhub-1', { ...stored, accessToken: 'other-tab-access' });
+    expect(clearMatrixSessionIfCurrent('eduhub-1', 'old-access')).toBe(false);
+    expect(loadMatrixSession('eduhub-1')).not.toBeNull();
+    expect(clearMatrixSessionIfCurrent('eduhub-1', 'other-tab-access')).toBe(true);
+    expect(loadMatrixSession('eduhub-1')).toBeNull();
   });
 });

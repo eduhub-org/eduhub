@@ -12,7 +12,7 @@
 import type { MatrixClient } from 'matrix-js-sdk';
 
 import { createMatrixClientFromSession } from './oauth';
-import { clearMatrixSession, loadMatrixSession } from './session';
+import { clearMatrixSessionIfCurrent, loadMatrixSession } from './session';
 
 export type MatrixClientStatus =
   | { state: 'connecting' }
@@ -84,9 +84,16 @@ const run = async (s: Shared) => {
   // The token is gone for good (refresh failed, or the session was ended
   // elsewhere): forget it, so the chat offers to connect again.
   client.on(HttpApiEvent.SessionLoggedOut, () => {
-    clearMatrixSession(s.eduHubUserId);
+    const ended = clearMatrixSessionIfCurrent(s.eduHubUserId, client.getAccessToken());
     stop(s);
-    setStatus(s, { state: 'needs-login' });
+    if (ended || !loadMatrixSession(s.eduHubUserId)) {
+      setStatus(s, { state: 'needs-login' });
+      return;
+    }
+    // A newer login was saved meanwhile (another tab): start again with it.
+    s.stopped = false;
+    setStatus(s, { state: 'connecting' });
+    start(s);
   });
 
   await client.startClient({ initialSyncLimit: 30, lazyLoadMembers: true });
@@ -106,7 +113,15 @@ const start = (s: Shared) => {
         resolve();
         return;
       }
-      run(s).catch(() => setStatus(s, { state: 'error' }));
+      run(s).catch(() => {
+        // Let another tab (or a later retry here) take over instead of
+        // holding the lock for a client that never started.
+        s.client?.stopClient();
+        s.client = undefined;
+        s.releaseLock = undefined;
+        resolve();
+        setStatus(s, { state: 'error' });
+      });
     });
 
   navigator.locks.request(lockName, { ifAvailable: true }, (lock) => {

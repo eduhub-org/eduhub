@@ -110,3 +110,15 @@ export const takePendingMatrixLogin = (state: string, now = Date.now()): Pending
   if (!pending || now - pending.createdAt > PENDING_MAX_AGE_MS) return null;
   return pending;
 };
+
+/**
+ * Forgets the stored session only if it is still the one with this access
+ * token. A tab whose session ended must not wipe a newer login that another
+ * tab saved in the meantime.
+ */
+export const clearMatrixSessionIfCurrent = (eduHubUserId: string, accessToken: string | null): boolean => {
+  const stored = loadMatrixSession(eduHubUserId);
+  if (!stored || stored.accessToken !== accessToken) return false;
+  clearMatrixSession(eduHubUserId);
+  return true;
+};

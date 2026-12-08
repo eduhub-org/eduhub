@@ -24,7 +24,7 @@ const ChatsContent: FC = () => {
   const t = useTranslations('chatsPage');
   const router = useRouter();
   const status = useMatrixClient();
-  const { current, past, loading } = useMyCourseChats();
+  const { current, past, loading, error } = useMyCourseChats();
   const connected = status.state === 'ready' || status.state === 'offline';
   const client = connected ? status.client : null;
   const all = useMemo(() => [...current, ...past], [current, past]);
@@ -44,8 +44,12 @@ const ChatsContent: FC = () => {
 
   const requested = Number(router.query.course);
   const selected = all.find((entry) => entry.courseId === requested) ?? null;
+  // A link to a course whose chat is not in the list: say so rather than
+  // quietly showing another course's chat.
+  // Only once the list really loaded: a failed request says nothing about the course.
+  const requestedMissing = router.query.course !== undefined && !selected && !error;
   // Wide screens always show a chat; phones show the list until one is chosen.
-  const shown = selected ?? sortedCurrent[0] ?? null;
+  const shown = selected ?? (requestedMissing ? null : sortedCurrent[0] ?? null);
 
   const select = (courseId: number | null) => {
     router.replace({ pathname: router.pathname, query: courseId ? { course: courseId } : {} }, undefined, {
@@ -63,11 +67,14 @@ const ChatsContent: FC = () => {
       </div>
     );
   }
+  if (error && all.length === 0) {
+    return <p className="pt-32 text-center text-label-secondary">{t('load_failed')}</p>;
+  }
   if (all.length === 0) {
     return (
       <div className="mx-auto max-w-md px-6 pt-32 text-center">
         <h1 className="text-2xl font-bold text-label-primary">{t('title')}</h1>
-        <p className="mt-4 text-label-secondary">{t('none')}</p>
+        <p className="mt-4 text-label-secondary">{t(requestedMissing ? 'not_found_none' : 'none')}</p>
       </div>
     );
   }
@@ -76,6 +83,11 @@ const ChatsContent: FC = () => {
   const list = (
     <nav aria-label={t('title')} className="flex min-h-0 flex-col">
       <h1 className="px-3 pb-3 text-2xl font-bold text-label-primary">{t('title')}</h1>
+      {requestedMissing && (
+        <p role="status" className="mx-3 mb-3 rounded-lg bg-bg-secondary px-3 py-2 text-sm text-label-secondary">
+          {t('not_found')}
+        </p>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto pr-1">
         <ChatList
           entries={sortedCurrent}
