@@ -1,6 +1,9 @@
 import { FC, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Method } from 'matrix-js-sdk';
 import type { MatrixClient } from 'matrix-js-sdk';
+
+import { isSafeImageType, mediaPath, parseMxc } from './media';
 
 interface MatrixImageProps {
   client: MatrixClient;
@@ -9,18 +12,24 @@ interface MatrixImageProps {
   alt: string;
 }
 
-const THUMBNAIL_WIDTH = 640;
-const THUMBNAIL_HEIGHT = 480;
+const THUMBNAIL_QUERY = { width: '640', height: '480', method: 'scale' };
 
 /**
  * Media on the homeserver is authenticated (Matrix 1.11): the download needs
- * the access token in the Authorization header, which an <img src> cannot
- * send. So the image is fetched and shown from a blob URL.
+ * the access token, which an <img src> cannot send. So the image is fetched
+ * through the client, which also refreshes an expired token and retries, and
+ * shown from a blob URL.
  */
-const fetchMedia = async (client: MatrixClient, url: string): Promise<string> => {
-  const response = await fetch(url, { headers: { Authorization: `Bearer ${client.getAccessToken()}` } });
-  if (!response.ok) throw new Error(`Media request failed with HTTP ${response.status}`);
-  return URL.createObjectURL(await response.blob());
+const fetchMedia = async (client: MatrixClient, mxcUrl: string, kind: 'download' | 'thumbnail'): Promise<Blob> => {
+  const parts = parseMxc(mxcUrl);
+  if (!parts) throw new Error('Not an mxc URL');
+  return client.http.authedRequest<Blob>(
+    Method.Get,
+    mediaPath(parts, kind),
+    kind === 'thumbnail' ? THUMBNAIL_QUERY : undefined,
+    undefined,
+    { prefix: '/_matrix/client/v1', rawResponseBody: true }
+  );
 };
 
 /** An m.image message: a thumbnail that opens the full image. */
@@ -32,14 +41,9 @@ const MatrixImage: FC<MatrixImageProps> = ({ client, mxcUrl, alt }) => {
   useEffect(() => {
     let objectUrl: string | null = null;
     let cancelled = false;
-    // GET /_matrix/client/v1/media/thumbnail/{server}/{mediaId}?width&height&method=scale
-    const url = client.mxcUrlToHttp(mxcUrl, THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT, 'scale', false, true, true);
-    if (!url) {
-      setFailed(true);
-      return undefined;
-    }
-    fetchMedia(client, url)
-      .then((blobUrl) => {
+    fetchMedia(client, mxcUrl, 'thumbnail')
+      .then((blob) => {
+        const blobUrl = URL.createObjectURL(blob);
         objectUrl = blobUrl;
         if (cancelled) URL.revokeObjectURL(blobUrl);
         else setThumbnail(blobUrl);
@@ -52,13 +56,15 @@ const MatrixImage: FC<MatrixImageProps> = ({ client, mxcUrl, alt }) => {
   }, [client, mxcUrl]);
 
   const openFull = async () => {
-    // GET /_matrix/client/v1/media/download/{server}/{mediaId}
-    const url = client.mxcUrlToHttp(mxcUrl, undefined, undefined, undefined, false, true, true);
-    if (!url) return;
     const tab = window.open('', '_blank');
     try {
-      const blobUrl = await fetchMedia(client, url);
-      if (tab) tab.location.href = blobUrl;
+      const blob = await fetchMedia(client, mxcUrl, 'download');
+      // Only real raster images: a blob URL runs with EduHub's origin.
+      if (!tab || !isSafeImageType(blob.type)) {
+        tab?.close();
+        return;
+      }
+      tab.location.href = URL.createObjectURL(blob);
     } catch {
       tab?.close();
     }
