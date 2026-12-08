@@ -76,10 +76,19 @@ otherwise "from" the cheapest.
 Paid courses keep today's model for refusals: the buyer pays first, the
 organizers may decline the registration and refund the money in Stripe.
 
-## Open questions
+Ready for buying from other websites: a later widget (a "Buy ticket" button
+on an organizer's own site) opens EduHub's buying page in a new tab or popup;
+it cannot run inside an iframe there, because the Keycloak realm sets
+`frame-ancestors 'self'` and Stripe Checkout cannot be framed. Built now so the
+widget needs little later:
 
-- Buying from other websites (a "Buy ticket" button on an organizer's own
-  site): what to build now so it stays possible.
+- The buyer's dialog also exists as its own page, `/course/{id}/ticket`: a
+  dialog on the course page, a full page when opened directly, one component.
+- The buyer chooses tier, add-ons and answers before logging in; the choice
+  survives the Keycloak redirect. Nothing is held before checkout.
+- The Stripe success and cancel URLs accept an optional return address. With
+  the widget, the success page shows "Back to {site}" for return addresses the
+  Program has registered; nothing else is followed.
 
 ## Success criteria
 
