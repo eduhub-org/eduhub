@@ -284,6 +284,9 @@ export const createMatrixClientFromSession = async (
     refreshToken: matrixSession.refreshToken,
     oauthClientId: matrixSession.oauthClientId,
     onTokenRefresh: ({ accessToken, refreshToken, expiry }) => {
+      // Another tab may have logged in again since; keep its newer session.
+      const stored = loadMatrixSession(eduHubUserId);
+      if (stored && stored.accessToken !== current.accessToken) return;
       current = {
         ...current,
         accessToken,
