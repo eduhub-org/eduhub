@@ -10,6 +10,7 @@ import { Button } from '../../../common/Button';
 import { useDisplayDate } from '../../../../helpers/dateTimeHelpers';
 import { isInvitationExpired } from './types';
 import { elementRoomUrl } from '../../../../utils/matrixRoom';
+import { useCourseChatsAvailable } from '../../../../hooks/courseChatsAvailable';
 
 /**
  * Props for the RegistrationStatus component
@@ -81,7 +82,12 @@ const courseActionButtonClassName =
 const CourseLinkInfos: FC<{ course: Course_Course_by_pk }> = ({ course }) => {
   const t = useTranslations('course');
 
-  const chatLink = buildCourseChatLink(course);
+  const courseChatsAvailable = useCourseChatsAvailable();
+  const { matrixRoomId } = course as Course_Course_by_pk & { matrixRoomId?: string | null };
+  // With the embedded course chat on, the button opens it on the chats page;
+  // Element stays one click away in the chat's header.
+  const chatLink =
+    courseChatsAvailable && matrixRoomId ? `/chats?course=${course.id}` : buildCourseChatLink(course);
   // The meeting link is only on the logged-in course query (CourseWithEnrollment):
   // Hasura returns it to confirmed participants, instructors and admins only.
   const onlineLocation = course.CourseLocations?.find((location) => location.locationOption === 'ONLINE') as
