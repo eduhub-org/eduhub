@@ -84,11 +84,11 @@ Paying by SEPA Lastschrift: the course place or job posting is granted at checko
 _Avoid_: SEPA (on its own, in copy)
 
 **Ticket**:
-What a buyer chooses when registering for a paid course: exactly one **Ticket Tier**, any **Add-ons**, and answers to the **Ticket Questions**. Defined in EduHub, not in a questionnaire (ADR 0010).
+What a person chooses when registering directly for a course, free or paid: exactly one **Ticket Tier**, any **Add-ons**, and answers to the **Ticket Questions**. Defined in EduHub, not in a questionnaire (ADR 0010).
 _Avoid_: Enrollment survey, questionnaire (for the ticket itself)
 
 **Ticket Tier**:
-One of the mutually exclusive prices of a Ticket (e.g. student, regular, supporter). Its price replaces the base price. Eligibility is the buyer's own statement; nobody checks proof.
+One of the mutually exclusive choices of a Ticket (e.g. student, regular, supporter), each with its own price, which may be 0. Its price replaces the base price. Eligibility is the buyer's own statement; nobody checks proof.
 _Avoid_: Discount, price level
 
 **Add-on**:
@@ -103,7 +103,7 @@ The most times a Ticket Tier or Add-on can be sold. Paid purchases and open chec
 _Avoid_: Stock, inventory
 
 **Ticket Template**:
-A Program's default Ticket. It is copied into a course once, when the course first becomes a paid registration type; after that the course's Ticket is its own, and changes to the template do not reach it.
+A Program's default Ticket. It is copied into a course once, when the course first gets a direct registration type; after that the course's Ticket is its own, and changes to the template do not reach it.
 
 ### Organizers
 

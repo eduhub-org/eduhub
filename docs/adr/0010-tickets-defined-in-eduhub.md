@@ -1,7 +1,7 @@
 # ADR 0010: Define Tickets in EduHub, not in a Formbricks questionnaire
 
 ## Status
-Proposed (2026-12-08), under discussion
+Accepted (2026-12-08)
 
 ## Context
 
@@ -42,21 +42,30 @@ Alternatives considered:
 
 ## Decision
 
-A **Ticket** (see `CONTEXT.md`) is defined and bought entirely in EduHub:
+A **Ticket** (see `CONTEXT.md`) is defined and bought entirely in EduHub, for
+every course with direct registration, free or paid. A course is paid when at
+least one of its prices is above 0.
+
 
 - **Ticket Tiers**: the buyer picks exactly one; its price replaces the base
   price. Eligibility (e.g. student) is the buyer's own statement.
+  Free tiers (price 0) are allowed.
 - **Add-ons**: optional extras on top of the tier.
 - **Option Capacity** per tier and add-on. Paid purchases and open checkouts
   count; an open checkout releases its count when the Stripe session expires.
   Sold-out options stay visible, greyed out.
 - **Ticket Template** per Program, copied into a course once, when it first
-  becomes a paid registration type.
+  gets a direct registration type.
 - **Conditions**, one kind only: an Add-on or Ticket Question can be limited
   to buyers who chose certain Ticket Tiers or Add-ons. Conditions do not chain.
 - **Ticket Questions** collect information only. Types: short text, long text, single choice,
   multiple choice and checkbox, each required or optional. Answers appear in
   the course's participant list and CSV export.
+
+- **VAT per option**: each tier and add-on has a VAT rate, defaulting to the
+  organization's `defaultVatRate`; the organizer can choose another rate or
+  exempt under "More options" (e.g. an exempt course with a dinner at 19%).
+  To be confirmed with bookkeeping before release.
 
 Formbricks remains for application questionnaires only. The Formbricks
 enrollment survey, "Validate Add-ons", `CourseAddonMapping` and the response
@@ -64,10 +73,10 @@ polling are removed (no course used them in the 2026-11-05 backup; confirm
 before removing).
 
 Setting up: a **Ticket** tab on the course's manage page, with a live preview
-of what the buyer sees. Prices are entered in euros with decimals. A paid
-course cannot be published until its Ticket passes the checks (at least one
-tier, prices above 0, no empty names); the tab lists what is missing. After
-the first sale, prices and options can still change for new buyers; a sold
+of what the buyer sees. Prices are entered in euros with decimals. A course
+cannot be published until its Ticket passes the checks (at least one tier,
+no empty names; on a paid course, a tier priced 0 must be confirmed by the
+organizer); the tab lists what is missing. After the first sale, prices and options can still change for new buyers; a sold
 option can be hidden but not deleted.
 
 Public course page: every tier with its price when there are up to three,
