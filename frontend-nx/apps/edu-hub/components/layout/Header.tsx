@@ -12,6 +12,10 @@ import { ClientOnly } from '@opencampus/shared-components';
 import { OnlyDesktop } from '@opencampus/shared-components';
 import { useLocale } from 'next-intl';
 import UserCard from '../common/UserCard';
+import dynamic from 'next/dynamic';
+import { useCourseChatsAvailable } from '../../hooks/courseChatsAvailable';
+
+const HeaderChatLink = dynamic(() => import('./HeaderChatLink'), { ssr: false });
 
 export const Header: FC = () => {
   const isLoggedIn = useIsLoggedIn();
@@ -19,6 +23,7 @@ export const Header: FC = () => {
   const [menuAnchorElement, setMenuAnchorElement] = useState<HTMLElement>();
 
   const user = useUser();
+  const courseChatsAvailable = useCourseChatsAvailable();
 
   const openMenu = useCallback((event: MouseEvent<HTMLElement>) => {
     setMenuAnchorElement(event.currentTarget);
@@ -74,7 +79,8 @@ export const Header: FC = () => {
         <ClientOnly>
           <div className="shrink-0">
             {isLoggedIn && user ? (
-              <div className="flex">
+              <div className="flex items-center">
+                {courseChatsAvailable && <HeaderChatLink />}
                 <div className="flex">
                   {/* A real <button>, not a clickable <div>: the click has to move focus onto the
                       trigger before the menu opens. With nothing focused (document.body), Chrome

@@ -11,6 +11,7 @@ import { useIsAdmin, useIsInstructor, useIsOrgAdmin } from '../../hooks/authenti
 import { useOrgAdminCapabilities } from '../../hooks/orgAdminCapabilities';
 import { useTranslations } from 'next-intl';
 import useLogout from '../../hooks/logout';
+import { useCourseChatsAvailable } from '../../hooks/courseChatsAvailable';
 
 interface IProps {
   anchorElement: HTMLElement;
@@ -119,6 +120,7 @@ export const Menu: FC<IProps> = ({ anchorElement, isVisible, setVisible }) => {
     canViewStatisticsMenu;
 
   const t = useTranslations('common');
+  const courseChatsAvailable = useCourseChatsAvailable();
 
   const logout = useLogout();
 
@@ -161,6 +163,12 @@ export const Menu: FC<IProps> = ({ anchorElement, isVisible, setVisible }) => {
       >
         {t('menu.my_certificates')}
       </MenuItem>
+
+      {courseChatsAvailable && (
+        <MenuItem component={Link} href="/chats" onClick={closeMenu} selected={isActiveRoute('/chats')}>
+          {t('menu.chats')}
+        </MenuItem>
+      )}
 
       {hasManagement && <Divider component="li" />}
       {hasManagement && <ListSubheader disableSticky>{t('menu.section_management')}</ListSubheader>}

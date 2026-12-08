@@ -83,9 +83,11 @@ module "keycloak_service" {
       name  = "KEYCLOAK_SSO_PREVIEW"
       value = "false"
     },
+    # sslmode=require: pgjdbc defaults to "prefer", which silently falls back
+    # to plaintext. See hasura_db_url in 01_secrets.tf.
     {
       name  = "KC_DB_URL"
-      value = "jdbc:postgresql://${google_sql_database_instance.default.private_ip_address}/keycloak"
+      value = "jdbc:postgresql://${google_sql_database_instance.default.private_ip_address}/keycloak?sslmode=require"
     },
     {
       name  = "KC_BOOTSTRAP_ADMIN_USERNAME"

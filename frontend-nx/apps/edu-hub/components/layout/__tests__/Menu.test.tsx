@@ -11,6 +11,7 @@ let mockCanViewStatistics = false;
 let mockCanManageCourses = false;
 let mockCanManageEvents = false;
 let mockCanManageDegrees = false;
+let mockCourseChatsAvailable = false;
 
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
@@ -24,6 +25,10 @@ jest.mock('../../../hooks/authentication', () => ({
   useIsAdmin: () => mockIsAdmin,
   useIsInstructor: () => mockIsInstructor,
   useIsOrgAdmin: () => mockIsOrgAdmin,
+}));
+
+jest.mock('../../../hooks/courseChatsAvailable', () => ({
+  useCourseChatsAvailable: () => mockCourseChatsAvailable,
 }));
 
 jest.mock('../../../hooks/orgAdminCapabilities', () => ({
@@ -59,6 +64,7 @@ describe('account Menu', () => {
     mockCanManageCourses = false;
     mockCanManageEvents = false;
     mockCanManageDegrees = false;
+    mockCourseChatsAvailable = false;
   });
 
   it('leaves an 8px gap below the avatar trigger', async () => {
@@ -94,6 +100,17 @@ describe('account Menu', () => {
     expect(focused.tagName).toBe('A');
     expect(focused).toHaveAttribute('href', '/my-certificates');
     expect(focused).toHaveAttribute('role', 'menuitem');
+  });
+
+  it('lists the chats page only while the course chat is available', async () => {
+    await renderMenu();
+    expect(screen.queryByRole('menuitem', { name: 'menu.chats' })).toBeNull();
+  });
+
+  it('links the chats page in the personal section', async () => {
+    mockCourseChatsAvailable = true;
+    await renderMenu();
+    expect(screen.getByRole('menuitem', { name: 'menu.chats' })).toHaveAttribute('href', '/chats');
   });
 
   it('activates the logout row with Enter', async () => {
