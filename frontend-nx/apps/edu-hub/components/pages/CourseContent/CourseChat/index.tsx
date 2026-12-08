@@ -130,7 +130,10 @@ const ChatRoom: FC<{
 
   const handleLoadOlder = () => {
     heightBeforeOlder.current = listRef.current?.scrollHeight ?? null;
-    loadOlder();
+    loadOlder().then((loaded) => {
+      // Nothing was added above, so the next update must not shift the list.
+      if (!loaded) heightBeforeOlder.current = null;
+    });
   };
 
   const submit = (event?: FormEvent) => {

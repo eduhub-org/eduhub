@@ -1,4 +1,4 @@
-import { FC, useEffect, useState } from 'react';
+import { FC, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { MdPushPin } from 'react-icons/md';
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk';
@@ -26,22 +26,35 @@ const bodyOf = (content: Record<string, unknown> | undefined): string | null =>
 const PinnedMessages: FC<PinnedMessagesProps> = ({ client, room, pinnedIds, events, canPin, onUnpin }) => {
   const t = useTranslations('matrixChat');
   const [messages, setMessages] = useState<PinnedMessage[]>([]);
+  // Pins fetched from the server, so new messages in the timeline do not fetch them again.
+  const fetched = useRef(new Map<string, PinnedMessage>());
 
   useEffect(() => {
     let cancelled = false;
+    // A pin deleted since it was fetched has to be fetched again.
+    events.forEach((event) => {
+      if (event.getType() !== 'm.room.redaction') return;
+      const redacts = event.event.redacts ?? (event.getContent().redacts as string | undefined);
+      if (redacts) fetched.current.delete(redacts);
+    });
     const resolve = async (id: string): Promise<PinnedMessage> => {
       const loaded = room.findEventById(id);
       if (loaded) {
         return { id, sender: loaded.getSender() ?? '', body: loaded.isRedacted() ? null : bodyOf(loaded.getContent()) };
       }
+      const cached = fetched.current.get(id);
+      if (cached) return cached;
+      let message: PinnedMessage;
       try {
         // An older announcement is usually not in the loaded timeline:
         // GET /rooms/{roomId}/event/{eventId}
         const raw = await client.fetchRoomEvent(room.roomId, id);
-        return { id, sender: raw.sender ?? '', body: bodyOf(raw.content as Record<string, unknown>) };
+        message = { id, sender: raw.sender ?? '', body: bodyOf(raw.content as Record<string, unknown>) };
       } catch {
-        return { id, sender: '', body: null };
+        message = { id, sender: '', body: null };
       }
+      fetched.current.set(id, message);
+      return message;
     };
     Promise.all([...pinnedIds].reverse().map(resolve)).then((resolved) => {
       if (!cancelled) setMessages(resolved);

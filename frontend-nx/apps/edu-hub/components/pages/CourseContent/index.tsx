@@ -41,8 +41,7 @@ import { useIsCourseWithEnrollment } from '../../../hooks/course';
 import { coursePath } from '../../../helpers/coursePath';
 import NotificationSnackbar from '../../common/dialogs/NotificationSnackbar';
 import { useDeclareParticipantPreview } from '../../../contexts/ParticipantPreviewContext';
-import { useViewAs } from '../../../hooks/viewAs';
-import { useAppSettings } from '../../../contexts/AppSettingsContext';
+import { useCourseChatsAvailable } from '../../../hooks/courseChatsAvailable';
 
 // Browser only: it reads the Matrix session from localStorage and runs a sync
 // loop, and keeps matrix-js-sdk out of the server bundle.
@@ -126,8 +125,7 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
   const tChat = useTranslations('matrixChat');
   const isLoggedIn = useIsLoggedIn();
   const userId = useUserId();
-  const { asPlainUser } = useViewAs();
-  const { matrixChatEnabled } = useAppSettings();
+  const courseChatsAvailable = useCourseChatsAvailable();
   const [resetValues, setResetValues] = useState<boolean | null>(null);
   const [showSuccessSnackbar, setShowSuccessSnackbar] = useState(false);
   const { railRef, railTop } = useRailStickyTop();
@@ -319,9 +317,7 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
   const matrixRoomId = authorizedCourseData?.Course_by_pk?.matrixRoomId;
   const isCourseInstructor = !!userId && course.CourseInstructors.some((instructor) => instructor.User?.id === userId);
   const showCourseChat =
-    matrixChatEnabled &&
-    isLoggedIn &&
-    !asPlainUser &&
+    courseChatsAvailable &&
     !!matrixRoomId &&
     (canSeeParticipants || isCourseInstructor);
 

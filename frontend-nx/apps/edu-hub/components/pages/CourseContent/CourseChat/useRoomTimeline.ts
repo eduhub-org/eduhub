@@ -20,7 +20,8 @@ export interface RoomTimeline {
   /** False once the very first message of the room is loaded. */
   canLoadOlder: boolean;
   loadingOlder: boolean;
-  loadOlder: () => Promise<void>;
+  /** Resolves to false when loading failed (e.g. offline); never rejects. */
+  loadOlder: () => Promise<boolean>;
   send: (text: string) => Promise<void>;
   resend: (event: MatrixEvent) => Promise<void>;
 }
@@ -94,11 +95,15 @@ export const useRoomTimeline = (client: MatrixClient, roomId: string): RoomTimel
   }, [room, refresh]);
 
   const loadOlder = useCallback(async () => {
-    if (!room || loadingOlder) return;
+    if (!room || loadingOlder) return false;
     setLoadingOlder(true);
     try {
       // GET /rooms/{id}/messages?dir=b&from=<prev_batch> under the hood.
       await client.scrollback(room, OLDER_PAGE_SIZE);
+      return true;
+    } catch (error) {
+      console.warn('Could not load older chat messages', error);
+      return false;
     } finally {
       setLoadingOlder(false);
       refresh();
