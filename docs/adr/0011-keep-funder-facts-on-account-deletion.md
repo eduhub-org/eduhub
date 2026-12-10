@@ -50,9 +50,17 @@ Alternatives considered for the Certificate data:
   applies to the Course (`Course.projectSubmissionDeadline`, else
   `Program.defaultProjectSubmissionDeadline`); where both are empty, the end
   of the Course's last Session; where there is none, when the Registration
-  was last changed. The PDF's creation time in Cloud Storage would be more
-  precise, but a migration cannot read it; refining the dates from it later
-  is optional.
+  was last changed. A migration cannot read the PDF's creation time in Cloud
+  Storage, so a one-off script
+  (`scripts/refine_certificate_issue_dates/`) replaces the backfilled date
+  with it afterwards, but only where it is plausible for the Course: between
+  the start of the first Session and 6 months after the backfilled date.
+  Many Certificates were imported from the previous platform, and their PDFs
+  carry the import day, not the issue date; for those the backfilled date is
+  closer to the truth and stays. The script's dry run lists PDF creation days
+  shared by many Certificates, so an Admin can check that no other bulk
+  event, such as a mass regeneration, falls inside the window before
+  writing.
 - Accounts deleted before this change are not reconstructed: their
   Certificates and locations stay unknown.
 - Instructor certificates (`CourseInstructor.certificateURL`) are not
@@ -70,4 +78,5 @@ Alternatives considered for the Certificate data:
   fallback rule.
 - Every place that creates, regenerates or removes Certificates has to
   maintain the timestamps, including the degree participations tab.
-- The backfilled dates are approximate.
+- The backfilled dates are approximate where the PDF's creation time is
+  missing or implausible.
