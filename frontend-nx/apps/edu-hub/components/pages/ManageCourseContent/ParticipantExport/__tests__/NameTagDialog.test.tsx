@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { NameTagDialog } from '../NameTagDialog';
-import { readNameTagMemory, writeNameTagMemory } from '../nameTagMemory';
+import { readNameTagFormat, readNameTagMemory, writeNameTagMemory } from '../nameTagMemory';
 import type { AddParticipantsSettings } from '../../ApplicationsTab/AddParticipantsForm';
 
 jest.mock('next-intl', () => ({
@@ -165,5 +165,16 @@ describe('NameTagDialog: enrolling an Extra Person', () => {
   it('offers no enrollment where the caller may not enroll', () => {
     renderDialog({ addParticipants: null });
     expect(screen.queryByRole('button', { name: /enroll_extra_person/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('NameTagDialog: format', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('remembers the picked format right away, without a download', () => {
+    renderDialog();
+    fireEvent.click(screen.getByRole('radio', { name: new RegExp(`${DIALOG}\\.formats\\.PLAIN_A4\\.label`) }));
+
+    expect(readNameTagFormat(window.localStorage)).toBe('PLAIN_A4');
   });
 });

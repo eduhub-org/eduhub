@@ -6,7 +6,7 @@
 import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, PDFFont, rgb } from 'pdf-lib';
 
-import { NameTagLineKind, NameTagPlanInput, planNameTags } from './nameTags';
+import { MM_PER_PT, NameTagLineKind, NameTagPlanInput, planNameTags } from './nameTags';
 
 /**
  * Static cuts of the app's font: the standard PDF fonts can't encode most
@@ -22,8 +22,7 @@ export interface NameTagFonts {
   bold: Uint8Array | ArrayBuffer;
 }
 
-const PT_PER_MM = 72 / 25.4;
-const MM_PER_PT = 1 / PT_PER_MM;
+const PT_PER_MM = 1 / MM_PER_PT;
 
 const LINE_COLORS: Record<NameTagLineKind, ReturnType<typeof rgb>> = {
   firstName: rgb(0, 0, 0),

@@ -11,6 +11,7 @@ import {
   EnrollGuestForCourseVariables,
   EnrollGuestForCourse_enrollGuestForCourse,
 } from '../../../../queries/__generated__/EnrollGuestForCourse';
+import { fullName } from '../ParticipantExport/nameTags';
 
 export interface GuestValues {
   firstName: string;
@@ -29,6 +30,10 @@ export const GUEST_RESULT_KEYS = new Set([
   'ALREADY_ENROLLED',
 ]);
 
+/** The message key to show for a successful enrollment, falling back to the plain one. */
+export const guestResultKey = (messageKey: string | null | undefined): string =>
+  messageKey && GUEST_RESULT_KEYS.has(messageKey) ? messageKey : 'GUEST_ENROLLED';
+
 interface EnrollGuestFormProps {
   courseId: number;
   /** Places still free, null without a limit. Organizers may enroll beyond it; the form warns. */
@@ -39,7 +44,6 @@ interface EnrollGuestFormProps {
   initialValues?: Partial<GuestValues>;
   /** Called after every successful enrollment, with the backend's answer. */
   onEnrolled: (result: EnrollGuestForCourse_enrollGuestForCourse) => void;
-  refetchQueries?: string[];
 }
 
 /**
@@ -59,7 +63,6 @@ export const EnrollGuestForm: FC<EnrollGuestFormProps> = ({
   maxParticipants,
   initialValues,
   onEnrolled,
-  refetchQueries = ['ManagedCourseApplications', 'ManagedCourse'],
 }) => {
   const t = useTranslations('manageCourse.enroll_guest');
   const tCourse = useTranslations('manageCourse');
@@ -70,7 +73,7 @@ export const EnrollGuestForm: FC<EnrollGuestFormProps> = ({
 
   const [enrollGuest, { loading }] = useRoleMutation<EnrollGuestForCourse, EnrollGuestForCourseVariables>(
     ENROLL_GUEST_FOR_COURSE,
-    { refetchQueries }
+    { refetchQueries: ['ManagedCourseApplications', 'ManagedCourse'] }
   );
 
   const setField = (field: keyof GuestValues) => (event: React.ChangeEvent<HTMLInputElement>) =>
@@ -112,8 +115,7 @@ export const EnrollGuestForm: FC<EnrollGuestFormProps> = ({
         setErrorKey((answer?.messageKey ?? 'ENROLL_GUEST_FAILED').toLowerCase());
         return;
       }
-      const messageKey = GUEST_RESULT_KEYS.has(answer.messageKey ?? '') ? (answer.messageKey as string) : 'GUEST_ENROLLED';
-      setResult({ messageKey, name: `${firstName} ${lastName}` });
+      setResult({ messageKey: guestResultKey(answer.messageKey), name: fullName({ firstName, lastName }) });
       setValues(EMPTY);
       onEnrolled(answer);
     } catch {
@@ -180,7 +182,7 @@ export const EnrollGuestForm: FC<EnrollGuestFormProps> = ({
       <p className="text-sm text-label-secondary">{t('email_notice')}</p>
 
       {errorKey && (
-        <div className="text-red-500" role="alert">
+        <div className="text-error" role="alert">
           {t(`errors.${errorKey}`)}
         </div>
       )}

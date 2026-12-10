@@ -9,15 +9,19 @@ import CheckboxSelector from '../../../inputs/CheckboxSelector';
 import RadioSelector from '../../../inputs/RadioSelector';
 import { EnrollGuestForCourse_enrollGuestForCourse } from '../../../../queries/__generated__/EnrollGuestForCourse';
 import { AddParticipantsForm, AddParticipantsSettings } from '../ApplicationsTab/AddParticipantsForm';
-import { GUEST_RESULT_KEYS } from '../EnrollGuestForm';
+import { guestResultKey } from '../EnrollGuestForm';
 import {
   browserStorage,
   clearNameTagMemory,
+  emptyNameTagMemory,
   NameTagMemory,
+  readNameTagFormat,
   readNameTagMemory,
+  writeNameTagFormat,
   writeNameTagMemory,
 } from './nameTagMemory';
 import {
+  fullName,
   isNameTagFormatId,
   NAME_TAG_FORMAT_IDS,
   NAME_TAG_FORMATS,
@@ -27,25 +31,7 @@ import {
   tagsPerPage,
 } from './nameTags';
 
-const FORMAT_STORAGE_KEY = 'eduhub.nameTags.format';
 const MAX_BLANK_TAGS = 100;
-
-const readStoredFormat = (): NameTagFormatId => {
-  try {
-    const stored = window.localStorage.getItem(FORMAT_STORAGE_KEY);
-    return isNameTagFormatId(stored) ? stored : 'L4785';
-  } catch {
-    return 'L4785';
-  }
-};
-
-const storeFormat = (formatId: NameTagFormatId) => {
-  try {
-    window.localStorage.setItem(FORMAT_STORAGE_KEY, formatId);
-  } catch {
-    // Private mode or full storage: the choice just isn't remembered.
-  }
-};
 
 export interface NameTagOptions {
   formatId: NameTagFormatId;
@@ -102,7 +88,7 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
 
   const [formatId, setFormatId] = useState<NameTagFormatId>('L4785');
   const [startPosition, setStartPosition] = useState(1);
-  const [memory, setMemory] = useState<NameTagMemory>({ extraPeople: [], instructors: {} });
+  const [memory, setMemory] = useState<NameTagMemory>(emptyNameTagMemory);
   const [newPerson, setNewPerson] = useState<NameTagExtraPerson>(EMPTY_PERSON);
   const [blankCount, setBlankCount] = useState(0);
   /** The Extra Person being enrolled, by position in the list. */
@@ -111,7 +97,7 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
 
   useEffect(() => {
     if (!open) return;
-    setFormatId(readStoredFormat());
+    setFormatId(readNameTagFormat(browserStorage()));
     setStartPosition(1);
     setMemory(readNameTagMemory(browserStorage(), courseId));
     setNewPerson(EMPTY_PERSON);
@@ -121,6 +107,11 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
   }, [open, courseId]);
 
   const format = NAME_TAG_FORMATS[formatId];
+
+  const pickFormat = (id: NameTagFormatId) => {
+    setFormatId(id);
+    writeNameTagFormat(browserStorage(), id);
+  };
   const defaultRoleLine = t('default_role_line');
 
   const remember = (next: NameTagMemory) => {
@@ -159,7 +150,6 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
   const removePerson = (index: number) =>
     remember({ ...memory, extraPeople: memory.extraPeople.filter((_, i) => i !== index) });
 
-  const personName = (person: NameTagExtraPerson) => `${person.firstName} ${person.lastName}`.trim();
   const enrollingPerson = enrolling === null ? null : memory.extraPeople[enrolling] ?? null;
 
   /** The Extra Person is a Participant now: off the list, with a word on what happened. */
@@ -173,31 +163,29 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
 
   const handleGuestEnrolled = (result: EnrollGuestForCourse_enrollGuestForCourse) => {
     if (!enrollingPerson) return;
-    const messageKey = GUEST_RESULT_KEYS.has(result.messageKey ?? '') ? result.messageKey : 'GUEST_ENROLLED';
-    finishEnrollment(tGuest(`result.${messageKey}`, { name: personName(enrollingPerson) }));
+    finishEnrollment(tGuest(`result.${guestResultKey(result.messageKey)}`, { name: fullName(enrollingPerson) }));
   };
 
   const handleAccountEnrolled = (enrolled: { id: string; name: string }[]) => {
     if (!enrollingPerson) return;
     if (enrolled.length === 1) {
-      finishEnrollment(t('enrolled', { name: personName(enrollingPerson) }));
+      finishEnrollment(t('enrolled', { name: fullName(enrollingPerson) }));
       return;
     }
     // Several accounts: which of them was this Extra Person is unclear, so the organizer decides.
     setEnrolling(null);
-    setEnrolledNotice(t('enrolled_several', { count: enrolled.length, name: personName(enrollingPerson) }));
+    setEnrolledNotice(t('enrolled_several', { count: enrolled.length, name: fullName(enrollingPerson) }));
     onEnrolled?.();
   };
 
   const clearMemory = () => {
     clearNameTagMemory(browserStorage(), courseId);
-    setMemory({ extraPeople: [], instructors: {} });
+    setMemory(emptyNameTagMemory());
   };
 
   const hasMemory = memory.extraPeople.length > 0 || Object.keys(memory.instructors).length > 0;
 
   const handleDownload = () => {
-    storeFormat(formatId);
     onDownload({
       formatId,
       startPosition: format.labelSheet ? startPosition : 1,
@@ -226,7 +214,7 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
           <h3 className="mb-2 font-medium">{t('format')}</h3>
           <RadioSelector
             value={formatId}
-            onValueChange={(value) => isNameTagFormatId(value) && setFormatId(value)}
+            onValueChange={(value) => isNameTagFormatId(value) && pickFormat(value)}
             options={NAME_TAG_FORMAT_IDS.map((id) => ({
               value: id,
               label: t(`formats.${id}.label`),
@@ -240,7 +228,7 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
             <h3 className="mb-1 font-medium" id="name-tag-start-position">
               {t('start_position')}
             </h3>
-            <p className="mb-2 text-sm text-gray-600">{t('start_position_hint')}</p>
+            <p className="mb-2 text-sm text-label-secondary">{t('start_position_hint')}</p>
             <div
               role="group"
               aria-labelledby="name-tag-start-position"
@@ -259,10 +247,10 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
                     aria-label={t('position', { position })}
                     className={`h-8 rounded border text-sm transition-colors ${
                       selected
-                        ? 'border-black bg-black text-white'
+                        ? 'border-cta bg-cta text-cta-text'
                         : skipped
-                          ? 'border-dashed border-gray-300 text-gray-300'
-                          : 'border-gray-400 hover:bg-gray-100'
+                          ? 'border-dashed border-border-secondary text-label-disabled'
+                          : 'border-border-primary hover:bg-fill-secondary'
                     }`}
                   >
                     {position}
@@ -275,15 +263,15 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
 
         <section>
           <h3 className="mb-1 font-medium">{t('team')}</h3>
-          <p className="mb-2 text-sm text-gray-600">{t('team_hint')}</p>
+          <p className="mb-2 text-sm text-label-secondary">{t('team_hint')}</p>
           {instructors === null ? (
-            <p className="text-sm text-gray-600">{t('loading')}</p>
+            <p className="text-sm text-label-secondary">{t('loading')}</p>
           ) : team.length === 0 ? (
-            <p className="text-sm text-gray-600">{t('no_instructors')}</p>
+            <p className="text-sm text-label-secondary">{t('no_instructors')}</p>
           ) : (
             <ul className="flex flex-col gap-2">
               {team.map((instructor) => {
-                const name = `${instructor.firstName} ${instructor.lastName}`.trim();
+                const name = fullName(instructor);
                 return (
                   <li key={instructor.userId} className="flex flex-wrap items-center gap-2">
                     <CheckboxSelector
@@ -314,7 +302,7 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
           <h3 className="mb-1 font-medium" id="name-tag-extra-people">
             {t('extra_people')}
           </h3>
-          <p className="mb-2 text-sm text-gray-600">{t('extra_people_hint')}</p>
+          <p className="mb-2 text-sm text-label-secondary">{t('extra_people_hint')}</p>
           {enrolledNotice && (
             <p className="mb-2 text-sm text-label-primary" role="status">
               {enrolledNotice}
@@ -323,12 +311,12 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
           {memory.extraPeople.length > 0 && (
             <ul className="mb-2 flex flex-col" aria-labelledby="name-tag-extra-people">
               {memory.extraPeople.map((person, index) => {
-                const name = personName(person);
+                const name = fullName(person);
                 return (
                   <li key={`${name}-${index}`} className="flex items-center justify-between gap-2 text-sm">
                     <span>
                       {name}
-                      {person.roleLine && <span className="text-gray-600"> · {person.roleLine}</span>}
+                      {person.roleLine && <span className="text-label-secondary"> · {person.roleLine}</span>}
                     </span>
                     <span className="flex items-center gap-1">
                       {addParticipants && (
@@ -394,7 +382,7 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
         {hasMemory && (
           <div>
             <Button onClick={clearMemory}>{t('clear')}</Button>
-            <p className="mt-1 text-sm text-gray-600">{t('clear_hint')}</p>
+            <p className="mt-1 text-sm text-label-secondary">{t('clear_hint')}</p>
           </div>
         )}
       </div>
@@ -403,9 +391,9 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
         <DialogShell
           open
           onClose={() => setEnrolling(null)}
-          title={t('enroll_title', { name: personName(enrollingPerson) })}
+          title={t('enroll_title', { name: fullName(enrollingPerson) })}
         >
-          <p className="mb-4 text-sm text-gray-600">{t('enroll_hint')}</p>
+          <p className="mb-4 text-sm text-label-secondary">{t('enroll_hint')}</p>
           <AddParticipantsForm
             {...addParticipants}
             courseId={courseId}

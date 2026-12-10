@@ -3,7 +3,7 @@
  * so a multi-day event can be reprinted without typing them again. Extra
  * People live only here and are never sent to EduHub.
  */
-import type { NameTagExtraPerson } from './nameTags';
+import { isNameTagFormatId, NameTagExtraPerson, NameTagFormatId } from './nameTags';
 
 export interface NameTagInstructorChange {
   roleLine: string;
@@ -18,7 +18,8 @@ export interface NameTagMemory {
 
 const storageKey = (courseId: number) => `eduhub.nameTags.course.${courseId}`;
 
-const empty = (): NameTagMemory => ({ extraPeople: [], instructors: {} });
+export const emptyNameTagMemory = (): NameTagMemory => ({ extraPeople: [], instructors: {} });
+const empty = emptyNameTagMemory;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
@@ -78,5 +79,26 @@ export const clearNameTagMemory = (storage: Storage | null, courseId: number) =>
     storage?.removeItem(storageKey(courseId));
   } catch {
     // Nothing to clear.
+  }
+};
+
+const FORMAT_STORAGE_KEY = 'eduhub.nameTags.format';
+const DEFAULT_FORMAT: NameTagFormatId = 'L4785';
+
+/** The format picked last, for every course alike. */
+export const readNameTagFormat = (storage: Storage | null): NameTagFormatId => {
+  try {
+    const stored = storage?.getItem(FORMAT_STORAGE_KEY) ?? null;
+    return isNameTagFormatId(stored) ? stored : DEFAULT_FORMAT;
+  } catch {
+    return DEFAULT_FORMAT;
+  }
+};
+
+export const writeNameTagFormat = (storage: Storage | null, formatId: NameTagFormatId) => {
+  try {
+    storage?.setItem(FORMAT_STORAGE_KEY, formatId);
+  } catch {
+    // Full or blocked storage: the choice just isn't remembered.
   }
 };

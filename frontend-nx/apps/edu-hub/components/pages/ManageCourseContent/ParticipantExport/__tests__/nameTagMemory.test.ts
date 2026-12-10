@@ -1,4 +1,10 @@
-import { clearNameTagMemory, readNameTagMemory, writeNameTagMemory } from '../nameTagMemory';
+import {
+  clearNameTagMemory,
+  readNameTagFormat,
+  readNameTagMemory,
+  writeNameTagFormat,
+  writeNameTagMemory,
+} from '../nameTagMemory';
 
 const memoryStorage = (): Storage => {
   const items = new Map<string, string>();
@@ -60,5 +66,23 @@ describe('name tag memory', () => {
     expect(readNameTagMemory(null, 7)).toEqual({ extraPeople: [], instructors: {} });
     expect(() => writeNameTagMemory(null, 7, memory)).not.toThrow();
     expect(() => clearNameTagMemory(null, 7)).not.toThrow();
+  });
+});
+
+describe('name tag format memory', () => {
+  it('remembers the last format and falls back to the label sheet', () => {
+    const storage = memoryStorage();
+    expect(readNameTagFormat(storage)).toBe('L4785');
+
+    writeNameTagFormat(storage, 'PLAIN_A4');
+    expect(readNameTagFormat(storage)).toBe('PLAIN_A4');
+  });
+
+  it('ignores an unknown stored format and works without storage', () => {
+    const storage = memoryStorage();
+    storage.setItem('eduhub.nameTags.format', 'LETTER');
+    expect(readNameTagFormat(storage)).toBe('L4785');
+    expect(readNameTagFormat(null)).toBe('L4785');
+    expect(() => writeNameTagFormat(null, 'PLAIN_A4')).not.toThrow();
   });
 });

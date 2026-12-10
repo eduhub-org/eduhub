@@ -86,6 +86,10 @@ export const isNameTagFormatId = (value: unknown): value is NameTagFormatId =>
 
 export const tagsPerPage = (format: NameTagFormat): number => format.columns * format.rows;
 
+/** First and last name as one, without stray spaces when one is missing. */
+export const fullName = ({ firstName, lastName }: { firstName: string; lastName: string }): string =>
+  `${firstName} ${lastName}`.trim();
+
 export interface NameTagPerson {
   firstName: string;
   lastName: string;
@@ -163,7 +167,8 @@ export interface NameTagPlan {
   pages: NameTagPage[];
 }
 
-const MM_PER_PT = 25.4 / 72;
+/** Millimetres per typographic point. */
+export const MM_PER_PT = 25.4 / 72;
 const PADDING_X = 5;
 /** Baseline of the course title above the tag's bottom edge. */
 const COURSE_TITLE_BOTTOM = 4;
