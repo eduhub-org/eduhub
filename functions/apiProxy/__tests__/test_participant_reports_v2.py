@@ -207,6 +207,7 @@ def test_a_participant_with_occupation():
         "enrollmentStatus": "CONFIRMED",
         "occupationStatus": "UNIVERSITY_STUDENT",
         "enrollmentDate": "2026-10-01T10:00:00+00:00",
+        "certificates": [],
     }
 
 
@@ -214,7 +215,7 @@ def test_a_participant_without_occupation_or_date():
     reg = registration(7, user="a", status="APPLIED")
     reg["created_at"] = None
     [p] = report_of(generate_course_hash_id(7), [course(7)], [reg])["participants"]
-    assert p == {"id": uid("a"), "enrollmentStatus": "PENDING"}
+    assert p == {"id": uid("a"), "enrollmentStatus": "PENDING", "certificates": []}
 
 
 def test_a_participant_id_is_the_same_as_in_v1():
@@ -226,6 +227,92 @@ def test_a_participant_id_is_the_same_as_in_v1():
     v1 = build_participant_data_report(instance, fetch_registrations(client, 7), FUNDER, NOW)
     v2 = report_of(generate_course_hash_id(7), [course(7)], regs)
     assert users_in(v1) == users_in(v2) == {uid("a")}
+
+
+# --- Certificates -----------------------------------------------------------
+
+ISSUED = "2026-11-20T09:00:00+00:00"
+WITHDRAWN = "2026-11-25T14:30:00+00:00"
+REISSUED = "2026-11-28T08:15:00+00:00"
+
+
+def with_certificates(reg, *, achievement=(None, None), attendance=(None, None)):
+    """A Registration with the certificate timestamps the trigger maintains:
+    each certificate as (issuedAt, withdrawnAt)."""
+    reg["achievementCertificateIssuedAt"], reg["achievementCertificateWithdrawnAt"] = achievement
+    reg["attendanceCertificateIssuedAt"], reg["attendanceCertificateWithdrawnAt"] = attendance
+    return reg
+
+
+def certificates_of(reg):
+    [p] = report_of(generate_course_hash_id(7), [course(7)], [reg])["participants"]
+    return p["certificates"]
+
+
+def test_a_registration_without_certificates_has_an_empty_list():
+    assert certificates_of(with_certificates(registration(7))) == []
+
+
+def test_issued_certificates_are_listed_with_type_and_issue_date():
+    reg = with_certificates(
+        registration(7, achievement="a.pdf", attendance="b.pdf"),
+        achievement=(ISSUED, None),
+        attendance=("2026-11-19T09:00:00+00:00", None),
+    )
+    assert certificates_of(reg) == [
+        {"type": "ATTENDANCE", "issuedAt": "2026-11-19T09:00:00+00:00"},
+        {"type": "ACHIEVEMENT", "issuedAt": ISSUED},
+    ]
+
+
+def test_only_issued_certificates_are_listed():
+    reg = with_certificates(registration(7, attendance="b.pdf"), attendance=(ISSUED, None))
+    assert certificates_of(reg) == [{"type": "ATTENDANCE", "issuedAt": ISSUED}]
+
+
+def test_a_withdrawn_certificate_stays_listed_with_its_withdrawal_date():
+    reg = with_certificates(registration(7), achievement=(ISSUED, WITHDRAWN))
+    assert certificates_of(reg) == [
+        {"type": "ACHIEVEMENT", "issuedAt": ISSUED, "withdrawnAt": WITHDRAWN}
+    ]
+
+
+def test_a_certificate_issued_again_shows_the_new_date_and_no_withdrawal():
+    # On re-issue the trigger sets the new IssuedAt and clears WithdrawnAt.
+    reg = with_certificates(registration(7, attendance="b2.pdf"), attendance=(REISSUED, None))
+    assert certificates_of(reg) == [{"type": "ATTENDANCE", "issuedAt": REISSUED}]
+
+
+def test_certificates_of_deleted_accounts_are_still_listed():
+    # Account deletion clears the links but neither timestamp.
+    reg = with_certificates(registration(7, user="gone"), achievement=(ISSUED, None),
+                            attendance=(ISSUED, WITHDRAWN))
+    reg["User"]["status"] = "DELETED"
+    assert certificates_of(reg) == [
+        {"type": "ATTENDANCE", "issuedAt": ISSUED, "withdrawnAt": WITHDRAWN},
+        {"type": "ACHIEVEMENT", "issuedAt": ISSUED},
+    ]
+
+
+def test_the_registrations_query_asks_for_the_certificate_timestamps():
+    client, _ = instances_of([course(7)])
+    fetch_registrations(client, 7)
+    [query] = [q for q, _ in client.queries if "GetCourseRegistrations" in q]
+    for field in ("achievementCertificateIssuedAt", "achievementCertificateWithdrawnAt",
+                  "attendanceCertificateIssuedAt", "attendanceCertificateWithdrawnAt"):
+        assert field in query
+
+
+def test_the_schema_requires_the_certificate_list_and_rejects_unknown_types():
+    reg = with_certificates(registration(7), attendance=(ISSUED, None))
+    report = report_of(generate_course_hash_id(7), [course(7)], [reg])
+    p = report["participants"][0]
+    p["certificates"][0]["type"] = "DEGREE"
+    assert list(VALIDATOR.iter_errors(report))
+    p["certificates"][0] = {"type": "ATTENDANCE"}
+    assert list(VALIDATOR.iter_errors(report))
+    del p["certificates"]
+    assert list(VALIDATOR.iter_errors(report))
 
 
 # --- Report envelope --------------------------------------------------------

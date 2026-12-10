@@ -86,6 +86,10 @@ query GetCourseRegistrations($courseId: Int!) {
         created_at
         achievementCertificateURL
         attendanceCertificateURL
+        achievementCertificateIssuedAt
+        achievementCertificateWithdrawnAt
+        attendanceCertificateIssuedAt
+        attendanceCertificateWithdrawnAt
         location
         isTest
         User {
@@ -399,6 +403,26 @@ def registrations_of_instance_v2(instance, registrations):
     return [r for r in real if registration_location_option(r, locations) == instance.location_option]
 
 
+CERTIFICATE_TYPES = (("ATTENDANCE", "attendance"), ("ACHIEVEMENT", "achievement"))
+
+
+def certificates_v2(registration):
+    """The Registration's issued Certificates, from the timestamps a trigger
+    keeps (ADR 0011), not from the links: a withdrawn Certificate stays with
+    its withdrawal date, and one of a deleted account stays listed."""
+    certificates = []
+    for certificate_type, prefix in CERTIFICATE_TYPES:
+        issued_at = registration.get(f"{prefix}CertificateIssuedAt")
+        if not issued_at:
+            continue
+        certificate = {"type": certificate_type, "issuedAt": issued_at}
+        withdrawn_at = registration.get(f"{prefix}CertificateWithdrawnAt")
+        if withdrawn_at:
+            certificate["withdrawnAt"] = withdrawn_at
+        certificates.append(certificate)
+    return certificates
+
+
 def participant_entry_v2(registration, salt):
     """One participant of a v2 report."""
     user = registration["User"]
@@ -410,6 +434,7 @@ def participant_entry_v2(registration, salt):
         participant["occupationStatus"] = user["occupation"]
     if registration.get("created_at"):
         participant["enrollmentDate"] = registration["created_at"]
+    participant["certificates"] = certificates_v2(registration)
     return participant
 
 
