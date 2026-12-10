@@ -144,12 +144,20 @@ export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId
     [fetchCourse, loadCourse, locale, t]
   );
 
-  /** Someone was enrolled from the Name Tag dialog: load them as a Participant. */
+  /**
+   * Someone was enrolled from the Name Tag dialog: load them as a Participant.
+   * Until that worked there is no course to download from, so the old list
+   * without them can't be printed; if it fails, the dialog closes and opening
+   * it again loads afresh.
+   */
   const reloadNameTagCourse = useCallback(async () => {
+    setNameTagCourse(null);
     try {
       const course = await fetchCourse();
-      if (course) setNameTagCourse(course);
+      if (!course) throw new Error('Course not found');
+      setNameTagCourse(course);
     } catch {
+      setNameTagDialogOpen(false);
       setErrorMessage(t('failed'));
     }
   }, [fetchCourse, t]);
@@ -228,6 +236,7 @@ export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId
             lastName: User.lastName,
           })) ?? null
         }
+        participantUserIds={nameTagCourse?.CourseEnrollments.map(({ User }) => User.id) ?? []}
         downloading={buildingNameTags || loading}
         onClose={() => setNameTagDialogOpen(false)}
         onDownload={handleNameTags}

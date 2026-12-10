@@ -210,6 +210,13 @@ describe('planNameTags', () => {
       expect(tags).toHaveLength(1);
     });
 
+    it('gives an instructor listed twice only one tag', () => {
+      const tags = allTags(
+        plan({ participants: [], instructors: [instructor('Grace', 'Hopper'), instructor('Grace', 'Hopper')] })
+      );
+      expect(tags).toHaveLength(1);
+    });
+
     it('renders Extra People without a Role Line', () => {
       const [tag] = allTags(
         plan({ participants: [], extraPeople: [{ firstName: 'Tim', lastName: 'Technik', roleLine: '  ' }] })

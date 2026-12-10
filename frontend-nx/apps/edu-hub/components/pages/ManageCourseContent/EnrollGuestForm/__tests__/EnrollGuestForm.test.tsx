@@ -115,6 +115,10 @@ describe('EnrollGuestForm', () => {
     expect(onEnrolled).not.toHaveBeenCalled();
     // The input stays so it can be corrected.
     expect(screen.getByLabelText('last_name', { exact: false })).toHaveValue('Mustermann');
+
+    // Correcting the input takes the old reason away.
+    fireEvent.change(screen.getByLabelText('email', { exact: false }), { target: { value: 'erika.m@example.org' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('warns before overbooking when no place is free', () => {

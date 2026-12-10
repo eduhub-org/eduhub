@@ -281,9 +281,15 @@ export const planNameTags = ({
       thirdLineKind: 'organization',
     }));
 
-  const participantIds = new Set(participants.map((p) => p.userId).filter(Boolean));
+  // Nobody gets two tags: a Participant's tag wins over their team tag, and an
+  // instructor listed twice gets one.
+  const taken = new Set(participants.map((p) => p.userId).filter(Boolean));
   const teamTags: TagText[] = [
-    ...instructors.filter(({ included, userId }) => included && !participantIds.has(userId)),
+    ...instructors.filter(({ included, userId }) => {
+      if (!included || taken.has(userId)) return false;
+      taken.add(userId);
+      return true;
+    }),
     ...extraPeople.filter(({ firstName, lastName }) => `${firstName}${lastName}`.trim() !== ''),
   ].map(({ firstName, lastName, roleLine }) => ({ firstName, lastName, thirdLine: roleLine, thirdLineKind: 'roleLine' }));
 

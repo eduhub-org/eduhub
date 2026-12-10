@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { NameTagDialog } from '../NameTagDialog';
@@ -19,6 +19,14 @@ jest.mock('../../../../common/dialogs/DialogShell', () => ({
         {actions}
       </section>
     ) : null,
+}));
+
+// The real checkbox saves through Hasura; here it is a plain checkbox.
+jest.mock('../../../../inputs/CheckboxSelector', () => ({
+  __esModule: true,
+  default: ({ ariaLabel, checked, disabled }: { ariaLabel: string; checked: boolean; disabled?: boolean }) => (
+    <input type="checkbox" aria-label={ariaLabel} checked={checked} disabled={disabled} readOnly />
+  ),
 }));
 
 /** Stands in for the add-participants form: shows what it was given, and finishes either route. */
@@ -165,6 +173,51 @@ describe('NameTagDialog: enrolling an Extra Person', () => {
   it('offers no enrollment where the caller may not enroll', () => {
     renderDialog({ addParticipants: null });
     expect(screen.queryByRole('button', { name: /enroll_extra_person/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('NameTagDialog: an enrollment that finishes late', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    mockFormProps.mockClear();
+    writeNameTagMemory(window.localStorage, COURSE_ID, {
+      extraPeople: [
+        { firstName: 'Ada', lastName: 'Lovelace', roleLine: '' },
+        { firstName: 'Grace', lastName: 'Hopper', roleLine: '' },
+      ],
+      instructors: {},
+    });
+  });
+
+  it('does not bring back Extra People cleared in the meantime', () => {
+    renderDialog();
+    fireEvent.click(screen.getByRole('button', { name: `${DIALOG}.enroll_extra_person ${JSON.stringify({ name: 'Ada Lovelace' })}` }));
+    const { onGuestEnrolled } = mockFormProps.mock.calls.at(-1)[0] as {
+      onGuestEnrolled: (result: { messageKey: string }) => void;
+    };
+
+    fireEvent.click(screen.getByRole('button', { name: `${DIALOG}.clear` }));
+    act(() => onGuestEnrolled({ messageKey: 'GUEST_ENROLLED' }));
+
+    expect(readNameTagMemory(window.localStorage, COURSE_ID).extraPeople).toEqual([]);
+  });
+});
+
+describe('NameTagDialog: team', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('says that an instructor who takes part gets their Participant tag, and locks their Role Line', () => {
+    renderDialog({
+      instructors: [
+        { userId: 'u1', firstName: 'Grace', lastName: 'Hopper' },
+        { userId: 'u2', firstName: 'Alan', lastName: 'Turing' },
+      ],
+      participantUserIds: ['u1'],
+    });
+
+    expect(screen.getByRole('textbox', { name: `${DIALOG}.role_line_of {"name":"Grace Hopper"}` })).toBeDisabled();
+    expect(screen.getByText(`${DIALOG}.team_is_participant`)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: `${DIALOG}.role_line_of {"name":"Alan Turing"}` })).toBeEnabled();
   });
 });
 

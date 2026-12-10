@@ -208,7 +208,9 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
     // A user holding a preview enrollment on this course is left out by the
     // upsert (affected_rows 0) rather than silently turned into a hidden
     // participant, so say who was skipped instead of closing the form.
+    // A failed request is no success either: those accounts stay selected for another try.
     const skippedUsers: { id: string; name: string }[] = [];
+    const failedUsers: { id: string; name: string }[] = [];
     for (const user of selectedUserIds) {
       const result = await insertEnrollment({
         variables: {
@@ -218,15 +220,23 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
           status: selectedStatus as CourseEnrollmentStatus_enum,
         },
       }).catch((err) => console.error(`Failed to insert for user ${user.id}: ${err}`));
-      if (result && !result.data?.insert_CourseEnrollment?.affected_rows) {
+      if (!result) {
+        failedUsers.push(user);
+      } else if (!result.data?.insert_CourseEnrollment?.affected_rows) {
         skippedUsers.push(user);
       }
     }
 
-    if (skippedUsers.length > 0) {
-      setSelectedUserIds(skippedUsers);
+    if (skippedUsers.length > 0 || failedUsers.length > 0) {
+      const names = (users: { name: string }[]) => users.map((user) => user.name).join(', ');
+      setSelectedUserIds([...failedUsers, ...skippedUsers]);
       setUserSelectionError(
-        t('add_user_preview_conflict', { names: skippedUsers.map((user) => user.name).join(', ') })
+        [
+          failedUsers.length > 0 && t('add_user_failed', { names: names(failedUsers) }),
+          skippedUsers.length > 0 && t('add_user_preview_conflict', { names: names(skippedUsers) }),
+        ]
+          .filter(Boolean)
+          .join(' ')
       );
       return;
     }

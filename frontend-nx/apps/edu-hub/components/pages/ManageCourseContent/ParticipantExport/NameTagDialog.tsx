@@ -53,6 +53,8 @@ interface NameTagDialogProps {
   courseId: number;
   /** Null while the course is loading. */
   instructors: NameTagCourseInstructor[] | null;
+  /** Who takes part: an instructor among them gets their Participant Name Tag instead. */
+  participantUserIds?: string[];
   downloading: boolean;
   onClose: () => void;
   onDownload: (options: NameTagOptions) => void;
@@ -74,6 +76,7 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
   open,
   courseId,
   instructors,
+  participantUserIds = [],
   downloading,
   onClose,
   onDownload,
@@ -88,8 +91,8 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
   const [startPosition, setStartPosition] = useState(1);
   const [memory, setMemory] = useState<NameTagMemory>(emptyNameTagMemory);
   const [blankCount, setBlankCount] = useState(0);
-  /** The Extra Person being enrolled, by position in the list. */
-  const [enrolling, setEnrolling] = useState<number | null>(null);
+  /** The Extra Person being enrolled. */
+  const [enrolling, setEnrolling] = useState<NameTagExtraPerson | null>(null);
   const [enrolledNotice, setEnrolledNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -110,10 +113,16 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
   };
   const defaultRoleLine = t('default_role_line');
 
-  const remember = (next: NameTagMemory) => {
-    setMemory(next);
-    writeNameTagMemory(browserStorage(), courseId, next);
-  };
+  /**
+   * Changes the remembered entries, always from the latest ones: an enrollment
+   * can finish after the Organizer changed or cleared the list meanwhile.
+   */
+  const remember = (change: (current: NameTagMemory) => NameTagMemory) =>
+    setMemory((current) => {
+      const next = change(current);
+      writeNameTagMemory(browserStorage(), courseId, next);
+      return next;
+    });
 
   const team: NameTagInstructor[] = (instructors ?? []).map((instructor) => {
     const remembered = memory.instructors[instructor.userId] as NameTagMemory['instructors'][string] | undefined;
@@ -126,43 +135,39 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
 
   const changeInstructor = (instructor: NameTagInstructor, change: Partial<NameTagInstructor>) => {
     const { roleLine, included } = { ...instructor, ...change };
-    remember({ ...memory, instructors: { ...memory.instructors, [instructor.userId]: { roleLine, included } } });
+    remember((current) => ({
+      ...current,
+      instructors: { ...current.instructors, [instructor.userId]: { roleLine, included } },
+    }));
   };
 
-  const removePerson = (index: number) =>
-    remember({ ...memory, extraPeople: memory.extraPeople.filter((_, i) => i !== index) });
+  const removePerson = (person: NameTagExtraPerson) =>
+    remember((current) => ({ ...current, extraPeople: current.extraPeople.filter((p) => p !== person) }));
 
-  const enrollingPerson = enrolling === null ? null : memory.extraPeople[enrolling] ?? null;
-
-  /** The Extra Person is a Participant now: off the list, with a word on what happened. */
-  const finishEnrollment = (notice: string) => {
-    if (enrolling === null) return;
-    removePerson(enrolling);
-    setEnrolling(null);
+  /**
+   * An enrollment for this Extra Person finished: they leave the list if they
+   * are still on it, and the form closes if it is still theirs.
+   */
+  const finishEnrollment = (person: NameTagExtraPerson, notice: string, enrolled = true) => {
+    if (enrolled) removePerson(person);
+    setEnrolling((current) => (current === person ? null : current));
     setEnrolledNotice(notice);
     onEnrolled?.();
   };
 
-  const handleGuestEnrolled = (result: EnrollGuestForCourse_enrollGuestForCourse) => {
-    if (!enrollingPerson) return;
-    finishEnrollment(tGuest(`result.${guestResultKey(result.messageKey)}`, { name: fullName(enrollingPerson) }));
-  };
+  const handleGuestEnrolled = (person: NameTagExtraPerson) => (result: EnrollGuestForCourse_enrollGuestForCourse) =>
+    finishEnrollment(person, tGuest(`result.${guestResultKey(result.messageKey)}`, { name: fullName(person) }));
 
-  const handleAccountEnrolled = (enrolled: { id: string; name: string }[]) => {
-    if (!enrollingPerson) return;
-    if (enrolled.length === 1) {
-      finishEnrollment(t('enrolled', { name: fullName(enrollingPerson) }));
-      return;
-    }
-    // Several accounts: which of them was this Extra Person is unclear, so the organizer decides.
-    setEnrolling(null);
-    setEnrolledNotice(t('enrolled_several', { count: enrolled.length, name: fullName(enrollingPerson) }));
-    onEnrolled?.();
-  };
+  const handleAccountEnrolled = (person: NameTagExtraPerson) => (enrolled: { id: string; name: string }[]) =>
+    enrolled.length === 1
+      ? finishEnrollment(person, t('enrolled', { name: fullName(person) }))
+      : // Several accounts: which of them was this Extra Person is unclear, so the organizer decides.
+        finishEnrollment(person, t('enrolled_several', { count: enrolled.length, name: fullName(person) }), false);
 
   const clearMemory = () => {
     clearNameTagMemory(browserStorage(), courseId);
     setMemory(emptyNameTagMemory());
+    setEnrolling(null);
   };
 
   const hasMemory = memory.extraPeople.length > 0 || Object.keys(memory.instructors).length > 0;
@@ -209,18 +214,22 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
           <NameTagStartPosition format={format} startPosition={startPosition} onChange={setStartPosition} />
         )}
 
-        <NameTagTeam team={instructors === null ? null : team} onChange={changeInstructor} />
+        <NameTagTeam
+          team={instructors === null ? null : team}
+          participantUserIds={participantUserIds}
+          onChange={changeInstructor}
+        />
 
         <NameTagExtraPeople
           people={memory.extraPeople}
           notice={enrolledNotice}
-          onAdd={(person) => remember({ ...memory, extraPeople: [...memory.extraPeople, person] })}
-          onRemove={removePerson}
+          onAdd={(person) => remember((current) => ({ ...current, extraPeople: [...current.extraPeople, person] }))}
+          onRemove={(index) => removePerson(memory.extraPeople[index])}
           onEnroll={
             addParticipants
               ? (index) => {
                   setEnrolledNotice(null);
-                  setEnrolling(index);
+                  setEnrolling(memory.extraPeople[index] ?? null);
                 }
               : null
           }
@@ -247,12 +256,12 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
           </div>
         )}
       </div>
-      {addParticipants && enrollingPerson && (
+      {addParticipants && enrolling && (
         // A dialog of its own: it renders in a portal, outside the form above.
         <DialogShell
           open
           onClose={() => setEnrolling(null)}
-          title={t('enroll_title', { name: fullName(enrollingPerson) })}
+          title={t('enroll_title', { name: fullName(enrolling) })}
         >
           <p className="mb-4 text-sm text-label-secondary">{t('enroll_hint')}</p>
           <AddParticipantsForm
@@ -260,9 +269,9 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
             courseId={courseId}
             confirmedOnly
             // The Role Line belongs on the Name Tag only, not in the person's account.
-            initialGuestValues={{ firstName: enrollingPerson.firstName, lastName: enrollingPerson.lastName }}
-            onSubmit={handleAccountEnrolled}
-            onGuestEnrolled={handleGuestEnrolled}
+            initialGuestValues={{ firstName: enrolling.firstName, lastName: enrolling.lastName }}
+            onSubmit={handleAccountEnrolled(enrolling)}
+            onGuestEnrolled={handleGuestEnrolled(enrolling)}
             className="pt-1"
           />
         </DialogShell>

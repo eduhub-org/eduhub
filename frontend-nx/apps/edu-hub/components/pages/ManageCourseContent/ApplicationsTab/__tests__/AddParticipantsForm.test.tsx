@@ -117,6 +117,22 @@ describe('AddParticipantsForm, confirming only (from the name-tag dialog)', () =
   });
 });
 
+describe('AddParticipantsForm, a failed insert', () => {
+  beforeEach(() => mockInsert.mockReset().mockRejectedValue(new Error('network down')));
+
+  it('keeps the account selected, says so and reports no success', async () => {
+    const onSubmit = jest.fn();
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    renderForm({ confirmedOnly: true, onSubmit });
+    fireEvent.click(screen.getByRole('button', { name: 'pick account' }));
+    await screen.findByText('status email notice');
+    fireEvent.click(screen.getByRole('button', { name: 'submit' }));
+
+    expect(await screen.findByText('add_user_failed')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
 describe('canSearchAccounts', () => {
   it('lets admins and instructors search accounts, as both already read every account', () => {
     expect(canSearchAccounts({ isAdmin: true, isInstructor: false, manageAsOrgAdmin: false })).toBe(true);

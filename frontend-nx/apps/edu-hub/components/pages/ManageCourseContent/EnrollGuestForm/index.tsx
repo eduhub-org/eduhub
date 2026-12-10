@@ -76,8 +76,11 @@ export const EnrollGuestForm: FC<EnrollGuestFormProps> = ({
     { refetchQueries: ['ManagedCourseApplications', 'ManagedCourse'] }
   );
 
-  const setField = (field: keyof GuestValues) => (event: React.ChangeEvent<HTMLInputElement>) =>
+  const setField = (field: keyof GuestValues) => (event: React.ChangeEvent<HTMLInputElement>) => {
     setValues((current) => ({ ...current, [field]: event.target.value }));
+    // The previous reason may no longer apply to the corrected input.
+    setErrorKey(null);
+  };
 
   // One more person, possibly beyond the free places. Whether the address is
   // already enrolled is only known after submitting, so the warning assumes not.
