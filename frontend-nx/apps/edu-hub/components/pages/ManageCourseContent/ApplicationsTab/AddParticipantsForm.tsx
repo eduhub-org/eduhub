@@ -20,13 +20,14 @@ import {
 import { MdWarningAmber } from 'react-icons/md';
 import { StatusChangeEmailNotice } from '../../../common/StatusChangeEmailNotice';
 import { enrollmentStatusMailTemplate } from '../../../../helpers/enrollmentStatusEmail';
-import { EnrollGuestForm } from '../EnrollGuestForm';
+import { EnrollGuestForm, GuestValues } from '../EnrollGuestForm';
+import { EnrollGuestForCourse_enrollGuestForCourse } from '../../../../queries/__generated__/EnrollGuestForCourse';
 
 /** Whether the people to add have an EduHub account, or are Guests without one. */
 type AddMode = 'account' | 'guest';
 
-interface AddParticipantsFormProps {
-  courseId: number;
+/** What the form needs to know about the course and the caller, apart from the course id. */
+export interface AddParticipantsSettings {
   registrationType: CourseRegistrationType_enum | null;
   hasApplicationProcess: boolean;
   hasCourseStarted: boolean;
@@ -39,7 +40,19 @@ interface AddParticipantsFormProps {
    * Other organizers get only the guest form, which enrolls an existing account by its address too.
    */
   canAddAccounts: boolean;
+}
+
+interface AddParticipantsFormProps extends AddParticipantsSettings {
+  courseId: number;
+  /** Called once the chosen accounts are enrolled. */
   onSubmit: () => void;
+  /** Enrolls as CONFIRMED only, without the status choice (enrolling an Extra Person). */
+  confirmedOnly?: boolean;
+  /** Prefills the "without account" form, e.g. from an Extra Person. */
+  initialGuestValues?: Partial<GuestValues>;
+  /** Called after a Guest enrollment, with the backend's answer. */
+  onGuestEnrolled?: (result: EnrollGuestForCourse_enrollGuestForCourse) => void;
+  className?: string;
 }
 
 /** Statuses that hold a place in the course. */
@@ -59,6 +72,10 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
   maxParticipants,
   canAddAccounts,
   onSubmit,
+  confirmedOnly = false,
+  initialGuestValues,
+  onGuestEnrolled,
+  className = 'bg-white shadow-lg rounded-lg p-6 w-[400px] min-h-[400px]',
 }) => {
   const t = useTranslations('manageCourse');
   const tCommon = useTranslations('common');
@@ -74,7 +91,7 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
   const [mode, setMode] = useState<AddMode>(canAddAccounts ? 'account' : 'guest');
   const [selectedUserIds, setSelectedUserIds] = useState<{ id: string; name: string }[]>([]);
   const [selectedStatus, setSelectedStatus] = useState(
-    hasApplicationProcess ? CourseEnrollmentStatus_enum.APPLIED : CourseEnrollmentStatus_enum.CONFIRMED
+    hasApplicationProcess && !confirmedOnly ? CourseEnrollmentStatus_enum.APPLIED : CourseEnrollmentStatus_enum.CONFIRMED
   );
   const [userSelectionError, setUserSelectionError] = useState<string | null>(null);
 
@@ -221,21 +238,22 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
   // and the account search do not apply. Two separate forms, as forms cannot nest.
   if (mode === 'guest' || !canAddAccounts) {
     return (
-      <div className="bg-white shadow-lg rounded-lg p-6 w-[400px] min-h-[400px]">
+      <div className={className}>
         {modeSelector}
         <EnrollGuestForm
           courseId={courseId}
           freePlaces={freePlaces}
           takenPlaces={takenPlaces}
           maxParticipants={maxParticipants}
-          onEnrolled={() => undefined}
+          initialValues={initialGuestValues}
+          onEnrolled={onGuestEnrolled ?? (() => undefined)}
         />
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white shadow-lg rounded-lg p-6 w-[400px] min-h-[400px]">
+    <form onSubmit={handleSubmit} className={className}>
       {modeSelector}
       <TagSelector
         variant="material"
@@ -247,16 +265,18 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
         onValueUpdated={handleUserSelection}
         refetchQueries={[]}
       />
-      <RadioButtonSelector
-        className="mt-8"
-        immediateCommit={false}
-        label={t('status_label')}
-        itemId={0}
-        currentValue={selectedStatus}
-        radioOptions={radioOptions}
-        onSelectedValueChange={handleStatusSelection}
-        refetchQueries={[]}
-      />
+      {!confirmedOnly && (
+        <RadioButtonSelector
+          className="mt-8"
+          immediateCommit={false}
+          label={t('status_label')}
+          itemId={0}
+          currentValue={selectedStatus}
+          radioOptions={radioOptions}
+          onSelectedValueChange={handleStatusSelection}
+          refetchQueries={[]}
+        />
+      )}
       {isPaidRegistration && selectedStatus === CourseEnrollmentStatus_enum.CONFIRMED && (
         <p className="mt-4 text-sm text-label-secondary">{t('add_paid_no_payment_hint')}</p>
       )}
