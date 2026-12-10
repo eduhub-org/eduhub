@@ -10,6 +10,10 @@
   - GET `/participants/courses/{course_id}` — participant data for a funded course-location combination. Accepts hash ID (UUID) as primary format, or integer course ID for backward compatibility. When hash ID is used, participants are filtered by the specific location.
   - GET `/participants/schema` — brief schema/info and environment diagnostics
   - GET `/participants/test` — simple health check for the participants router
+- Participants API v2 (ADR 0010; runs next to v1, which is unchanged)
+  - GET `/v2/participants` — the funder's Course Instances: `courseInstances: [{ courseId, courseInstanceId, participantDataEndpoint }]`. `courseInstanceId` is the v1 / MOOChub id as `urn:uuid:<id>`, the form of the MOOChub v4 feed; `courseId` is the parent Course's own stable UUID, also as `urn:uuid:`, and never equals an instance id. The endpoint path keeps the bare UUID
+  - GET `/v2/participants/course-instances/{courseInstanceId}` — the complete, unpaginated Registrations of one Course Instance; 404 for an unknown id or one outside the funder's Courses
+  - GET `/v2/participants/schema` — the v2 JSON schema (also at `/schemas/participant-data-v2.0.0.json`; `/schemas/participant-data/latest.json` stays on v1 until v1 is switched off)
 - MOOCHub feed
   - GET `/moochub` — MOOCHub course feed
     - Query: `page` (default 1), `per_page` (default 25, max 100)
@@ -109,6 +113,22 @@
 }
 ```
 
+- v2: participants of one Course Instance
+```json
+{
+  "apiVersion": 2,
+  "type": "ParticipantDataReport",
+  "provider": { "id": "did:web:edu.opencampus.sh" },
+  "generatedAt": "2026-12-10T12:00:00+00:00",
+  "courseInstanceId": "urn:uuid:39aa0df1-4936-5686-80a5-35d196a03520",
+  "participants": [
+    { "id": "urn:hash:0123456789abcdef", "enrollmentStatus": "CONFIRMED",
+      "occupationStatus": "UNIVERSITY_STUDENT", "enrollmentDate": "2026-04-20T05:00:03+00:00" }
+  ]
+}
+```
+  Every Registration is in exactly one Course Instance: that of its stored location, or else (none stored, or one the Course does not offer) ONLINE, then KIEL, then HEIDE, then the Course's first other location. Test enrollments are left out; Registrations of deleted accounts stay. `enrollmentStatus` is `PENDING` (APPLIED, INVITED), `WAITLISTED` (WAITLIST), `CONFIRMED` (REGISTERED, CONFIRMED, COMPLETED, ABORTED) or `CANCELLED` (CANCELLED, REJECTED, EXPIRED).
+
 #### Error responses
 - 401 invalid/missing API key
 - 403 course not funded by your organization
@@ -164,7 +184,7 @@ python3 -m pip install -r requirements.txt   # or use the same venv as above
 python3 -m pytest -v
 ```
 
-With the server up, you should see **13 passed**. If the server is down, all tests are **skipped**.
+The report builders are tested without a server; the tests that call the live server are **skipped** if it is down. To run the v2 smoke test (`test_participants_v2_smoke.py`) against an apiProxy started from another checkout, set `APIPROXY_URL`, e.g. `APIPROXY_URL=http://127.0.0.1:42099`.
 
 If everything is **skipped** but Docker is running, verify the port from the same machine: `curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:42026/health` (expect `200`). Use **`127.0.0.1`** here; `localhost` can fail while the service is still up (IPv4/IPv6 mismatch).
 

@@ -31,11 +31,15 @@ v2 runs under `/v2/participants`:
   parent course id and the endpoint of each report. The instance id stays the
   v1 id. The parent course id is a new stable id, derived so that it can never
   equal an instance id (today a Course without locations has the same id in
-  both roles).
+  both roles). Both are written as `urn:uuid:<uuid>`, the form of the ids in
+  the MOOChub v4 feed and of the DLC's schema, so the DLC can match them to
+  the feed exactly; the report endpoint path keeps the bare UUID.
 - `GET /v2/participants/course-instances/:key` returns the complete,
   unpaginated list of Registrations of one Course Instance.
 - Every Registration belongs to exactly one Course Instance: its stored
-  location, or else the platform's fallback rule above.
+  location, or else the platform's fallback rule above. A stored location
+  the Course no longer offers also falls back, so no Registration is left
+  out (v1 leaves such Registrations out of every report).
 - Statuses are mapped to the DLC's four values; outcomes travel only through
   Certificates:
 

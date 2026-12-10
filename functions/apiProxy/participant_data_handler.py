@@ -341,9 +341,13 @@ def authenticate_jwt(token):
         raise ValueError("Invalid JWT token") from err
 
 
-def handle_participants_request(request):
+def _serve_funder_request(request, answer):
     """
-    Main handler for participant data requests with comprehensive security
+    Authenticate, rate-limit and audit a funder's request, then answer it.
+
+    `answer(request, auth_info, instances, eduhub_client, client_ip,
+    request_data)` gets the funder's Course Instances (narrowed to a JWT's
+    course_access) and returns the response. Shared by v1 and v2.
     """
     try:
         logging.debug("Starting participant data request")
@@ -425,36 +429,7 @@ def handle_participants_request(request):
         if allowed_course_ids:
             instances = [i for i in instances if i.course["id"] in allowed_course_ids]
 
-        # The requested Course Instance: /participants/courses/{id} or ?course_id={id}
-        path_parts = request.path.strip('/').split('/')
-        key, where = None, None
-        if len(path_parts) > 2 and path_parts[1] == 'courses':
-            key, where = path_parts[2], 'path'
-        elif request.args.get('course_id'):
-            key, where = request.args.get('course_id'), 'query'
-
-        if key is None:
-            security_handler.log_audit_event(
-                'request_processed', auth_info['organization_id'], client_ip,
-                request_data, True, "Request processed successfully. Listing all courses."
-            )
-            return handle_organization_courses(auth_info, instances, client_ip, request_data)
-
-        instance = reports.find_course_instance(key, instances)
-        if instance is None:
-            security_handler.log_audit_event(
-                'invalid_input', auth_info['organization_id'], client_ip,
-                request_data, False, f"Invalid course ID in {where}: {key}"
-            )
-            error = 'Invalid course ID' if where == 'path' else 'Invalid course ID parameter'
-            return {'error': error}, 400
-
-        security_handler.log_audit_event(
-            'request_processed', auth_info['organization_id'], client_ip,
-            request_data, True,
-            f"Request processed successfully. Course ID: {instance.course['id']}, Hash ID: {instance.id}"
-        )
-        return handle_course_participants(instance, auth_info, eduhub_client, client_ip, request_data)
+        return answer(request, auth_info, instances, eduhub_client, client_ip, request_data)
 
     except ValueError as e:
         logging.warning("Authentication error: %s", str(e))
@@ -464,6 +439,87 @@ def handle_participants_request(request):
         logging.error(f"Participant data request error: {str(e)}")
         logging.error(f"Traceback: {traceback.format_exc()}")
         return {'error': 'Internal server error'}, 500
+
+
+def handle_participants_request(request):
+    """
+    Main handler for v1 participant data requests with comprehensive security
+    """
+    return _serve_funder_request(request, _answer_v1)
+
+
+def _answer_v1(request, auth_info, instances, eduhub_client, client_ip, request_data):
+    # The requested Course Instance: /participants/courses/{id} or ?course_id={id}
+    path_parts = request.path.strip('/').split('/')
+    key, where = None, None
+    if len(path_parts) > 2 and path_parts[1] == 'courses':
+        key, where = path_parts[2], 'path'
+    elif request.args.get('course_id'):
+        key, where = request.args.get('course_id'), 'query'
+
+    if key is None:
+        security_handler.log_audit_event(
+            'request_processed', auth_info['organization_id'], client_ip,
+            request_data, True, "Request processed successfully. Listing all courses."
+        )
+        return handle_organization_courses(auth_info, instances, client_ip, request_data)
+
+    instance = reports.find_course_instance(key, instances)
+    if instance is None:
+        security_handler.log_audit_event(
+            'invalid_input', auth_info['organization_id'], client_ip,
+            request_data, False, f"Invalid course ID in {where}: {key}"
+        )
+        error = 'Invalid course ID' if where == 'path' else 'Invalid course ID parameter'
+        return {'error': error}, 400
+
+    security_handler.log_audit_event(
+        'request_processed', auth_info['organization_id'], client_ip,
+        request_data, True,
+        f"Request processed successfully. Course ID: {instance.course['id']}, Hash ID: {instance.id}"
+    )
+    return handle_course_participants(instance, auth_info, eduhub_client, client_ip, request_data)
+
+
+def handle_participants_v2_request(request):
+    """
+    `/v2/participants` (ADR 0010): the list of the funder's Course Instances,
+    or under `course-instances/{id}` the complete report of one of them.
+    """
+    return _serve_funder_request(request, _answer_v2)
+
+
+def _answer_v2(request, auth_info, instances, eduhub_client, client_ip, request_data):
+    path_parts = request.path.strip('/').split('/')[2:]  # after v2/participants
+    if not path_parts:
+        report = reports.build_course_instance_list_report_v2(instances, datetime.now(UTC))
+        security_handler.log_audit_event(
+            'data_accessed', auth_info['organization_id'], client_ip, request_data, True,
+            f"Successfully accessed v2 course instance list. "
+            f"Course Instances: {len(report['courseInstances'])}"
+        )
+        return _respond(report, auth_info)
+
+    instance = None
+    if len(path_parts) == 2 and path_parts[0] == 'course-instances':
+        instance = reports.find_course_instance_v2(path_parts[1], instances)
+    if instance is None:
+        security_handler.log_audit_event(
+            'invalid_input', auth_info['organization_id'], client_ip, request_data, False,
+            f"Unknown v2 path or Course Instance: {request.path}"
+        )
+        return {'error': 'Not found'}, 404
+
+    registrations = reports.fetch_registrations(eduhub_client, instance.course["id"])
+    report = reports.build_participant_data_report_v2(
+        instance, registrations, auth_info, datetime.now(UTC)
+    )
+    security_handler.log_audit_event(
+        'data_accessed', auth_info['organization_id'], client_ip, request_data, True,
+        f"Successfully accessed v2 participant data for course {instance.course['id']}, "
+        f"Course Instance {instance.id}. Participants: {len(report['participants'])}"
+    )
+    return _respond(report, auth_info)
 
 
 def _respond(report, auth_info):
@@ -600,3 +656,14 @@ def handle_participants_schema():
     }
     
     return schema, 200
+
+
+def handle_participants_v2_schema():
+    """
+    The JSON schema of the v2 reports, also served under /schemas
+    """
+    import json
+    schema_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                               'schemas', 'participant-data-v2.0.0.json')
+    with open(schema_path) as schema_file:
+        return json.load(schema_file), 200
