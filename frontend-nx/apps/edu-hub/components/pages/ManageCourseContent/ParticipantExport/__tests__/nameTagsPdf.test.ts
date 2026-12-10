@@ -35,4 +35,23 @@ describe('buildNameTagsPdf', () => {
       expect(height).toBeCloseTo(841.89, 1);
     }
   });
+
+  it('still builds the PDF for names in scripts the font lacks, rather than failing the whole export', async () => {
+    const bytes = await buildNameTagsPdf({
+      formatId: 'PLAIN_A4',
+      startPosition: 1,
+      courseTitle: 'Kurs',
+      participants: [
+        { firstName: 'Жанна', lastName: 'Иванова', organization: '' },
+        { firstName: '王', lastName: '小明', organization: '' },
+        { firstName: 'Ana 🎉', lastName: 'Şahin', organization: '' },
+      ],
+      instructors: [],
+      extraPeople: [],
+      blankCount: 0,
+      fonts: { regular: fontFile(NAME_TAG_FONT_URLS.regular), bold: fontFile(NAME_TAG_FONT_URLS.bold) },
+    });
+
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
+  });
 });
