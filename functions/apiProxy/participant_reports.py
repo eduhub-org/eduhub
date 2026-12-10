@@ -132,8 +132,11 @@ def fetch_registrations(eduhub_client, course_id):
     except HasuraQueryError as error:
         if error.status_code is None:
             raise
-        messages = [e.get("message", str(e)) for e in error.graphql_errors or []]
-        logger.error("Registrations query failed: %s", messages or error)
+        if not error.graphql_errors:
+            logger.error("Registrations query failed: %s", error)
+            raise ValueError("GraphQL response missing data") from error
+        messages = [e.get("message", str(e)) for e in error.graphql_errors]
+        logger.error("Registrations query failed: %s", messages)
         raise ValueError(f"GraphQL query failed: {', '.join(messages)}") from error
     if "data" not in result:
         raise ValueError("GraphQL response missing data")

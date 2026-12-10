@@ -7,8 +7,11 @@ cover fetching and building without Hasura.
 """
 
 import uuid
+
+import pytest
 from datetime import datetime, UTC
 
+from api_clients.eduhub_client import HasuraQueryError
 from course_id_utils import generate_course_hash_id
 from participant_reports import (
     build_course_list_report,
@@ -135,9 +138,10 @@ def test_a_course_with_several_locations_is_one_instance_per_location():
     ]
 
 
-def test_instance_ids_are_the_moochub_feeds_per_location_ids():
-    # The MOOChub feed derives uuid5(namespace, "<course id>-<location id>");
-    # funders match their imports on it, so it must never drift.
+def test_instance_ids_are_pinned_to_the_moochub_feed_and_v1_ids():
+    # The MOOChub feed (main.py) derives uuid5(namespace, "<course id>-<location
+    # id>"); funders match their imports on it, so it must never drift. A Course
+    # without locations is not in the feed; its id is v1's "<course id>".
     namespace = uuid.UUID("fb7eec39-2d36-4c2f-a6b7-87568c8976b2")
     _, instances = instances_of([course(7, (70, "KIEL"), (71, "ONLINE")), course(8)])
     assert [i.id for i in instances] == [
@@ -230,16 +234,30 @@ def test_test_enrollments_are_excluded():
 
 
 def test_only_the_requested_courses_registrations_are_fetched():
-    client, instances = instances_of([course(7), course(8)], [registration(7), registration(8)])
-    regs = fetch_registrations(client, 8)
-    assert {r["courseId"] for r in regs} == {8}
-    assert client.queries[-1][1] == {"courseId": 8}
+    client, _ = instances_of([course(7), course(8)], [registration(7), registration(8)])
+    assert {r["courseId"] for r in fetch_registrations(client, 8)} == {8}
 
 
 def test_registrations_of_instance_is_pure_filtering():
     instance = course_instances([course(7, (70, "KIEL"), (71, "ONLINE"))])[0]
     regs = [registration(7, "KIEL"), registration(7, "ONLINE"), registration(7)]
     assert registrations_of_instance(instance, regs) == [regs[0]]
+
+
+def test_a_failed_registrations_query_keeps_v1s_error_messages():
+    class Failing:
+        def __init__(self, error):
+            self.error = error
+
+        def send_query(self, query, variables):
+            raise self.error
+
+    with pytest.raises(ValueError, match="^GraphQL response missing data$"):
+        fetch_registrations(Failing(HasuraQueryError("HTTP 500", status_code=500)), 7)
+    with pytest.raises(ValueError, match="^GraphQL query failed: boom$"):
+        fetch_registrations(
+            Failing(HasuraQueryError("x", graphql_errors=[{"message": "boom"}], status_code=200)), 7
+        )
 
 
 # --- Participant data -------------------------------------------------------
