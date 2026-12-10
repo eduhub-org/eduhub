@@ -1,11 +1,9 @@
 import TextField from '@mui/material/TextField';
 import { useTranslations } from 'next-intl';
-import { FC, FormEvent, useEffect, useState } from 'react';
+import { FC, useEffect, useState } from 'react';
 
 import { Button } from '../../../common/Button';
-import DeleteButton from '../../../common/DeleteButton';
 import { DialogShell } from '../../../common/dialogs/DialogShell';
-import CheckboxSelector from '../../../inputs/CheckboxSelector';
 import RadioSelector from '../../../inputs/RadioSelector';
 import { EnrollGuestForCourse_enrollGuestForCourse } from '../../../../queries/__generated__/EnrollGuestForCourse';
 import { AddParticipantsForm, AddParticipantsSettings } from '../ApplicationsTab/AddParticipantsForm';
@@ -28,8 +26,10 @@ import {
   NameTagExtraPerson,
   NameTagFormatId,
   NameTagInstructor,
-  tagsPerPage,
 } from './nameTags';
+import { NameTagExtraPeople } from './NameTagExtraPeople';
+import { NameTagStartPosition } from './NameTagStartPosition';
+import { NameTagTeam } from './NameTagTeam';
 
 const MAX_BLANK_TAGS = 100;
 
@@ -62,8 +62,6 @@ interface NameTagDialogProps {
   onEnrolled?: () => void;
 }
 
-const EMPTY_PERSON: NameTagExtraPerson = { firstName: '', lastName: '', roleLine: '' };
-
 /**
  * Lets the Organizer pick the sheet format and, on label sheets, the first
  * free label, and add Name Tags for the course team, Extra People and
@@ -89,7 +87,6 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
   const [formatId, setFormatId] = useState<NameTagFormatId>('L4785');
   const [startPosition, setStartPosition] = useState(1);
   const [memory, setMemory] = useState<NameTagMemory>(emptyNameTagMemory);
-  const [newPerson, setNewPerson] = useState<NameTagExtraPerson>(EMPTY_PERSON);
   const [blankCount, setBlankCount] = useState(0);
   /** The Extra Person being enrolled, by position in the list. */
   const [enrolling, setEnrolling] = useState<number | null>(null);
@@ -100,7 +97,6 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
     setFormatId(readNameTagFormat(browserStorage()));
     setStartPosition(1);
     setMemory(readNameTagMemory(browserStorage(), courseId));
-    setNewPerson(EMPTY_PERSON);
     setBlankCount(0);
     setEnrolling(null);
     setEnrolledNotice(null);
@@ -131,20 +127,6 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
   const changeInstructor = (instructor: NameTagInstructor, change: Partial<NameTagInstructor>) => {
     const { roleLine, included } = { ...instructor, ...change };
     remember({ ...memory, instructors: { ...memory.instructors, [instructor.userId]: { roleLine, included } } });
-  };
-
-  const canAddPerson = `${newPerson.firstName}${newPerson.lastName}`.trim() !== '';
-
-  const addPerson = (event: FormEvent) => {
-    event.preventDefault();
-    if (!canAddPerson) return;
-    const trimmed = {
-      firstName: newPerson.firstName.trim(),
-      lastName: newPerson.lastName.trim(),
-      roleLine: newPerson.roleLine.trim(),
-    };
-    remember({ ...memory, extraPeople: [...memory.extraPeople, trimmed] });
-    setNewPerson(EMPTY_PERSON);
   };
 
   const removePerson = (index: number) =>
@@ -224,146 +206,25 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
         </section>
 
         {format.labelSheet && (
-          <section>
-            <h3 className="mb-1 font-medium" id="name-tag-start-position">
-              {t('start_position')}
-            </h3>
-            <p className="mb-2 text-sm text-label-secondary">{t('start_position_hint')}</p>
-            <div
-              role="group"
-              aria-labelledby="name-tag-start-position"
-              className="grid w-40 gap-1"
-              style={{ gridTemplateColumns: `repeat(${format.columns}, minmax(0, 1fr))` }}
-            >
-              {Array.from({ length: tagsPerPage(format) }, (_, index) => index + 1).map((position) => {
-                const selected = position === startPosition;
-                const skipped = position < startPosition;
-                return (
-                  <button
-                    key={position}
-                    type="button"
-                    onClick={() => setStartPosition(position)}
-                    aria-pressed={selected}
-                    aria-label={t('position', { position })}
-                    className={`h-8 rounded border text-sm transition-colors ${
-                      selected
-                        ? 'border-cta bg-cta text-cta-text'
-                        : skipped
-                          ? 'border-dashed border-border-secondary text-label-disabled'
-                          : 'border-border-primary hover:bg-fill-secondary'
-                    }`}
-                  >
-                    {position}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+          <NameTagStartPosition format={format} startPosition={startPosition} onChange={setStartPosition} />
         )}
 
-        <section>
-          <h3 className="mb-1 font-medium">{t('team')}</h3>
-          <p className="mb-2 text-sm text-label-secondary">{t('team_hint')}</p>
-          {instructors === null ? (
-            <p className="text-sm text-label-secondary">{t('loading')}</p>
-          ) : team.length === 0 ? (
-            <p className="text-sm text-label-secondary">{t('no_instructors')}</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {team.map((instructor) => {
-                const name = fullName(instructor);
-                return (
-                  <li key={instructor.userId} className="flex flex-wrap items-center gap-2">
-                    <CheckboxSelector
-                      variant="material"
-                      label={name}
-                      ariaLabel={t('include_instructor', { name })}
-                      checked={instructor.included}
-                      onValueUpdated={(included: boolean) => changeInstructor(instructor, { included })}
-                      suppressFeedback
-                      className="min-w-[12rem] flex-1"
-                    />
-                    <TextField
-                      size="small"
-                      label={t('role_line')}
-                      value={instructor.roleLine}
-                      onChange={(event) => changeInstructor(instructor, { roleLine: event.target.value })}
-                      disabled={!instructor.included}
-                      inputProps={{ 'aria-label': t('role_line_of', { name }) }}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+        <NameTagTeam team={instructors === null ? null : team} onChange={changeInstructor} />
 
-        <section>
-          <h3 className="mb-1 font-medium" id="name-tag-extra-people">
-            {t('extra_people')}
-          </h3>
-          <p className="mb-2 text-sm text-label-secondary">{t('extra_people_hint')}</p>
-          {enrolledNotice && (
-            <p className="mb-2 text-sm text-label-primary" role="status">
-              {enrolledNotice}
-            </p>
-          )}
-          {memory.extraPeople.length > 0 && (
-            <ul className="mb-2 flex flex-col" aria-labelledby="name-tag-extra-people">
-              {memory.extraPeople.map((person, index) => {
-                const name = fullName(person);
-                return (
-                  <li key={`${name}-${index}`} className="flex items-center justify-between gap-2 text-sm">
-                    <span>
-                      {name}
-                      {person.roleLine && <span className="text-label-secondary"> · {person.roleLine}</span>}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      {addParticipants && (
-                        <Button
-                          onClick={() => {
-                            setEnrolledNotice(null);
-                            setEnrolling(index);
-                          }}
-                          aria-label={t('enroll_extra_person', { name })}
-                        >
-                          {t('enroll')}
-                        </Button>
-                      )}
-                      <DeleteButton
-                        handleDelete={() => removePerson(index)}
-                        ariaLabel={t('remove_extra_person', { name })}
-                      />
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <form onSubmit={addPerson} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
-            <TextField
-              size="small"
-              label={t('first_name')}
-              value={newPerson.firstName}
-              onChange={(event) => setNewPerson({ ...newPerson, firstName: event.target.value })}
-            />
-            <TextField
-              size="small"
-              label={t('last_name')}
-              value={newPerson.lastName}
-              onChange={(event) => setNewPerson({ ...newPerson, lastName: event.target.value })}
-            />
-            <TextField
-              size="small"
-              label={t('extra_role_line')}
-              value={newPerson.roleLine}
-              onChange={(event) => setNewPerson({ ...newPerson, roleLine: event.target.value })}
-            />
-            <Button type="submit" disabled={!canAddPerson}>
-              {t('add_extra_person')}
-            </Button>
-          </form>
-        </section>
+        <NameTagExtraPeople
+          people={memory.extraPeople}
+          notice={enrolledNotice}
+          onAdd={(person) => remember({ ...memory, extraPeople: [...memory.extraPeople, person] })}
+          onRemove={removePerson}
+          onEnroll={
+            addParticipants
+              ? (index) => {
+                  setEnrolledNotice(null);
+                  setEnrolling(index);
+                }
+              : null
+          }
+        />
 
         <section>
           <TextField
