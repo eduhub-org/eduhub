@@ -4,7 +4,7 @@ slug: organizers/registrations
 audience: [organizer, admin]
 order: 30
 language: de
-summary: Bewerbungen bewerten, Einladungen und Absagen senden, Einladungsfristen, Nachrücken von der Warteliste, Überbuchung und Anmeldungen stornieren.
+summary: Bewerbungen bewerten, Einladungen und Absagen senden, Einladungsfristen, Nachrücken von der Warteliste, Überbuchung, Gäste ohne Konto anmelden und Anmeldungen stornieren.
 ---
 
 Anmeldungen bearbeitest Du auf dem Anmeldereiter der Verwaltungsseite des Kurses. Je nach Anmeldeart heißt er **Bewerbungen**, **Registrierungen** oder **Registrierungen und Zahlungen**. Kurse mit externem Anmeldelink haben diesen Reiter nicht.
@@ -43,9 +43,21 @@ Freie Plätze gehören zuerst der Warteliste. Neue Personen können sich erst wi
 
 Du kannst mehr Plätze vergeben, als der Kurs hat, zum Beispiel weil Du mit Absagen rechnest. Vorher warnt Dich EduHub, um wie viele Plätze Du überbuchen würdest. Wer sich selbst anmeldet, kann einen Kurs nie überbuchen.
 
+## Gäste ohne Konto anmelden
+
+Mit **Teilnehmende hinzufügen/bearbeiten** und der Option **Gast ohne Konto** meldest Du eine Person an, die kein EduHub-Konto hat, zum Beispiel jemanden, der ohne Anmeldung zur Veranstaltung kommt. Trag Vor- und Nachname, E-Mail-Adresse und auf Wunsch die Organisation ein und klick auf **Gast anmelden**.
+
+- Die Anmeldung ist sofort bestätigt, ohne dass die Person einen Link anklicken muss. Das geht auch, wenn die Gast-Anmeldung für die Veranstaltung ausgeschaltet ist; der Schalter gilt nur für das öffentliche Formular.
+- Die Person bekommt eine Info-E-Mail im Namen der Veranstaltung mit Datum und Ort, der Datenschutzerklärung und einem Link, über den sie die Anmeldung stornieren und ihre Daten löschen lassen kann. Einen Newsletter bekommt sie nicht.
+- Gehört die E-Mail-Adresse schon zu einem Konto, meldet EduHub dieses Konto an und sagt Dir das. Die Person bekommt dann die übliche Bestätigungs-E-Mail. Es entsteht nie ein zweiter Datensatz für dieselbe Adresse.
+- Ist kein Platz mehr frei, warnt Dich das Formular vor der Überbuchung.
+- Trag nur Personen ein, die mit der Anmeldung einverstanden sind.
+
+Nach jeder Anmeldung ist das Formular wieder leer, sodass Du mehrere Gäste nacheinander eintragen kannst.
+
 ## Weitere Aktionen
 
 - **Ausgewählte Registrierungen stornieren** storniert Anmeldungen im Namen der Personen.
 - Du kannst Personen nach Status oder Bewertung per E-Mail anschreiben und die Teilnehmendenliste exportieren.
 - Stornierungsanfragen für kostenpflichtige Anmeldungen kommen bei Dir an; Du entscheidest über die Stornierung und eine mögliche Erstattung.
-- Nur Admins können Teilnehmende von Hand hinzufügen oder bearbeiten (**Teilnehmende hinzufügen/bearbeiten**).
+- Personen mit EduHub-Konto aus der Liste aller Konten hinzufügen oder ihren Status von Hand ändern können nur Admins (**Teilnehmende hinzufügen/bearbeiten**, Option **Personen mit EduHub-Konto**). Als Kursleitung oder Org-Admin meldest Du Personen über ihre E-Mail-Adresse an (siehe oben).
