@@ -664,7 +664,7 @@ export const PrivacyGuestRegistration: FC = () => {
           ? 'To make sure the email address really belongs to you, a guest registration only becomes valid once you confirm it via a link we send you (double opt-in). If you do not confirm within 7 days, we delete the data you entered.'
           : 'Damit sichergestellt ist, dass die E-Mail-Adresse wirklich dir gehört, wird eine Gast-Anmeldung erst gültig, wenn du sie über einen Link bestätigst, den wir dir zusenden (Double-Opt-in). Bestätigst du nicht innerhalb von 7 Tagen, löschen wir die von dir eingegebenen Daten.'}
       </p>
-      {/* Changed practice (ADR 0010, policy version 2026-12-10): worded as something we now do, not as
+      {/* Changed practice (ADR 0012, policy version 2026-12-10): worded as something we now do, not as
           newly documented existing practice. Needs approval by the project owner or the data protection
           officer before release. */}
       <p>

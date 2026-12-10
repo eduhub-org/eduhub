@@ -1,4 +1,4 @@
-# ADR 0010: Organizers enroll Guests without double opt-in
+# ADR 0012: Organizers enroll Guests without double opt-in
 
 ## Status
 Accepted (2026-12-10). The privacy-policy paragraph it requires still needs

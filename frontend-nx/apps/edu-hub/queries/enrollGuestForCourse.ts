@@ -1,7 +1,7 @@
 import { gql } from '@apollo/client';
 
 /**
- * An Organizer enrolls a Guest without an account (ADR 0010). Unlike the public
+ * An Organizer enrolls a Guest without an account (ADR 0012). Unlike the public
  * guest form, the result says whether the address already had an account or
  * guest record - only the course's Organizers may call it.
  */

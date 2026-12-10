@@ -13,7 +13,7 @@ import { createHasuraClient } from '../lib/hasura.js';
 
 /**
  * An Organizer enrolls a Guest - someone without an account - directly
- * (ADR 0010).
+ * (ADR 0012).
  *
  * Unlike the public guest form (registerGuestForCourse) there is no double
  * opt-in: the enrollment is CONFIRMED at once. Inserting it fires the existing

@@ -250,7 +250,7 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
     />
   );
 
-  // Guests are always enrolled as confirmed (ADR 0010), so the status choice
+  // Guests are always enrolled as confirmed (ADR 0012), so the status choice
   // and the account search do not apply. Two separate forms, as forms cannot nest.
   if (mode === 'guest' || !canAddAccounts) {
     return (

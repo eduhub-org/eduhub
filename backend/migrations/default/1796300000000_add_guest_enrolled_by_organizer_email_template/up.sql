@@ -1,4 +1,4 @@
--- Information mail for a Guest whom an Organizer enrolled directly (ADR 0010).
+-- Information mail for a Guest whom an Organizer enrolled directly (ADR 0012).
 --
 -- Sent by sendEnrollmentEmail when a GUEST user's enrollment becomes CONFIRMED
 -- other than from REGISTERED or WAITLIST: the public guest form only ever

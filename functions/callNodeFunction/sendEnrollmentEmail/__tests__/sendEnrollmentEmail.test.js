@@ -191,7 +191,7 @@ describe('registration confirmation templates', () => {
   });
 });
 
-// ADR 0010: a guest only ever reaches CONFIRMED through an Organizer (the
+// ADR 0012: a guest only ever reaches CONFIRMED through an Organizer (the
 // public form creates REGISTERED), so that is when they get the information
 // mail with the privacy policy and their manage link instead of a plain
 // confirmation.

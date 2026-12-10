@@ -48,7 +48,7 @@ interface EnrollGuestFormProps {
 
 /**
  * An Organizer enrolls a Guest - someone without an account - by name, email
- * address and optional organization (ADR 0010). The enrollment is confirmed at
+ * address and optional organization (ADR 0012). The enrollment is confirmed at
  * once and the Guest gets an information email; an address that already has an
  * account enrolls that account, and the form says so.
  *

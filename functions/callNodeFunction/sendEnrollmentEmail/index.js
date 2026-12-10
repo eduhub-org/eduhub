@@ -212,7 +212,7 @@ export default async function sendEnrollmentEmail(req, logger) {
         oldEnrollment?.status !== 'REGISTERED'
       ) {
         // A guest who registers themself is REGISTERED; CONFIRMED only comes
-        // from an Organizer enrolling them (enrollGuestForCourse, ADR 0010).
+        // from an Organizer enrolling them (enrollGuestForCourse, ADR 0012).
         // They never asked for this mail, so it says who entered their data,
         // links the privacy policy and, via the guest footer, their manage link.
         baseTemplateType = 'GUEST_ENROLLED_BY_ORGANIZER';

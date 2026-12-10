@@ -29,7 +29,7 @@ export interface EnrollGuestForCourse_enrollGuestForCourse {
 
 export interface EnrollGuestForCourse {
   /**
-   * An organizer enrolls a guest without an account directly (ADR 0010). Creates a GUEST User unless the address already has a user, and a CONFIRMED enrollment, whose trigger sends the guest an information mail. No double opt-in, no newsletter, independent of guestRegistrationEnabled. Authorization is in the handler (admins, the course's instructors, org admins whose grant covers the program type), because it queries with the admin secret.
+   * An organizer enrolls a guest without an account directly (ADR 0012). Creates a GUEST User unless the address already has a user, and a CONFIRMED enrollment, whose trigger sends the guest an information mail. No double opt-in, no newsletter, independent of guestRegistrationEnabled. Authorization is in the handler (admins, the course's instructors, org admins whose grant covers the program type), because it queries with the admin secret.
    */
   enrollGuestForCourse: EnrollGuestForCourse_enrollGuestForCourse;
 }
