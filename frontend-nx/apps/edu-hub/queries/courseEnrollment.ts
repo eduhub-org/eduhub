@@ -52,6 +52,7 @@ export const REMOVE_ACHIEVEMENT_CERTIFICATES = gql`
       returning {
         id
         achievementCertificateURL
+        achievementCertificateWithdrawnAt
       }
     }
   }
@@ -67,6 +68,7 @@ export const REMOVE_ATTENDANCE_CERTIFICATES = gql`
       returning {
         id
         attendanceCertificateURL
+        attendanceCertificateWithdrawnAt
       }
     }
   }
