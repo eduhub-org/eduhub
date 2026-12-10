@@ -155,14 +155,16 @@ update (only `PRIVACY_POLICY_VERSION` was bumped). Whoever writes the next
 - **Funder statistics after account deletion** (policy version 2026-12-10, ADR 0011, issue
   #2290): two kinds of change, worded apart. Deliberately deferred to go out together with the
   items above (decided 2026-12-10).
-  - Changed practice: account deletion now keeps the course location, the occupation status and
-    whether and when a certificate was issued or withdrawn (the certificate files are still
-    deleted). Draft: "**Förderstatistik:** Löschst du dein Konto, behalten wir für die Berichte
-    an Fördermittelgeber jetzt den Kursort, deinen Beschäftigungsstatus und ob und wann du ein
-    Zertifikat erhalten hast; die Zertifikate selbst löschen wir weiterhin." / "**Funder
-    statistics:** If you delete your account, we now keep the course location, your occupation
-    status and whether and when you received a certificate for the reports to funding
-    organizations; the certificates themselves are still deleted."
+  - Changed practice: account deletion now keeps the course site the person last attended in
+    person (otherwise "online"), the occupation status and whether and when a certificate was
+    issued or withdrawn (the certificate files are still deleted). Draft: "**Förderstatistik:**
+    Löschst du dein Konto, behalten wir für die Berichte an Fördermittelgeber jetzt den
+    Kursstandort, an dem du zuletzt vor Ort teilgenommen hast (sonst „online“), deinen
+    Beschäftigungsstatus und ob und wann du ein Zertifikat erhalten hast; die Zertifikate selbst
+    löschen wir weiterhin." / "**Funder statistics:** If you delete your account, we now keep the
+    course site you last attended in person (otherwise "online"), your occupation status and
+    whether and when you received a certificate for the reports to funding organizations; the
+    certificates themselves are still deleted."
   - More transparency: registrations of deleted accounts already stayed in the statistics,
     without name or email address. Draft: "Wir erklären außerdem genauer, dass deine
     Kursanmeldungen ohne Namen und E-Mail-Adresse in diesen Statistiken bleiben." / "We also
