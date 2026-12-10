@@ -29,6 +29,7 @@ const LINE_COLORS: Record<NameTagLineKind, ReturnType<typeof rgb>> = {
   firstName: rgb(0, 0, 0),
   lastName: rgb(0, 0, 0),
   organization: rgb(0.2, 0.2, 0.2),
+  roleLine: rgb(0.2, 0.2, 0.2),
   courseTitle: rgb(0.4, 0.4, 0.4),
 };
 
