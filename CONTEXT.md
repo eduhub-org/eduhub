@@ -226,6 +226,20 @@ The line on the **Name Tag** of a course instructor or an **Extra Person** that 
 Someone who gets a **Name Tag** but is not a Participant, such as a helper or technical staff. They are known only on the Organizer's own device and are not stored in EduHub; enrolling one makes them a Participant (with their account, or as a **Guest**) and they stop being an Extra Person.
 _Avoid_: Guest, staff member (as a term)
 
+### Funder reporting
+
+**Course Instance**:
+One bookable variant of a Course: one per Course location, with online counting as a location. A Course without locations has exactly one. Every Registration belongs to exactly one Course Instance: the one of its stored location or, when none is stored, the one the platform shows the person (ONLINE before KIEL before HEIDE before any other location). The term exists for MOOChub and funders; inside EduHub a Course is still one Course.
+_Avoid_: Session, course run, "Kurs" for a single location
+
+**Certificate**:
+A PDF EduHub issues to a person for a Course: an Attendance Certificate, an Achievement Certificate, or a Degree Certificate (the Achievement Certificate of a degree). It is **issued** when its PDF is created and **withdrawn** when an Organizer removes it. That it was issued, and when, outlives the PDF, including when the person deletes their account. Regenerating a PDF does not issue it again.
+_Avoid_: Nachweis (in code), learning achievement; instructor certificates are not Certificates in this sense
+
+**Funder Report**:
+What a funding organization receives through the Participants API: one report per Course Instance of the Courses it funds, listing every Registration in it, including those of deleted accounts, under a participant id that only this funder can link.
+_Avoid_: Report (that is a bug report or idea sent through the Assistant), participant export
+
 ## Relationships
 
 - A **Course** has a number of **Places** and at most one **Registration** per person
@@ -248,6 +262,9 @@ _Avoid_: Guest, staff member (as a term)
 - An **Assistant** conversation belongs to one person and acts with that person's rights only; a **Proposed Change** belongs to one **Course** and is applied by one of its **Organizers**
 - A **Guest** is one person with one email address; enrolling a **Guest** whose address already has an account enrolls that account instead
 - A Course's **Name Tags** are one per Participant, one per included course instructor, one per **Extra Person**, plus any blank ones; nobody gets two
+- A **Course** has one or more **Course Instances**; every **Registration** belongs to exactly one of them
+- A **Registration** has at most one **Certificate** of each kind; a **Certificate** appears in a **Funder Report** only once it is issued, and stays there with its withdrawal date once withdrawn
+- Deleting an account changes nothing a **Funder Report** says about the person's **Registrations**; only the **Certificate** PDFs and personal data are deleted
 
 ## Example dialogue
 
@@ -263,5 +280,6 @@ _Avoid_: Guest, staff member (as a term)
 - "Project owner" meant both the person who started a project and the team running it, and a **Project Copy** treated the template's creator as its starter. Resolved: the **Project Proposer** is whoever started that project (for a copy, the team member who took on the template), and the **Project Team** decides on **Join Requests**.
 - "Waiting for team confirmation" was used both for a project awaiting an organizer's go-ahead and for a person waiting to join a team. Resolved: the first is a project **Awaiting Confirmation** (an Organizer's **Project Confirmation**), the second a **Join Request**, decided by the **Project Team**.
 - "Event confirmation mail" was asked for as a separate template from the course one. Resolved: there is one **Registration Confirmation**; a Course with a single Session simply reads like an event invitation because it has one date.
+- "Course" in MOOChub v4 and the Participants API means what EduHub calls a Course, but a funder books and counts per location. Resolved: the per-location variant is a **Course Instance**; v1's "course id" was already one.
 - "Chatbot" was used for the in-app AI help, and "instructors" for those who may change courses through it. Resolved: it is the **Assistant**, and course changes through it are for **Organizers** (and **Admins**), within the rights they already have.
 - "Guests" was used both for people registered without an account and for unregistered helpers who need a name tag. Resolved: a **Guest** is a Participant without an account; a helper who is not a Participant is an **Extra Person**.
