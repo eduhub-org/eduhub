@@ -510,7 +510,12 @@ def _answer_v2(request, auth_info, instances, eduhub_client, client_ip, request_
         )
         return {'error': 'Not found'}, 404
 
-    registrations = reports.fetch_registrations(eduhub_client, instance.course["id"])
+    try:
+        registrations = reports.fetch_registrations(eduhub_client, instance.course["id"])
+    except ValueError:
+        # A database failure, not the funder's: unlike v1 (401 with the
+        # error text) v2 answers 500 and keeps Hasura's message in the log.
+        return {'error': 'Internal server error'}, 500
     report = reports.build_participant_data_report_v2(
         instance, registrations, auth_info, datetime.now(UTC)
     )

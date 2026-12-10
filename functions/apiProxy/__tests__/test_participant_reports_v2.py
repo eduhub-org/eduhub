@@ -158,6 +158,25 @@ def test_a_stored_location_the_course_does_not_offer_goes_to_the_fallback():
     assert landed[generate_course_hash_id(7, 70)] == set()
 
 
+def test_a_location_without_type_gets_no_registration_while_a_typed_one_exists():
+    # CourseLocation.locationOption may be NULL.
+    courses = [course(7, (70, None), (71, "KIEL"))]
+    regs = [registration(7, user="none"), registration(7, "KIEL", user="kiel")]
+    assert users_per_instance(courses, regs) == {
+        generate_course_hash_id(7, 70): set(),
+        generate_course_hash_id(7, 71): {uid("none"), uid("kiel")},
+    }
+
+
+def test_with_only_untyped_locations_registrations_go_to_the_first():
+    courses = [course(7, (70, None), (71, None))]
+    regs = [registration(7, user="a"), registration(7, "KIEL", user="b")]
+    assert users_per_instance(courses, regs) == {
+        generate_course_hash_id(7, 70): {uid("a"), uid("b")},
+        generate_course_hash_id(7, 71): set(),
+    }
+
+
 def test_a_course_without_locations_reports_every_registration():
     regs = [registration(7, user="a"), registration(7, "KIEL", user="b")]
     assert users_in(report_of(generate_course_hash_id(7), [course(7)], regs)) == {uid("a"), uid("b")}

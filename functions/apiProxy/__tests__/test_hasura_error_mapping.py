@@ -77,3 +77,17 @@ def test_funded_courses_are_empty_when_both_queries_fail():
 def test_funded_courses_propagate_a_transport_failure():
     with pytest.raises(HasuraQueryError):
         participant_reports.fetch_funded_courses(FakeClient(TRANSPORT_ERROR), 160)
+
+
+@pytest.mark.parametrize("error", [HTTP_ERROR, GRAPHQL_ERROR])
+def test_v2_answers_a_failed_registrations_query_with_500_without_hasuras_text(error):
+    # v1 keeps its 401 with the error text; v2 has no such history to keep.
+    from types import SimpleNamespace
+
+    [instance] = participant_reports.course_instances([{"id": 7, "CourseLocations": []}])
+    request = SimpleNamespace(path=f"/v2/participants/course-instances/{instance.id}")
+    auth_info = {"organization_id": 160}
+
+    response = handler._answer_v2(request, auth_info, [instance], FakeClient(error), "127.0.0.1", {})
+
+    assert response == ({"error": "Internal server error"}, 500)

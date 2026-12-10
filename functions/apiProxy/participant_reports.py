@@ -378,12 +378,18 @@ def find_course_instance_v2(key, instances):
     return next((i for i in instances if i.id == key), None)
 
 
-def registration_location_option(registration, locations):
-    """The location option of the Course Instance a Registration belongs to:
-    its stored location if the Course offers it, else the fallback."""
-    offered = {loc.get("locationOption") for loc in locations}
-    stored = registration.get("location")
-    return stored if stored in offered else fallback_location_option(locations)
+def registration_location(registration, locations):
+    """The Course location whose Course Instance a Registration belongs to:
+    its stored location if the Course offers it, else the fallback. Locations
+    without a type (locationOption is nullable) get a Registration only when
+    the Course has no typed location, and then all go to the first one."""
+    typed = [loc for loc in locations if loc.get("locationOption")]
+    if not typed:
+        return locations[0] if locations else None
+    option = registration.get("location")
+    if option not in {loc["locationOption"] for loc in typed}:
+        option = fallback_location_option(typed)
+    return next(loc for loc in typed if loc["locationOption"] == option)
 
 
 def registrations_of_instance_v2(instance, registrations):
@@ -396,7 +402,7 @@ def registrations_of_instance_v2(instance, registrations):
     if instance.location is None:
         return real
     locations = instance.course.get("CourseLocations") or []
-    return [r for r in real if registration_location_option(r, locations) == instance.location_option]
+    return [r for r in real if registration_location(r, locations)["id"] == instance.location["id"]]
 
 
 def participant_entry_v2(registration, salt):
