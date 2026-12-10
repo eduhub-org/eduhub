@@ -19,8 +19,10 @@ import { createHasuraClient } from '../lib/hasura.js';
  * opt-in: the enrollment is CONFIRMED at once. Inserting it fires the existing
  * send_enrollment_status_email trigger, which sends a guest the
  * GUEST_ENROLLED_BY_ORGANIZER information mail (course, date, place, privacy
- * policy, manage link) and an account the ordinary confirmation. This handler
- * therefore queues no mail and records no newsletter consent.
+ * policy, manage link) and an account the ordinary confirmation. Confirming a
+ * cancelled enrollment again is an update, which sends the ordinary
+ * confirmation, as the guest may have entered their data themself back then.
+ * This handler therefore queues no mail and records no newsletter consent.
  *
  * Also unlike the public form, the answer may say that an address already has
  * an account: only the course's Organizers can call this, so it is no

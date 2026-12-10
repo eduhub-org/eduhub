@@ -206,15 +206,15 @@ export default async function sendEnrollmentEmail(req, logger) {
         baseTemplateType = 'WAITLIST_PROMOTED';
       } else if (fromWaitlist && enrollment.status === 'CONFIRMED') {
         baseTemplateType = 'WAITLIST_CONFIRMED';
-      } else if (
-        enrollment.status === 'CONFIRMED' &&
-        enrollmentDetails.User?.status === 'GUEST' &&
-        oldEnrollment?.status !== 'REGISTERED'
-      ) {
-        // A guest who registers themself is REGISTERED; CONFIRMED only comes
+      } else if (op === 'INSERT' && enrollment.status === 'CONFIRMED' && enrollmentDetails.User?.status === 'GUEST') {
+        // A guest who registers themself is REGISTERED, and the account search
+        // lists active accounts only, so a new CONFIRMED guest enrollment comes
         // from an Organizer enrolling them (enrollGuestForCourse, ADR 0012).
         // They never asked for this mail, so it says who entered their data,
         // links the privacy policy and, via the guest footer, their manage link.
+        // Status changes later on (also enrollGuestForCourse confirming a
+        // cancelled one again) send the ordinary mails, as
+        // helpers/enrollmentStatusEmail.ts predicts for organizers.
         baseTemplateType = 'GUEST_ENROLLED_BY_ORGANIZER';
       } else {
         switch (enrollment.status) {

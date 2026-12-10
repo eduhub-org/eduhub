@@ -191,10 +191,11 @@ describe('registration confirmation templates', () => {
   });
 });
 
-// ADR 0012: a guest only ever reaches CONFIRMED through an Organizer (the
-// public form creates REGISTERED), so that is when they get the information
-// mail with the privacy policy and their manage link instead of a plain
-// confirmation.
+// ADR 0012: a new guest enrollment is only ever CONFIRMED when an Organizer
+// enrolls the guest (the public form creates REGISTERED, the account search
+// lists active accounts only), so that insert sends the information mail with
+// the privacy policy and their manage link. Later status changes, which the
+// applications table makes too, keep the ordinary mails the frontend predicts.
 describe('guest enrolled by an organizer', () => {
   afterEach(() => jest.restoreAllMocks());
 
@@ -208,12 +209,16 @@ describe('guest enrolled by an organizer', () => {
     }
   );
 
-  it('also when a cancelled guest registration is confirmed again', async () => {
-    await checkMail({
-      status: 'CONFIRMED', userStatus: 'GUEST', registrationType: 'DIRECT_CONFIRMATION',
-      templateType: 'GUEST_ENROLLED_BY_ORGANIZER', oldStatus: 'CANCELLED',
-    });
-  });
+  it.each(['CANCELLED', 'ABORTED', 'COMPLETED'])(
+    'keeps the ordinary confirmation when a %s guest registration is confirmed again',
+    async (oldStatus) => {
+      // The guest may have typed in their own data; the information mail would say otherwise.
+      await checkMail({
+        status: 'CONFIRMED', userStatus: 'GUEST', registrationType: 'DIRECT_CONFIRMATION',
+        templateType: 'REGISTRATION_CONFIRMED', oldStatus,
+      });
+    }
+  );
 
   it('carries the course calendar like the other confirmations', async () => {
     const mail = await checkMail({
