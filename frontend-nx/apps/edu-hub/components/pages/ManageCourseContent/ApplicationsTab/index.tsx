@@ -1602,8 +1602,9 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
 
   return (
     <>
-      {/* Add Participants Modal - the button is shown to the course's organizers; only admins can
-          search accounts, the others enroll by email address (guest form) */}
+      {/* Add Participants Modal - the button is shown to the course's organizers; admins and
+          instructors can search accounts (canSearchAccounts), org admins enroll by email address
+          (guest form) */}
       <Modal
         isOpen={isAddParticipantsModalOpen}
         onClose={closeAddParticipantsModal}
