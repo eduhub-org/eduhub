@@ -153,9 +153,8 @@ update (only `PRIVACY_POLICY_VERSION` was bumped). Whoever writes the next
   Changed practice (all new), worded as such. The notice was deliberately deferred until more of
   the Assistant work ships (decided 2026-11-26).
 - **Funder statistics after account deletion** (policy version 2026-12-10, ADR 0011, issue
-  #2290): two kinds of change, worded apart. Recorded here instead of as its own notice so it can
-  go out together with the items above; whether to send it sooner is decided in the human review
-  of the wording that #2290 requires.
+  #2290): two kinds of change, worded apart. Deliberately deferred to go out together with the
+  items above (decided 2026-12-10).
   - Changed practice: account deletion now keeps the course location, the occupation status and
     whether and when a certificate was issued or withdrawn (the certificate files are still
     deleted). Draft: "**Förderstatistik:** Löschst du dein Konto, behalten wir für die Berichte
