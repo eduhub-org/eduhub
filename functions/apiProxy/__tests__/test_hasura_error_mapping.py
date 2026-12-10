@@ -5,6 +5,7 @@ import pytest
 
 import main
 import participant_data_handler as handler
+import participant_reports
 from api_clients.eduhub_client import HasuraQueryError
 
 API_KEY = "edh_live_org160_sk_056afe290cadf18e2b2d7482c5f4e5a5"
@@ -61,18 +62,18 @@ def test_funded_courses_fall_back_after_a_failed_primary_query():
     course = {"id": 7, "title": "Course", "CourseLocations": []}
     client = FakeClient(HTTP_ERROR, default={"data": {"Course": [course]}})
 
-    courses = handler.get_organization_funded_courses(160, client)
+    courses = participant_reports.fetch_funded_courses(client, 160)
 
     assert len(client.queries) == 2
-    assert [entry["_internalId"] for entry in courses] == [7]
+    assert [entry["id"] for entry in courses] == [7]
 
 
 def test_funded_courses_are_empty_when_both_queries_fail():
     client = FakeClient(HTTP_ERROR, GRAPHQL_ERROR)
 
-    assert handler.get_organization_funded_courses(160, client) == []
+    assert participant_reports.fetch_funded_courses(client, 160) == []
 
 
 def test_funded_courses_propagate_a_transport_failure():
     with pytest.raises(HasuraQueryError):
-        handler.get_organization_funded_courses(160, FakeClient(TRANSPORT_ERROR))
+        participant_reports.fetch_funded_courses(FakeClient(TRANSPORT_ERROR), 160)
