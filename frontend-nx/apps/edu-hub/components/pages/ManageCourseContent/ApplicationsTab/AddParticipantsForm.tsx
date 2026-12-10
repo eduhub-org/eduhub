@@ -20,6 +20,10 @@ import {
 import { MdWarningAmber } from 'react-icons/md';
 import { StatusChangeEmailNotice } from '../../../common/StatusChangeEmailNotice';
 import { enrollmentStatusMailTemplate } from '../../../../helpers/enrollmentStatusEmail';
+import { EnrollGuestForm } from '../EnrollGuestForm';
+
+/** Whether the people to add have an EduHub account, or are Guests without one. */
+type AddMode = 'account' | 'guest';
 
 interface AddParticipantsFormProps {
   courseId: number;
@@ -30,6 +34,11 @@ interface AddParticipantsFormProps {
   freePlaces: number | null;
   takenPlaces: number;
   maxParticipants: number | null;
+  /**
+   * Whether the caller may search all accounts (admins only: the list shows every user's email).
+   * Other organizers get only the guest form, which enrolls an existing account by its address too.
+   */
+  canAddAccounts: boolean;
   onSubmit: () => void;
 }
 
@@ -48,6 +57,7 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
   freePlaces,
   takenPlaces,
   maxParticipants,
+  canAddAccounts,
   onSubmit,
 }) => {
   const t = useTranslations('manageCourse');
@@ -61,6 +71,7 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
   const dropoutLabel = hasCourseStarted ? t('add_as_aborted') : t('add_as_cancelled');
 
   // State hooks
+  const [mode, setMode] = useState<AddMode>(canAddAccounts ? 'account' : 'guest');
   const [selectedUserIds, setSelectedUserIds] = useState<{ id: string; name: string }[]>([]);
   const [selectedStatus, setSelectedStatus] = useState(
     hasApplicationProcess ? CourseEnrollmentStatus_enum.APPLIED : CourseEnrollmentStatus_enum.CONFIRMED
@@ -68,7 +79,7 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
   const [userSelectionError, setUserSelectionError] = useState<string | null>(null);
 
   // GraphQL hooks
-  const { data, loading, error } = useRoleQuery(USER_LIST);
+  const { data, loading, error } = useRoleQuery(USER_LIST, { skip: !canAddAccounts });
   const [insertEnrollment] = useRoleMutation<UpdateEnrollment, UpdateEnrollmentVariables>(UPDATE_ENROLLMENT, {
     // The applications table is paged server-side via ManagedCourseApplications
     // (not part of the ManagedCourse payload anymore), so it must be refetched
@@ -190,8 +201,42 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
     onSubmit();
   };
 
+  const modeSelector = canAddAccounts && (
+    <RadioButtonSelector
+      className="mb-6"
+      immediateCommit={false}
+      label={t('add_mode_label')}
+      itemId={0}
+      currentValue={mode}
+      radioOptions={[
+        { value: 'account', label: t('add_mode_account') },
+        { value: 'guest', label: t('add_mode_guest') },
+      ]}
+      onSelectedValueChange={(value: string) => setMode(value as AddMode)}
+      refetchQueries={[]}
+    />
+  );
+
+  // Guests are always enrolled as confirmed (ADR 0010), so the status choice
+  // and the account search do not apply. Two separate forms, as forms cannot nest.
+  if (mode === 'guest' || !canAddAccounts) {
+    return (
+      <div className="bg-white shadow-lg rounded-lg p-6 w-[400px] min-h-[400px]">
+        {modeSelector}
+        <EnrollGuestForm
+          courseId={courseId}
+          freePlaces={freePlaces}
+          takenPlaces={takenPlaces}
+          maxParticipants={maxParticipants}
+          onEnrolled={() => undefined}
+        />
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit} className="bg-white shadow-lg rounded-lg p-6 w-[400px] min-h-[400px]">
+      {modeSelector}
       <TagSelector
         variant="material"
         label={t('selected_users')}

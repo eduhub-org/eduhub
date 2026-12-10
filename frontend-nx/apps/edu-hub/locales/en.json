@@ -2481,6 +2481,36 @@
         "lookup_failed": "Could not check whether the event is shared on Rausgegangen. Nothing was unpublished. ({error})",
         "disable_failed": "The event could not be unpublished on Rausgegangen. Nothing was unpublished. ({error})"
       }
+    },
+    "add_mode_label": "Whom do you want to add?",
+    "add_mode_account": "People with an EduHub account",
+    "add_mode_guest": "Guest without an account",
+    "enroll_guest": {
+      "intro": "Enter first name, last name and email address. The person is confirmed as a participant right away – even when public guest registration is switched off.",
+      "first_name": "First name",
+      "last_name": "Last name",
+      "email": "Email address",
+      "organization": "Organization (optional)",
+      "email_notice": "The person gets an information email with the date and place, the privacy policy and a link to cancel the registration and have their data deleted. They do not get a newsletter. Please only enter people who agree to being registered.",
+      "submit": "Enroll guest",
+      "result": {
+        "GUEST_ENROLLED": "{name} is enrolled as a guest and gets an information email.",
+        "EXISTING_ACCOUNT_ENROLLED": "This email address already has an EduHub account. That account was enrolled; the person gets the usual confirmation email. The names you entered were not applied.",
+        "EXISTING_GUEST_ENROLLED": "This email address is already known as a guest. That guest was enrolled; the names you entered were not applied.",
+        "ALREADY_ENROLLED": "The person with this email address is already enrolled. Nothing was changed."
+      },
+      "errors": {
+        "name_required": "Please enter a first and last name.",
+        "email_required": "Please enter an email address.",
+        "invalid_name": "First and last name may have at most 100 characters.",
+        "invalid_email": "Please enter a valid email address.",
+        "invalid_organization": "The organization may have at most 200 characters.",
+        "invalid_course": "This offering was not found.",
+        "course_not_found": "This offering was not found.",
+        "enroll_guest_unauthorized": "You may not enroll guests here.",
+        "preview_enrollment_conflict": "This address has a preview enrollment. End the preview first.",
+        "enroll_guest_failed": "The guest could not be enrolled. Please try again."
+      }
     }
   },
   "projectsOverview": {
@@ -3488,7 +3518,8 @@
       "JOB_POSTING_INVOICE": "Job posting: invoice",
       "JOB_ALERT": "Job alert",
       "JOB_ORGANIZATION_CLAIMED": "Job access: newly taken over",
-      "JOB_ORGANIZATION_ACCESS_REQUEST": "Job access: request to the current admins"
+      "JOB_ORGANIZATION_ACCESS_REQUEST": "Job access: request to the current admins",
+      "GUEST_ENROLLED_BY_ORGANIZER": "Guest enrolled by organizers"
     },
     "placeholders": {
       "subject": "Enter email subject...",
@@ -3553,7 +3584,8 @@
       "JOB_POSTING_INVOICE": "Sent to the employer with the invoice PDF attached when the invoice is raised after the confirmation – for a direct debit, once the money is collected. [#if:InvoiceLink] only when an online link exists.",
       "JOB_ALERT": "Sent to subscribers with new postings matching their search profile",
       "JOB_ORGANIZATION_CLAIMED": "Goes to the StuJo contact address when someone takes over job management for a company themselves",
-      "JOB_ORGANIZATION_ACCESS_REQUEST": "Goes to the current admins when someone else asks for access to their job offers"
+      "JOB_ORGANIZATION_ACCESS_REQUEST": "Goes to the current admins when someone else asks for access to their job offers",
+      "GUEST_ENROLLED_BY_ORGANIZER": "Sent when organizers enroll a guest without an account directly (information email with the privacy policy and a link to cancel and delete)"
     },
     "delete_confirmation": "Are you sure you want to delete the email template \"{title}\"?",
     "unknown_trigger": "Unknown trigger type",
