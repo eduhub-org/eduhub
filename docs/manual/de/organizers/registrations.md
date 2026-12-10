@@ -4,7 +4,7 @@ slug: organizers/registrations
 audience: [organizer, admin]
 order: 30
 language: de
-summary: Bewerbungen bewerten, Einladungen und Absagen senden, Einladungsfristen, Nachrücken von der Warteliste, Überbuchung und Anmeldungen stornieren.
+summary: Bewerbungen bewerten, Einladungen und Absagen senden, Einladungsfristen, Nachrücken von der Warteliste, Überbuchung, Teilnehmende exportieren, Namensschilder drucken und Anmeldungen stornieren.
 ---
 
 Anmeldungen bearbeitest Du auf dem Anmeldereiter der Verwaltungsseite des Kurses. Je nach Anmeldeart heißt er **Bewerbungen**, **Registrierungen** oder **Registrierungen und Zahlungen**. Kurse mit externem Anmeldelink haben diesen Reiter nicht.
@@ -43,9 +43,32 @@ Freie Plätze gehören zuerst der Warteliste. Neue Personen können sich erst wi
 
 Du kannst mehr Plätze vergeben, als der Kurs hat, zum Beispiel weil Du mit Absagen rechnest. Vorher warnt Dich EduHub, um wie viele Plätze Du überbuchen würdest. Wer sich selbst anmeldet, kann einen Kurs nie überbuchen.
 
+## Teilnehmende exportieren
+
+**Teilnehmende exportieren** enthält alle angemeldeten und bestätigten Teilnehmenden:
+
+- **Teilnahmeliste (CSV für Excel)** für Tabellen und Serienbriefe.
+- **Anwesenheitsliste (Drucken / PDF)** zum Abhaken vor Ort. Sie öffnet den Druckdialog Deines Browsers.
+- **Namensschilder (PDF)** öffnet einen Dialog, siehe unten.
+
+### Namensschilder
+
+Im Dialog **Namensschilder** wählst Du das Format:
+
+- **Etikettenbogen Avery Zweckform L4785**: 10 Etiketten à 80 × 50 mm pro A4-Bogen. Die Bögen L4786, L4787 und J4785 haben dieselben Maße.
+- **Normales A4-Papier mit Schnittlinien**: 10 Schilder à 90 × 55 mm pro Seite, zum Ausschneiden entlang der gestrichelten Linien, etwa für Namensschild-Hüllen.
+
+EduHub merkt sich das zuletzt gewählte Format in Deinem Browser.
+
+Bei Etikettenbögen wählst Du unter **Erstes freies Etikett**, wo der Druck beginnt. So kannst Du einen angebrochenen Bogen aufbrauchen: Die Etiketten davor bleiben leer, und wenn ein Bogen voll ist, geht es auf dem nächsten oben links weiter.
+
+**PDF herunterladen** erstellt das PDF auf Deinem Gerät; die Daten werden dafür nirgends hingeschickt. Jedes Namensschild zeigt groß den Vornamen, darunter Nachnamen und Organisation und klein den Kurstitel. Die Teilnehmenden sind nach Nachnamen von A bis Z sortiert. Lange Namen werden kleiner gesetzt, nie abgeschnitten.
+
+Drucke das PDF in **Originalgröße** (100 %), nicht „An Seite anpassen“, sonst passen die Schilder nicht auf die Etiketten.
+
 ## Weitere Aktionen
 
 - **Ausgewählte Registrierungen stornieren** storniert Anmeldungen im Namen der Personen.
-- Du kannst Personen nach Status oder Bewertung per E-Mail anschreiben und die Teilnehmendenliste exportieren.
+- Du kannst Personen nach Status oder Bewertung per E-Mail anschreiben.
 - Stornierungsanfragen für kostenpflichtige Anmeldungen kommen bei Dir an; Du entscheidest über die Stornierung und eine mögliche Erstattung.
 - Nur Admins können Teilnehmende von Hand hinzufügen oder bearbeiten (**Teilnehmende hinzufügen/bearbeiten**).
