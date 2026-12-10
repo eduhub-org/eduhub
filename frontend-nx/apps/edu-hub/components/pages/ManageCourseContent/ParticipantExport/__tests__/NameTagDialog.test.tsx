@@ -1,0 +1,142 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import '@testing-library/jest-dom';
+
+import { NameTagDialog } from '../NameTagDialog';
+import { readNameTagMemory, writeNameTagMemory } from '../nameTagMemory';
+import type { AddParticipantsSettings } from '../../ApplicationsTab/AddParticipantsForm';
+
+jest.mock('next-intl', () => ({
+  useTranslations: (namespace: string) => (key: string, values?: Record<string, unknown>) =>
+    `${namespace}.${key}${values ? ` ${JSON.stringify(values)}` : ''}`,
+}));
+
+// Keeps MUI's portal and transitions out of the way: an open dialog is just its content.
+jest.mock('../../../../common/dialogs/DialogShell', () => ({
+  DialogShell: ({ open, title, children, actions }: Record<string, React.ReactNode>) =>
+    open ? (
+      <section aria-label={title as string}>
+        {children}
+        {actions}
+      </section>
+    ) : null,
+}));
+
+/** Stands in for the add-participants form: shows what it was given, and finishes either route. */
+const mockFormProps = jest.fn();
+jest.mock('../../ApplicationsTab/AddParticipantsForm', () => ({
+  AddParticipantsForm: (props: Record<string, unknown>) => {
+    mockFormProps(props);
+    const { onSubmit, onGuestEnrolled } = props as {
+      onSubmit: () => void;
+      onGuestEnrolled: (result: { messageKey: string }) => void;
+    };
+    return (
+      <div>
+        <button type="button" onClick={() => onSubmit()}>
+          finish account route
+        </button>
+        <button type="button" onClick={() => onGuestEnrolled({ messageKey: 'EXISTING_ACCOUNT_ENROLLED' })}>
+          finish guest route
+        </button>
+      </div>
+    );
+  },
+}));
+
+const COURSE_ID = 7;
+const DIALOG = 'manageCourse.participant_export.name_tag_dialog';
+
+const settings: AddParticipantsSettings = {
+  registrationType: null,
+  hasApplicationProcess: true,
+  hasCourseStarted: false,
+  freePlaces: 3,
+  takenPlaces: 17,
+  maxParticipants: 20,
+  canAddAccounts: true,
+};
+
+const renderDialog = (props: Partial<React.ComponentProps<typeof NameTagDialog>> = {}) =>
+  render(
+    <NameTagDialog
+      open
+      courseId={COURSE_ID}
+      instructors={[]}
+      downloading={false}
+      onClose={jest.fn()}
+      onDownload={jest.fn()}
+      addParticipants={settings}
+      onEnrolled={jest.fn()}
+      {...props}
+    />
+  );
+
+const extraPeopleList = () => screen.getByRole('list', { name: `${DIALOG}.extra_people` });
+
+describe('NameTagDialog: enrolling an Extra Person', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    mockFormProps.mockClear();
+    writeNameTagMemory(window.localStorage, COURSE_ID, {
+      extraPeople: [
+        { firstName: 'Ada', lastName: 'Lovelace', roleLine: 'Analytical Engines' },
+        { firstName: 'Grace', lastName: 'Hopper', roleLine: '' },
+      ],
+      instructors: {},
+    });
+  });
+
+  const openEnrollment = (name: string) =>
+    fireEvent.click(screen.getByRole('button', { name: `${DIALOG}.enroll_extra_person ${JSON.stringify({ name })}` }));
+
+  it('offers the add-participants form, prefilled for a Guest and confirming only', () => {
+    renderDialog();
+    openEnrollment('Ada Lovelace');
+
+    expect(screen.getByRole('region', { name: `${DIALOG}.enroll_title {"name":"Ada Lovelace"}` })).toBeInTheDocument();
+    expect(mockFormProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        ...settings,
+        courseId: COURSE_ID,
+        confirmedOnly: true,
+        initialGuestValues: { firstName: 'Ada', lastName: 'Lovelace', organizationName: 'Analytical Engines' },
+      })
+    );
+  });
+
+  it('turns a Guest enrollment into a Participant: off the list, forgotten, reported, reloaded', () => {
+    const onEnrolled = jest.fn();
+    renderDialog({ onEnrolled });
+    openEnrollment('Ada Lovelace');
+    fireEvent.click(screen.getByRole('button', { name: 'finish guest route' }));
+
+    expect(within(extraPeopleList()).queryByText('Ada Lovelace')).not.toBeInTheDocument();
+    expect(within(extraPeopleList()).getByText('Grace Hopper')).toBeInTheDocument();
+    expect(readNameTagMemory(window.localStorage, COURSE_ID).extraPeople).toEqual([
+      { firstName: 'Grace', lastName: 'Hopper', roleLine: '' },
+    ]);
+    // The backend's answer says when the address already had an account.
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'manageCourse.enroll_guest.result.EXISTING_ACCOUNT_ENROLLED {"name":"Ada Lovelace"}'
+    );
+    expect(onEnrolled).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('region', { name: /enroll_title/ })).not.toBeInTheDocument();
+  });
+
+  it('does the same after enrolling an account', () => {
+    const onEnrolled = jest.fn();
+    renderDialog({ onEnrolled });
+    openEnrollment('Grace Hopper');
+    fireEvent.click(screen.getByRole('button', { name: 'finish account route' }));
+
+    expect(within(extraPeopleList()).queryByText('Grace Hopper')).not.toBeInTheDocument();
+    expect(readNameTagMemory(window.localStorage, COURSE_ID).extraPeople).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent(`${DIALOG}.enrolled {"name":"Grace Hopper"}`);
+    expect(onEnrolled).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no enrollment where the caller may not enroll', () => {
+    renderDialog({ addParticipants: null });
+    expect(screen.queryByRole('button', { name: /enroll_extra_person/ })).not.toBeInTheDocument();
+  });
+});

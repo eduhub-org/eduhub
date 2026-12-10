@@ -1,0 +1,117 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import '@testing-library/jest-dom';
+
+import { AddParticipantsForm } from '../AddParticipantsForm';
+import { CourseEnrollmentStatus_enum } from '../../../../../__generated__/globalTypes';
+
+const mockInsert = jest.fn();
+const mockGuestFormProps = jest.fn();
+const mockEmailNotice = jest.fn();
+
+jest.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}));
+
+jest.mock('../../../../../hooks/authedQuery', () => ({
+  useRoleQuery: (_query: unknown, options: { skip?: boolean; variables?: { userIds?: string[] } }) =>
+    options?.variables?.userIds
+      ? { data: options.skip ? undefined : { CourseEnrollment: [] }, error: undefined }
+      : { data: { User: [{ id: 'u-1', firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.org' }] } },
+}));
+
+jest.mock('../../../../../hooks/authedMutation', () => ({
+  useRoleMutation: () => [mockInsert],
+  // Used by the status radio buttons, which never save on their own here.
+  useAdminMutation: () => [jest.fn()],
+}));
+
+// The account search, reduced to picking the one account on offer.
+jest.mock('../../../../inputs/TagSelector', () => ({
+  __esModule: true,
+  default: ({ onValueUpdated, options }: { onValueUpdated: (v: unknown[]) => void; options: unknown[] }) => (
+    <button type="button" onClick={() => onValueUpdated(options)}>
+      pick account
+    </button>
+  ),
+}));
+
+jest.mock('../../../../common/StatusChangeEmailNotice', () => ({
+  StatusChangeEmailNotice: (props: unknown) => {
+    mockEmailNotice(props);
+    return <p>status email notice</p>;
+  },
+}));
+
+jest.mock('../../EnrollGuestForm', () => ({
+  EnrollGuestForm: (props: { onEnrolled: (result: unknown) => void }) => {
+    mockGuestFormProps(props);
+    return (
+      <button type="button" onClick={() => props.onEnrolled({ messageKey: 'GUEST_ENROLLED' })}>
+        enroll guest
+      </button>
+    );
+  },
+}));
+
+const renderForm = (props: Partial<React.ComponentProps<typeof AddParticipantsForm>> = {}) =>
+  render(
+    <AddParticipantsForm
+      courseId={7}
+      registrationType={null}
+      hasApplicationProcess
+      hasCourseStarted={false}
+      freePlaces={3}
+      takenPlaces={17}
+      maxParticipants={20}
+      canAddAccounts
+      onSubmit={jest.fn()}
+      {...props}
+    />
+  );
+
+describe('AddParticipantsForm, confirming only (from the name-tag dialog)', () => {
+  beforeEach(() => {
+    mockInsert.mockReset().mockResolvedValue({ data: { insert_CourseEnrollment: { affected_rows: 1 } } });
+    mockGuestFormProps.mockClear();
+    mockEmailNotice.mockClear();
+  });
+
+  it('enrolls the chosen account as CONFIRMED without offering other statuses', async () => {
+    const onSubmit = jest.fn();
+    renderForm({ confirmedOnly: true, onSubmit });
+
+    expect(screen.queryByRole('radiogroup', { name: 'status_label' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'pick account' }));
+    expect(await screen.findByText('status email notice')).toBeInTheDocument();
+    expect(mockEmailNotice).toHaveBeenLastCalledWith(
+      expect.objectContaining({ emails: [expect.objectContaining({ count: 1 })] })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'submit' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(mockInsert).toHaveBeenCalledWith({
+      variables: expect.objectContaining({ courseId: 7, userId: 'u-1', status: CourseEnrollmentStatus_enum.CONFIRMED }),
+    });
+  });
+
+  it('prefills the Guest form and reports its result', () => {
+    const onGuestEnrolled = jest.fn();
+    renderForm({
+      canAddAccounts: false,
+      confirmedOnly: true,
+      initialGuestValues: { firstName: 'Ada', lastName: 'Lovelace' },
+      onGuestEnrolled,
+    });
+
+    expect(mockGuestFormProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ initialValues: { firstName: 'Ada', lastName: 'Lovelace' } })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'enroll guest' }));
+    expect(onGuestEnrolled).toHaveBeenCalledWith({ messageKey: 'GUEST_ENROLLED' });
+  });
+
+  it('still offers the status choice in the Applications tab', () => {
+    renderForm();
+    expect(screen.getByRole('radiogroup', { name: 'status_label' })).toBeInTheDocument();
+  });
+});

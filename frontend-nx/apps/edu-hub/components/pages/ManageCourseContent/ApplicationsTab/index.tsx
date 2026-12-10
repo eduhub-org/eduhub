@@ -1666,7 +1666,22 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
                     {t('bulk_actions.send_decisions_by_rating')}
                   </OldButton>
                 )}
-                <ParticipantExportMenu courseId={course.id} />
+                <ParticipantExportMenu
+                  courseId={course.id}
+                  addParticipants={
+                    canDecideRegistrations
+                      ? {
+                          registrationType: course.registrationType,
+                          hasApplicationProcess: features.hasApplicationProcess,
+                          hasCourseStarted,
+                          freePlaces: courseFreePlaces,
+                          takenPlaces,
+                          maxParticipants: course.maxParticipants,
+                          canAddAccounts: isAdmin,
+                        }
+                      : undefined
+                  }
+                />
               </>
             }
             {...(canDecideRegistrations && {

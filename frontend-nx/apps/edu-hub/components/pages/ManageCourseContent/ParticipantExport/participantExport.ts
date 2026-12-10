@@ -12,11 +12,13 @@ export interface ExportParticipant {
   organization: string;
   email: string;
   status: string;
+  userId?: string;
 }
 
 interface EnrollmentLike {
   status: string;
   User: {
+    id?: string;
     firstName: string | null;
     lastName: string | null;
     email: string | null;
@@ -33,6 +35,7 @@ export const toExportParticipants = (enrollments: EnrollmentLike[]): ExportParti
     organization: User.Organization?.name || User.organizationName || '',
     email: User.email ?? '',
     status,
+    userId: User.id,
   }));
 
 /* -------------------------------------------------------------------- CSV */

@@ -21,8 +21,13 @@ export interface GuestValues {
 
 const EMPTY: GuestValues = { firstName: '', lastName: '', email: '', organizationName: '' };
 
-/** Results the backend reports as success; anything else falls back to the plain one. */
-const RESULT_KEYS = new Set(['GUEST_ENROLLED', 'EXISTING_ACCOUNT_ENROLLED', 'EXISTING_GUEST_ENROLLED', 'ALREADY_ENROLLED']);
+/** Results the backend reports as success, each with its message; anything else falls back to the plain one. */
+export const GUEST_RESULT_KEYS = new Set([
+  'GUEST_ENROLLED',
+  'EXISTING_ACCOUNT_ENROLLED',
+  'EXISTING_GUEST_ENROLLED',
+  'ALREADY_ENROLLED',
+]);
 
 interface EnrollGuestFormProps {
   courseId: number;
@@ -107,7 +112,7 @@ export const EnrollGuestForm: FC<EnrollGuestFormProps> = ({
         setErrorKey((answer?.messageKey ?? 'ENROLL_GUEST_FAILED').toLowerCase());
         return;
       }
-      const messageKey = RESULT_KEYS.has(answer.messageKey ?? '') ? (answer.messageKey as string) : 'GUEST_ENROLLED';
+      const messageKey = GUEST_RESULT_KEYS.has(answer.messageKey ?? '') ? (answer.messageKey as string) : 'GUEST_ENROLLED';
       setResult({ messageKey, name: `${firstName} ${lastName}` });
       setValues(EMPTY);
       onEnrolled(answer);

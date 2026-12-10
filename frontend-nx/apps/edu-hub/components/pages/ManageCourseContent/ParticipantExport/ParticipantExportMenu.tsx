@@ -8,8 +8,10 @@ import { useLazyRoleQuery } from '../../../../hooks/authedQuery';
 import { MANAGED_COURSE_PARTICIPANT_EXPORT } from '../../../../queries/course';
 import {
   ManagedCourseParticipantExport,
+  ManagedCourseParticipantExport_Course_by_pk,
   ManagedCourseParticipantExportVariables,
 } from '../../../../queries/__generated__/ManagedCourseParticipantExport';
+import type { AddParticipantsSettings } from '../ApplicationsTab/AddParticipantsForm';
 import { NameTagDialog, NameTagOptions } from './NameTagDialog';
 import {
   buildAttendanceListHtml,
@@ -26,6 +28,8 @@ const EXPORT_KINDS: ExportKind[] = ['csv', 'attendance_list', 'name_tags'];
 
 interface ParticipantExportMenuProps {
   courseId: number;
+  /** Lets the Name Tag dialog enroll Extra People as Participants. */
+  addParticipants?: AddParticipantsSettings;
 }
 
 /**
@@ -33,7 +37,7 @@ interface ParticipantExportMenuProps {
  * use: a CSV for spreadsheets and mail merge, a printable attendance list to
  * tick off, and Name Tags as a PDF for label sheets or plain paper.
  */
-export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId }) => {
+export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId, addParticipants }) => {
   const t = useTranslations('manageCourse.participant_export');
   const locale = useLocale();
 
@@ -41,33 +45,51 @@ export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId
   const [errorMessage, setErrorMessage] = useState('');
   const [nameTagDialogOpen, setNameTagDialogOpen] = useState(false);
   const [buildingNameTags, setBuildingNameTags] = useState(false);
+  /** The course as loaded when the Name Tag dialog opened, for its team list. */
+  const [nameTagCourse, setNameTagCourse] = useState<ManagedCourseParticipantExport_Course_by_pk | null>(null);
 
   const [loadParticipants, { loading }] = useLazyRoleQuery<
     ManagedCourseParticipantExport,
     ManagedCourseParticipantExportVariables
   >(MANAGED_COURSE_PARTICIPANT_EXPORT, { fetchPolicy: 'network-only' });
 
-  /** Loads the course with its Participants, or shows why there's nothing to export. */
-  const loadCourse = useCallback(async () => {
+  /** Loads the course with its Participants and instructors, or shows that it failed. */
+  const fetchCourse = useCallback(async () => {
     const result = await loadParticipants({ variables: { id: courseId } });
     const course = result.data?.Course_by_pk;
     if (result.error || !course) {
       setErrorMessage(t('failed'));
       return null;
     }
+    return course;
+  }, [courseId, loadParticipants, t]);
+
+  /** Loads the course with its Participants, or shows why there's nothing to export. */
+  const loadCourse = useCallback(async () => {
+    const course = await fetchCourse();
+    if (!course) return null;
     const participants = toExportParticipants(course.CourseEnrollments);
     if (participants.length === 0) {
       setErrorMessage(t('no_participants'));
       return null;
     }
     return { course, participants };
-  }, [courseId, loadParticipants, t]);
+  }, [fetchCourse, t]);
 
   const handleExport = useCallback(
     async (kind: ExportKind) => {
       setAnchorElement(null);
       if (kind === 'name_tags') {
+        setNameTagCourse(null);
         setNameTagDialogOpen(true);
+        try {
+          const course = await fetchCourse();
+          if (course) setNameTagCourse(course);
+          else setNameTagDialogOpen(false);
+        } catch {
+          setNameTagDialogOpen(false);
+          setErrorMessage(t('failed'));
+        }
         return;
       }
       try {
@@ -119,16 +141,37 @@ export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId
         setErrorMessage(t('failed'));
       }
     },
-    [loadCourse, locale, t]
+    [fetchCourse, loadCourse, locale, t]
   );
+
+  /** Someone was enrolled from the Name Tag dialog: load them as a Participant. */
+  const reloadNameTagCourse = useCallback(async () => {
+    try {
+      const course = await fetchCourse();
+      if (course) setNameTagCourse(course);
+    } catch {
+      setErrorMessage(t('failed'));
+    }
+  }, [fetchCourse, t]);
 
   const handleNameTags = useCallback(
     async (options: NameTagOptions) => {
       setBuildingNameTags(true);
       try {
-        const loaded = await loadCourse();
-        if (!loaded) return;
-        const { course, participants } = loaded;
+        const course = nameTagCourse;
+        if (!course) return;
+        // Extra People and blank tags are only on the Name Tags, never in the other exports.
+        const participants = toExportParticipants(course.CourseEnrollments);
+        const { instructors, extraPeople, blankCount } = options;
+        const hasTags =
+          participants.length > 0 ||
+          instructors.some((instructor) => instructor.included) ||
+          extraPeople.length > 0 ||
+          blankCount > 0;
+        if (!hasTags) {
+          setErrorMessage(t('name_tag_dialog.empty'));
+          return;
+        }
         // pdf-lib is only loaded when someone actually builds Name Tags.
         const { buildNameTagsPdf, loadNameTagFonts } = await import('./nameTagsPdf');
         const pdf = await buildNameTagsPdf({
@@ -146,7 +189,7 @@ export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId
         setBuildingNameTags(false);
       }
     },
-    [loadCourse, locale, t]
+    [nameTagCourse, locale, t]
   );
 
   return (
@@ -177,9 +220,19 @@ export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId
       </Menu>
       <NameTagDialog
         open={nameTagDialogOpen}
+        courseId={courseId}
+        instructors={
+          nameTagCourse?.CourseInstructors.map(({ User }) => ({
+            userId: User.id,
+            firstName: User.firstName,
+            lastName: User.lastName,
+          })) ?? null
+        }
         downloading={buildingNameTags || loading}
         onClose={() => setNameTagDialogOpen(false)}
         onDownload={handleNameTags}
+        addParticipants={addParticipants ?? null}
+        onEnrolled={reloadNameTagCourse}
       />
       <ErrorMessageDialog open={errorMessage !== ''} errorMessage={errorMessage} onClose={() => setErrorMessage('')} />
     </>

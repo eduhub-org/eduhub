@@ -90,6 +90,25 @@ export interface NameTagPerson {
   firstName: string;
   lastName: string;
   organization: string;
+  /** Lets an instructor who is also a Participant get only one Name Tag. */
+  userId?: string;
+}
+
+/** A course instructor, listed automatically; the Organizer edits the Role Line or leaves them out. */
+export interface NameTagInstructor {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  roleLine: string;
+  included: boolean;
+}
+
+/** Someone the Organizer typed in who gets a Name Tag without being a Participant. */
+export interface NameTagExtraPerson {
+  firstName: string;
+  lastName: string;
+  /** What they do at the event, or their organization; may be empty. */
+  roleLine: string;
 }
 
 /** Width of `text` in mm at `fontSize` pt, from the font that will draw it. */
@@ -101,12 +120,16 @@ export interface NameTagPlanInput {
   startPosition: number;
   courseTitle: string;
   participants: NameTagPerson[];
+  instructors?: NameTagInstructor[];
+  extraPeople?: NameTagExtraPerson[];
+  /** Name Tags with only the course title, for walk-ins to write on. */
+  blankCount?: number;
   measureText: MeasureText;
   /** Collation for the A-Z order. */
   locale?: string;
 }
 
-export type NameTagLineKind = 'firstName' | 'lastName' | 'organization' | 'courseTitle';
+export type NameTagLineKind = 'firstName' | 'lastName' | 'organization' | 'roleLine' | 'courseTitle';
 
 export interface NameTagLine {
   kind: NameTagLineKind;
@@ -154,6 +177,7 @@ const LINE_STYLES: Record<NameTagLineKind, { fontSize: number; bold: boolean; sp
   firstName: { fontSize: 22, bold: true, spaceBefore: 0 },
   lastName: { fontSize: 14, bold: false, spaceBefore: 1 },
   organization: { fontSize: 11, bold: false, spaceBefore: 3 },
+  roleLine: { fontSize: 11, bold: false, spaceBefore: 3 },
   courseTitle: { fontSize: 7, bold: false, spaceBefore: 0 },
 };
 
@@ -164,9 +188,19 @@ const fittingFontSize = (text: string, kind: NameTagLineKind, maxWidth: number, 
   return width <= maxWidth ? fontSize : fontSize * (maxWidth / width);
 };
 
+/** What one Name Tag says above the course title; a blank tag says nothing. */
+interface TagText {
+  firstName: string;
+  lastName: string;
+  thirdLine: string;
+  thirdLineKind: 'organization' | 'roleLine';
+}
+
+const BLANK: TagText = { firstName: '', lastName: '', thirdLine: '', thirdLineKind: 'organization' };
+
 const layoutTag = (
   box: Omit<PlannedNameTag, 'lines'>,
-  person: NameTagPerson,
+  person: TagText,
   courseTitle: string,
   measureText: MeasureText
 ): PlannedNameTag => {
@@ -180,7 +214,7 @@ const layoutTag = (
     [
       ['firstName', person.firstName],
       ['lastName', person.lastName],
-      ['organization', person.organization],
+      [person.thirdLineKind, person.thirdLine],
     ] as [NameTagLineKind, string][]
   )
     .map(([kind, text]) => [kind, text.trim()] as const)
@@ -222,6 +256,9 @@ export const planNameTags = ({
   startPosition,
   courseTitle,
   participants,
+  instructors = [],
+  extraPeople = [],
+  blankCount = 0,
   measureText,
   locale = 'de',
 }: NameTagPlanInput): NameTagPlan => {
@@ -230,9 +267,25 @@ export const planNameTags = ({
   const firstIndex = format.labelSheet ? Math.min(Math.max(Math.round(startPosition) || 1, 1), perPage) - 1 : 0;
 
   const collator = new Intl.Collator(locale, { sensitivity: 'base' });
-  const ordered = [...participants].sort(
-    (a, b) => collator.compare(a.lastName, b.lastName) || collator.compare(a.firstName, b.firstName)
-  );
+  const participantTags: TagText[] = [...participants]
+    .sort((a, b) => collator.compare(a.lastName, b.lastName) || collator.compare(a.firstName, b.firstName))
+    .map(({ firstName, lastName, organization }) => ({
+      firstName,
+      lastName,
+      thirdLine: organization,
+      thirdLineKind: 'organization',
+    }));
+
+  const participantIds = new Set(participants.map((p) => p.userId).filter(Boolean));
+  const teamTags: TagText[] = [
+    ...instructors.filter(({ included, userId }) => included && !participantIds.has(userId)),
+    ...extraPeople.filter(({ firstName, lastName }) => `${firstName}${lastName}`.trim() !== ''),
+  ].map(({ firstName, lastName, roleLine }) => ({ firstName, lastName, thirdLine: roleLine, thirdLineKind: 'roleLine' }));
+
+  const blanks: TagText[] = Array.from({ length: Math.max(0, Math.round(blankCount) || 0) }, () => BLANK);
+
+  // Participants A-Z, then the team in the Organizer's order, then blank tags.
+  const ordered = [...participantTags, ...teamTags, ...blanks];
 
   const pages: NameTagPage[] = [];
   ordered.forEach((person, index) => {

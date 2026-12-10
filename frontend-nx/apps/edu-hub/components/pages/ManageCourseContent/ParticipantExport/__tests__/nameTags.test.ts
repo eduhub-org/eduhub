@@ -140,6 +140,102 @@ describe('planNameTags', () => {
     expect(plan({ participants: [] }).pages).toEqual([]);
   });
 
+  describe('team, Extra People and blank tags', () => {
+    const textOf = (tag: PlannedNameTag) => tag.lines.map((line) => [line.kind, line.text]);
+    const allTags = (result: ReturnType<typeof plan>) => result.pages.flatMap((page) => page.tags);
+    const instructor = (firstName: string, lastName: string, roleLine = 'Team', included = true, userId = lastName) => ({
+      userId,
+      firstName,
+      lastName,
+      roleLine,
+      included,
+    });
+
+    it('orders Participants A-Z, then instructors and Extra People, then blank tags', () => {
+      const tags = allTags(
+        plan({
+          participants: [person('Zoë', 'Zander'), person('Ada', 'Adler')],
+          instructors: [instructor('Grace', 'Hopper'), instructor('Alan', 'Turing')],
+          extraPeople: [{ firstName: 'Tim', lastName: 'Technik', roleLine: 'Technik' }],
+          blankCount: 2,
+        })
+      );
+
+      expect(tags.map((tag) => lineOf(tag, 'firstName')?.text ?? '(blank)')).toEqual([
+        'Ada',
+        'Zoë',
+        'Grace',
+        'Alan',
+        'Tim',
+        '(blank)',
+        '(blank)',
+      ]);
+    });
+
+    it('shows the Role Line in place of the organization', () => {
+      const [teamTag, extraTag] = allTags(
+        plan({
+          participants: [],
+          instructors: [instructor('Grace', 'Hopper', 'Moderation')],
+          extraPeople: [{ firstName: 'Tim', lastName: 'Technik', roleLine: 'Uni Kiel' }],
+        })
+      );
+
+      expect(textOf(teamTag)).toEqual([
+        ['firstName', 'Grace'],
+        ['lastName', 'Hopper'],
+        ['roleLine', 'Moderation'],
+        ['courseTitle', 'Summer School'],
+      ]);
+      expect(textOf(extraTag)).toContainEqual(['roleLine', 'Uni Kiel']);
+    });
+
+    it('leaves out excluded instructors', () => {
+      const tags = allTags(
+        plan({
+          participants: [],
+          instructors: [instructor('Grace', 'Hopper', 'Team', false), instructor('Alan', 'Turing')],
+        })
+      );
+      expect(tags.map((tag) => lineOf(tag, 'firstName')?.text)).toEqual(['Alan']);
+    });
+
+    it('gives an instructor who is also a Participant only one tag', () => {
+      const tags = allTags(
+        plan({
+          participants: [{ ...person('Grace', 'Hopper'), userId: 'u1' }],
+          instructors: [instructor('Grace', 'Hopper', 'Team', true, 'u1')],
+        })
+      );
+      expect(tags).toHaveLength(1);
+    });
+
+    it('renders Extra People without a Role Line', () => {
+      const [tag] = allTags(
+        plan({ participants: [], extraPeople: [{ firstName: 'Tim', lastName: 'Technik', roleLine: '  ' }] })
+      );
+      expect(tag.lines.map((line) => line.kind)).toEqual(['firstName', 'lastName', 'courseTitle']);
+    });
+
+    it('skips Extra People without any name', () => {
+      const tags = allTags(plan({ participants: [], extraPeople: [{ firstName: ' ', lastName: '', roleLine: 'Team' }] }));
+      expect(tags).toEqual([]);
+    });
+
+    it('prints blank tags with only the course title, after the start position and across pages', () => {
+      const result = plan({ participants: people(1), startPosition: 9, blankCount: 3 });
+
+      expect(result.pages.map((page) => page.tags.map((tag) => tag.position))).toEqual([[9, 10], [1, 2]]);
+      const blanks = allTags(result).slice(1);
+      for (const tag of blanks) expect(textOf(tag)).toEqual([['courseTitle', 'Summer School']]);
+    });
+
+    it('ignores a negative or fractional blank count', () => {
+      expect(allTags(plan({ participants: [], blankCount: -2 }))).toEqual([]);
+      expect(allTags(plan({ participants: [], blankCount: 1.6 }))).toHaveLength(2);
+    });
+  });
+
   it('describes every format as data', () => {
     for (const format of Object.values(NAME_TAG_FORMATS)) {
       const usedWidth = format.marginLeft + format.columns * format.tagWidth + (format.columns - 1) * format.gapX;
