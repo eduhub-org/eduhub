@@ -44,12 +44,15 @@ Alternatives considered for the Certificate data:
 - Account deletion keeps `location`, `occupation` and the four timestamps. It
   still deletes the Certificate PDFs, the links to them and all other
   personal data.
-- Existing Certificates are backfilled once: `IssuedAt` from the PDF's
-  creation time in Cloud Storage; where the file is missing, the project
-  submission deadline that applies to the Course
-  (`Course.projectSubmissionDeadline`, else
+- Existing Certificates are backfilled once, by the migration that adds the
+  timestamps, so the deployment that starts keeping them on account deletion
+  already has them: `IssuedAt` is the project submission deadline that
+  applies to the Course (`Course.projectSubmissionDeadline`, else
   `Program.defaultProjectSubmissionDeadline`); where both are empty, the end
-  of the Course's last Session.
+  of the Course's last Session; where there is none, when the Registration
+  was last changed. The PDF's creation time in Cloud Storage would be more
+  precise, but a migration cannot read it; refining the dates from it later
+  is optional.
 - Accounts deleted before this change are not reconstructed: their
   Certificates and locations stay unknown.
 - Instructor certificates (`CourseInstructor.certificateURL`) are not
@@ -67,5 +70,4 @@ Alternatives considered for the Certificate data:
   fallback rule.
 - Every place that creates, regenerates or removes Certificates has to
   maintain the timestamps, including the degree participations tab.
-- The backfilled dates are approximate where the PDF's creation time is not
-  available.
+- The backfilled dates are approximate.

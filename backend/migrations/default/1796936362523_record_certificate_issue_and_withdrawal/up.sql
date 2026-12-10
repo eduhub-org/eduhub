@@ -7,6 +7,32 @@ ALTER TABLE "public"."CourseEnrollment"
   ADD COLUMN "attendanceCertificateIssuedAt" timestamptz,
   ADD COLUMN "attendanceCertificateWithdrawnAt" timestamptz;
 
+-- Backfill (ADR 0011): Certificates issued before this migration get an
+-- approximate IssuedAt, so a later account deletion, which clears the links,
+-- cannot erase the fact that they were issued. The date is the Course's
+-- project submission deadline, else the Program's default, else the end of
+-- the Course's last Session, else when the Registration was last changed.
+UPDATE "public"."CourseEnrollment" ce
+SET "achievementCertificateIssuedAt" = CASE
+      WHEN NULLIF(ce."achievementCertificateURL", '') IS NOT NULL
+      THEN COALESCE(d."issuedAt", ce."updated_at") END,
+    "attendanceCertificateIssuedAt" = CASE
+      WHEN NULLIF(ce."attendanceCertificateURL", '') IS NOT NULL
+      THEN COALESCE(d."issuedAt", ce."updated_at") END
+FROM (
+  SELECT c."id" AS "courseId",
+         COALESCE(
+           c."projectSubmissionDeadline",
+           p."defaultProjectSubmissionDeadline",
+           (SELECT max(s."endDateTime") FROM "public"."Session" s WHERE s."courseId" = c."id")
+         ) AS "issuedAt"
+  FROM "public"."Course" c
+  LEFT JOIN "public"."Program" p ON p."id" = c."programId"
+) d
+WHERE d."courseId" = ce."courseId"
+  AND (NULLIF(ce."achievementCertificateURL", '') IS NOT NULL
+       OR NULLIF(ce."attendanceCertificateURL", '') IS NOT NULL);
+
 COMMENT ON COLUMN "public"."CourseEnrollment"."achievementCertificateIssuedAt" IS E'When the current or last achievement certificate was first issued; kept on regeneration and withdrawal. Set by a trigger.';
 COMMENT ON COLUMN "public"."CourseEnrollment"."achievementCertificateWithdrawnAt" IS E'When the achievement certificate was removed; cleared when it is issued again. Account deletion does not set it. Set by a trigger.';
 COMMENT ON COLUMN "public"."CourseEnrollment"."attendanceCertificateIssuedAt" IS E'When the current or last attendance certificate was first issued; kept on regeneration and withdrawal. Set by a trigger.';
