@@ -26,12 +26,12 @@ SELECT
 <body>
   <!-- Deutsch -->
   <p>Moin [User:FirstName] [User:LastName],</p>
-  <p>das Team von <strong>[Enrollment:CourseId--Course:Name]</strong> hat Dich als Teilnehmer*in angemeldet. Deine Teilnahme ist bestätigt, Du musst nichts weiter tun.</p>
+  <p>das Team von <strong>[Enrollment:CourseId--Course:Name]</strong> hat Dich als Teilnehmer:in angemeldet. Deine Teilnahme ist bestätigt, Du musst nichts weiter tun.</p>
   [#if:CourseDateTime]<p><strong>Wann:</strong> [Course:DateTime]</p>[/if:CourseDateTime]
   [#if:CourseLocation]<p style="margin-bottom:0;"><strong>Wo:</strong></p>[Course:LocationList][/if:CourseLocation]
   [#if:Calendar]<p>Im Anhang findest Du eine Kalenderdatei, mit der Du die Termine in Deinen Kalender übernehmen kannst.</p>[/if:Calendar]
   <p>Alle Infos und mögliche Änderungen findest Du hier: <a href="[Enrollment:CourseLink]">[Enrollment:CourseLink]</a></p>
-  <p>Für die Anmeldung haben die Veranstalter*innen Deinen Namen, Deine E-Mail-Adresse und gegebenenfalls Deine Organisation in EduHub eingetragen. Wir verwenden sie nur, um die Veranstaltung durchzuführen und Dich über Änderungen zu informieren, und löschen sie nach der in unserer <a href="[System:PrivacyPolicyLink]">Datenschutzerklärung</a> genannten Frist. Einen Newsletter bekommst Du nicht.</p>
+  <p>Für die Anmeldung haben die Veranstalter:innen Deinen Namen, Deine E-Mail-Adresse und gegebenenfalls Deine Organisation in EduHub eingetragen. Wir verwenden sie nur, um die Veranstaltung durchzuführen und Dich über Änderungen zu informieren, und löschen sie nach der in unserer <a href="[System:PrivacyPolicyLink]">Datenschutzerklärung</a> genannten Frist. Einen Newsletter bekommst Du nicht.</p>
   <p>Falls Du nicht teilnehmen möchtest oder mit der Anmeldung nicht einverstanden bist, kannst Du sie über den Link am Ende dieser E-Mail stornieren und Deine Daten löschen lassen.</p>
   <p>Viele Grüße<br>Das Team von [Enrollment:CourseId--Course:Name]</p>
   <hr style="margin: 2em 0; border: none; border-top: 1px solid #ccc;" />
