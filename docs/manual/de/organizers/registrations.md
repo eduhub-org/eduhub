@@ -74,7 +74,15 @@ EduHub merkt sich das zuletzt gewählte Format in Deinem Browser.
 
 Bei Etikettenbögen wählst Du unter **Erstes freies Etikett**, wo der Druck beginnt. So kannst Du einen angebrochenen Bogen aufbrauchen: Die Etiketten davor bleiben leer, und wenn ein Bogen voll ist, geht es auf dem nächsten oben links weiter.
 
-**PDF herunterladen** erstellt das PDF auf Deinem Gerät; die Daten werden dafür nirgends hingeschickt. Jedes Namensschild zeigt groß den Vornamen, darunter Nachnamen und Organisation und klein den Kurstitel. Die Teilnehmenden sind nach Nachnamen von A bis Z sortiert. Lange Namen werden kleiner gesetzt, nie abgeschnitten.
+Außer den Teilnehmenden kann das PDF Namensschilder für Personen enthalten, die sich nicht angemeldet haben:
+
+- **Team**: Die Kursleitenden stehen automatisch in der Liste. Ihr Namensschild zeigt statt der Organisation eine **Rollenzeile**, vorgegeben ist „Team“. Du kannst sie ändern, etwa in „Moderation“ oder „Vortrag“, oder den Haken bei allen rausnehmen, die nicht dabei sind. Wer leitet und zugleich teilnimmt, bekommt nur ein Namensschild.
+- **Weitere Personen**: Helfende, Technik und alle anderen, die nicht teilnehmen. Gib Vor- und Nachnamen und optional eine Organisation oder Rollenzeile ein und klicke auf **Hinzufügen**. Sie stehen nur auf den Namensschildern, nicht auf der Anwesenheitsliste oder in der CSV.
+- **Leere Namensschilder**: die Anzahl leerer Schilder für Spontane, die ihren Namen von Hand eintragen.
+
+Dein Browser merkt sich die weiteren Personen und geänderten Rollenzeilen für diesen Kurs, damit Du am nächsten Veranstaltungstag nachdrucken kannst, ohne sie neu einzutippen. In EduHub werden sie nicht gespeichert. **Gemerkte Einträge löschen** entfernt sie.
+
+**PDF herunterladen** erstellt das PDF auf Deinem Gerät; die Daten werden dafür nirgends hingeschickt. Jedes Namensschild zeigt groß den Vornamen, darunter Nachnamen und Organisation oder Rollenzeile und klein den Kurstitel. Zuerst kommen die Teilnehmenden, nach Nachnamen von A bis Z sortiert, dann Team und weitere Personen, zuletzt die leeren Namensschilder. Lange Namen werden kleiner gesetzt, nie abgeschnitten.
 
 Drucke das PDF in **Originalgröße** (100 %), nicht „An Seite anpassen“, sonst passen die Schilder nicht auf die Etiketten.
 
