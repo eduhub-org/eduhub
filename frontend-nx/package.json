@@ -110,7 +110,7 @@
   "resolutions": {
     "@babel/core": "7.29.7",
     "sha.js": "^2.4.12",
-    "ws": "^8.23.1",
+    "ws": "^8.23.2",
     "qs": "^6.16.0",
     "browserslist": "^4.28.9",
     "postcss": "^8.5.18",
