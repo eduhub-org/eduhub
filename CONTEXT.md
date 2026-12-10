@@ -49,6 +49,10 @@ The Course's Session with the earliest start time.
 **Participant**:
 Someone whose Registration is confirmed or registered and is not a test enrollment.
 
+**Guest**:
+A Participant without an EduHub account, known only by name, email address and optionally an organization. A Guest either registers themself and confirms their email address, or is enrolled by an Organizer and only informed.
+_Avoid_: Gast-Account, anonymous participant; "guest" for people at an event who are not Participants (they are **Extra People**)
+
 **Overbooking**:
 More places held than the course has. Only organizers can overbook, and are warned before they do; people registering themselves never can.
 
@@ -209,6 +213,19 @@ _Avoid_: Action, auto-edit
 A bug report or feature idea about the platform that a person sends through the **Assistant**. The Assistant drafts it; only the person's click sends it. Others with the same problem or wish join it instead of sending another, and everyone who sent or joined one sees its status and the team's public note. Admins triage Reports and read a weekly summary of them.
 _Avoid_: Ticket, issue (in copy), feedback (that is the thumbs up or down on an answer)
 
+### On site
+
+**Name Tag**:
+The printed badge one person wears at a Course's Session: for a Participant, for a course instructor, for an **Extra Person**, or blank for someone to fill in by hand.
+_Avoid_: Badge (taken by project awards), Namensschild/Etikett used interchangeably in copy
+
+**Role Line**:
+The line on the **Name Tag** of a course instructor or an **Extra Person** that says what they do at the event ("Team", "Technik", "Moderation"), shown in place of an organization.
+
+**Extra Person**:
+Someone who gets a **Name Tag** but is not a Participant, such as a helper or technical staff. They are known only on the Organizer's own device and are not stored in EduHub; enrolling one makes them a Participant (with their account, or as a **Guest**) and they stop being an Extra Person.
+_Avoid_: Guest, staff member (as a term)
+
 ## Relationships
 
 - A **Course** has a number of **Places** and at most one **Registration** per person
@@ -229,6 +246,8 @@ _Avoid_: Ticket, issue (in copy), feedback (that is the thumbs up or down on an 
 - An **Expert** has one or more **Expert Roles** and zero or more **Expert Notes**; each note belongs to no organization (central admins) or exactly one
 - An **Org Admin** sees only the **Experts** of their organization's courses, and only their organization's **Expert Notes**
 - An **Assistant** conversation belongs to one person and acts with that person's rights only; a **Proposed Change** belongs to one **Course** and is applied by one of its **Organizers**
+- A **Guest** is one person with one email address; enrolling a **Guest** whose address already has an account enrolls that account instead
+- A Course's **Name Tags** are one per Participant, one per included course instructor, one per **Extra Person**, plus any blank ones; nobody gets two
 
 ## Example dialogue
 
@@ -245,3 +264,4 @@ _Avoid_: Ticket, issue (in copy), feedback (that is the thumbs up or down on an 
 - "Waiting for team confirmation" was used both for a project awaiting an organizer's go-ahead and for a person waiting to join a team. Resolved: the first is a project **Awaiting Confirmation** (an Organizer's **Project Confirmation**), the second a **Join Request**, decided by the **Project Team**.
 - "Event confirmation mail" was asked for as a separate template from the course one. Resolved: there is one **Registration Confirmation**; a Course with a single Session simply reads like an event invitation because it has one date.
 - "Chatbot" was used for the in-app AI help, and "instructors" for those who may change courses through it. Resolved: it is the **Assistant**, and course changes through it are for **Organizers** (and **Admins**), within the rights they already have.
+- "Guests" was used both for people registered without an account and for unregistered helpers who need a name tag. Resolved: a **Guest** is a Participant without an account; a helper who is not a Participant is an **Extra Person**.
