@@ -10,11 +10,11 @@ import {
   ManagedCourseParticipantExport,
   ManagedCourseParticipantExportVariables,
 } from '../../../../queries/__generated__/ManagedCourseParticipantExport';
+import { NameTagDialog, NameTagOptions } from './NameTagDialog';
 import {
   buildAttendanceListHtml,
   buildCsv,
-  buildNameTagsHtml,
-  downloadTextFile,
+  downloadFile,
   exportFileName,
   printHtml,
   toExportParticipants,
@@ -31,7 +31,7 @@ interface ParticipantExportMenuProps {
 /**
  * Exports everyone with an active enrollment (guests included) for on-site
  * use: a CSV for spreadsheets and mail merge, a printable attendance list to
- * tick off, and printable name tags.
+ * tick off, and Name Tags as a PDF for label sheets or plain paper.
  */
 export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId }) => {
   const t = useTranslations('manageCourse.participant_export');
@@ -39,28 +39,41 @@ export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId
 
   const [anchorElement, setAnchorElement] = useState<HTMLElement | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
+  const [nameTagDialogOpen, setNameTagDialogOpen] = useState(false);
+  const [buildingNameTags, setBuildingNameTags] = useState(false);
 
   const [loadParticipants, { loading }] = useLazyRoleQuery<
     ManagedCourseParticipantExport,
     ManagedCourseParticipantExportVariables
   >(MANAGED_COURSE_PARTICIPANT_EXPORT, { fetchPolicy: 'network-only' });
 
+  /** Loads the course with its Participants, or shows why there's nothing to export. */
+  const loadCourse = useCallback(async () => {
+    const result = await loadParticipants({ variables: { id: courseId } });
+    const course = result.data?.Course_by_pk;
+    if (result.error || !course) {
+      setErrorMessage(t('failed'));
+      return null;
+    }
+    const participants = toExportParticipants(course.CourseEnrollments);
+    if (participants.length === 0) {
+      setErrorMessage(t('no_participants'));
+      return null;
+    }
+    return { course, participants };
+  }, [courseId, loadParticipants, t]);
+
   const handleExport = useCallback(
     async (kind: ExportKind) => {
       setAnchorElement(null);
+      if (kind === 'name_tags') {
+        setNameTagDialogOpen(true);
+        return;
+      }
       try {
-        const result = await loadParticipants({ variables: { id: courseId } });
-        const course = result.data?.Course_by_pk;
-        if (result.error || !course) {
-          setErrorMessage(t('failed'));
-          return;
-        }
-
-        const participants = toExportParticipants(course.CourseEnrollments);
-        if (participants.length === 0) {
-          setErrorMessage(t('no_participants'));
-          return;
-        }
+        const loaded = await loadCourse();
+        if (!loaded) return;
+        const { course, participants } = loaded;
 
         if (kind === 'csv') {
           const statusLabel = (status: string) =>
@@ -72,46 +85,68 @@ export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId
             ],
             locale === 'de' ? ';' : ','
           );
-          downloadTextFile(csv, exportFileName(course.title, t('file_suffix'), 'csv'), 'text/csv;charset=utf-8');
+          downloadFile(csv, exportFileName(course.title, t('file_suffix'), 'csv'), 'text/csv;charset=utf-8');
           return;
         }
 
-        if (kind === 'attendance_list') {
-          const firstSessionStart = course.Sessions[0]?.startDateTime;
-          const subtitle = firstSessionStart
-            ? new Date(firstSessionStart).toLocaleDateString(locale, {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })
-            : '';
-          printHtml(
-            buildAttendanceListHtml({
-              courseTitle: course.title,
-              subtitle,
-              participants,
-              lang: locale,
-              labels: {
-                number: t('number'),
-                lastName: t('last_name'),
-                firstName: t('first_name'),
-                organization: t('organization'),
-                present: t('present'),
-                signature: t('signature'),
-                count: t('count', { count: participants.length }),
-              },
+        const firstSessionStart = course.Sessions[0]?.startDateTime;
+        const subtitle = firstSessionStart
+          ? new Date(firstSessionStart).toLocaleDateString(locale, {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
             })
-          );
-          return;
-        }
-
-        printHtml(buildNameTagsHtml({ courseTitle: course.title, participants, lang: locale }));
+          : '';
+        printHtml(
+          buildAttendanceListHtml({
+            courseTitle: course.title,
+            subtitle,
+            participants,
+            lang: locale,
+            labels: {
+              number: t('number'),
+              lastName: t('last_name'),
+              firstName: t('first_name'),
+              organization: t('organization'),
+              present: t('present'),
+              signature: t('signature'),
+              count: t('count', { count: participants.length }),
+            },
+          })
+        );
       } catch {
         setErrorMessage(t('failed'));
       }
     },
-    [courseId, loadParticipants, locale, t]
+    [loadCourse, locale, t]
+  );
+
+  const handleNameTags = useCallback(
+    async (options: NameTagOptions) => {
+      setBuildingNameTags(true);
+      try {
+        const loaded = await loadCourse();
+        if (!loaded) return;
+        const { course, participants } = loaded;
+        // pdf-lib is only loaded when someone actually builds Name Tags.
+        const { buildNameTagsPdf, loadNameTagFonts } = await import('./nameTagsPdf');
+        const pdf = await buildNameTagsPdf({
+          ...options,
+          courseTitle: course.title,
+          participants,
+          locale,
+          fonts: await loadNameTagFonts(),
+        });
+        downloadFile(pdf, exportFileName(course.title, t('name_tag_dialog.file_suffix'), 'pdf'), 'application/pdf');
+        setNameTagDialogOpen(false);
+      } catch {
+        setErrorMessage(t('name_tag_dialog.failed'));
+      } finally {
+        setBuildingNameTags(false);
+      }
+    },
+    [loadCourse, locale, t]
   );
 
   return (
@@ -140,6 +175,12 @@ export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId
           {t('hint')}
         </li>
       </Menu>
+      <NameTagDialog
+        open={nameTagDialogOpen}
+        downloading={buildingNameTags || loading}
+        onClose={() => setNameTagDialogOpen(false)}
+        onDownload={handleNameTags}
+      />
       <ErrorMessageDialog open={errorMessage !== ''} errorMessage={errorMessage} onClose={() => setErrorMessage('')} />
     </>
   );

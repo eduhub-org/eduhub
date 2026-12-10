@@ -2352,7 +2352,7 @@
       "button": "Export participants",
       "csv": "Participant list (CSV for Excel)",
       "attendance_list": "Attendance list (print / PDF)",
-      "name_tags": "Name tags (print / PDF)",
+      "name_tags": "Name tags (PDF)",
       "hint": "Includes all registered and confirmed participants.",
       "file_suffix": "participants",
       "first_name": "First name",
@@ -2366,6 +2366,27 @@
       "count": "{count, plural, =1 {1 participant} other {# participants}}",
       "no_participants": "There are no registered or confirmed participants yet.",
       "failed": "The participant data could not be loaded. Please try again.",
+      "name_tag_dialog": {
+        "title": "Name tags",
+        "format": "Format",
+        "formats": {
+          "L4785": {
+            "label": "Avery Zweckform L4785 label sheet",
+            "description": "10 labels of 80 × 50 mm per A4 sheet. Also fits L4786, L4787 and J4785."
+          },
+          "PLAIN_A4": {
+            "label": "Plain A4 paper with cutting lines",
+            "description": "10 tags of 90 × 55 mm per page, to cut out for badge holders."
+          }
+        },
+        "start_position": "First free label",
+        "start_position_hint": "Using a partly used sheet? Pick the first free label; the labels before it stay empty.",
+        "position": "Label {position}",
+        "download": "Download PDF",
+        "downloading": "Creating PDF …",
+        "file_suffix": "name-tags",
+        "failed": "The name tags could not be created. Please try again."
+      },
       "statuses": {
         "REGISTERED": "registered",
         "CONFIRMED": "confirmed",
