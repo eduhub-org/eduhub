@@ -7,6 +7,9 @@ import DeleteButton from '../../../common/DeleteButton';
 import { DialogShell } from '../../../common/dialogs/DialogShell';
 import CheckboxSelector from '../../../inputs/CheckboxSelector';
 import RadioSelector from '../../../inputs/RadioSelector';
+import { EnrollGuestForCourse_enrollGuestForCourse } from '../../../../queries/__generated__/EnrollGuestForCourse';
+import { AddParticipantsForm, AddParticipantsSettings } from '../ApplicationsTab/AddParticipantsForm';
+import { GUEST_RESULT_KEYS } from '../EnrollGuestForm';
 import {
   browserStorage,
   clearNameTagMemory,
@@ -67,6 +70,10 @@ interface NameTagDialogProps {
   downloading: boolean;
   onClose: () => void;
   onDownload: (options: NameTagOptions) => void;
+  /** Lets the Organizer enroll Extra People as Participants; null offers no enrollment. */
+  addParticipants?: AddParticipantsSettings | null;
+  /** Called after someone was enrolled, so their Participant Name Tag can be loaded. */
+  onEnrolled?: () => void;
 }
 
 const EMPTY_PERSON: NameTagExtraPerson = { firstName: '', lastName: '', roleLine: '' };
@@ -75,7 +82,9 @@ const EMPTY_PERSON: NameTagExtraPerson = { firstName: '', lastName: '', roleLine
  * Lets the Organizer pick the sheet format and, on label sheets, the first
  * free label, and add Name Tags for the course team, Extra People and
  * walk-ins. Team changes and Extra People are remembered in this browser per
- * course.
+ * course. An Extra Person can be enrolled as a Participant through the
+ * add-participants form; they then leave the Extra People and get their Name
+ * Tag as a Participant, so nobody gets two.
  */
 export const NameTagDialog: FC<NameTagDialogProps> = ({
   open,
@@ -84,8 +93,11 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
   downloading,
   onClose,
   onDownload,
+  addParticipants = null,
+  onEnrolled,
 }) => {
   const t = useTranslations('manageCourse.participant_export.name_tag_dialog');
+  const tGuest = useTranslations('manageCourse.enroll_guest');
   const tCommon = useTranslations('common');
 
   const [formatId, setFormatId] = useState<NameTagFormatId>('L4785');
@@ -93,6 +105,9 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
   const [memory, setMemory] = useState<NameTagMemory>({ extraPeople: [], instructors: {} });
   const [newPerson, setNewPerson] = useState<NameTagExtraPerson>(EMPTY_PERSON);
   const [blankCount, setBlankCount] = useState(0);
+  /** The Extra Person being enrolled, by position in the list. */
+  const [enrolling, setEnrolling] = useState<number | null>(null);
+  const [enrolledNotice, setEnrolledNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -101,6 +116,8 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
     setMemory(readNameTagMemory(browserStorage(), courseId));
     setNewPerson(EMPTY_PERSON);
     setBlankCount(0);
+    setEnrolling(null);
+    setEnrolledNotice(null);
   }, [open, courseId]);
 
   const format = NAME_TAG_FORMATS[formatId];
@@ -139,6 +156,29 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
 
   const removePerson = (index: number) =>
     remember({ ...memory, extraPeople: memory.extraPeople.filter((_, i) => i !== index) });
+
+  const personName = (person: NameTagExtraPerson) => `${person.firstName} ${person.lastName}`.trim();
+  const enrollingPerson = enrolling === null ? null : memory.extraPeople[enrolling] ?? null;
+
+  /** The Extra Person is a Participant now: off the list, with a word on what happened. */
+  const finishEnrollment = (notice: string) => {
+    if (enrolling === null) return;
+    removePerson(enrolling);
+    setEnrolling(null);
+    setEnrolledNotice(notice);
+    onEnrolled?.();
+  };
+
+  const handleGuestEnrolled = (result: EnrollGuestForCourse_enrollGuestForCourse) => {
+    if (!enrollingPerson) return;
+    const messageKey = GUEST_RESULT_KEYS.has(result.messageKey ?? '') ? result.messageKey : 'GUEST_ENROLLED';
+    finishEnrollment(tGuest(`result.${messageKey}`, { name: personName(enrollingPerson) }));
+  };
+
+  const handleAccountEnrolled = () => {
+    if (!enrollingPerson) return;
+    finishEnrollment(t('enrolled', { name: personName(enrollingPerson) }));
+  };
 
   const clearMemory = () => {
     clearNameTagMemory(browserStorage(), courseId);
@@ -262,22 +302,42 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
         </section>
 
         <section>
-          <h3 className="mb-1 font-medium">{t('extra_people')}</h3>
+          <h3 className="mb-1 font-medium" id="name-tag-extra-people">
+            {t('extra_people')}
+          </h3>
           <p className="mb-2 text-sm text-gray-600">{t('extra_people_hint')}</p>
+          {enrolledNotice && (
+            <p className="mb-2 text-sm text-label-primary" role="status">
+              {enrolledNotice}
+            </p>
+          )}
           {memory.extraPeople.length > 0 && (
-            <ul className="mb-2 flex flex-col">
+            <ul className="mb-2 flex flex-col" aria-labelledby="name-tag-extra-people">
               {memory.extraPeople.map((person, index) => {
-                const name = `${person.firstName} ${person.lastName}`.trim();
+                const name = personName(person);
                 return (
                   <li key={`${name}-${index}`} className="flex items-center justify-between gap-2 text-sm">
                     <span>
                       {name}
                       {person.roleLine && <span className="text-gray-600"> · {person.roleLine}</span>}
                     </span>
-                    <DeleteButton
-                      handleDelete={() => removePerson(index)}
-                      ariaLabel={t('remove_extra_person', { name })}
-                    />
+                    <span className="flex items-center gap-1">
+                      {addParticipants && (
+                        <Button
+                          onClick={() => {
+                            setEnrolledNotice(null);
+                            setEnrolling(index);
+                          }}
+                          aria-label={t('enroll_extra_person', { name })}
+                        >
+                          {t('enroll')}
+                        </Button>
+                      )}
+                      <DeleteButton
+                        handleDelete={() => removePerson(index)}
+                        ariaLabel={t('remove_extra_person', { name })}
+                      />
+                    </span>
                   </li>
                 );
               })}
@@ -329,6 +389,29 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
           </div>
         )}
       </div>
+      {addParticipants && enrollingPerson && (
+        // A dialog of its own: it renders in a portal, outside the form above.
+        <DialogShell
+          open
+          onClose={() => setEnrolling(null)}
+          title={t('enroll_title', { name: personName(enrollingPerson) })}
+        >
+          <p className="mb-4 text-sm text-gray-600">{t('enroll_hint')}</p>
+          <AddParticipantsForm
+            {...addParticipants}
+            courseId={courseId}
+            confirmedOnly
+            initialGuestValues={{
+              firstName: enrollingPerson.firstName,
+              lastName: enrollingPerson.lastName,
+              organizationName: enrollingPerson.roleLine,
+            }}
+            onSubmit={handleAccountEnrolled}
+            onGuestEnrolled={handleGuestEnrolled}
+            className="pt-1"
+          />
+        </DialogShell>
+      )}
     </DialogShell>
   );
 };

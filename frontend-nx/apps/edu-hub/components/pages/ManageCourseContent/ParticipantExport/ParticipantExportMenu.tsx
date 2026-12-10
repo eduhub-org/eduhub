@@ -11,6 +11,7 @@ import {
   ManagedCourseParticipantExport_Course_by_pk,
   ManagedCourseParticipantExportVariables,
 } from '../../../../queries/__generated__/ManagedCourseParticipantExport';
+import type { AddParticipantsSettings } from '../ApplicationsTab/AddParticipantsForm';
 import { NameTagDialog, NameTagOptions } from './NameTagDialog';
 import {
   buildAttendanceListHtml,
@@ -27,6 +28,8 @@ const EXPORT_KINDS: ExportKind[] = ['csv', 'attendance_list', 'name_tags'];
 
 interface ParticipantExportMenuProps {
   courseId: number;
+  /** Lets the Name Tag dialog enroll Extra People as Participants. */
+  addParticipants?: AddParticipantsSettings;
 }
 
 /**
@@ -34,7 +37,7 @@ interface ParticipantExportMenuProps {
  * use: a CSV for spreadsheets and mail merge, a printable attendance list to
  * tick off, and Name Tags as a PDF for label sheets or plain paper.
  */
-export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId }) => {
+export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId, addParticipants }) => {
   const t = useTranslations('manageCourse.participant_export');
   const locale = useLocale();
 
@@ -141,6 +144,16 @@ export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId
     [fetchCourse, loadCourse, locale, t]
   );
 
+  /** Someone was enrolled from the Name Tag dialog: load them as a Participant. */
+  const reloadNameTagCourse = useCallback(async () => {
+    try {
+      const course = await fetchCourse();
+      if (course) setNameTagCourse(course);
+    } catch {
+      setErrorMessage(t('failed'));
+    }
+  }, [fetchCourse, t]);
+
   const handleNameTags = useCallback(
     async (options: NameTagOptions) => {
       setBuildingNameTags(true);
@@ -218,6 +231,8 @@ export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId
         downloading={buildingNameTags || loading}
         onClose={() => setNameTagDialogOpen(false)}
         onDownload={handleNameTags}
+        addParticipants={addParticipants ?? null}
+        onEnrolled={reloadNameTagCourse}
       />
       <ErrorMessageDialog open={errorMessage !== ''} errorMessage={errorMessage} onClose={() => setErrorMessage('')} />
     </>
