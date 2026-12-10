@@ -33,7 +33,9 @@ function createClient({
   enrollments = [],
   courseExists = true,
   upsertedRows = 1,
+  enrollmentsAfterUpsert = enrollments,
 } = {}) {
+  let upserted = false;
   const request = jest.fn(async (document) => {
     switch (operationName(document)) {
       case 'GetGuestEnrollmentCourse':
@@ -58,8 +60,9 @@ function createClient({
       case 'InsertOrganizerGuestUser':
         return { insert_User_one: { id: NEW_GUEST_ID } };
       case 'FindOrganizerGuestEnrollment':
-        return { CourseEnrollment: enrollments };
+        return { CourseEnrollment: upserted ? enrollmentsAfterUpsert : enrollments };
       case 'UpsertOrganizerGuestEnrollment':
+        upserted = true;
         return {
           insert_CourseEnrollment: {
             affected_rows: upsertedRows,
@@ -288,11 +291,31 @@ describe('enrollGuestForCourse', () => {
 
     it('reports a preview enrollment that appeared after the check instead of success', async () => {
       // The upsert skips a preview row (on_conflict where isTest = false) and writes nothing.
-      const client = createClient({ instructs: true, upsertedRows: 0 });
+      const client = createClient({
+        instructs: true,
+        upsertedRows: 0,
+        enrollmentsAfterUpsert: [{ id: 5, status: 'CONFIRMED', isTest: true }],
+      });
 
       const result = await enroll(buildRequest(), client);
 
       expect(result).toMatchObject({ success: false, messageKey: 'PREVIEW_ENROLLMENT_CONFLICT' });
+    });
+
+    it('leaves a place taken since the check as it is and reports it', async () => {
+      // The guest confirmed their own registration meanwhile: the upsert must not overwrite it.
+      const client = createClient({
+        instructs: true,
+        upsertedRows: 0,
+        enrollmentsAfterUpsert: [{ id: 5, status: 'REGISTERED', isTest: false }],
+      });
+
+      const result = await enroll(buildRequest(), client);
+
+      expect(result).toMatchObject({ success: true, messageKey: 'ALREADY_ENROLLED', alreadyEnrolled: true });
+      expect(variablesOf(client, 'UpsertOrganizerGuestEnrollment')).toMatchObject({
+        keepStatuses: ['CONFIRMED', 'REGISTERED', 'COMPLETED'],
+      });
     });
   });
 

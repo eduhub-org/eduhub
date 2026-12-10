@@ -84,10 +84,15 @@ const FIND_ENROLLMENT = gql`
   }
 `;
 
-// Same upsert as the add-participants form (UPDATE_ENROLLMENT): a cancelled or
-// waitlisted row is moved to CONFIRMED, a preview enrollment is never taken over.
+// Like the add-participants form's upsert (UPDATE_ENROLLMENT): a cancelled or
+// waitlisted row is moved to CONFIRMED, a preview enrollment is never taken
+// over, and a place someone already holds is never overwritten.
 const UPSERT_ENROLLMENT = gql`
-  mutation UpsertOrganizerGuestEnrollment($userId: uuid!, $courseId: Int!) {
+  mutation UpsertOrganizerGuestEnrollment(
+    $userId: uuid!
+    $courseId: Int!
+    $keepStatuses: [CourseEnrollmentStatus_enum!]!
+  ) {
     insert_CourseEnrollment(
       objects: {
         userId: $userId
@@ -98,7 +103,7 @@ const UPSERT_ENROLLMENT = gql`
       on_conflict: {
         constraint: uniqueUserCourse
         update_columns: [status]
-        where: { isTest: { _eq: false } }
+        where: { isTest: { _eq: false }, status: { _nin: $keepStatuses } }
       }
     ) {
       affected_rows
@@ -195,9 +200,19 @@ export default async function enrollGuestForCourse(req, logger, { client: provid
       return { success: true, messageKey: 'ALREADY_ENROLLED', ...outcome, alreadyEnrolled: true };
     }
 
-    const upserted = await client.request(UPSERT_ENROLLMENT, { userId, courseId });
+    const upserted = await client.request(UPSERT_ENROLLMENT, {
+      userId,
+      courseId,
+      keepStatuses: [...PLACE_HOLDING_STATUSES],
+    });
     if (!upserted?.insert_CourseEnrollment?.affected_rows) {
-      // A preview enrollment created since the check above: the upsert skips it.
+      // Since the check above, the person took a place themself (e.g. confirmed
+      // their own guest registration) or a preview enrollment appeared; the
+      // upsert leaves both alone. Say which.
+      const now = (await client.request(FIND_ENROLLMENT, { userId, courseId }))?.CourseEnrollment?.[0];
+      if (now && !now.isTest && PLACE_HOLDING_STATUSES.has(now.status)) {
+        return { success: true, messageKey: 'ALREADY_ENROLLED', ...outcome, alreadyEnrolled: true };
+      }
       return { success: false, messageKey: 'PREVIEW_ENROLLMENT_CONFLICT', ...outcome };
     }
     logger.info(`Organizer ${callerId} enrolled user ${userId} in course ${courseId}`);
