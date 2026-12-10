@@ -73,6 +73,10 @@ An Attendance an Organizer set by hand. It always takes precedence over the auto
 **Attendance Location**:
 Where an attended Attendance took place: on site (a Course location such as Kiel or Heide) or online. A Manual Attendance has none and is counted as "manual".
 
+**Registration Location**:
+The Course location stored on a Registration: the Attendance Location of the person's first attended Session, where an on-site check-in that day wins over online. A daily job sets it once and never changes it; the person does not choose it when registering. Registrations without an attended Session have none, as do many from before the summer term 2026. It decides the Registration's **Course Instance** and stays when the account is deleted.
+_Avoid_: booked location, location the person registered for
+
 ### Paying
 
 **Invoice**:
@@ -212,7 +216,7 @@ _Avoid_: Ticket, issue (in copy), feedback (that is the thumbs up or down on an 
 ### Funder reporting
 
 **Course Instance**:
-One bookable variant of a Course: one per Course location, with online counting as a location. A Course without locations has exactly one. Every Registration belongs to exactly one Course Instance: the one of its stored location or, when none is stored, the one the platform shows the person (ONLINE before KIEL before HEIDE before any other location). The term exists for MOOChub and funders; inside EduHub a Course is still one Course.
+One bookable variant of a Course: one per Course location, with online counting as a location. A Course without locations has exactly one. Every Registration belongs to exactly one Course Instance: the one of its **Registration Location** or, when there is none, the one the platform shows the person (ONLINE before KIEL before HEIDE before any other location). The term exists for MOOChub and funders; inside EduHub a Course is still one Course.
 _Avoid_: Session, course run, "Kurs" for a single location
 
 **Certificate**:

@@ -152,24 +152,25 @@ update (only `PRIVACY_POLICY_VERSION` was bumped). Whoever writes the next
   public GitHub repository, after an admin checked the text, without names or account references.
   Changed practice (all new), worded as such. The notice was deliberately deferred until more of
   the Assistant work ships (decided 2026-11-26).
-- **Funder statistics after account deletion** (policy version 2026-12-10, ADR 0011, issue
-  #2290): two kinds of change, worded apart. Deliberately deferred to go out together with the
-  items above (decided 2026-12-10).
-  - Changed practice: account deletion now keeps the course site the person last attended in
-    person (otherwise "online"), the occupation status and whether and when a certificate was
-    issued or withdrawn (the certificate files are still deleted). Draft: "**Förderstatistik:**
-    Löschst du dein Konto, behalten wir für die Berichte an Fördermittelgeber jetzt den
-    Kursstandort, an dem du zuletzt vor Ort teilgenommen hast (sonst „online“), deinen
-    Beschäftigungsstatus und ob und wann du ein Zertifikat erhalten hast; die Zertifikate selbst
-    löschen wir weiterhin." / "**Funder statistics:** If you delete your account, we now keep the
-    course site you last attended in person (otherwise "online"), your occupation status and
-    whether and when you received a certificate for the reports to funding organizations; the
-    certificates themselves are still deleted."
-  - More transparency: registrations of deleted accounts already stayed in the statistics,
-    without name or email address. Draft: "Wir erklären außerdem genauer, dass deine
-    Kursanmeldungen ohne Namen und E-Mail-Adresse in diesen Statistiken bleiben." / "We also
-    explain in more detail that your course registrations remain in these statistics without
-    your name and email address."
+- **Funder statistics after account deletion** (policy version 2026-12-10, ADR 0010, ADR 0011,
+  issue #2290): two kinds of change, worded apart. Deliberately deferred to go out together with
+  the items above (decided 2026-12-10).
+  - Changed practice: account deletion now keeps the course site of the first attendance (on site
+    or online), the occupation status and whether and when a certificate was issued or withdrawn
+    (the certificate files are still deleted); the reports now carry the certificate dates. Draft:
+    "**Förderstatistik:** Die Berichte an Fördermittelgeber enthalten jetzt, wann ein Zertifikat
+    ausgestellt oder entzogen wurde. Löschst du dein Konto, behalten wir dafür den Kursstandort
+    deiner ersten Teilnahme, deinen Beschäftigungsstatus und diese Zertifikatsangaben; die
+    Zertifikate selbst löschen wir weiterhin." / "**Funder statistics:** The reports to funding
+    organizations now include when a certificate was issued or withdrawn. If you delete your
+    account, we keep the course site of your first attendance, your occupation status and these
+    certificate details for them; the certificates themselves are still deleted."
+  - More transparency: registrations of deleted accounts already stayed in the statistics, without
+    name or email address, and reports were already split by course site. Draft: "Wir erklären
+    außerdem genauer, dass deine Kursanmeldungen ohne Namen und E-Mail-Adresse in diesen
+    Statistiken bleiben und nach Kursstandort getrennt berichtet werden." / "We also explain in
+    more detail that your course registrations remain in these statistics without your name and
+    email address and are reported separately for each course site."
 
 The policy has no public change history: GDPR asks for the current policy and
 for telling users about material changes, not for a changelog. What applied
