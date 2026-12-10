@@ -157,14 +157,15 @@ update (only `PRIVACY_POLICY_VERSION` was bumped). Whoever writes the next
   the items above (decided 2026-12-10).
   - Changed practice: account deletion now keeps the course site of the first attendance (on site
     or online), the occupation status and whether and when a certificate was issued or withdrawn
-    (the certificate files are still deleted); the reports now carry the certificate dates. Draft:
-    "**Förderstatistik:** Die Berichte an Fördermittelgeber enthalten jetzt, wann ein Zertifikat
-    ausgestellt oder entzogen wurde. Löschst du dein Konto, behalten wir dafür den Kursstandort
-    deiner ersten Teilnahme, deinen Beschäftigungsstatus und diese Zertifikatsangaben; die
-    Zertifikate selbst löschen wir weiterhin." / "**Funder statistics:** The reports to funding
-    organizations now include when a certificate was issued or withdrawn. If you delete your
-    account, we keep the course site of your first attendance, your occupation status and these
-    certificate details for them; the certificates themselves are still deleted."
+    (the certificate files are still deleted). The reports do not carry the certificate dates
+    yet, so neither the policy nor the notice says they do; once the v2 report ships them, both
+    get a new item. Draft: "**Förderstatistik:** Löschst du dein Konto, behalten wir für die
+    Berichte an Fördermittelgeber den Kursstandort deiner ersten Teilnahme, deinen
+    Beschäftigungsstatus und die Angabe, ob und wann dir ein Zertifikat ausgestellt oder entzogen
+    wurde; die Zertifikate selbst löschen wir weiterhin." / "**Funder statistics:** If you delete
+    your account, we keep the course site of your first attendance, your occupation status and
+    whether and when a certificate was issued to you or withdrawn, for the reports to funding
+    organizations; the certificates themselves are still deleted."
   - More transparency: registrations of deleted accounts already stayed in the statistics, without
     name or email address, and reports were already split by course site. Draft: "Wir erklären
     außerdem genauer, dass deine Kursanmeldungen ohne Namen und E-Mail-Adresse in diesen
