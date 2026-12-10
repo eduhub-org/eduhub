@@ -128,12 +128,14 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
     writeNameTagMemory(browserStorage(), courseId, next);
   };
 
-  const team: NameTagInstructor[] = (instructors ?? []).map((instructor) => ({
-    ...instructor,
-    roleLine: defaultRoleLine,
-    included: true,
-    ...memory.instructors[instructor.userId],
-  }));
+  const team: NameTagInstructor[] = (instructors ?? []).map((instructor) => {
+    const remembered = memory.instructors[instructor.userId] as NameTagMemory['instructors'][string] | undefined;
+    return {
+      ...instructor,
+      roleLine: remembered?.roleLine ?? defaultRoleLine,
+      included: remembered?.included ?? true,
+    };
+  });
 
   const changeInstructor = (instructor: NameTagInstructor, change: Partial<NameTagInstructor>) => {
     const { roleLine, included } = { ...instructor, ...change };
