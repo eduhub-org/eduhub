@@ -622,8 +622,12 @@ export enum CourseEnrollment_constraint {
  * select columns of table "CourseEnrollment"
  */
 export enum CourseEnrollment_select_column {
+  achievementCertificateIssuedAt = "achievementCertificateIssuedAt",
   achievementCertificateURL = "achievementCertificateURL",
+  achievementCertificateWithdrawnAt = "achievementCertificateWithdrawnAt",
+  attendanceCertificateIssuedAt = "attendanceCertificateIssuedAt",
   attendanceCertificateURL = "attendanceCertificateURL",
+  attendanceCertificateWithdrawnAt = "attendanceCertificateWithdrawnAt",
   billingOrganizationId = "billingOrganizationId",
   cancellationRequestReason = "cancellationRequestReason",
   cancellationRequestedAt = "cancellationRequestedAt",
@@ -660,8 +664,12 @@ export enum CourseEnrollment_select_column_CourseEnrollment_aggregate_bool_exp_b
  * update columns of table "CourseEnrollment"
  */
 export enum CourseEnrollment_update_column {
+  achievementCertificateIssuedAt = "achievementCertificateIssuedAt",
   achievementCertificateURL = "achievementCertificateURL",
+  achievementCertificateWithdrawnAt = "achievementCertificateWithdrawnAt",
+  attendanceCertificateIssuedAt = "attendanceCertificateIssuedAt",
   attendanceCertificateURL = "attendanceCertificateURL",
+  attendanceCertificateWithdrawnAt = "attendanceCertificateWithdrawnAt",
   billingOrganizationId = "billingOrganizationId",
   cancellationRequestReason = "cancellationRequestReason",
   cancellationRequestedAt = "cancellationRequestedAt",
@@ -5709,8 +5717,12 @@ export interface CourseEnrollment_bool_exp {
   _and?: CourseEnrollment_bool_exp[] | null;
   _not?: CourseEnrollment_bool_exp | null;
   _or?: CourseEnrollment_bool_exp[] | null;
+  achievementCertificateIssuedAt?: timestamptz_comparison_exp | null;
   achievementCertificateURL?: String_comparison_exp | null;
+  achievementCertificateWithdrawnAt?: timestamptz_comparison_exp | null;
+  attendanceCertificateIssuedAt?: timestamptz_comparison_exp | null;
   attendanceCertificateURL?: String_comparison_exp | null;
+  attendanceCertificateWithdrawnAt?: timestamptz_comparison_exp | null;
   billingOrganizationId?: Int_comparison_exp | null;
   cancellationRequestReason?: String_comparison_exp | null;
   cancellationRequestedAt?: timestamptz_comparison_exp | null;
@@ -5743,8 +5755,12 @@ export interface CourseEnrollment_insert_input {
   LocationOption?: LocationOption_obj_rel_insert_input | null;
   MotivationRating?: MotivationRating_obj_rel_insert_input | null;
   User?: User_obj_rel_insert_input | null;
+  achievementCertificateIssuedAt?: any | null;
   achievementCertificateURL?: string | null;
+  achievementCertificateWithdrawnAt?: any | null;
+  attendanceCertificateIssuedAt?: any | null;
   attendanceCertificateURL?: string | null;
+  attendanceCertificateWithdrawnAt?: any | null;
   billingOrganizationId?: number | null;
   cancellationRequestReason?: string | null;
   cancellationRequestedAt?: any | null;
@@ -5767,8 +5783,12 @@ export interface CourseEnrollment_insert_input {
  * order by max() on columns of table "CourseEnrollment"
  */
 export interface CourseEnrollment_max_order_by {
+  achievementCertificateIssuedAt?: order_by | null;
   achievementCertificateURL?: order_by | null;
+  achievementCertificateWithdrawnAt?: order_by | null;
+  attendanceCertificateIssuedAt?: order_by | null;
   attendanceCertificateURL?: order_by | null;
+  attendanceCertificateWithdrawnAt?: order_by | null;
   billingOrganizationId?: order_by | null;
   cancellationRequestReason?: order_by | null;
   cancellationRequestedAt?: order_by | null;
@@ -5786,8 +5806,12 @@ export interface CourseEnrollment_max_order_by {
  * order by min() on columns of table "CourseEnrollment"
  */
 export interface CourseEnrollment_min_order_by {
+  achievementCertificateIssuedAt?: order_by | null;
   achievementCertificateURL?: order_by | null;
+  achievementCertificateWithdrawnAt?: order_by | null;
+  attendanceCertificateIssuedAt?: order_by | null;
   attendanceCertificateURL?: order_by | null;
+  attendanceCertificateWithdrawnAt?: order_by | null;
   billingOrganizationId?: order_by | null;
   cancellationRequestReason?: order_by | null;
   cancellationRequestedAt?: order_by | null;
@@ -5832,8 +5856,12 @@ export interface CourseEnrollment_order_by {
   LocationOption?: LocationOption_order_by | null;
   MotivationRating?: MotivationRating_order_by | null;
   User?: User_order_by | null;
+  achievementCertificateIssuedAt?: order_by | null;
   achievementCertificateURL?: order_by | null;
+  achievementCertificateWithdrawnAt?: order_by | null;
+  attendanceCertificateIssuedAt?: order_by | null;
   attendanceCertificateURL?: order_by | null;
+  attendanceCertificateWithdrawnAt?: order_by | null;
   billingOrganizationId?: order_by | null;
   cancellationRequestReason?: order_by | null;
   cancellationRequestedAt?: order_by | null;

@@ -1,0 +1,357 @@
+"""
+Funder reports of the Participants API, built from plain data.
+
+A funder's Courses (with their locations) and their Registrations are
+fetched through the EduHub client; everything else here is a pure function
+of that data, with no HTTP or database access. One Course Instance stands
+for each Course location, or for the Course itself when it has none (see
+CONTEXT.md and ADR 0010).
+"""
+
+import hashlib
+import hmac
+import logging
+from dataclasses import dataclass
+
+try:
+    from api_clients.eduhub_client import HasuraQueryError
+    from api_clients.numeric_utils import safe_float_convert
+    from course_id_utils import generate_course_hash_id
+except ImportError:
+    import os
+    import sys
+
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from api_clients.eduhub_client import HasuraQueryError
+    from api_clients.numeric_utils import safe_float_convert
+    from course_id_utils import generate_course_hash_id
+
+logger = logging.getLogger(__name__)
+
+# Where the platform shows a Registration without a stored location.
+FALLBACK_LOCATION_PRIORITY = ("ONLINE", "KIEL", "HEIDE")
+
+PROVIDER = {
+    "id": "did:web:edu.opencampus.sh",
+    "name": "opencampus.sh",
+    "type": "Nonprofit",
+    "legalName": "Campus Business Box e.V.",
+    "websiteUrl": "https://edu.opencampus.sh",
+    "contactEmail": "edu@opencampus.sh",
+    "address": {
+        "streetAddress": "Wissenschaftszentrum Kiel, Fraunhoferstr. 13",
+        "postalCode": "24118",
+        "locality": "Kiel",
+        "country": "DE",
+    },
+}
+
+
+# --- Fetching ---------------------------------------------------------------
+
+_COURSE_FIELDS = """
+    id
+    title
+    tagline
+    ects
+    language
+    CourseLocations {
+        id
+        locationOption
+    }
+"""
+
+_FUNDED_COURSES_QUERY = """
+query GetFundedCourses($orgId: Int!) {
+    CourseFundingOrganization(where: {organizationId: {_eq: $orgId}}) {
+        Course {%s}
+    }
+}
+""" % _COURSE_FIELDS
+
+# Asks the same through Course's array relationship; tried when the first
+# query fails or finds nothing.
+_FUNDED_COURSES_FALLBACK_QUERY = """
+query GetFundedCoursesFallback($orgId: Int!) {
+    Course(where: {CourseFundingOrganizations: {organizationId: {_eq: $orgId}}}) {%s}
+}
+""" % _COURSE_FIELDS
+
+_REGISTRATIONS_QUERY = """
+query GetCourseRegistrations($courseId: Int!) {
+    CourseEnrollment(where: {courseId: {_eq: $courseId}}) {
+        id
+        courseId
+        status
+        created_at
+        achievementCertificateURL
+        attendanceCertificateURL
+        location
+        isTest
+        User {
+            id
+            occupation
+        }
+    }
+}
+"""
+
+
+def fetch_funded_courses(eduhub_client, organization_id):
+    """The Courses the organization funds, each with its CourseLocations.
+
+    A failed query (HTTP or GraphQL error) is retried once in another form
+    and otherwise logged as no Courses, as in v1; a transport failure
+    propagates, so the request ends in a 500.
+    """
+    variables = {"orgId": organization_id}
+
+    def _send(query):
+        try:
+            return eduhub_client.send_query(query, variables)
+        except HasuraQueryError as error:
+            if error.status_code is None:
+                raise
+            logger.warning("Funded courses query failed: %s", error)
+            return None
+
+    result = _send(_FUNDED_COURSES_QUERY)
+    funding = ((result or {}).get("data") or {}).get("CourseFundingOrganization") or []
+    courses = [f["Course"] for f in funding if f.get("Course")]
+    if courses:
+        return courses
+
+    result = _send(_FUNDED_COURSES_FALLBACK_QUERY)
+    return ((result or {}).get("data") or {}).get("Course") or []
+
+
+def fetch_registrations(eduhub_client, course_id):
+    """All Registrations of one Course, test enrollments included."""
+    try:
+        result = eduhub_client.send_query(_REGISTRATIONS_QUERY, {"courseId": course_id})
+    except HasuraQueryError as error:
+        if error.status_code is None:
+            raise
+        if not error.graphql_errors:
+            logger.error("Registrations query failed: %s", error)
+            raise ValueError("GraphQL response missing data") from error
+        messages = [e.get("message", str(e)) for e in error.graphql_errors]
+        logger.error("Registrations query failed: %s", messages)
+        raise ValueError(f"GraphQL query failed: {', '.join(messages)}") from error
+    if "data" not in result:
+        raise ValueError("GraphQL response missing data")
+    return result["data"].get("CourseEnrollment") or []
+
+
+# --- Course Instances -------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class CourseInstance:
+    """One bookable instance of a Course: a location, or the whole Course."""
+
+    id: str
+    course: dict
+    location: dict | None
+
+    @property
+    def location_option(self):
+        return self.location.get("locationOption") if self.location else None
+
+
+def course_instances(courses):
+    """One Course Instance per Course location, or one for a Course without."""
+    instances = []
+    for course in courses:
+        locations = course.get("CourseLocations") or []
+        if not locations:
+            instances.append(CourseInstance(generate_course_hash_id(course["id"]), course, None))
+        for location in locations:
+            instance_id = generate_course_hash_id(course["id"], location["id"])
+            instances.append(CourseInstance(instance_id, course, location))
+    return instances
+
+
+def find_course_instance(key, instances):
+    """The instance a funder requests: by its id, or (v1) by internal Course id.
+
+    An internal Course id finds that Course's first instance.
+    """
+    for instance in instances:
+        if instance.id == key:
+            return instance
+    try:
+        course_id = int(key)
+    except (TypeError, ValueError):
+        return None
+    return next((i for i in instances if i.course["id"] == course_id), None)
+
+
+def fallback_location_option(locations):
+    """Where a Registration without a stored location belongs: ONLINE, KIEL,
+    HEIDE, then the Course's first other location."""
+    options = [loc.get("locationOption") for loc in locations if loc.get("locationOption")]
+    for option in FALLBACK_LOCATION_PRIORITY:
+        if option in options:
+            return option
+    return options[0] if options else None
+
+
+def registrations_of_instance(instance, registrations):
+    """The Registrations a v1 report lists for this instance.
+
+    Test enrollments are left out. A Registration belongs to the instance of
+    its stored location, or with none stored, to the fallback location. In v1
+    a stored location the Course does not offer appears in no report, and a
+    Course without locations reports every Registration.
+    """
+    real = [r for r in registrations if not r.get("isTest")]
+    option = instance.location_option
+    if not option:
+        return real
+    fallback = fallback_location_option(instance.course.get("CourseLocations") or [])
+    return [
+        r for r in real
+        if r.get("location") == option or (r.get("location") is None and option == fallback)
+    ]
+
+
+# --- Participant ids --------------------------------------------------------
+
+
+def hash_user_id(user_id, salt=None):
+    """
+    The participant id a funder sees: stable for that funder, but not linkable
+    across funders or recomputable from a user id without the funder's secret
+    salt (Organization.participantIdSalt).
+
+    Without a salt it is the legacy unsalted id, kept for funders that used the
+    API before salting so their stored reports still match.
+    """
+    if salt is not None:
+        digest = hmac.new(salt.encode(), str(user_id).encode(), hashlib.sha256).hexdigest()
+    else:
+        digest = hashlib.sha256(str(user_id).encode()).hexdigest()
+    return f"urn:hash:{digest[:16]}"
+
+
+def scope_enrollment_id(enrollment_id, salt=None):
+    """
+    The enrollment reference in a funder's achievement ids. With a salt it is an
+    HMAC like the participant id, so two funders of the same course cannot match
+    their reports through it; without one it stays the raw enrollment id that
+    legacy funders already hold.
+    """
+    if salt is None:
+        return str(enrollment_id)
+    return hmac.new(salt.encode(), f"enrollment:{enrollment_id}".encode(), hashlib.sha256).hexdigest()[:16]
+
+
+# --- v1 reports -------------------------------------------------------------
+
+
+def _credit_points(ects):
+    value = safe_float_convert(ects)
+    return None if value is None else [{"framework": "ECTS", "point": value}]
+
+
+def participant_entry(registration, course_title, salt):
+    """One participant of a v1 report."""
+    has_achievement_cert = bool(registration.get("achievementCertificateURL"))
+    has_attendance_cert = bool(registration.get("attendanceCertificateURL"))
+    user = registration["User"]
+    participant = {
+        "id": hash_user_id(user["id"], salt),
+        "enrollmentStatus": registration["status"],
+        "enrollmentDate": registration["created_at"],
+        "completionStatus": {
+            "hasAchievementCertificate": has_achievement_cert,
+            "hasAttendanceCertificate": has_attendance_cert,
+        },
+    }
+    if user.get("occupation"):
+        participant["occupationStatus"] = user["occupation"]
+
+    scoped_id = scope_enrollment_id(registration["id"], salt)
+    achievements = []
+    if has_attendance_cert:
+        achievements.append({
+            "id": f"urn:achievement:attendance:{scoped_id}",
+            "title": f"Attendance Certificate - {course_title}",
+            "type": "attendance",
+        })
+    if has_achievement_cert:
+        achievements.append({
+            "id": f"urn:achievement:completion:{scoped_id}",
+            "title": f"Achievement Certificate - {course_title}",
+            "type": "achievement",
+        })
+    if achievements:
+        participant["learningAchievements"] = achievements
+    return participant
+
+
+def _funding_organization(funder):
+    return {"id": funder["organization_id"], "name": funder["organization_name"]}
+
+
+def build_course_list_report(instances, funder, generated_at):
+    """v1 `GET /participants`: the funder's Course Instances."""
+    courses = []
+    for instance in instances:
+        summary = {
+            "id": instance.id,
+            "title": instance.course["title"],
+            "description": instance.course.get("description"),
+            "startDate": instance.course.get("startDate"),
+            "endDate": instance.course.get("endDate"),
+            "participantDataEndpoint": f"/participants/courses/{instance.id}",
+        }
+        credit_points = _credit_points(instance.course.get("ects"))
+        if credit_points:
+            summary["creditPoints"] = credit_points
+        courses.append(summary)
+
+    timestamp = generated_at.isoformat()
+    return {
+        "type": "CourseListReport",
+        "id": f"urn:report:org:{funder['organization_id']}:{timestamp}",
+        "provider": PROVIDER,
+        "fundingOrganization": _funding_organization(funder),
+        "courses": courses,
+        "generatedAt": timestamp,
+    }
+
+
+def build_participant_data_report(instance, registrations, funder, generated_at):
+    """v1 `GET /participants/courses/:id`: the Registrations of one instance.
+
+    `registrations` are all of the Course's; the instance's are picked here.
+    """
+    course = instance.course
+    salt = funder.get("participant_id_salt")
+    participants = [
+        participant_entry(r, course["title"], salt)
+        for r in registrations_of_instance(instance, registrations)
+    ]
+    learning_opportunity = {
+        "id": f"urn:course:{instance.id}",
+        "title": course["title"],
+        "summary": course.get("tagline"),
+        "type": "Course",
+        "language": [course.get("language", "en")],
+        "fundingOrganization": _funding_organization(funder),
+    }
+    credit_points = _credit_points(course.get("ects"))
+    if credit_points:
+        learning_opportunity["creditPoints"] = credit_points
+
+    timestamp = generated_at.isoformat()
+    return {
+        "type": "ParticipantDataReport",
+        "id": f"urn:report:course:{instance.id}:{timestamp}",
+        "provider": PROVIDER,
+        "learningOpportunity": learning_opportunity,
+        "participants": participants,
+        "generatedAt": timestamp,
+    }
