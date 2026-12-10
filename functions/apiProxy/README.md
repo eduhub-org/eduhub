@@ -123,11 +123,17 @@
   "courseInstanceId": "urn:uuid:39aa0df1-4936-5686-80a5-35d196a03520",
   "participants": [
     { "id": "urn:hash:0123456789abcdef", "enrollmentStatus": "CONFIRMED",
-      "occupationStatus": "UNIVERSITY_STUDENT", "enrollmentDate": "2026-04-20T05:00:03+00:00" }
+      "occupationStatus": "UNIVERSITY_STUDENT", "enrollmentDate": "2026-04-20T05:00:03+00:00",
+      "certificates": [
+        { "type": "ATTENDANCE", "issuedAt": "2026-07-15T09:12:00+00:00" },
+        { "type": "ACHIEVEMENT", "issuedAt": "2026-07-15T09:12:00+00:00",
+          "withdrawnAt": "2026-08-01T14:30:00+00:00" }
+      ] }
   ]
 }
 ```
   Every Registration is in exactly one Course Instance: that of its stored location, or else (none stored, or one the Course does not offer) ONLINE, then KIEL, then HEIDE, then the Course's first other location. Test enrollments are left out; Registrations of deleted accounts stay. `enrollmentStatus` is `PENDING` (APPLIED, INVITED), `WAITLISTED` (WAITLIST), `CONFIRMED` (REGISTERED, CONFIRMED, COMPLETED, ABORTED) or `CANCELLED` (CANCELLED, REJECTED, EXPIRED).
+  `certificates` lists the issued Certificates only (`ATTENDANCE` before `ACHIEVEMENT`, at most one each; empty if none was ever issued), built from the Registration's `…CertificateIssuedAt` / `…CertificateWithdrawnAt` timestamps (ADR 0011). A withdrawn Certificate stays listed with `withdrawnAt`; one issued again shows its new `issuedAt` and no `withdrawnAt`. Certificates of deleted accounts stay listed, except for accounts deleted before the timestamps were introduced (December 2026), whose Certificates are unknown. For Certificates issued before then, `issuedAt` is a backfilled approximation (the PDF's creation time where plausible, else the Course's project deadline or last Session).
 
 #### Error responses
 - 401 invalid/missing API key

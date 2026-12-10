@@ -36,9 +36,23 @@
         "id": { "type": "string", "pattern": "^urn:hash:[a-f0-9]{16}$", "description": "Pseudonymous id, stable for this funder and the same as in v1" },
         "enrollmentStatus": { "type": "string", "enum": ["PENDING", "WAITLISTED", "CONFIRMED", "CANCELLED"] },
         "occupationStatus": { "type": "string" },
-        "enrollmentDate": { "type": "string", "format": "date-time" }
+        "enrollmentDate": { "type": "string", "format": "date-time" },
+        "certificates": {
+          "type": "array",
+          "description": "The participant's issued Certificates, at most one per type; empty if none was ever issued. A withdrawn Certificate stays listed with withdrawnAt",
+          "items": { "$ref": "#/$defs/Certificate" }
+        }
       },
-      "required": ["id", "enrollmentStatus"]
+      "required": ["id", "enrollmentStatus", "certificates"]
+    },
+    "Certificate": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["ATTENDANCE", "ACHIEVEMENT"] },
+        "issuedAt": { "type": "string", "format": "date-time", "description": "When the current or last Certificate of this type was first issued; regeneration keeps it, issuing again after a withdrawal replaces it" },
+        "withdrawnAt": { "type": "string", "format": "date-time", "description": "When the Certificate was withdrawn; absent while it is valid" }
+      },
+      "required": ["type", "issuedAt"]
     },
     "CourseInstanceListReport": {
       "type": "object",
