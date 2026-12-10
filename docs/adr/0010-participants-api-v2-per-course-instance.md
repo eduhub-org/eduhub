@@ -35,7 +35,9 @@ v2 runs under `/v2/participants`:
 - `GET /v2/participants/course-instances/:key` returns the complete,
   unpaginated list of Registrations of one Course Instance.
 - Every Registration belongs to exactly one Course Instance: its stored
-  location, or else the platform's fallback rule above.
+  location, or else the platform's fallback rule above. A stored location
+  the Course no longer offers also falls back, so no Registration is left
+  out (v1 leaves such Registrations out of every report).
 - Statuses are mapped to the DLC's four values; outcomes travel only through
   Certificates:
 

@@ -5,7 +5,7 @@ A funder's Courses (with their locations) and their Registrations are
 fetched through the EduHub client; everything else here is a pure function
 of that data, with no HTTP or database access. One Course Instance stands
 for each Course location, or for the Course itself when it has none (see
-CONTEXT.md and ADR 0010).
+CONTEXT.md and ADR 0010). v1 and v2 differ only in how they report them.
 """
 
 import hashlib
@@ -16,7 +16,7 @@ from dataclasses import dataclass
 try:
     from api_clients.eduhub_client import HasuraQueryError
     from api_clients.numeric_utils import safe_float_convert
-    from course_id_utils import generate_course_hash_id
+    from course_id_utils import generate_course_hash_id, generate_parent_course_id
 except ImportError:
     import os
     import sys
@@ -24,7 +24,7 @@ except ImportError:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from api_clients.eduhub_client import HasuraQueryError
     from api_clients.numeric_utils import safe_float_convert
-    from course_id_utils import generate_course_hash_id
+    from course_id_utils import generate_course_hash_id, generate_parent_course_id
 
 logger = logging.getLogger(__name__)
 
@@ -355,3 +355,94 @@ def build_participant_data_report(instance, registrations, funder, generated_at)
         "participants": participants,
         "generatedAt": timestamp,
     }
+
+
+# --- v2 reports (ADR 0010) --------------------------------------------------
+
+V2_ENROLLMENT_STATUS = {
+    "APPLIED": "PENDING",
+    "INVITED": "PENDING",
+    "WAITLIST": "WAITLISTED",
+    "REGISTERED": "CONFIRMED",
+    "CONFIRMED": "CONFIRMED",
+    "COMPLETED": "CONFIRMED",
+    "ABORTED": "CONFIRMED",
+    "CANCELLED": "CANCELLED",
+    "REJECTED": "CANCELLED",
+    "EXPIRED": "CANCELLED",
+}
+
+
+def find_course_instance_v2(key, instances):
+    """The instance a funder requests, by its id only."""
+    return next((i for i in instances if i.id == key), None)
+
+
+def registration_location_option(registration, locations):
+    """The location option of the Course Instance a Registration belongs to:
+    its stored location if the Course offers it, else the fallback."""
+    offered = {loc.get("locationOption") for loc in locations}
+    stored = registration.get("location")
+    return stored if stored in offered else fallback_location_option(locations)
+
+
+def registrations_of_instance_v2(instance, registrations):
+    """The Registrations of one Course Instance, test enrollments left out.
+
+    Unlike v1, every Registration lands in exactly one of its Course's
+    instances, also with a stored location the Course does not offer.
+    """
+    real = [r for r in registrations if not r.get("isTest")]
+    if instance.location is None:
+        return real
+    locations = instance.course.get("CourseLocations") or []
+    return [r for r in real if registration_location_option(r, locations) == instance.location_option]
+
+
+def participant_entry_v2(registration, salt):
+    """One participant of a v2 report."""
+    user = registration["User"]
+    participant = {
+        "id": hash_user_id(user["id"], salt),
+        "enrollmentStatus": V2_ENROLLMENT_STATUS[registration["status"]],
+    }
+    if user.get("occupation"):
+        participant["occupationStatus"] = user["occupation"]
+    if registration.get("created_at"):
+        participant["enrollmentDate"] = registration["created_at"]
+    return participant
+
+
+def _v2_envelope(report_type, generated_at):
+    return {
+        "apiVersion": 2,
+        "type": report_type,
+        "provider": {"id": PROVIDER["id"]},
+        "generatedAt": generated_at.isoformat(),
+    }
+
+
+def build_course_instance_list_report_v2(instances, generated_at):
+    """v2 `GET /v2/participants`: the funder's Course Instances."""
+    report = _v2_envelope("CourseInstanceListReport", generated_at)
+    report["courseInstances"] = [
+        {
+            "courseId": generate_parent_course_id(instance.course["id"]),
+            "courseInstanceId": instance.id,
+            "participantDataEndpoint": f"/v2/participants/course-instances/{instance.id}",
+        }
+        for instance in instances
+    ]
+    return report
+
+
+def build_participant_data_report_v2(instance, registrations, funder, generated_at):
+    """v2 `GET /v2/participants/course-instances/:id`: every Registration of
+    one instance, unpaginated. `registrations` are all of the Course's."""
+    salt = funder.get("participant_id_salt")
+    report = _v2_envelope("ParticipantDataReport", generated_at)
+    report["courseInstanceId"] = instance.id
+    report["participants"] = [
+        participant_entry_v2(r, salt) for r in registrations_of_instance_v2(instance, registrations)
+    ]
+    return report

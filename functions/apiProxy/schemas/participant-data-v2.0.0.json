@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "$id": "https://api-edu.opencampus.sh/schemas/participant-data-v2.0.0.json",
+  "title": "EduHub Participant Data API v2 Schema",
+  "description": "Reports of /v2/participants: the funder's Course Instances, and per Course Instance the complete list of its Registrations. Each report is a full snapshot that replaces the previous one, keyed by (provider id, courseInstanceId, participant id). Additional properties may be added without a new major version.",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/CourseInstanceListReport" },
+    { "$ref": "#/$defs/ParticipantDataReport" }
+  ],
+  "$defs": {
+    "Uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "Provider": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The provider's id, e.g. did:web:edu.opencampus.sh" }
+      },
+      "required": ["id"]
+    },
+    "CourseInstance": {
+      "type": "object",
+      "properties": {
+        "courseId": { "$ref": "#/$defs/Uuid", "description": "Stable id of the parent Course; never equal to a Course Instance id" },
+        "courseInstanceId": { "$ref": "#/$defs/Uuid", "description": "The Course Instance id used by v1 and the MOOChub feed" },
+        "participantDataEndpoint": { "type": "string" }
+      },
+      "required": ["courseId", "courseInstanceId", "participantDataEndpoint"]
+    },
+    "Participant": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^urn:hash:[a-f0-9]{16}$", "description": "Pseudonymous id, stable for this funder and the same as in v1" },
+        "enrollmentStatus": { "type": "string", "enum": ["PENDING", "WAITLISTED", "CONFIRMED", "CANCELLED"] },
+        "occupationStatus": { "type": "string" },
+        "enrollmentDate": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "enrollmentStatus"]
+    },
+    "CourseInstanceListReport": {
+      "type": "object",
+      "properties": {
+        "apiVersion": { "const": 2 },
+        "type": { "const": "CourseInstanceListReport" },
+        "provider": { "$ref": "#/$defs/Provider" },
+        "generatedAt": { "type": "string", "format": "date-time" },
+        "courseInstances": { "type": "array", "items": { "$ref": "#/$defs/CourseInstance" } }
+      },
+      "required": ["apiVersion", "type", "provider", "generatedAt", "courseInstances"]
+    },
+    "ParticipantDataReport": {
+      "type": "object",
+      "properties": {
+        "apiVersion": { "const": 2 },
+        "type": { "const": "ParticipantDataReport" },
+        "provider": { "$ref": "#/$defs/Provider" },
+        "generatedAt": { "type": "string", "format": "date-time" },
+        "courseInstanceId": { "$ref": "#/$defs/Uuid" },
+        "participants": { "type": "array", "items": { "$ref": "#/$defs/Participant" } }
+      },
+      "required": ["apiVersion", "type", "provider", "generatedAt", "courseInstanceId", "participants"]
+    }
+  }
+}
