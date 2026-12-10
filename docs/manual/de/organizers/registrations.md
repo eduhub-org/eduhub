@@ -80,6 +80,13 @@ Außer den Teilnehmenden kann das PDF Namensschilder für Personen enthalten, di
 - **Weitere Personen**: Helfende, Technik und alle anderen, die nicht teilnehmen. Gib Vor- und Nachnamen und optional eine Organisation oder Rollenzeile ein und klicke auf **Hinzufügen**. Sie stehen nur auf den Namensschildern, nicht auf der Anwesenheitsliste oder in der CSV.
 - **Leere Namensschilder**: die Anzahl leerer Schilder für Spontane, die ihren Namen von Hand eintragen.
 
+Um eine weitere Person als Teilnehmende anzumelden, zum Beispiel jemanden, der spontan kommt, klick neben ihr auf **Anmelden**. Das Formular ist das aus **Teilnehmende hinzufügen/bearbeiten**, nur ohne Statusauswahl: Die Anmeldung ist immer bestätigt.
+
+- Als Admin kannst Du das EduHub-Konto der Person auswählen; vor dem Bestätigen siehst Du, welche E-Mail sie bekommt.
+- Bei **Gast ohne Konto** sind Name und Organisation oder Rollenzeile schon eingetragen; ergänz die E-Mail-Adresse und klick auf **Gast anmelden**. Es gilt alles, was oben unter „Gäste ohne Konto anmelden“ steht, auch dass eine Adresse mit vorhandenem Konto dieses Konto anmeldet. Der Dialog sagt Dir, was passiert ist.
+
+Nach der Anmeldung nimmt die Person teil: Sie verschwindet aus der Liste der weiteren Personen und bekommt genau ein Namensschild, als Teilnehmende.
+
 Dein Browser merkt sich die weiteren Personen und geänderten Rollenzeilen für diesen Kurs, damit Du am nächsten Veranstaltungstag nachdrucken kannst, ohne sie neu einzutippen. In EduHub werden sie nicht gespeichert. **Gemerkte Einträge löschen** entfernt sie.
 
 **PDF herunterladen** erstellt das PDF auf Deinem Gerät; die Daten werden dafür nirgends hingeschickt. Jedes Namensschild zeigt groß den Vornamen, darunter Nachnamen und Organisation oder Rollenzeile und klein den Kurstitel. Zuerst kommen die Teilnehmenden, nach Nachnamen von A bis Z sortiert, dann Team und weitere Personen, zuletzt die leeren Namensschilder. Lange Namen werden kleiner gesetzt, nie abgeschnitten.

@@ -80,6 +80,13 @@ Besides the participants, the PDF can contain name tags for people who didn't re
 - **Extra people**: helpers, technical staff and others who aren't participants. Enter the first and last name and, optionally, an organization or role line, then click **Add**. They only appear on the name tags, not on the attendance list or in the CSV.
 - **Blank name tags**: the number of empty tags for walk-ins to write their name on by hand.
 
+To enroll an extra person as a participant, for example a walk-in, click **Enroll** next to them. The form is the one from **Add or Edit Participants**, without the status choice: the registration is always confirmed.
+
+- As an Admin you can pick the person's EduHub account; you see which email they will get before you confirm.
+- With **Guest without an account** the name and organization or role line are filled in already; add the email address and click **Enroll guest**. Everything said above under "Enrolling guests without an account" applies, including that an address that already has an account enrolls that account. The dialog tells you which happened.
+
+Once enrolled, the person is a participant: they leave the list of extra people and get exactly one name tag, as a participant.
+
 Your browser remembers the extra people and changed role lines for this course, so you can reprint on the next day of an event without typing them again. They are not saved in EduHub. **Clear remembered entries** removes them.
 
 **Download PDF** creates the PDF on your device; the data isn't sent anywhere for it. Each name tag shows the first name in large type, then the last name and organization or role line, and the course title in small type. Participants come first, sorted A to Z by last name, then the team and extra people, then the blank name tags. Long names are set smaller, never cut off.
