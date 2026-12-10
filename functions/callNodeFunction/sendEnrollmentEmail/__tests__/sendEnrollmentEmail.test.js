@@ -191,6 +191,53 @@ describe('registration confirmation templates', () => {
   });
 });
 
+// ADR 0010: a guest only ever reaches CONFIRMED through an Organizer (the
+// public form creates REGISTERED), so that is when they get the information
+// mail with the privacy policy and their manage link instead of a plain
+// confirmation.
+describe('guest enrolled by an organizer', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each(['DIRECT_CONFIRMATION', 'APPROVAL_WITH_INPUT', 'DIRECT_CONFIRMATION_AND_PAYMENT'])(
+    'a new CONFIRMED guest enrollment on %s queues GUEST_ENROLLED_BY_ORGANIZER',
+    async (registrationType) => {
+      await checkMail({
+        status: 'CONFIRMED', userStatus: 'GUEST', registrationType,
+        templateType: 'GUEST_ENROLLED_BY_ORGANIZER',
+      });
+    }
+  );
+
+  it('also when a cancelled guest registration is confirmed again', async () => {
+    await checkMail({
+      status: 'CONFIRMED', userStatus: 'GUEST', registrationType: 'DIRECT_CONFIRMATION',
+      templateType: 'GUEST_ENROLLED_BY_ORGANIZER', oldStatus: 'CANCELLED',
+    });
+  });
+
+  it('carries the course calendar like the other confirmations', async () => {
+    const mail = await checkMail({
+      status: 'CONFIRMED', userStatus: 'GUEST', registrationType: 'DIRECT_CONFIRMATION',
+      templateType: 'GUEST_ENROLLED_BY_ORGANIZER', sessions: [SESSION],
+    });
+    expect(mail.attachments).toHaveLength(1);
+  });
+
+  it('keeps the ordinary confirmation for a guest who registered themself', async () => {
+    await checkMail({
+      status: 'CONFIRMED', userStatus: 'GUEST', registrationType: 'DIRECT_CONFIRMATION',
+      templateType: 'REGISTRATION_CONFIRMED', oldStatus: 'REGISTERED',
+    });
+  });
+
+  it('keeps the waitlist mail for a guest moved up from the waitlist', async () => {
+    await checkMail({
+      status: 'CONFIRMED', userStatus: 'GUEST', registrationType: 'DIRECT_CONFIRMATION',
+      templateType: 'WAITLIST_CONFIRMED', oldStatus: 'WAITLIST',
+    });
+  });
+});
+
 const SESSION = {
   id: 5, title: 'Kickoff', startDateTime: '2026-12-01T17:00:00+00:00', endDateTime: '2026-12-01T19:00:00+00:00',
   SessionAddresses: [],

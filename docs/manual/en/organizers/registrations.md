@@ -4,7 +4,7 @@ slug: organizers/registrations
 audience: [organizer, admin]
 order: 30
 language: en
-summary: Rating applications, sending invitations and rejections, invitation deadlines, moving people up from the waitlist, overbooking, exporting participants, printing name tags and cancelling registrations.
+summary: Rating applications, sending invitations and rejections, invitation deadlines, moving people up from the waitlist, overbooking, enrolling guests without an account, exporting participants, printing name tags and cancelling registrations.
 ---
 
 You handle registrations on the registrations tab of the course's manage page. It is called **Applications**, **Registrations** or **Registrations and Payments**, depending on the registration type. Courses with an external registration link have no such tab.
@@ -43,6 +43,18 @@ Free places belong to the waitlist first. New people can only register directly 
 
 You can give out more places than the course has, for example because you expect people to drop out. Before you do, EduHub warns you how many places you would overbook. People registering themselves can never overbook a course.
 
+## Enrolling guests without an account
+
+With **Add or Edit Participants** and the option **Guest without an account** you enroll someone who has no EduHub account, for example a person who comes to the event without having registered. Enter first name, last name, email address and, if you like, the organization, and click **Enroll guest**.
+
+- The registration is confirmed at once; the person does not have to click a link. This also works when guest registration is switched off for the event; that switch only applies to the public form.
+- The person gets an information email in the name of the event with the date and place, the privacy policy and a link to cancel the registration and have their data deleted. They do not get a newsletter.
+- If the email address already belongs to an account, EduHub enrolls that account and tells you so. The person then gets the usual confirmation email. There is never a second record for the same address.
+- If no place is free, the form warns you before you overbook.
+- Only enter people who agree to being registered.
+
+After each enrollment the form is empty again, so you can enter several guests one after another.
+
 ## Exporting participants
 
 **Export participants** includes all registered and confirmed participants:
@@ -71,4 +83,4 @@ Print the PDF at **actual size** (100 %), not "fit to page", or the tags won't l
 - **Cancel selected registrations** cancels registrations on someone's behalf.
 - You can email people by status or rating from the tab.
 - Requests to cancel a paid registration reach you; you decide on the cancellation and any refund.
-- Only Admins can add or edit participants by hand (**Add or Edit Participants**).
+- Only Admins can add people with an EduHub account from the list of all accounts or change their status by hand (**Add or Edit Participants**, option **People with an EduHub account**). As an instructor or org admin you enroll people by their email address (see above).

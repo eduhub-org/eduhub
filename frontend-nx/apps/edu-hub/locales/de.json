@@ -2487,6 +2487,36 @@
         "lookup_failed": "Es konnte nicht geprüft werden, ob die Veranstaltung auf Rausgegangen geteilt ist. Nichts wurde depubliziert. ({error})",
         "disable_failed": "Die Veranstaltung konnte auf Rausgegangen nicht depubliziert werden. Nichts wurde depubliziert. ({error})"
       }
+    },
+    "add_mode_label": "Wen möchtest Du hinzufügen?",
+    "add_mode_account": "Personen mit EduHub-Konto",
+    "add_mode_guest": "Gast ohne Konto",
+    "enroll_guest": {
+      "intro": "Trage Vor- und Nachname und E-Mail-Adresse ein. Die Person ist sofort als Teilnehmer:in bestätigt – auch wenn die öffentliche Gast-Anmeldung ausgeschaltet ist.",
+      "first_name": "Vorname",
+      "last_name": "Nachname",
+      "email": "E-Mail-Adresse",
+      "organization": "Organisation (optional)",
+      "email_notice": "Die Person bekommt eine Info-E-Mail mit Datum und Ort, der Datenschutzerklärung und einem Link, über den sie die Anmeldung stornieren und ihre Daten löschen lassen kann. Einen Newsletter bekommt sie nicht. Bitte trage nur Personen ein, die mit der Anmeldung einverstanden sind.",
+      "submit": "Gast anmelden",
+      "result": {
+        "GUEST_ENROLLED": "{name} ist als Gast angemeldet und bekommt eine Info-E-Mail.",
+        "EXISTING_ACCOUNT_ENROLLED": "Zu dieser E-Mail-Adresse gibt es schon ein EduHub-Konto. Wir haben dieses Konto angemeldet; die Person bekommt die übliche Bestätigungs-E-Mail. Die eingegebenen Namen wurden nicht übernommen.",
+        "EXISTING_GUEST_ENROLLED": "Diese E-Mail-Adresse ist schon als Gast bekannt. Wir haben diesen Gast angemeldet; die eingegebenen Namen wurden nicht übernommen.",
+        "ALREADY_ENROLLED": "Die Person mit dieser E-Mail-Adresse ist bereits angemeldet. Es wurde nichts geändert."
+      },
+      "errors": {
+        "name_required": "Bitte gib Vor- und Nachnamen ein.",
+        "email_required": "Bitte gib eine E-Mail-Adresse ein.",
+        "invalid_name": "Vor- und Nachname dürfen höchstens 100 Zeichen lang sein.",
+        "invalid_email": "Bitte gib eine gültige E-Mail-Adresse ein.",
+        "invalid_organization": "Die Organisation darf höchstens 200 Zeichen lang sein.",
+        "invalid_course": "Dieses Angebot wurde nicht gefunden.",
+        "course_not_found": "Dieses Angebot wurde nicht gefunden.",
+        "enroll_guest_unauthorized": "Du darfst hier keine Gäste anmelden.",
+        "preview_enrollment_conflict": "Zu dieser Adresse gibt es eine Vorschau-Anmeldung. Beende zuerst die Vorschau.",
+        "enroll_guest_failed": "Der Gast konnte nicht angemeldet werden. Bitte versuche es noch einmal."
+      }
     }
   },
   "projectsOverview": {
@@ -3494,7 +3524,8 @@
       "JOB_POSTING_INVOICE": "Stellenanzeige: Rechnung",
       "JOB_ALERT": "Job-Benachrichtigung",
       "JOB_ORGANIZATION_CLAIMED": "Stellen-Zugang: neu übernommen",
-      "JOB_ORGANIZATION_ACCESS_REQUEST": "Stellen-Zugang: Anfrage an Verwalter:innen"
+      "JOB_ORGANIZATION_ACCESS_REQUEST": "Stellen-Zugang: Anfrage an Verwalter:innen",
+      "GUEST_ENROLLED_BY_ORGANIZER": "Gast von Veranstalter:innen angemeldet"
     },
     "placeholders": {
       "subject": "E-Mail-Betreff eingeben...",
@@ -3559,7 +3590,8 @@
       "JOB_POSTING_INVOICE": "Geht an den Arbeitgeber mit der Rechnung als PDF-Anhang, wenn die Rechnung erst nach der Bestätigung entsteht – bei Lastschrift, sobald der Betrag eingezogen ist. [#if:InvoiceLink] nur, wenn ein Online-Link existiert.",
       "JOB_ALERT": "Geht an Abonnenten mit neuen Anzeigen, die zu ihrem Suchprofil passen",
       "JOB_ORGANIZATION_CLAIMED": "Geht an die StuJo-Kontaktadresse, wenn jemand die Stellen-Verwaltung eines Unternehmens selbst übernimmt",
-      "JOB_ORGANIZATION_ACCESS_REQUEST": "Geht an die bisherigen Verwalter:innen, wenn jemand anderes Zugang zu ihren Stellenanzeigen anfragt"
+      "JOB_ORGANIZATION_ACCESS_REQUEST": "Geht an die bisherigen Verwalter:innen, wenn jemand anderes Zugang zu ihren Stellenanzeigen anfragt",
+      "GUEST_ENROLLED_BY_ORGANIZER": "Gesendet, wenn Veranstalter:innen einen Gast ohne Konto direkt anmelden (Info-E-Mail mit Datenschutzerklärung und Link zum Stornieren und Löschen)"
     },
     "delete_confirmation": "Bist du sicher, dass du die E-Mail-Vorlage „{title}“ löschen möchtest?",
     "unknown_trigger": "Unbekannter Auslöser-Typ",

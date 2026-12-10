@@ -1600,7 +1600,8 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
 
   return (
     <>
-      {/* Add Participants Modal - accessible to all, but button only shown to admins */}
+      {/* Add Participants Modal - the button is shown to the course's organizers; only admins can
+          search accounts, the others enroll by email address (guest form) */}
       <Modal
         isOpen={isAddParticipantsModalOpen}
         onClose={closeAddParticipantsModal}
@@ -1614,6 +1615,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
           freePlaces={courseFreePlaces}
           takenPlaces={takenPlaces}
           maxParticipants={course.maxParticipants}
+          canAddAccounts={isAdmin}
           onSubmit={closeAddParticipantsModal}
         />
       </Modal>
@@ -1667,7 +1669,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
                 <ParticipantExportMenu courseId={course.id} />
               </>
             }
-            {...(isAdmin && {
+            {...(canDecideRegistrations && {
               addButtonText: t('add_participants'),
               onAddButtonClick: openAddParticipantsModal,
             })}
