@@ -1,7 +1,6 @@
 import {
   buildAttendanceListHtml,
   buildCsv,
-  buildNameTagsHtml,
   escapeHtml,
   exportFileName,
   toExportParticipants,
@@ -41,7 +40,7 @@ describe('buildCsv', () => {
   });
 });
 
-describe('print views', () => {
+describe('attendance list', () => {
   const participants = toExportParticipants([
     enrollment({ firstName: '<script>', organizationName: 'A & B' }),
   ]);
@@ -64,24 +63,11 @@ describe('print views', () => {
         count: '1 participant',
       },
     });
-    const tags = buildNameTagsHtml({ courseTitle: 'Event <1>', participants, lang: 'en' });
-
-    for (const html of [list, tags]) {
-      expect(html).not.toContain('<script>');
-      expect(html).toContain('&lt;script&gt;');
-      expect(html).toContain('A &amp; B');
-      expect(html).toContain('Event &lt;1&gt;');
-    }
+    expect(list).not.toContain('<script>');
+    expect(list).toContain('&lt;script&gt;');
+    expect(list).toContain('A &amp; B');
+    expect(list).toContain('Event &lt;1&gt;');
     expect(list).toContain('Monday · 1 participant');
-  });
-
-  it('omits the organization line on a name tag without one', () => {
-    const tags = buildNameTagsHtml({
-      courseTitle: 'Event',
-      participants: toExportParticipants([enrollment({})]),
-      lang: 'en',
-    });
-    expect(tags).not.toContain('class="org"');
   });
 });
 

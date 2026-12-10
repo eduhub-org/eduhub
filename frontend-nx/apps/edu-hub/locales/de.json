@@ -2337,7 +2337,7 @@
       "button": "Teilnehmende exportieren",
       "csv": "Teilnahmeliste (CSV für Excel)",
       "attendance_list": "Anwesenheitsliste (Drucken / PDF)",
-      "name_tags": "Namensschilder (Drucken / PDF)",
+      "name_tags": "Namensschilder (PDF)",
       "hint": "Enthält alle angemeldeten und bestätigten Teilnehmenden.",
       "file_suffix": "teilnehmende",
       "first_name": "Vorname",
@@ -2351,6 +2351,27 @@
       "count": "{count, plural, =1 {1 Teilnehmer:in} other {# Teilnehmende}}",
       "no_participants": "Es gibt noch keine angemeldeten oder bestätigten Teilnehmenden.",
       "failed": "Die Teilnahmedaten konnten nicht geladen werden. Bitte versuch es noch einmal.",
+      "name_tag_dialog": {
+        "title": "Namensschilder",
+        "format": "Format",
+        "formats": {
+          "L4785": {
+            "label": "Etikettenbogen Avery Zweckform L4785",
+            "description": "10 Etiketten à 80 × 50 mm pro A4-Bogen. Passt auch für L4786, L4787 und J4785."
+          },
+          "PLAIN_A4": {
+            "label": "Normales A4-Papier mit Schnittlinien",
+            "description": "10 Schilder à 90 × 55 mm pro Seite, zum Ausschneiden für Namensschild-Hüllen."
+          }
+        },
+        "start_position": "Erstes freies Etikett",
+        "start_position_hint": "Hast Du einen angebrochenen Bogen? Wähl das erste freie Etikett, die Etiketten davor bleiben leer.",
+        "position": "Etikett {position}",
+        "download": "PDF herunterladen",
+        "downloading": "PDF wird erstellt …",
+        "file_suffix": "namensschilder",
+        "failed": "Die Namensschilder konnten nicht erstellt werden. Bitte versuch es noch einmal."
+      },
       "statuses": {
         "REGISTERED": "angemeldet",
         "CONFIRMED": "bestätigt",

@@ -4,7 +4,7 @@ slug: organizers/registrations
 audience: [organizer, admin]
 order: 30
 language: en
-summary: Rating applications, sending invitations and rejections, invitation deadlines, moving people up from the waitlist, overbooking and cancelling registrations.
+summary: Rating applications, sending invitations and rejections, invitation deadlines, moving people up from the waitlist, overbooking, exporting participants, printing name tags and cancelling registrations.
 ---
 
 You handle registrations on the registrations tab of the course's manage page. It is called **Applications**, **Registrations** or **Registrations and Payments**, depending on the registration type. Courses with an external registration link have no such tab.
@@ -43,9 +43,32 @@ Free places belong to the waitlist first. New people can only register directly 
 
 You can give out more places than the course has, for example because you expect people to drop out. Before you do, EduHub warns you how many places you would overbook. People registering themselves can never overbook a course.
 
+## Exporting participants
+
+**Export participants** includes all registered and confirmed participants:
+
+- **Participant list (CSV for Excel)** for spreadsheets and mail merge.
+- **Attendance list (print / PDF)** to tick off on site. It opens your browser's print dialog.
+- **Name tags (PDF)** opens a dialog, see below.
+
+### Name tags
+
+In the **Name tags** dialog you choose the format:
+
+- **Avery Zweckform L4785 label sheet**: 10 labels of 80 × 50 mm per A4 sheet. The sheets L4786, L4787 and J4785 have the same layout.
+- **Plain A4 paper with cutting lines**: 10 tags of 90 × 55 mm per page, to cut out along the dashed lines, for example for badge holders.
+
+EduHub remembers the last format you chose in your browser.
+
+On label sheets, **First free label** sets where printing starts. This lets you use up a partly used sheet: the labels before it stay empty, and once a sheet is full the next one starts at the top left.
+
+**Download PDF** creates the PDF on your device; the data isn't sent anywhere for it. Each name tag shows the first name in large type, then the last name and organization, and the course title in small type. Participants are sorted A to Z by last name. Long names are set smaller, never cut off.
+
+Print the PDF at **actual size** (100 %), not "fit to page", or the tags won't line up with the labels.
+
 ## Other actions
 
 - **Cancel selected registrations** cancels registrations on someone's behalf.
-- You can email people by status or rating from the tab, and export the participant list.
+- You can email people by status or rating from the tab.
 - Requests to cancel a paid registration reach you; you decide on the cancellation and any refund.
 - Only Admins can add or edit participants by hand (**Add or Edit Participants**).
