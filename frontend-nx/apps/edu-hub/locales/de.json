@@ -2391,6 +2391,7 @@
         "enroll_title": "{name} als teilnehmende Person anmelden",
         "enroll_hint": "Nach der Anmeldung nimmt die Person teil und bekommt ihr Namensschild als Teilnehmende. Unter den weiteren Personen steht sie dann nicht mehr.",
         "enrolled": "{name} ist jetzt als teilnehmende Person angemeldet und bekommt ein Namensschild als Teilnehmende.",
+        "enrolled_several": "{count} Personen sind jetzt als Teilnehmende angemeldet. {name} steht noch unter den weiteren Personen: Entferne sie, falls sie eine davon war.",
         "blank_count": "Leere Namensschilder",
         "blank_count_hint": "Für Spontane, die ihren Namen von Hand eintragen.",
         "clear": "Gemerkte Einträge löschen",

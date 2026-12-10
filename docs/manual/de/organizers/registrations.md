@@ -82,8 +82,8 @@ Außer den Teilnehmenden kann das PDF Namensschilder für Personen enthalten, di
 
 Um eine weitere Person als Teilnehmende anzumelden, zum Beispiel jemanden, der spontan kommt, klick neben ihr auf **Anmelden**. Das Formular ist das aus **Teilnehmende hinzufügen/bearbeiten**, nur ohne Statusauswahl: Die Anmeldung ist immer bestätigt.
 
-- Als Admin kannst Du das EduHub-Konto der Person auswählen; vor dem Bestätigen siehst Du, welche E-Mail sie bekommt.
-- Bei **Gast ohne Konto** sind Name und Organisation oder Rollenzeile schon eingetragen; ergänz die E-Mail-Adresse und klick auf **Gast anmelden**. Es gilt alles, was oben unter „Gäste ohne Konto anmelden“ steht, auch dass eine Adresse mit vorhandenem Konto dieses Konto anmeldet. Der Dialog sagt Dir, was passiert ist.
+- Als Admin kannst Du das EduHub-Konto der Person auswählen; vor dem Bestätigen siehst Du, welche E-Mail sie bekommt. Wählst Du mehrere Konten, bleibt die weitere Person auf der Liste, weil EduHub nicht weiß, welches davon sie war: Entferne sie selbst, falls sie dabei war.
+- Bei **Gast ohne Konto** ist der Name schon eingetragen; ergänz die E-Mail-Adresse und auf Wunsch die Organisation und klick auf **Gast anmelden**. Die Rollenzeile bleibt nur auf dem Namensschild und wird nicht als Organisation der Person gespeichert. Es gilt alles, was oben unter „Gäste ohne Konto anmelden“ steht, auch dass eine Adresse mit vorhandenem Konto dieses Konto anmeldet. Der Dialog sagt Dir, was passiert ist.
 
 Nach der Anmeldung nimmt die Person teil: Sie verschwindet aus der Liste der weiteren Personen und bekommt genau ein Namensschild, als Teilnehmende.
 

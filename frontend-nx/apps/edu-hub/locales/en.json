@@ -2406,6 +2406,7 @@
         "enroll_title": "Enroll {name} as a participant",
         "enroll_hint": "Once enrolled, the person is a participant and gets their name tag as one. They are then no longer listed among the extra people.",
         "enrolled": "{name} is now enrolled as a participant and gets a name tag as one.",
+        "enrolled_several": "{count} people are now enrolled as participants. {name} is still listed among the extra people: remove them if they were one of them.",
         "blank_count": "Blank name tags",
         "blank_count_hint": "For walk-ins to write their name by hand.",
         "clear": "Clear remembered entries",

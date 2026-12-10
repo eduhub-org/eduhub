@@ -175,9 +175,16 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
     finishEnrollment(tGuest(`result.${messageKey}`, { name: personName(enrollingPerson) }));
   };
 
-  const handleAccountEnrolled = () => {
+  const handleAccountEnrolled = (enrolled: { id: string; name: string }[]) => {
     if (!enrollingPerson) return;
-    finishEnrollment(t('enrolled', { name: personName(enrollingPerson) }));
+    if (enrolled.length === 1) {
+      finishEnrollment(t('enrolled', { name: personName(enrollingPerson) }));
+      return;
+    }
+    // Several accounts: which of them was this Extra Person is unclear, so the organizer decides.
+    setEnrolling(null);
+    setEnrolledNotice(t('enrolled_several', { count: enrolled.length, name: personName(enrollingPerson) }));
+    onEnrolled?.();
   };
 
   const clearMemory = () => {
@@ -401,11 +408,8 @@ export const NameTagDialog: FC<NameTagDialogProps> = ({
             {...addParticipants}
             courseId={courseId}
             confirmedOnly
-            initialGuestValues={{
-              firstName: enrollingPerson.firstName,
-              lastName: enrollingPerson.lastName,
-              organizationName: enrollingPerson.roleLine,
-            }}
+            // The Role Line belongs on the Name Tag only, not in the person's account.
+            initialGuestValues={{ firstName: enrollingPerson.firstName, lastName: enrollingPerson.lastName }}
             onSubmit={handleAccountEnrolled}
             onGuestEnrolled={handleGuestEnrolled}
             className="pt-1"

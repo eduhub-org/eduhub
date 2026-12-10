@@ -88,7 +88,8 @@ describe('AddParticipantsForm, confirming only (from the name-tag dialog)', () =
     );
     fireEvent.click(screen.getByRole('button', { name: 'submit' }));
 
-    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    // Says who was enrolled, so a caller can tell which person that was.
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith([expect.objectContaining({ id: 'u-1' })]));
     expect(mockInsert).toHaveBeenCalledWith({
       variables: expect.objectContaining({ courseId: 7, userId: 'u-1', status: CourseEnrollmentStatus_enum.CONFIRMED }),
     });

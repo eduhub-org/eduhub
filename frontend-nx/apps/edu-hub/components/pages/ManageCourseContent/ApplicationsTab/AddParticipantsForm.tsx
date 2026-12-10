@@ -44,8 +44,8 @@ export interface AddParticipantsSettings {
 
 interface AddParticipantsFormProps extends AddParticipantsSettings {
   courseId: number;
-  /** Called once the chosen accounts are enrolled. */
-  onSubmit: () => void;
+  /** Called once the chosen accounts are enrolled, with those accounts. */
+  onSubmit: (enrolled: { id: string; name: string }[]) => void;
   /** Enrolls as CONFIRMED only, without the status choice (enrolling an Extra Person). */
   confirmedOnly?: boolean;
   /** Prefills the "without account" form, e.g. from an Extra Person. */
@@ -215,7 +215,7 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
       return;
     }
 
-    onSubmit();
+    onSubmit(selectedUserIds);
   };
 
   const modeSelector = canAddAccounts && (

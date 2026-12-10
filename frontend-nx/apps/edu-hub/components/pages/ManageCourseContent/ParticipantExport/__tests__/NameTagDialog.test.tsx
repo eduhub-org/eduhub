@@ -27,13 +27,24 @@ jest.mock('../../ApplicationsTab/AddParticipantsForm', () => ({
   AddParticipantsForm: (props: Record<string, unknown>) => {
     mockFormProps(props);
     const { onSubmit, onGuestEnrolled } = props as {
-      onSubmit: () => void;
+      onSubmit: (enrolled: { id: string; name: string }[]) => void;
       onGuestEnrolled: (result: { messageKey: string }) => void;
     };
     return (
       <div>
-        <button type="button" onClick={() => onSubmit()}>
+        <button type="button" onClick={() => onSubmit([{ id: 'u-grace', name: 'Grace Hopper' }])}>
           finish account route
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            onSubmit([
+              { id: 'u-grace', name: 'Grace Hopper' },
+              { id: 'u-alan', name: 'Alan Turing' },
+            ])
+          }
+        >
+          finish account route with two accounts
         </button>
         <button type="button" onClick={() => onGuestEnrolled({ messageKey: 'EXISTING_ACCOUNT_ENROLLED' })}>
           finish guest route
@@ -99,7 +110,8 @@ describe('NameTagDialog: enrolling an Extra Person', () => {
         ...settings,
         courseId: COURSE_ID,
         confirmedOnly: true,
-        initialGuestValues: { firstName: 'Ada', lastName: 'Lovelace', organizationName: 'Analytical Engines' },
+        // The Role Line is for the Name Tag only, never the person's organization.
+        initialGuestValues: { firstName: 'Ada', lastName: 'Lovelace' },
       })
     );
   });
@@ -133,6 +145,21 @@ describe('NameTagDialog: enrolling an Extra Person', () => {
     expect(readNameTagMemory(window.localStorage, COURSE_ID).extraPeople).toHaveLength(1);
     expect(screen.getByRole('status')).toHaveTextContent(`${DIALOG}.enrolled {"name":"Grace Hopper"}`);
     expect(onEnrolled).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the Extra Person when several accounts were enrolled, since it is unclear which one they were', () => {
+    const onEnrolled = jest.fn();
+    renderDialog({ onEnrolled });
+    openEnrollment('Grace Hopper');
+    fireEvent.click(screen.getByRole('button', { name: 'finish account route with two accounts' }));
+
+    expect(within(extraPeopleList()).getByText('Grace Hopper')).toBeInTheDocument();
+    expect(readNameTagMemory(window.localStorage, COURSE_ID).extraPeople).toHaveLength(2);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      `${DIALOG}.enrolled_several {"count":2,"name":"Grace Hopper"}`
+    );
+    expect(onEnrolled).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('region', { name: /enroll_title/ })).not.toBeInTheDocument();
   });
 
   it('offers no enrollment where the caller may not enroll', () => {
