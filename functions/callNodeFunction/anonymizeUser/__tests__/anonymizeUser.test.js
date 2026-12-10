@@ -114,6 +114,35 @@ it('deletes every certificate type, the profile image and resized versions', asy
   expect(request.mock.invocationCallOrder[1]).toBeLessThan(deleteIdentity.mock.invocationCallOrder[0]);
 });
 
+// The erase mutation's `_set` block for one root field, e.g. update_User_by_pk.
+const setBlock = (mutation, field) => mutation.match(new RegExp(`^\\s*${field}\\([^]*?_set: \\{([^}]*)\\}`, 'm'))[1];
+
+it('keeps the location and occupation that funder reports need (ADR 0011)', async () => {
+  await deleteMyAccount(req(), logger);
+  const erasure = request.mock.calls[1][1];
+  expect(setBlock(erasure, 'update_User_by_pk')).not.toMatch(/\boccupation\b/);
+  expect(setBlock(erasure, 'update_CourseEnrollment')).not.toMatch(/\blocation\b/);
+});
+
+it('still erases certificate links and all other personal fields', async () => {
+  await deleteMyAccount(req(), logger);
+  const erasure = request.mock.calls[1][1];
+  const userSet = setBlock(erasure, 'update_User_by_pk');
+  for (const field of [
+    'firstName', 'lastName', 'email', 'picture', 'externalProfile', 'matriculationNumber',
+    'organizationId', 'organizationName', 'zipCode', 'country', 'city', 'addressLine1',
+    'addressLine2', 'matrixUserHandle', 'anonymousId', 'newsletterRegistration', 'status',
+  ]) expect(userSet).toMatch(new RegExp(`\\b${field}:`));
+  const enrollmentSet = setBlock(erasure, 'update_CourseEnrollment');
+  for (const field of [
+    'motivationLetter', 'motivationRating', 'questionnaireResponse', 'cancellationRequestReason',
+    'billingOrganizationId', 'achievementCertificateURL', 'attendanceCertificateURL',
+  ]) expect(enrollmentSet).toMatch(new RegExp(`\\b${field}:`));
+  expect(enrollmentSet).toMatch(/achievementCertificateURL: null/);
+  expect(enrollmentSet).toMatch(/attendanceCertificateURL: null/);
+  expect(setBlock(erasure, 'update_CourseInstructor')).toMatch(/certificateURL: null/);
+});
+
 it('preserves database data, identity and paths for retry when storage cleanup fails', async () => {
   deleteFile.mockRejectedValue(new Error('storage unavailable'));
   expect(await deleteMyAccount(req(), logger)).toMatchObject({ error: 'ERROR_SOME_STEPS_FAILED' });

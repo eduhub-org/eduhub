@@ -152,6 +152,23 @@ update (only `PRIVACY_POLICY_VERSION` was bumped). Whoever writes the next
   public GitHub repository, after an admin checked the text, without names or account references.
   Changed practice (all new), worded as such. The notice was deliberately deferred until more of
   the Assistant work ships (decided 2026-11-26).
+- **Funder statistics after account deletion** (policy version 2026-12-10, ADR 0011, issue
+  #2290): two kinds of change, worded apart. Recorded here instead of as its own notice so it can
+  go out together with the items above; whether to send it sooner is decided in the human review
+  of the wording that #2290 requires.
+  - Changed practice: account deletion now keeps the course location, the occupation status and
+    whether and when a certificate was issued or withdrawn (the certificate files are still
+    deleted). Draft: "**Förderstatistik:** Löschst du dein Konto, behalten wir für die Berichte
+    an Fördermittelgeber jetzt den Kursort, deinen Beschäftigungsstatus und ob und wann du ein
+    Zertifikat erhalten hast; die Zertifikate selbst löschen wir weiterhin." / "**Funder
+    statistics:** If you delete your account, we now keep the course location, your occupation
+    status and whether and when you received a certificate for the reports to funding
+    organizations; the certificates themselves are still deleted."
+  - More transparency: registrations of deleted accounts already stayed in the statistics,
+    without name or email address. Draft: "Wir erklären außerdem genauer, dass deine
+    Kursanmeldungen ohne Namen und E-Mail-Adresse in diesen Statistiken bleiben." / "We also
+    explain in more detail that your course registrations remain in these statistics without
+    your name and email address."
 
 The policy has no public change history: GDPR asks for the current policy and
 for telling users about material changes, not for a changelog. What applied
