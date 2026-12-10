@@ -48,8 +48,9 @@ Du kannst mehr Plätze vergeben, als der Kurs hat, zum Beispiel weil Du mit Absa
 Mit **Teilnehmende hinzufügen/bearbeiten** und der Option **Gast ohne Konto** meldest Du eine Person an, die kein EduHub-Konto hat, zum Beispiel jemanden, der ohne Anmeldung zur Veranstaltung kommt. Trag Vor- und Nachname, E-Mail-Adresse und auf Wunsch die Organisation ein und klick auf **Gast anmelden**.
 
 - Die Anmeldung ist sofort bestätigt, ohne dass die Person einen Link anklicken muss. Das geht auch, wenn die Gast-Anmeldung für die Veranstaltung ausgeschaltet ist; der Schalter gilt nur für das öffentliche Formular.
-- Die Person bekommt eine Info-E-Mail im Namen der Veranstaltung mit Datum und Ort, der Datenschutzerklärung und einem Link, über den sie die Anmeldung stornieren und ihre Daten löschen lassen kann. Einen Newsletter bekommt sie nicht.
+- Die Person bekommt eine Info-E-Mail im Namen der Veranstaltung mit Datum und Ort, der Datenschutzerklärung und einem Link, über den sie die Anmeldung stornieren und ihre Daten löschen lassen kann. Einen Newsletter bekommt sie nicht. War sie schon einmal für diese Veranstaltung angemeldet und hat storniert, bekommt sie stattdessen die übliche Bestätigungs-E-Mail.
 - Gehört die E-Mail-Adresse schon zu einem Konto, meldet EduHub dieses Konto an und sagt Dir das. Die Person bekommt dann die übliche Bestätigungs-E-Mail. Es entsteht nie ein zweiter Datensatz für dieselbe Adresse.
+- Hat die Person in diesem Kurs schon einen bestätigten, angemeldeten oder abgeschlossenen Platz, bleibt alles, wie es ist: Der Status ändert sich nicht, es geht keine E-Mail raus, und das Formular sagt Dir, dass die Person schon angemeldet ist.
 - Ist kein Platz mehr frei, warnt Dich das Formular vor der Überbuchung.
 - Trag nur Personen ein, die mit der Anmeldung einverstanden sind.
 
@@ -57,7 +58,7 @@ Nach jeder Anmeldung ist das Formular wieder leer, sodass Du mehrere Gäste nach
 
 ## Teilnehmende exportieren
 
-**Teilnehmende exportieren** enthält alle angemeldeten und bestätigten Teilnehmenden:
+**Teilnehmende exportieren** enthält alle angemeldeten, bestätigten und abgeschlossenen Teilnehmenden:
 
 - **Teilnahmeliste (CSV für Excel)** für Tabellen und Serienbriefe.
 - **Anwesenheitsliste (Drucken / PDF)** zum Abhaken vor Ort. Sie öffnet den Druckdialog Deines Browsers.
@@ -76,7 +77,7 @@ Bei Etikettenbögen wählst Du unter **Erstes freies Etikett**, wo der Druck beg
 
 Außer den Teilnehmenden kann das PDF Namensschilder für Personen enthalten, die sich nicht angemeldet haben:
 
-- **Team**: Die Kursleitenden stehen automatisch in der Liste. Ihr Namensschild zeigt statt der Organisation eine **Rollenzeile**, vorgegeben ist „Team“. Du kannst sie ändern, etwa in „Moderation“ oder „Vortrag“, oder den Haken bei allen rausnehmen, die nicht dabei sind. Wer leitet und zugleich teilnimmt, bekommt nur ein Namensschild.
+- **Team**: Die Kursleitenden stehen automatisch in der Liste. Ihr Namensschild zeigt statt der Organisation eine **Rollenzeile**, vorgegeben ist „Team“. Du kannst sie ändern, etwa in „Moderation“ oder „Vortrag“, oder den Haken bei allen rausnehmen, die nicht dabei sind. Wer leitet und zugleich teilnimmt, bekommt nur ein Namensschild: das als Teilnehmende, mit der eigenen Organisation. Der Dialog weist darauf hin, und die Rollenzeile lässt sich dann nicht ändern.
 - **Weitere Personen**: Helfende, Technik und alle anderen, die nicht teilnehmen. Gib Vor- und Nachnamen und optional eine Organisation oder Rollenzeile ein und klicke auf **Hinzufügen**. Sie stehen nur auf den Namensschildern, nicht auf der Anwesenheitsliste oder in der CSV.
 - **Leere Namensschilder**: die Anzahl leerer Schilder für Spontane, die ihren Namen von Hand eintragen.
 

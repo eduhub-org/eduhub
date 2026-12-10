@@ -48,8 +48,9 @@ You can give out more places than the course has, for example because you expect
 With **Add or Edit Participants** and the option **Guest without an account** you enroll someone who has no EduHub account, for example a person who comes to the event without having registered. Enter first name, last name, email address and, if you like, the organization, and click **Enroll guest**.
 
 - The registration is confirmed at once; the person does not have to click a link. This also works when guest registration is switched off for the event; that switch only applies to the public form.
-- The person gets an information email in the name of the event with the date and place, the privacy policy and a link to cancel the registration and have their data deleted. They do not get a newsletter.
+- The person gets an information email in the name of the event with the date and place, the privacy policy and a link to cancel the registration and have their data deleted. They do not get a newsletter. If they had registered for this event before and cancelled, they get the usual confirmation email instead.
 - If the email address already belongs to an account, EduHub enrolls that account and tells you so. The person then gets the usual confirmation email. There is never a second record for the same address.
+- If the person already has a confirmed, registered or completed place in the course, nothing changes: the status stays as it is, no email is sent, and the form tells you that the person is already enrolled.
 - If no place is free, the form warns you before you overbook.
 - Only enter people who agree to being registered.
 
@@ -57,7 +58,7 @@ After each enrollment the form is empty again, so you can enter several guests o
 
 ## Exporting participants
 
-**Export participants** includes all registered and confirmed participants:
+**Export participants** includes all registered, confirmed and completed participants:
 
 - **Participant list (CSV for Excel)** for spreadsheets and mail merge.
 - **Attendance list (print / PDF)** to tick off on site. It opens your browser's print dialog.
@@ -76,7 +77,7 @@ On label sheets, **First free label** sets where printing starts. This lets you 
 
 Besides the participants, the PDF can contain name tags for people who didn't register:
 
-- **Team**: the course instructors are listed automatically. Their name tag shows a **role line** instead of the organization, "Team" by default. You can change it, for example to "Moderation" or "Speaker", or untick an instructor who won't be there. An instructor who is also a participant gets only one name tag.
+- **Team**: the course instructors are listed automatically. Their name tag shows a **role line** instead of the organization, "Team" by default. You can change it, for example to "Moderation" or "Speaker", or untick an instructor who won't be there. An instructor who is also a participant gets only one name tag: the participant one, with their organization. The dialog says so, and their role line can't be changed.
 - **Extra people**: helpers, technical staff and others who aren't participants. Enter the first and last name and, optionally, an organization or role line, then click **Add**. They only appear on the name tags, not on the attendance list or in the CSV.
 - **Blank name tags**: the number of empty tags for walk-ins to write their name on by hand.
 
