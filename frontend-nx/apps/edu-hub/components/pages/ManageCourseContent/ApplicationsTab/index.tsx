@@ -62,7 +62,7 @@ import {
 } from '../../../../queries/__generated__/UpdateEnrollmentStatusByRating';
 import { useTranslations, useLocale } from 'next-intl';
 import Modal from '../../../common/Modal';
-import AddParticipantsForm from './AddParticipantsForm';
+import AddParticipantsForm, { canSearchAccounts } from './AddParticipantsForm';
 import TableGrid from '../../../common/TableGrid';
 import { ParticipantExportMenu } from '../ParticipantExport/ParticipantExportMenu';
 import { useDeferredBulkAction, usePersistedPageSize, useTableGrid } from '../../../common/TableGrid/hooks';
@@ -441,8 +441,10 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
   const locale = useLocale();
   const displayDate = useDisplayDate();
   // An org admin managing the course acts on registrations like its instructors.
-  const isInstructor = useIsInstructor() || manageAsOrgAdmin;
+  const hasInstructorRole = useIsInstructor();
+  const isInstructor = hasInstructorRole || manageAsOrgAdmin;
   const isAdmin = useIsAdmin();
+  const canAddAccounts = canSearchAccounts({ isAdmin, isInstructor: hasInstructorRole, manageAsOrgAdmin });
   // Inviting, rejecting and cancelling registrations is open to the course's instructors, super
   // admins, and org admins whose grant covers the course's program type (manageAsOrgAdmin).
   const canDecideRegistrations = isInstructor || isAdmin;
@@ -1615,7 +1617,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
           freePlaces={courseFreePlaces}
           takenPlaces={takenPlaces}
           maxParticipants={course.maxParticipants}
-          canAddAccounts={isAdmin}
+          canAddAccounts={canAddAccounts}
           onSubmit={closeAddParticipantsModal}
         />
       </Modal>
@@ -1677,7 +1679,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
                           freePlaces: courseFreePlaces,
                           takenPlaces,
                           maxParticipants: course.maxParticipants,
-                          canAddAccounts: isAdmin,
+                          canAddAccounts,
                         }
                       : undefined
                   }

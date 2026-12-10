@@ -82,7 +82,7 @@ Außer den Teilnehmenden kann das PDF Namensschilder für Personen enthalten, di
 
 Um eine weitere Person als Teilnehmende anzumelden, zum Beispiel jemanden, der spontan kommt, klick neben ihr auf **Anmelden**. Das Formular ist das aus **Teilnehmende hinzufügen/bearbeiten**, nur ohne Statusauswahl: Die Anmeldung ist immer bestätigt.
 
-- Als Admin kannst Du das EduHub-Konto der Person auswählen; vor dem Bestätigen siehst Du, welche E-Mail sie bekommt. Wählst Du mehrere Konten, bleibt die weitere Person auf der Liste, weil EduHub nicht weiß, welches davon sie war: Entferne sie selbst, falls sie dabei war.
+- Als Admin oder Kursleitung kannst Du das EduHub-Konto der Person auswählen; vor dem Bestätigen siehst Du, welche E-Mail sie bekommt. Wählst Du mehrere Konten, bleibt die weitere Person auf der Liste, weil EduHub nicht weiß, welches davon sie war: Entferne sie selbst, falls sie dabei war.
 - Bei **Gast ohne Konto** ist der Name schon eingetragen; ergänz die E-Mail-Adresse und auf Wunsch die Organisation und klick auf **Gast anmelden**. Die Rollenzeile bleibt nur auf dem Namensschild und wird nicht als Organisation der Person gespeichert. Es gilt alles, was oben unter „Gäste ohne Konto anmelden“ steht, auch dass eine Adresse mit vorhandenem Konto dieses Konto anmeldet. Der Dialog sagt Dir, was passiert ist.
 
 Nach der Anmeldung nimmt die Person teil: Sie verschwindet aus der Liste der weiteren Personen und bekommt genau ein Namensschild, als Teilnehmende.
@@ -98,4 +98,4 @@ Drucke das PDF in **Originalgröße** (100 %), nicht „An Seite anpassen“, so
 - **Ausgewählte Registrierungen stornieren** storniert Anmeldungen im Namen der Personen.
 - Du kannst Personen nach Status oder Bewertung per E-Mail anschreiben.
 - Stornierungsanfragen für kostenpflichtige Anmeldungen kommen bei Dir an; Du entscheidest über die Stornierung und eine mögliche Erstattung.
-- Personen mit EduHub-Konto aus der Liste aller Konten hinzufügen oder ihren Status von Hand ändern können nur Admins (**Teilnehmende hinzufügen/bearbeiten**, Option **Personen mit EduHub-Konto**). Als Kursleitung oder Org-Admin meldest Du Personen über ihre E-Mail-Adresse an (siehe oben).
+- Personen mit EduHub-Konto aus der Liste aller Konten hinzufügen oder ihren Status von Hand ändern können nur Admins und die Kursleitung (**Teilnehmende hinzufügen/bearbeiten**, Option **Personen mit EduHub-Konto**). Als Org-Admin meldest Du Personen über ihre E-Mail-Adresse an (siehe oben).

@@ -82,7 +82,7 @@ Besides the participants, the PDF can contain name tags for people who didn't re
 
 To enroll an extra person as a participant, for example a walk-in, click **Enroll** next to them. The form is the one from **Add or Edit Participants**, without the status choice: the registration is always confirmed.
 
-- As an Admin you can pick the person's EduHub account; you see which email they will get before you confirm. If you pick several accounts, the extra person stays on the list, since EduHub can't tell which of them they were: remove them yourself if they were one of them.
+- As an Admin or instructor you can pick the person's EduHub account; you see which email they will get before you confirm. If you pick several accounts, the extra person stays on the list, since EduHub can't tell which of them they were: remove them yourself if they were one of them.
 - With **Guest without an account** the name is filled in already; add the email address and, if you like, the organization, and click **Enroll guest**. The role line stays on the name tag only and isn't saved as the person's organization. Everything said above under "Enrolling guests without an account" applies, including that an address that already has an account enrolls that account. The dialog tells you which happened.
 
 Once enrolled, the person is a participant: they leave the list of extra people and get exactly one name tag, as a participant.
@@ -98,4 +98,4 @@ Print the PDF at **actual size** (100 %), not "fit to page", or the tags won't l
 - **Cancel selected registrations** cancels registrations on someone's behalf.
 - You can email people by status or rating from the tab.
 - Requests to cancel a paid registration reach you; you decide on the cancellation and any refund.
-- Only Admins can add people with an EduHub account from the list of all accounts or change their status by hand (**Add or Edit Participants**, option **People with an EduHub account**). As an instructor or org admin you enroll people by their email address (see above).
+- Only Admins and instructors can add people with an EduHub account from the list of all accounts or change their status by hand (**Add or Edit Participants**, option **People with an EduHub account**). As an org admin you enroll people by their email address (see above).

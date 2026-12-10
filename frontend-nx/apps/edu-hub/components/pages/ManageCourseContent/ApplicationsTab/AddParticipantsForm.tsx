@@ -36,11 +36,27 @@ export interface AddParticipantsSettings {
   takenPlaces: number;
   maxParticipants: number | null;
   /**
-   * Whether the caller may search all accounts (admins only: the list shows every user's email).
-   * Other organizers get only the guest form, which enrolls an existing account by its address too.
+   * Whether the caller may search all accounts (the list shows every user's email); see
+   * canSearchAccounts. Others get only the guest form, which enrolls an existing account by its
+   * address too.
    */
   canAddAccounts: boolean;
 }
+
+/**
+ * Admins and instructors already read every account, instructors after accepting the
+ * confidentiality commitment. Org admins see only some accounts and accept no such commitment,
+ * so they enroll by email address through the guest form.
+ */
+export const canSearchAccounts = ({
+  isAdmin,
+  isInstructor,
+  manageAsOrgAdmin,
+}: {
+  isAdmin: boolean;
+  isInstructor: boolean;
+  manageAsOrgAdmin: boolean;
+}): boolean => isAdmin || (isInstructor && !manageAsOrgAdmin);
 
 interface AddParticipantsFormProps extends AddParticipantsSettings {
   courseId: number;

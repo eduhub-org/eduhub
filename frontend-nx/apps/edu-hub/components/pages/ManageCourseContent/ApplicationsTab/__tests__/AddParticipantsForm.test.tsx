@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-import { AddParticipantsForm } from '../AddParticipantsForm';
+import { AddParticipantsForm, canSearchAccounts } from '../AddParticipantsForm';
 import { CourseEnrollmentStatus_enum } from '../../../../../__generated__/globalTypes';
 
 const mockInsert = jest.fn();
@@ -114,5 +114,21 @@ describe('AddParticipantsForm, confirming only (from the name-tag dialog)', () =
   it('still offers the status choice in the Applications tab', () => {
     renderForm();
     expect(screen.getByRole('radiogroup', { name: 'status_label' })).toBeInTheDocument();
+  });
+});
+
+describe('canSearchAccounts', () => {
+  it('lets admins and instructors search accounts, as both already read every account', () => {
+    expect(canSearchAccounts({ isAdmin: true, isInstructor: false, manageAsOrgAdmin: false })).toBe(true);
+    expect(canSearchAccounts({ isAdmin: false, isInstructor: true, manageAsOrgAdmin: false })).toBe(true);
+  });
+
+  it('leaves org admins on the guest form: they see only some accounts and sign no confidentiality commitment', () => {
+    expect(canSearchAccounts({ isAdmin: false, isInstructor: false, manageAsOrgAdmin: true })).toBe(false);
+    expect(canSearchAccounts({ isAdmin: false, isInstructor: true, manageAsOrgAdmin: true })).toBe(false);
+  });
+
+  it('still lets an admin search when managing as org admin', () => {
+    expect(canSearchAccounts({ isAdmin: true, isInstructor: false, manageAsOrgAdmin: true })).toBe(true);
   });
 });
