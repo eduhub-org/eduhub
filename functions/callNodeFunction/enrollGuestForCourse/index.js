@@ -193,7 +193,11 @@ export default async function enrollGuestForCourse(req, logger, { client: provid
       return { success: true, messageKey: 'ALREADY_ENROLLED', ...outcome, alreadyEnrolled: true };
     }
 
-    await client.request(UPSERT_ENROLLMENT, { userId, courseId });
+    const upserted = await client.request(UPSERT_ENROLLMENT, { userId, courseId });
+    if (!upserted?.insert_CourseEnrollment?.affected_rows) {
+      // A preview enrollment created since the check above: the upsert skips it.
+      return { success: false, messageKey: 'PREVIEW_ENROLLMENT_CONFLICT', ...outcome };
+    }
     logger.info(`Organizer ${callerId} enrolled user ${userId} in course ${courseId}`);
 
     let messageKey = 'GUEST_ENROLLED';

@@ -32,6 +32,7 @@ function createClient({
   usersWithEmail = [],
   enrollments = [],
   courseExists = true,
+  upsertedRows = 1,
 } = {}) {
   const request = jest.fn(async (document) => {
     switch (operationName(document)) {
@@ -59,7 +60,12 @@ function createClient({
       case 'FindOrganizerGuestEnrollment':
         return { CourseEnrollment: enrollments };
       case 'UpsertOrganizerGuestEnrollment':
-        return { insert_CourseEnrollment: { affected_rows: 1, returning: [{ id: 99 }] } };
+        return {
+          insert_CourseEnrollment: {
+            affected_rows: upsertedRows,
+            returning: upsertedRows ? [{ id: 99 }] : [],
+          },
+        };
       default:
         throw new Error('Unexpected operation: ' + operationName(document));
     }
@@ -278,6 +284,15 @@ describe('enrollGuestForCourse', () => {
 
       expect(result).toMatchObject({ success: false, messageKey: 'PREVIEW_ENROLLMENT_CONFLICT' });
       expect(operations(client)).not.toContain('UpsertOrganizerGuestEnrollment');
+    });
+
+    it('reports a preview enrollment that appeared after the check instead of success', async () => {
+      // The upsert skips a preview row (on_conflict where isTest = false) and writes nothing.
+      const client = createClient({ instructs: true, upsertedRows: 0 });
+
+      const result = await enroll(buildRequest(), client);
+
+      expect(result).toMatchObject({ success: false, messageKey: 'PREVIEW_ENROLLMENT_CONFLICT' });
     });
   });
 
