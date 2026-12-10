@@ -11,7 +11,7 @@
   - GET `/participants/schema` — brief schema/info and environment diagnostics
   - GET `/participants/test` — simple health check for the participants router
 - Participants API v2 (ADR 0010; runs next to v1, which is unchanged)
-  - GET `/v2/participants` — the funder's Course Instances: `courseInstances: [{ courseId, courseInstanceId, participantDataEndpoint }]`. `courseInstanceId` is the v1 / MOOChub id; `courseId` is the parent Course's own stable UUID and never equals an instance id
+  - GET `/v2/participants` — the funder's Course Instances: `courseInstances: [{ courseId, courseInstanceId, participantDataEndpoint }]`. `courseInstanceId` is the v1 / MOOChub id as `urn:uuid:<id>`, the form of the MOOChub v4 feed; `courseId` is the parent Course's own stable UUID, also as `urn:uuid:`, and never equals an instance id. The endpoint path keeps the bare UUID
   - GET `/v2/participants/course-instances/{courseInstanceId}` — the complete, unpaginated Registrations of one Course Instance; 404 for an unknown id or one outside the funder's Courses
   - GET `/v2/participants/schema` — the v2 JSON schema (also at `/schemas/participant-data-v2.0.0.json`; `/schemas/participant-data/latest.json` stays on v1 until v1 is switched off)
 - MOOCHub feed
@@ -120,7 +120,7 @@
   "type": "ParticipantDataReport",
   "provider": { "id": "did:web:edu.opencampus.sh" },
   "generatedAt": "2026-12-10T12:00:00+00:00",
-  "courseInstanceId": "39aa0df1-4936-5686-80a5-35d196a03520",
+  "courseInstanceId": "urn:uuid:39aa0df1-4936-5686-80a5-35d196a03520",
   "participants": [
     { "id": "urn:hash:0123456789abcdef", "enrollmentStatus": "CONFIRMED",
       "occupationStatus": "UNIVERSITY_STUDENT", "enrollmentDate": "2026-04-20T05:00:03+00:00" }

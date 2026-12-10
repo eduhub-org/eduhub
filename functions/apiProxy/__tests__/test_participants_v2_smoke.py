@@ -61,7 +61,9 @@ def test_both_v2_routes_answer_with_valid_reports():
 def test_v1_instance_ids_are_the_v2_instance_ids():
     v1 = get("/participants").json()
     v2 = get("/v2/participants").json()
-    assert [c["id"] for c in v1["courses"]] == [i["courseInstanceId"] for i in v2["courseInstances"]]
+    assert [f"urn:uuid:{c['id']}" for c in v1["courses"]] == [
+        i["courseInstanceId"] for i in v2["courseInstances"]
+    ]
 
 
 def test_an_unknown_instance_is_404():

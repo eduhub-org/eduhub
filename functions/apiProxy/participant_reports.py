@@ -413,6 +413,13 @@ def participant_entry_v2(registration, salt):
     return participant
 
 
+def as_urn(uuid):
+    """A UUID as the identifier v2 reports carry, the same form as the ids in
+    the MOOChub v4 feed (`urn:uuid:...`), so a funder can match them exactly.
+    Endpoint paths keep the bare UUID."""
+    return f"urn:uuid:{uuid}"
+
+
 def _v2_envelope(report_type, generated_at):
     return {
         "apiVersion": 2,
@@ -427,8 +434,8 @@ def build_course_instance_list_report_v2(instances, generated_at):
     report = _v2_envelope("CourseInstanceListReport", generated_at)
     report["courseInstances"] = [
         {
-            "courseId": generate_parent_course_id(instance.course["id"]),
-            "courseInstanceId": instance.id,
+            "courseId": as_urn(generate_parent_course_id(instance.course["id"])),
+            "courseInstanceId": as_urn(instance.id),
             "participantDataEndpoint": f"/v2/participants/course-instances/{instance.id}",
         }
         for instance in instances
@@ -441,7 +448,7 @@ def build_participant_data_report_v2(instance, registrations, funder, generated_
     one instance, unpaginated. `registrations` are all of the Course's."""
     salt = funder.get("participant_id_salt")
     report = _v2_envelope("ParticipantDataReport", generated_at)
-    report["courseInstanceId"] = instance.id
+    report["courseInstanceId"] = as_urn(instance.id)
     report["participants"] = [
         participant_entry_v2(r, salt) for r in registrations_of_instance_v2(instance, registrations)
     ]

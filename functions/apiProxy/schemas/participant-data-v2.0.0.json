@@ -9,9 +9,10 @@
     { "$ref": "#/$defs/ParticipantDataReport" }
   ],
   "$defs": {
-    "Uuid": {
+    "UrnUuid": {
       "type": "string",
-      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      "description": "A UUID as URN, the same form as the ids in the MOOChub v4 feed",
+      "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
     },
     "Provider": {
       "type": "object",
@@ -23,8 +24,8 @@
     "CourseInstance": {
       "type": "object",
       "properties": {
-        "courseId": { "$ref": "#/$defs/Uuid", "description": "Stable id of the parent Course; never equal to a Course Instance id" },
-        "courseInstanceId": { "$ref": "#/$defs/Uuid", "description": "The Course Instance id used by v1 and the MOOChub feed" },
+        "courseId": { "$ref": "#/$defs/UrnUuid", "description": "Stable id of the parent Course; never equal to a Course Instance id" },
+        "courseInstanceId": { "$ref": "#/$defs/UrnUuid", "description": "The Course Instance id used by v1 and the MOOChub feed" },
         "participantDataEndpoint": { "type": "string" }
       },
       "required": ["courseId", "courseInstanceId", "participantDataEndpoint"]
@@ -57,7 +58,7 @@
         "type": { "const": "ParticipantDataReport" },
         "provider": { "$ref": "#/$defs/Provider" },
         "generatedAt": { "type": "string", "format": "date-time" },
-        "courseInstanceId": { "$ref": "#/$defs/Uuid" },
+        "courseInstanceId": { "$ref": "#/$defs/UrnUuid" },
         "participants": { "type": "array", "items": { "$ref": "#/$defs/Participant" } }
       },
       "required": ["apiVersion", "type", "provider", "generatedAt", "courseInstanceId", "participants"]

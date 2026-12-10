@@ -13,6 +13,7 @@ from jsonschema import Draft201909Validator
 
 from course_id_utils import generate_course_hash_id, generate_parent_course_id
 from participant_reports import (
+    as_urn,
     build_course_instance_list_report_v2,
     build_participant_data_report_v2,
     course_instances,
@@ -78,11 +79,11 @@ def test_the_list_names_every_instance_with_its_parent_course_and_endpoint():
         "provider": {"id": "did:web:edu.opencampus.sh"},
         "generatedAt": NOW.isoformat(),
         "courseInstances": [
-            {"courseId": generate_parent_course_id(7), "courseInstanceId": a,
+            {"courseId": as_urn(generate_parent_course_id(7)), "courseInstanceId": as_urn(a),
              "participantDataEndpoint": f"/v2/participants/course-instances/{a}"},
-            {"courseId": generate_parent_course_id(7), "courseInstanceId": b,
+            {"courseId": as_urn(generate_parent_course_id(7)), "courseInstanceId": as_urn(b),
              "participantDataEndpoint": f"/v2/participants/course-instances/{b}"},
-            {"courseId": generate_parent_course_id(8), "courseInstanceId": c,
+            {"courseId": as_urn(generate_parent_course_id(8)), "courseInstanceId": as_urn(c),
              "participantDataEndpoint": f"/v2/participants/course-instances/{c}"},
         ],
     }
@@ -98,8 +99,8 @@ def test_a_funder_without_courses_gets_an_empty_list():
 def test_instance_ids_are_the_v1_and_moochub_ids():
     report = list_report([course(7, (70, "KIEL")), course(8)])
     assert [i["courseInstanceId"] for i in report["courseInstances"]] == [
-        generate_course_hash_id(7, 70),
-        generate_course_hash_id(8),
+        f"urn:uuid:{generate_course_hash_id(7, 70)}",
+        f"urn:uuid:{generate_course_hash_id(8)}",
     ]
 
 
@@ -238,7 +239,7 @@ def test_participant_data_report_envelope():
         "type": "ParticipantDataReport",
         "provider": {"id": "did:web:edu.opencampus.sh"},
         "generatedAt": NOW.isoformat(),
-        "courseInstanceId": instance_id,
+        "courseInstanceId": f"urn:uuid:{instance_id}",
         "participants": [],
     }
 
