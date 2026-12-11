@@ -1,7 +1,19 @@
-import { FC, FormEvent, Fragment, KeyboardEvent, ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  ChangeEvent,
+  FC,
+  FormEvent,
+  Fragment,
+  KeyboardEvent,
+  ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useRouter } from 'next/router';
 import { useTranslations } from 'next-intl';
-import { MdOpenInNew, MdWifiOff } from 'react-icons/md';
+import { MdImage, MdOpenInNew, MdWifiOff } from 'react-icons/md';
 import { NotificationCountType, RoomEvent, RoomStateEvent } from 'matrix-js-sdk';
 import type { MatrixClient, MatrixEvent } from 'matrix-js-sdk';
 
@@ -11,6 +23,7 @@ import NotificationSnackbar from '../../../common/dialogs/NotificationSnackbar';
 import { QuestionConfirmationDialog } from '../../../common/dialogs/QuestionConfirmationDialog';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import ChatMessage from './ChatMessage';
+import { ImageCheck, UPLOADABLE_IMAGE_TYPES, validateImageFile } from './imageUpload';
 import MessageActionSheet from './MessageActionSheet';
 import PinnedMessages from './PinnedMessages';
 import { useRoomModeration } from './useRoomModeration';
@@ -21,6 +34,17 @@ const STICK_TO_BOTTOM_PX = 80;
 
 /** Instructors get this power level in a course room (see createMatrixRoom). */
 const INSTRUCTOR_POWER_LEVEL = 50;
+
+interface PendingImage {
+  file: File;
+  previewUrl: string;
+}
+
+const IMAGE_CHECK_MESSAGES: Record<Exclude<ImageCheck, 'ok'>, string> = {
+  unsupported_type: 'image_unsupported_type',
+  too_large: 'image_too_large',
+  empty: 'image_empty',
+};
 
 interface SheetTarget {
   event: MatrixEvent;
@@ -35,15 +59,17 @@ const ChatRoom: FC<{
   onMemberCountChange: (count: number) => void;
 }> = ({ client, roomId, offline, onUnreadChange, onMemberCountChange }) => {
   const t = useTranslations('matrixChat');
-  const { room, events, edits, joinFailed, canLoadOlder, loadingOlder, loadOlder, send, resend } = useRoomTimeline(
-    client,
-    roomId
-  );
+  const { room, events, edits, joinFailed, canLoadOlder, loadingOlder, loadOlder, send, sendImage, resend } =
+    useRoomTimeline(client, roomId);
   const { pinnedIds, canPin, canRedact, redact, togglePin } = useRoomModeration(client, room);
   const [draft, setDraft] = useState('');
   const [toRedact, setToRedact] = useState<MatrixEvent | null>(null);
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
   const [actionFailed, setActionFailed] = useState(false);
+  const [pendingImage, setPendingImage] = useState<PendingImage | null>(null);
+  const [sendingImage, setSendingImage] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   // The last message read before this visit; "New messages" is drawn below it.
   const [readMarker, setReadMarker] = useState<string | null | undefined>(undefined);
   const listRef = useRef<HTMLDivElement>(null);
@@ -143,6 +169,38 @@ const ChatRoom: FC<{
     setDraft('');
     stickToBottom.current = true;
     send(text).catch((error) => console.error('Could not send the chat message', error));
+  };
+
+  // The preview's blob URL lives as long as the preview.
+  useEffect(() => {
+    if (!pendingImage) return undefined;
+    return () => URL.revokeObjectURL(pendingImage.previewUrl);
+  }, [pendingImage]);
+
+  const handleImagePicked = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    // Reset, so picking the same file again fires a change.
+    event.target.value = '';
+    if (!file) return;
+    const check = validateImageFile(file);
+    if (check !== 'ok') {
+      setImageError(t(IMAGE_CHECK_MESSAGES[check]));
+      return;
+    }
+    setPendingImage({ file, previewUrl: URL.createObjectURL(file) });
+  };
+
+  const sendPendingImage = () => {
+    if (!pendingImage || sendingImage) return;
+    setSendingImage(true);
+    stickToBottom.current = true;
+    sendImage(pendingImage.file)
+      .then(() => setPendingImage(null))
+      .catch((error) => {
+        console.error('Could not send the chat image', error);
+        setImageError(t('image_send_failed'));
+      })
+      .finally(() => setSendingImage(false));
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -267,7 +325,49 @@ const ChatRoom: FC<{
           </>
         )}
       </div>
+      {pendingImage && (
+        // Wraps on narrow panels (phones): picture and text first, the buttons below.
+        <div className="flex flex-wrap items-center gap-3 border-t border-border-primary px-3 pt-3">
+          {/* eslint-disable-next-line @next/next/no-img-element -- local blob URL */}
+          <img
+            src={pendingImage.previewUrl}
+            alt={t('image_preview_alt')}
+            className="h-16 w-16 shrink-0 rounded-lg object-cover"
+          />
+          <div className="min-w-0 flex-1 basis-40">
+            <p className="truncate text-sm text-label-primary">{pendingImage.file.name}</p>
+            <p className="text-xs text-label-secondary">{sendingImage ? t('image_sending') : t('image_metadata_hint')}</p>
+          </div>
+          <div className="ml-auto flex shrink-0 gap-2">
+            <Button className="whitespace-nowrap" onClick={() => setPendingImage(null)} disabled={sendingImage}>
+              {t('image_cancel')}
+            </Button>
+            <Button className="whitespace-nowrap" filled onClick={sendPendingImage} disabled={sendingImage || offline}>
+              {t('image_send')}
+            </Button>
+          </div>
+        </div>
+      )}
       <form onSubmit={submit} className="flex items-end gap-2 border-t border-border-primary p-3">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={UPLOADABLE_IMAGE_TYPES.join(',')}
+          onChange={handleImagePicked}
+          className="hidden"
+          tabIndex={-1}
+          aria-hidden="true"
+        />
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={sendingImage || offline}
+          title={t('attach_image')}
+          aria-label={t('attach_image')}
+          className="flex h-10 w-8 shrink-0 items-center justify-center rounded-xl text-label-secondary hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50"
+        >
+          <MdImage aria-hidden="true" className="h-6 w-6" />
+        </button>
         <label htmlFor="course-chat-composer" className="sr-only">
           {t('composer_label')}
         </label>
@@ -303,6 +403,12 @@ const ChatRoom: FC<{
         confirmationText={t('delete')}
         onClose={() => setToRedact(null)}
         onConfirm={confirmRedact}
+      />
+      <NotificationSnackbar
+        open={imageError !== null}
+        onClose={() => setImageError(null)}
+        message={imageError ?? ''}
+        duration={5000}
       />
       <NotificationSnackbar
         open={actionFailed}

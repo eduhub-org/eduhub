@@ -4393,7 +4393,17 @@
     "open_in_element": "In der Element-App öffnen",
     "tab_course": "Kurs",
     "tab_chat": "Chat",
-    "tabs_label": "Kursseite"
+    "tabs_label": "Kursseite",
+    "attach_image": "Bild anhängen",
+    "image_preview_alt": "Vorschau des ausgewählten Bildes",
+    "image_send": "Bild senden",
+    "image_cancel": "Abbrechen",
+    "image_sending": "Bild wird gesendet …",
+    "image_unsupported_type": "Dieses Format geht nicht. Erlaubt sind PNG, JPEG, GIF und WebP.",
+    "image_too_large": "Das Bild ist zu groß. Erlaubt sind bis zu 10 MB.",
+    "image_empty": "Die Datei ist leer.",
+    "image_send_failed": "Das Bild konnte nicht gesendet werden. Versuch es noch einmal.",
+    "image_metadata_hint": "Standort und andere Fotodaten werden vor dem Senden entfernt."
   },
   "chatsPage": {
     "title": "Meine Chats",
