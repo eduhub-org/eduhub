@@ -244,20 +244,23 @@ def test_registrations_of_instance_is_pure_filtering():
     assert registrations_of_instance(instance, regs) == [regs[0]]
 
 
-def test_a_failed_registrations_query_keeps_v1s_error_messages():
-    class Failing:
-        def __init__(self, error):
-            self.error = error
+def test_a_failed_registrations_query_raises_a_database_failure():
+    class Answering:
+        def __init__(self, answer):
+            self.answer = answer
 
         def send_query(self, query, variables):
-            raise self.error
+            if isinstance(self.answer, Exception):
+                raise self.answer
+            return self.answer
 
-    with pytest.raises(ValueError, match="^GraphQL response missing data$"):
-        fetch_registrations(Failing(HasuraQueryError("HTTP 500", status_code=500)), 7)
-    with pytest.raises(ValueError, match="^GraphQL query failed: boom$"):
-        fetch_registrations(
-            Failing(HasuraQueryError("x", graphql_errors=[{"message": "boom"}], status_code=200)), 7
-        )
+    for answer in [
+        HasuraQueryError("HTTP 500", status_code=500),
+        HasuraQueryError("x", graphql_errors=[{"message": "boom"}], status_code=200),
+        {"no": "data"},
+    ]:
+        with pytest.raises(HasuraQueryError):
+            fetch_registrations(Answering(answer), 7)
 
 
 # --- Participant data -------------------------------------------------------

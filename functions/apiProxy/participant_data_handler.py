@@ -181,24 +181,9 @@ def authenticate_api_key(api_key):
             "apiKeyHash": api_key_hash
         }
         
-        try:
-            result = eduhub_client.send_query(query, variables)
-        except HasuraQueryError as error:
-            if error.graphql_errors:
-                logging.error(f"GraphQL errors: {error.graphql_errors}")
-                raise ValueError("Database query error") from error
-            if error.status_code is None:
-                # Transport failure: the generic handler below reports it as
-                # "Authentication failed", as before.
-                raise
-            logging.error(f"GraphQL query failed: {error}")
-            raise ValueError("Database connection error") from error
-        
-        if "data" not in result:
-            logging.error(f"GraphQL response missing data: {result}")
-            raise ValueError("Database response error")
-        
-        organizations = result["data"]["Organization"]
+        # A database failure stays a HasuraQueryError, so the request answers
+        # 500 instead of a 401 that would blame the funder's API key.
+        organizations = reports.query_data(eduhub_client, query, variables).get("Organization") or []
         
         if not organizations:
             raise ValueError("Invalid API key or organization not found")
@@ -221,9 +206,9 @@ def authenticate_api_key(api_key):
             'course_access': []  # Empty means access to all funded courses
         }
         
-    except (IndexError, ValueError) as e:
-        if "Database" in str(e):
-            raise
+    except HasuraQueryError:
+        raise
+    except (IndexError, ValueError):
         raise ValueError("Invalid API key format")
     except Exception as e:
         logging.error(f"API key authentication error: {str(e)}")
@@ -275,12 +260,10 @@ def authenticate_jwt(token):
             }
         }
         """
-        try:
-            result = eduhub_client.send_query(query, {"orgId": organization_id})
-        except HasuraQueryError as error:
-            raise ValueError("Database query error during JWT validation") from error
-
-        organizations = result.get("data", {}).get("Organization", [])
+        organizations = (
+            reports.query_data(eduhub_client, query, {"orgId": organization_id})
+            .get("Organization") or []
+        )
         if not organizations:
             raise ValueError("Organization from JWT claim not found")
 
@@ -336,6 +319,8 @@ def authenticate_jwt(token):
     except InvalidTokenError as err:
         logger.debug("JWT validation failed (%s): %s", err.__class__.__name__, str(err))
         raise ValueError("Invalid JWT token") from err
+    except HasuraQueryError:
+        raise
     except Exception as err:
         logger.debug("JWT processing failed (%s): %s", err.__class__.__name__, str(err))
         raise ValueError("Invalid JWT token") from err
@@ -431,6 +416,10 @@ def _serve_funder_request(request, answer):
 
         return answer(request, auth_info, instances, eduhub_client, client_ip, request_data)
 
+    except HasuraQueryError as e:
+        # Our failure, not the funder's: a generic 500, details only in the log.
+        logging.error("Participant data request database failure: %s", e)
+        return {'error': 'Internal server error'}, 500
     except ValueError as e:
         logging.warning("Authentication error: %s", str(e))
         return {'error': str(e)}, 401

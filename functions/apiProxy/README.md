@@ -136,10 +136,11 @@
   `certificates` lists the issued Certificates only (`ATTENDANCE` before `ACHIEVEMENT`, at most one each; empty if none was ever issued), built from the Registration's `…CertificateIssuedAt` / `…CertificateWithdrawnAt` timestamps (ADR 0011). A withdrawn Certificate stays listed with `withdrawnAt`; one issued again shows its new `issuedAt` and no `withdrawnAt`. Certificates of deleted accounts stay listed, except for accounts deleted before the timestamps were introduced (December 2026), whose Certificates are unknown. For Certificates issued before then, `issuedAt` is a backfilled approximation (the PDF's creation time where plausible, else the Course's project deadline or last Session).
 
 #### Error responses
-- 401 invalid/missing API key
+- 401 invalid/missing API key or JWT, or unknown organization
 - 403 course not funded by your organization
 - 404 course not found
 - 429 rate limit exceeded
+- 500 server-side failure, e.g. a failed database query (`{"error": "Internal server error"}`; the details are only logged). Not a problem with your credentials: retry later.
 - 503 DB/config unavailable
 
 #### Example request
