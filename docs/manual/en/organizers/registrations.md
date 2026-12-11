@@ -4,7 +4,7 @@ slug: organizers/registrations
 audience: [organizer, admin]
 order: 30
 language: en
-summary: Rating applications, sending invitations and rejections, invitation deadlines, moving people up from the waitlist, overbooking and cancelling registrations.
+summary: Rating applications, sending invitations and rejections, invitation deadlines, moving people up from the waitlist, overbooking, enrolling guests without an account, exporting participants, printing name tags and cancelling registrations.
 ---
 
 You handle registrations on the registrations tab of the course's manage page. It is called **Applications**, **Registrations** or **Registrations and Payments**, depending on the registration type. Courses with an external registration link have no such tab.
@@ -43,9 +43,60 @@ Free places belong to the waitlist first. New people can only register directly 
 
 You can give out more places than the course has, for example because you expect people to drop out. Before you do, EduHub warns you how many places you would overbook. People registering themselves can never overbook a course.
 
+## Enrolling guests without an account
+
+With **Add or Edit Participants** and the option **Guest without an account** you enroll someone who has no EduHub account, for example a person who comes to the event without having registered. Enter first name, last name, email address and, if you like, the organization, and click **Enroll guest**.
+
+- The registration is confirmed at once; the person does not have to click a link. This also works when guest registration is switched off for the event; that switch only applies to the public form.
+- The person gets an information email in the name of the event with the date and place, the privacy policy and a link to cancel the registration and have their data deleted. They do not get a newsletter. If they had registered for this event before and cancelled, they get the usual confirmation email instead.
+- If the email address already belongs to an account, EduHub enrolls that account and tells you so. The person then gets the usual confirmation email. There is never a second record for the same address.
+- If the person already has a confirmed, registered or completed place in the course, nothing changes: the status stays as it is, no email is sent, and the form tells you that the person is already enrolled.
+- If no place is free, the form warns you before you overbook.
+- Only enter people who agree to being registered.
+
+After each enrollment the form is empty again, so you can enter several guests one after another.
+
+## Exporting participants
+
+**Export participants** includes all registered, confirmed and completed participants:
+
+- **Participant list (CSV for Excel)** for spreadsheets and mail merge.
+- **Attendance list (print / PDF)** to tick off on site. It opens your browser's print dialog.
+- **Name tags (PDF)** opens a dialog, see below.
+
+### Name tags
+
+In the **Name tags** dialog you choose the format:
+
+- **Avery Zweckform L4785 label sheet**: 10 labels of 80 × 50 mm per A4 sheet. The sheets L4786, L4787 and J4785 have the same layout.
+- **Plain A4 paper with cutting lines**: 10 tags of 90 × 55 mm per page, to cut out along the dashed lines, for example for badge holders.
+
+EduHub remembers the last format you chose in your browser.
+
+On label sheets, **First free label** sets where printing starts. This lets you use up a partly used sheet: the labels before it stay empty, and once a sheet is full the next one starts at the top left.
+
+Besides the participants, the PDF can contain name tags for people who didn't register:
+
+- **Team**: the course instructors are listed automatically. Their name tag shows a **role line** instead of the organization, "Team" by default. You can change it, for example to "Moderation" or "Speaker", or untick an instructor who won't be there. An instructor who is also a participant gets only one name tag: the participant one, with their organization. The dialog says so, and their role line can't be changed.
+- **Extra people**: helpers, technical staff and others who aren't participants. Enter the first and last name and, optionally, an organization or role line, then click **Add**. They only appear on the name tags, not on the attendance list or in the CSV.
+- **Blank name tags**: the number of empty tags for walk-ins to write their name on by hand.
+
+To enroll an extra person as a participant, for example a walk-in, click **Enroll** next to them. The form is the one from **Add or Edit Participants**, without the status choice: the registration is always confirmed.
+
+- As an Admin or instructor you can pick the person's EduHub account; you see which email they will get before you confirm. If you pick several accounts, the extra person stays on the list, since EduHub can't tell which of them they were: remove them yourself if they were one of them.
+- With **Guest without an account** the name is filled in already; add the email address and, if you like, the organization, and click **Enroll guest**. The role line stays on the name tag only and isn't saved as the person's organization. Everything said above under "Enrolling guests without an account" applies, including that an address that already has an account enrolls that account. The dialog tells you which happened.
+
+Once enrolled, the person is a participant: they leave the list of extra people and get exactly one name tag, as a participant.
+
+Your browser remembers the extra people and changed role lines for this course, so you can reprint on the next day of an event without typing them again. They are not saved in EduHub. **Clear remembered entries** removes them.
+
+**Download PDF** creates the PDF on your device; the data isn't sent anywhere for it. Each name tag shows the first name in large type, then the last name and organization or role line, and the course title in small type. Participants come first, sorted A to Z by last name, then the team and extra people, then the blank name tags. Long names are set smaller, never cut off.
+
+Print the PDF at **actual size** (100 %), not "fit to page", or the tags won't line up with the labels.
+
 ## Other actions
 
 - **Cancel selected registrations** cancels registrations on someone's behalf.
-- You can email people by status or rating from the tab, and export the participant list.
+- You can email people by status or rating from the tab.
 - Requests to cancel a paid registration reach you; you decide on the cancellation and any refund.
-- Only Admins can add or edit participants by hand (**Add or Edit Participants**).
+- Only Admins and instructors can add people with an EduHub account from the list of all accounts or change their status by hand (**Add or Edit Participants**, option **People with an EduHub account**). As an org admin you enroll people by their email address (see above).

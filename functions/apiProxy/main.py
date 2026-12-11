@@ -6,14 +6,20 @@ from datetime import datetime
 import markdown
 from course_id_utils import generate_course_hash_id
 try:
-    from participant_data_handler import handle_participants_request, handle_participants_schema
+    from participant_data_handler import (
+        handle_participants_request, handle_participants_schema,
+        handle_participants_v2_request, handle_participants_v2_schema,
+    )
 except ImportError:
     # Fallback for when module is loaded from different context
     import sys
     import os
     current_dir = os.path.dirname(os.path.abspath(__file__))
     sys.path.insert(0, current_dir)
-    from participant_data_handler import handle_participants_request, handle_participants_schema
+    from participant_data_handler import (
+        handle_participants_request, handle_participants_schema,
+        handle_participants_v2_request, handle_participants_v2_schema,
+    )
     from course_id_utils import generate_course_hash_id
 
 # Rate limiting configuration - 100 requests per hour per IP
@@ -703,6 +709,9 @@ def handle_request(request):
                     family_versions.setdefault(family, []).append((version, p))
                 # Determine latest per family
                 for family, vers in family_versions.items():
+                    if family == 'participant-data':
+                        # Stays on v1 like participant-data/latest.json below.
+                        vers = [v for v in vers if v[0][0] == 1]
                     latest_p = max(vers, key=lambda x: x[0])[1]
                     latest_map[family] = latest_p.name
                 # Build entries with basic metadata
@@ -747,7 +756,9 @@ def handle_request(request):
                 for p in candidates:
                     if family == 'participant-data':
                         m = re.search(r'participant-data-v(\d+)\.(\d+)\.(\d+)\.json$', p.name)
-                        if m:
+                        # v1 clients validate against "latest": it stays on v1
+                        # until v1 is switched off (ADR 0010).
+                        if m and m.group(1) == '1':
                             versions.append(((int(m.group(1)), int(m.group(2)), int(m.group(3))), p.name))
                     else:
                         # Accept both moochub-vX.Y.Z.json and moochub-opencampus-extensions-vX.Y.Z.json
@@ -852,4 +863,16 @@ def handle_request(request):
             print(f"DEBUG: Main handler error: {str(e)}")
             return (jsonify({'error': f'Handler error: {str(e)}'}), 500, get_cors_headers())
     
+    elif path == 'v2' and len(path_parts) > 1 and path_parts[1] == 'participants':
+        if path_parts[2:] == ['schema']:
+            data, status = handle_participants_v2_schema()
+            headers = get_cors_headers()
+            headers['Content-Type'] = 'application/schema+json; charset=utf-8'
+            return (jsonify(data), status, headers)
+        data, status, *extra_headers = handle_participants_v2_request(request)
+        headers = get_cors_headers()
+        for extra in extra_headers:
+            headers.update(extra)
+        return (jsonify(data), status, headers)
+
     return (jsonify({'error': 'Not found'}), 404, get_cors_headers())

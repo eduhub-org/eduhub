@@ -1581,6 +1581,7 @@
     "add_as_aborted": "als abgebrochen hinzufügen oder ändern",
     "add_as_cancelled": "als storniert hinzufügen oder ändern",
     "add_user_error": "Bitte mindestens einen User auswählen!",
+    "add_user_failed": "Konnte nicht hinzugefügt werden, versuch es bitte noch einmal: {names}.",
     "add_user_preview_conflict": "Nicht hinzugefügt, weil gerade eine Teilnehmenden-Vorschau aktiv ist: {names}. Die Vorschau muss erst beendet werden.",
     "submit": "Absenden",
     "application_history": {
@@ -2337,8 +2338,8 @@
       "button": "Teilnehmende exportieren",
       "csv": "Teilnahmeliste (CSV für Excel)",
       "attendance_list": "Anwesenheitsliste (Drucken / PDF)",
-      "name_tags": "Namensschilder (Drucken / PDF)",
-      "hint": "Enthält alle angemeldeten und bestätigten Teilnehmenden.",
+      "name_tags": "Namensschilder (PDF)",
+      "hint": "Enthält alle angemeldeten, bestätigten und abgeschlossenen Teilnehmenden.",
       "file_suffix": "teilnehmende",
       "first_name": "Vorname",
       "last_name": "Nachname",
@@ -2351,6 +2352,54 @@
       "count": "{count, plural, =1 {1 Teilnehmer:in} other {# Teilnehmende}}",
       "no_participants": "Es gibt noch keine angemeldeten oder bestätigten Teilnehmenden.",
       "failed": "Die Teilnahmedaten konnten nicht geladen werden. Bitte versuch es noch einmal.",
+      "name_tag_dialog": {
+        "title": "Namensschilder",
+        "format": "Format",
+        "formats": {
+          "L4785": {
+            "label": "Etikettenbogen Avery Zweckform L4785",
+            "description": "10 Etiketten à 80 × 50 mm pro A4-Bogen. Passt auch für L4786, L4787 und J4785."
+          },
+          "PLAIN_A4": {
+            "label": "Normales A4-Papier mit Schnittlinien",
+            "description": "10 Schilder à 90 × 55 mm pro Seite, zum Ausschneiden für Namensschild-Hüllen."
+          }
+        },
+        "start_position": "Erstes freies Etikett",
+        "start_position_hint": "Hast Du einen angebrochenen Bogen? Wähl das erste freie Etikett, die Etiketten davor bleiben leer.",
+        "position": "Etikett {position}",
+        "download": "PDF herunterladen",
+        "downloading": "PDF wird erstellt …",
+        "file_suffix": "namensschilder",
+        "failed": "Die Namensschilder konnten nicht erstellt werden. Bitte versuch es noch einmal.",
+        "team": "Team",
+        "team_hint": "Das Team bekommt Namensschilder mit einer Rollenzeile statt der Organisation. Nimm den Haken bei allen raus, die nicht dabei sind.",
+        "team_is_participant": "Nimmt teil und bekommt das Namensschild als Teilnehmende, mit der eigenen Organisation.",
+        "loading": "Team wird geladen …",
+        "no_instructors": "Es ist noch niemand als Leitung eingetragen.",
+        "default_role_line": "Team",
+        "include_instructor": "Namensschild für {name} drucken",
+        "role_line": "Rollenzeile",
+        "role_line_of": "Rollenzeile von {name}",
+        "extra_people": "Weitere Personen",
+        "extra_people_hint": "Helfende, Technik und alle anderen, die nicht teilnehmen. Sie werden nur in diesem Browser gemerkt und nicht in EduHub gespeichert.",
+        "first_name": "Vorname",
+        "last_name": "Nachname",
+        "extra_role_line": "Organisation oder Rollenzeile (optional)",
+        "add_extra_person": "Hinzufügen",
+        "remove_extra_person": "{name} entfernen",
+        "enroll": "Anmelden",
+        "enroll_extra_person": "{name} als teilnehmende Person anmelden",
+        "enroll_title": "{name} als teilnehmende Person anmelden",
+        "enroll_hint": "Nach der Anmeldung nimmt die Person teil und bekommt ihr Namensschild als Teilnehmende. Unter den weiteren Personen steht sie dann nicht mehr.",
+        "enrolled": "{name} ist jetzt als teilnehmende Person angemeldet und bekommt ein Namensschild als Teilnehmende.",
+        "enrolled_several": "{count} Personen sind jetzt als Teilnehmende angemeldet. {name} steht noch unter den weiteren Personen: Entferne sie, falls sie eine davon war.",
+        "blank_count": "Leere Namensschilder",
+        "blank_count_hint": "Für Spontane, die ihren Namen von Hand eintragen.",
+        "clear": "Gemerkte Einträge löschen",
+        "clear_hint": "Entfernt die weiteren Personen und geänderten Rollenzeilen, die dieser Browser hier gemerkt hat.",
+        "empty": "Es gibt noch nichts zu drucken. Füge weitere Personen oder leere Namensschilder hinzu oder nimm das Team auf."
+      },
       "statuses": {
         "REGISTERED": "angemeldet",
         "CONFIRMED": "bestätigt",
@@ -2465,6 +2514,36 @@
         "confirm": "Depublizieren",
         "lookup_failed": "Es konnte nicht geprüft werden, ob die Veranstaltung auf Rausgegangen geteilt ist. Nichts wurde depubliziert. ({error})",
         "disable_failed": "Die Veranstaltung konnte auf Rausgegangen nicht depubliziert werden. Nichts wurde depubliziert. ({error})"
+      }
+    },
+    "add_mode_label": "Wen möchtest Du hinzufügen?",
+    "add_mode_account": "Personen mit EduHub-Konto",
+    "add_mode_guest": "Gast ohne Konto",
+    "enroll_guest": {
+      "intro": "Trage Vor- und Nachname und E-Mail-Adresse ein. Die Person ist sofort als Teilnehmer:in bestätigt – auch wenn die öffentliche Gast-Anmeldung ausgeschaltet ist.",
+      "first_name": "Vorname",
+      "last_name": "Nachname",
+      "email": "E-Mail-Adresse",
+      "organization": "Organisation (optional)",
+      "email_notice": "Die Person bekommt eine Info-E-Mail mit Datum und Ort, der Datenschutzerklärung und einem Link, über den sie die Anmeldung stornieren und ihre Daten löschen lassen kann. Einen Newsletter bekommt sie nicht. Bitte trage nur Personen ein, die mit der Anmeldung einverstanden sind.",
+      "submit": "Gast anmelden",
+      "result": {
+        "GUEST_ENROLLED": "{name} ist als Gast angemeldet und bekommt eine Info-E-Mail.",
+        "EXISTING_ACCOUNT_ENROLLED": "Zu dieser E-Mail-Adresse gibt es schon ein EduHub-Konto. Wir haben dieses Konto angemeldet; die Person bekommt die übliche Bestätigungs-E-Mail. Die eingegebenen Namen wurden nicht übernommen.",
+        "EXISTING_GUEST_ENROLLED": "Diese E-Mail-Adresse ist schon als Gast bekannt. Wir haben diesen Gast angemeldet; die eingegebenen Namen wurden nicht übernommen.",
+        "ALREADY_ENROLLED": "Die Person mit dieser E-Mail-Adresse ist bereits angemeldet. Es wurde nichts geändert."
+      },
+      "errors": {
+        "name_required": "Bitte gib Vor- und Nachnamen ein.",
+        "email_required": "Bitte gib eine E-Mail-Adresse ein.",
+        "invalid_name": "Vor- und Nachname dürfen höchstens 100 Zeichen lang sein.",
+        "invalid_email": "Bitte gib eine gültige E-Mail-Adresse ein.",
+        "invalid_organization": "Die Organisation darf höchstens 200 Zeichen lang sein.",
+        "invalid_course": "Dieses Angebot wurde nicht gefunden.",
+        "course_not_found": "Dieses Angebot wurde nicht gefunden.",
+        "enroll_guest_unauthorized": "Du darfst hier keine Gäste anmelden.",
+        "preview_enrollment_conflict": "Zu dieser Adresse gibt es eine Vorschau-Anmeldung. Beende zuerst die Vorschau.",
+        "enroll_guest_failed": "Der Gast konnte nicht angemeldet werden. Bitte versuche es noch einmal."
       }
     }
   },
@@ -3473,7 +3552,8 @@
       "JOB_POSTING_INVOICE": "Stellenanzeige: Rechnung",
       "JOB_ALERT": "Job-Benachrichtigung",
       "JOB_ORGANIZATION_CLAIMED": "Stellen-Zugang: neu übernommen",
-      "JOB_ORGANIZATION_ACCESS_REQUEST": "Stellen-Zugang: Anfrage an Verwalter:innen"
+      "JOB_ORGANIZATION_ACCESS_REQUEST": "Stellen-Zugang: Anfrage an Verwalter:innen",
+      "GUEST_ENROLLED_BY_ORGANIZER": "Gast von Veranstalter:innen angemeldet"
     },
     "placeholders": {
       "subject": "E-Mail-Betreff eingeben...",
@@ -3538,7 +3618,8 @@
       "JOB_POSTING_INVOICE": "Geht an den Arbeitgeber mit der Rechnung als PDF-Anhang, wenn die Rechnung erst nach der Bestätigung entsteht – bei Lastschrift, sobald der Betrag eingezogen ist. [#if:InvoiceLink] nur, wenn ein Online-Link existiert.",
       "JOB_ALERT": "Geht an Abonnenten mit neuen Anzeigen, die zu ihrem Suchprofil passen",
       "JOB_ORGANIZATION_CLAIMED": "Geht an die StuJo-Kontaktadresse, wenn jemand die Stellen-Verwaltung eines Unternehmens selbst übernimmt",
-      "JOB_ORGANIZATION_ACCESS_REQUEST": "Geht an die bisherigen Verwalter:innen, wenn jemand anderes Zugang zu ihren Stellenanzeigen anfragt"
+      "JOB_ORGANIZATION_ACCESS_REQUEST": "Geht an die bisherigen Verwalter:innen, wenn jemand anderes Zugang zu ihren Stellenanzeigen anfragt",
+      "GUEST_ENROLLED_BY_ORGANIZER": "Gesendet, wenn Veranstalter:innen einen Gast ohne Konto direkt anmelden (Info-E-Mail mit Datenschutzerklärung und Link zum Stornieren und Löschen)"
     },
     "delete_confirmation": "Bist du sicher, dass du die E-Mail-Vorlage „{title}“ löschen möchtest?",
     "unknown_trigger": "Unbekannter Auslöser-Typ",
@@ -4312,7 +4393,18 @@
     "open_in_element": "In der Element-App öffnen",
     "tab_course": "Kurs",
     "tab_chat": "Chat",
-    "tabs_label": "Kursseite"
+    "tabs_label": "Kursseite",
+    "attach_image": "Bild anhängen",
+    "image_preview_alt": "Vorschau des ausgewählten Bildes",
+    "image_send": "Bild senden",
+    "image_cancel": "Abbrechen",
+    "image_sending": "Bild wird gesendet …",
+    "image_unsupported_type": "Dieses Format geht nicht. Erlaubt sind PNG, JPEG, GIF und WebP.",
+    "image_too_large": "Das Bild ist zu groß. Erlaubt sind bis zu 10 MB.",
+    "image_empty": "Die Datei ist leer.",
+    "image_send_failed": "Das Bild konnte nicht gesendet werden. Versuch es noch einmal.",
+    "image_metadata_hint": "Standort und andere Fotodaten werden vor dem Senden entfernt.",
+    "image_gif_unchanged_hint": "GIFs werden unverändert gesendet, so bleibt die Animation erhalten."
   },
   "chatsPage": {
     "title": "Meine Chats",

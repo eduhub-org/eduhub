@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Direction, EventType, KnownMembership, MatrixClient, MatrixEvent, Room, RoomEvent } from 'matrix-js-sdk';
+import { Direction, EventType, KnownMembership, MatrixClient, MatrixEvent, MsgType, Room, RoomEvent } from 'matrix-js-sdk';
 
+import { buildImageContent, prepareImage } from './imageUpload';
 import { isEdit, latestEdits } from './messageContent';
 
 const isMessage = (event: MatrixEvent): boolean =>
@@ -23,6 +24,12 @@ export interface RoomTimeline {
   /** Resolves to false when loading failed (e.g. offline); never rejects. */
   loadOlder: () => Promise<boolean>;
   send: (text: string) => Promise<void>;
+  /** Strips the metadata, uploads the file to the homeserver and sends it as m.image. */
+  /**
+   * Uploads the image, then sends it. `onUploaded` runs before sending: from
+   * then on a failure shows up as a local echo with "Send again".
+   */
+  sendImage: (file: File, onUploaded?: () => void) => Promise<void>;
   resend: (event: MatrixEvent) => Promise<void>;
 }
 
@@ -119,6 +126,26 @@ export const useRoomTimeline = (client: MatrixClient, roomId: string): RoomTimel
     [client, roomId]
   );
 
+  // No local echo while uploading: the message only exists once the file has an mxc URL.
+  // sendMessage then creates the echo; if it fails, the echo stays as "not sent".
+  const sendImage = useCallback(
+    async (file: File, onUploaded?: () => void) => {
+      const image = await prepareImage(file);
+      const { content_uri: mxcUrl } = await client.uploadContent(image.blob, { name: file.name, type: image.mimeType });
+      onUploaded?.();
+      const content = buildImageContent({
+        mxcUrl,
+        fileName: file.name,
+        mimeType: image.mimeType,
+        size: image.blob.size,
+        width: image.width,
+        height: image.height,
+      });
+      await client.sendMessage(roomId, { ...content, msgtype: MsgType.Image });
+    },
+    [client, roomId]
+  );
+
   const resend = useCallback(
     async (event: MatrixEvent) => {
       if (room) await client.resendEvent(event, room);
@@ -126,5 +153,5 @@ export const useRoomTimeline = (client: MatrixClient, roomId: string): RoomTimel
     [client, room]
   );
 
-  return { room, events, edits, joinFailed, canLoadOlder, loadingOlder, loadOlder, send, resend };
+  return { room, events, edits, joinFailed, canLoadOlder, loadingOlder, loadOlder, send, sendImage, resend };
 };

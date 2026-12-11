@@ -62,7 +62,7 @@ import {
 } from '../../../../queries/__generated__/UpdateEnrollmentStatusByRating';
 import { useTranslations, useLocale } from 'next-intl';
 import Modal from '../../../common/Modal';
-import AddParticipantsForm from './AddParticipantsForm';
+import AddParticipantsForm, { canSearchAccounts } from './AddParticipantsForm';
 import TableGrid from '../../../common/TableGrid';
 import { ParticipantExportMenu } from '../ParticipantExport/ParticipantExportMenu';
 import { useDeferredBulkAction, usePersistedPageSize, useTableGrid } from '../../../common/TableGrid/hooks';
@@ -441,8 +441,10 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
   const locale = useLocale();
   const displayDate = useDisplayDate();
   // An org admin managing the course acts on registrations like its instructors.
-  const isInstructor = useIsInstructor() || manageAsOrgAdmin;
+  const hasInstructorRole = useIsInstructor();
+  const isInstructor = hasInstructorRole || manageAsOrgAdmin;
   const isAdmin = useIsAdmin();
+  const canAddAccounts = canSearchAccounts({ isAdmin, isInstructor: hasInstructorRole, manageAsOrgAdmin });
   // Inviting, rejecting and cancelling registrations is open to the course's instructors, super
   // admins, and org admins whose grant covers the course's program type (manageAsOrgAdmin).
   const canDecideRegistrations = isInstructor || isAdmin;
@@ -1600,7 +1602,9 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
 
   return (
     <>
-      {/* Add Participants Modal - accessible to all, but button only shown to admins */}
+      {/* Add Participants Modal - the button is shown to the course's organizers; admins and
+          instructors can search accounts (canSearchAccounts), org admins enroll by email address
+          (guest form) */}
       <Modal
         isOpen={isAddParticipantsModalOpen}
         onClose={closeAddParticipantsModal}
@@ -1614,6 +1618,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
           freePlaces={courseFreePlaces}
           takenPlaces={takenPlaces}
           maxParticipants={course.maxParticipants}
+          canAddAccounts={canAddAccounts}
           onSubmit={closeAddParticipantsModal}
         />
       </Modal>
@@ -1664,10 +1669,25 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
                     {t('bulk_actions.send_decisions_by_rating')}
                   </OldButton>
                 )}
-                <ParticipantExportMenu courseId={course.id} />
+                <ParticipantExportMenu
+                  courseId={course.id}
+                  addParticipants={
+                    canDecideRegistrations
+                      ? {
+                          registrationType: course.registrationType,
+                          hasApplicationProcess: features.hasApplicationProcess,
+                          hasCourseStarted,
+                          freePlaces: courseFreePlaces,
+                          takenPlaces,
+                          maxParticipants: course.maxParticipants,
+                          canAddAccounts,
+                        }
+                      : undefined
+                  }
+                />
               </>
             }
-            {...(isAdmin && {
+            {...(canDecideRegistrations && {
               addButtonText: t('add_participants'),
               onAddButtonClick: openAddParticipantsModal,
             })}
