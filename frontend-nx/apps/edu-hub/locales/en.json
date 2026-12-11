@@ -1599,6 +1599,7 @@
     "add_as_aborted": "add or change as aborted",
     "add_as_cancelled": "add or change as cancelled",
     "add_user_error": "Please select at least one user!",
+    "add_user_failed": "Could not be added, please try again: {names}.",
     "add_user_preview_conflict": "Not added because they have a participant preview open here: {names}. The preview has to be ended first.",
     "submit": "Submit",
     "application_history": {
@@ -2352,8 +2353,8 @@
       "button": "Export participants",
       "csv": "Participant list (CSV for Excel)",
       "attendance_list": "Attendance list (print / PDF)",
-      "name_tags": "Name tags (print / PDF)",
-      "hint": "Includes all registered and confirmed participants.",
+      "name_tags": "Name tags (PDF)",
+      "hint": "Includes all registered, confirmed and completed participants.",
       "file_suffix": "participants",
       "first_name": "First name",
       "last_name": "Last name",
@@ -2366,6 +2367,54 @@
       "count": "{count, plural, =1 {1 participant} other {# participants}}",
       "no_participants": "There are no registered or confirmed participants yet.",
       "failed": "The participant data could not be loaded. Please try again.",
+      "name_tag_dialog": {
+        "title": "Name tags",
+        "format": "Format",
+        "formats": {
+          "L4785": {
+            "label": "Avery Zweckform L4785 label sheet",
+            "description": "10 labels of 80 × 50 mm per A4 sheet. Also fits L4786, L4787 and J4785."
+          },
+          "PLAIN_A4": {
+            "label": "Plain A4 paper with cutting lines",
+            "description": "10 tags of 90 × 55 mm per page, to cut out for badge holders."
+          }
+        },
+        "start_position": "First free label",
+        "start_position_hint": "Using a partly used sheet? Pick the first free label; the labels before it stay empty.",
+        "position": "Label {position}",
+        "download": "Download PDF",
+        "downloading": "Creating PDF …",
+        "file_suffix": "name-tags",
+        "failed": "The name tags could not be created. Please try again.",
+        "team": "Team",
+        "team_hint": "Instructors get a name tag with a role line instead of an organization. Untick anyone who won't be there.",
+        "team_is_participant": "Takes part and gets the name tag as a participant, with their organization.",
+        "loading": "Loading the team …",
+        "no_instructors": "No instructors are listed yet.",
+        "default_role_line": "Team",
+        "include_instructor": "Print a name tag for {name}",
+        "role_line": "Role line",
+        "role_line_of": "Role line of {name}",
+        "extra_people": "Extra people",
+        "extra_people_hint": "Helpers, technical staff and others who aren't participants. They are only remembered in this browser and are not saved in EduHub.",
+        "first_name": "First name",
+        "last_name": "Last name",
+        "extra_role_line": "Organization or role line (optional)",
+        "add_extra_person": "Add",
+        "remove_extra_person": "Remove {name}",
+        "enroll": "Enroll",
+        "enroll_extra_person": "Enroll {name} as a participant",
+        "enroll_title": "Enroll {name} as a participant",
+        "enroll_hint": "Once enrolled, the person is a participant and gets their name tag as one. They are then no longer listed among the extra people.",
+        "enrolled": "{name} is now enrolled as a participant and gets a name tag as one.",
+        "enrolled_several": "{count} people are now enrolled as participants. {name} is still listed among the extra people: remove them if they were one of them.",
+        "blank_count": "Blank name tags",
+        "blank_count_hint": "For walk-ins to write their name by hand.",
+        "clear": "Clear remembered entries",
+        "clear_hint": "Removes the extra people and role line changes that this browser remembers here.",
+        "empty": "There is nothing to print yet. Add extra people or blank name tags, or include the team."
+      },
       "statuses": {
         "REGISTERED": "registered",
         "CONFIRMED": "confirmed",
@@ -2480,6 +2529,36 @@
         "confirm": "Unpublish",
         "lookup_failed": "Could not check whether the event is shared on Rausgegangen. Nothing was unpublished. ({error})",
         "disable_failed": "The event could not be unpublished on Rausgegangen. Nothing was unpublished. ({error})"
+      }
+    },
+    "add_mode_label": "Whom do you want to add?",
+    "add_mode_account": "People with an EduHub account",
+    "add_mode_guest": "Guest without an account",
+    "enroll_guest": {
+      "intro": "Enter first name, last name and email address. The person is confirmed as a participant right away – even when public guest registration is switched off.",
+      "first_name": "First name",
+      "last_name": "Last name",
+      "email": "Email address",
+      "organization": "Organization (optional)",
+      "email_notice": "The person gets an information email with the date and place, the privacy policy and a link to cancel the registration and have their data deleted. They do not get a newsletter. Please only enter people who agree to being registered.",
+      "submit": "Enroll guest",
+      "result": {
+        "GUEST_ENROLLED": "{name} is enrolled as a guest and gets an information email.",
+        "EXISTING_ACCOUNT_ENROLLED": "This email address already has an EduHub account. That account was enrolled; the person gets the usual confirmation email. The names you entered were not applied.",
+        "EXISTING_GUEST_ENROLLED": "This email address is already known as a guest. That guest was enrolled; the names you entered were not applied.",
+        "ALREADY_ENROLLED": "The person with this email address is already enrolled. Nothing was changed."
+      },
+      "errors": {
+        "name_required": "Please enter a first and last name.",
+        "email_required": "Please enter an email address.",
+        "invalid_name": "First and last name may have at most 100 characters.",
+        "invalid_email": "Please enter a valid email address.",
+        "invalid_organization": "The organization may have at most 200 characters.",
+        "invalid_course": "This offering was not found.",
+        "course_not_found": "This offering was not found.",
+        "enroll_guest_unauthorized": "You may not enroll guests here.",
+        "preview_enrollment_conflict": "This address has a preview enrollment. End the preview first.",
+        "enroll_guest_failed": "The guest could not be enrolled. Please try again."
       }
     }
   },
@@ -3488,7 +3567,8 @@
       "JOB_POSTING_INVOICE": "Job posting: invoice",
       "JOB_ALERT": "Job alert",
       "JOB_ORGANIZATION_CLAIMED": "Job access: newly taken over",
-      "JOB_ORGANIZATION_ACCESS_REQUEST": "Job access: request to the current admins"
+      "JOB_ORGANIZATION_ACCESS_REQUEST": "Job access: request to the current admins",
+      "GUEST_ENROLLED_BY_ORGANIZER": "Guest enrolled by organizers"
     },
     "placeholders": {
       "subject": "Enter email subject...",
@@ -3553,7 +3633,8 @@
       "JOB_POSTING_INVOICE": "Sent to the employer with the invoice PDF attached when the invoice is raised after the confirmation – for a direct debit, once the money is collected. [#if:InvoiceLink] only when an online link exists.",
       "JOB_ALERT": "Sent to subscribers with new postings matching their search profile",
       "JOB_ORGANIZATION_CLAIMED": "Goes to the StuJo contact address when someone takes over job management for a company themselves",
-      "JOB_ORGANIZATION_ACCESS_REQUEST": "Goes to the current admins when someone else asks for access to their job offers"
+      "JOB_ORGANIZATION_ACCESS_REQUEST": "Goes to the current admins when someone else asks for access to their job offers",
+      "GUEST_ENROLLED_BY_ORGANIZER": "Sent when organizers enroll a guest without an account directly (information email with the privacy policy and a link to cancel and delete)"
     },
     "delete_confirmation": "Are you sure you want to delete the email template \"{title}\"?",
     "unknown_trigger": "Unknown trigger type",

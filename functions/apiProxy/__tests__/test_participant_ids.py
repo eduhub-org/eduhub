@@ -1,7 +1,7 @@
 import hashlib
 import hmac
 
-from participant_data_handler import hash_user_id, process_participant_data, scope_enrollment_id
+from participant_reports import hash_user_id, participant_entry, scope_enrollment_id
 
 USER = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 
@@ -45,7 +45,7 @@ COURSE = {"title": "Machine Learning"}
 
 
 def _report(salt):
-    return process_participant_data(ENROLLMENT, {"id": USER}, None, COURSE, {"participant_id_salt": salt})
+    return participant_entry({**ENROLLMENT, "User": {"id": USER}}, COURSE["title"], salt)
 
 
 def test_report_of_a_salted_funder_uses_its_salt():
