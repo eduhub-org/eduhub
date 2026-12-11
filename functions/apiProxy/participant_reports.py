@@ -101,6 +101,19 @@ query GetCourseRegistrations($courseId: Int!) {
 """
 
 
+def query_data(eduhub_client, query, variables):
+    """The `data` of a query's response.
+
+    Any failure, a response without `data` included, raises HasuraQueryError
+    and is left to the request handler to log and answer with a 500.
+    """
+    result = eduhub_client.send_query(query, variables)
+    if result.get("data") is None:
+        # status_code 200: an unusable response, not a transport failure.
+        raise HasuraQueryError("GraphQL response missing data", status_code=200)
+    return result["data"]
+
+
 def fetch_funded_courses(eduhub_client, organization_id):
     """The Courses the organization funds, each with its CourseLocations.
 
@@ -111,29 +124,20 @@ def fetch_funded_courses(eduhub_client, organization_id):
     nothing.
     """
     variables = {"orgId": organization_id}
-
-    def _send(query):
-        result = eduhub_client.send_query(query, variables)
-        if "data" not in result:
-            raise HasuraQueryError("Funded courses response missing data", status_code=200)
-        return result["data"] or {}
-
     try:
-        funding = _send(_FUNDED_COURSES_QUERY).get("CourseFundingOrganization") or []
+        data = query_data(eduhub_client, _FUNDED_COURSES_QUERY, variables)
+        funding = data.get("CourseFundingOrganization") or []
     except HasuraQueryError as error:
         if error.status_code is None:
             raise
-        logger.warning("Funded courses query failed: %s", error)
+        logger.warning("Funded courses query failed, trying the fallback: %s", error)
         funding = []
     courses = [f["Course"] for f in funding if f.get("Course")]
     if courses:
         return courses
 
-    try:
-        return _send(_FUNDED_COURSES_FALLBACK_QUERY).get("Course") or []
-    except HasuraQueryError as error:
-        logger.error("Funded courses fallback query failed: %s", error)
-        raise
+    data = query_data(eduhub_client, _FUNDED_COURSES_FALLBACK_QUERY, variables)
+    return data.get("Course") or []
 
 
 def fetch_registrations(eduhub_client, course_id):
@@ -141,15 +145,8 @@ def fetch_registrations(eduhub_client, course_id):
 
     A failed query raises HasuraQueryError (the request ends in a 500).
     """
-    try:
-        result = eduhub_client.send_query(_REGISTRATIONS_QUERY, {"courseId": course_id})
-    except HasuraQueryError as error:
-        logger.error("Registrations query failed: %s", error)
-        raise
-    if "data" not in result:
-        logger.error("Registrations query response missing data")
-        raise HasuraQueryError("Registrations response missing data")
-    return result["data"].get("CourseEnrollment") or []
+    data = query_data(eduhub_client, _REGISTRATIONS_QUERY, {"courseId": course_id})
+    return data.get("CourseEnrollment") or []
 
 
 # --- Course Instances -------------------------------------------------------

@@ -183,17 +183,7 @@ def authenticate_api_key(api_key):
         
         # A database failure stays a HasuraQueryError, so the request answers
         # 500 instead of a 401 that would blame the funder's API key.
-        try:
-            result = eduhub_client.send_query(query, variables)
-        except HasuraQueryError as error:
-            logging.error("API key lookup failed: %s", error)
-            raise
-
-        if "data" not in result:
-            logging.error(f"GraphQL response missing data: {result}")
-            raise HasuraQueryError("API key lookup response missing data")
-        
-        organizations = result["data"]["Organization"]
+        organizations = reports.query_data(eduhub_client, query, variables).get("Organization") or []
         
         if not organizations:
             raise ValueError("Invalid API key or organization not found")
@@ -270,16 +260,10 @@ def authenticate_jwt(token):
             }
         }
         """
-        try:
-            result = eduhub_client.send_query(query, {"orgId": organization_id})
-        except HasuraQueryError as error:
-            logging.error("JWT organization lookup failed: %s", error)
-            raise
-        if "data" not in result:
-            logging.error("JWT organization lookup response missing data: %s", result)
-            raise HasuraQueryError("JWT organization lookup response missing data")
-
-        organizations = result["data"].get("Organization") or []
+        organizations = (
+            reports.query_data(eduhub_client, query, {"orgId": organization_id})
+            .get("Organization") or []
+        )
         if not organizations:
             raise ValueError("Organization from JWT claim not found")
 

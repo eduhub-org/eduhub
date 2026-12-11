@@ -332,3 +332,36 @@ def test_funded_courses_fall_back_after_a_primary_response_without_data():
     client.send_query = lambda query, variables: next(answers)
 
     assert [c["id"] for c in participant_reports.fetch_funded_courses(client, 160)] == [7]
+
+
+@pytest.mark.parametrize("response", [{"no": "data"}, {"data": None}])
+def test_a_response_without_data_is_a_database_failure(response):
+    with pytest.raises(HasuraQueryError) as excinfo:
+        participant_reports.query_data(FakeClient(default=response), "query Q { x }", {})
+
+    # Not a transport failure: a failed primary funded-courses query falls back.
+    assert excinfo.value.status_code == 200
+
+
+def test_query_data_answers_the_data():
+    client = FakeClient(default={"data": {"Course": []}})
+
+    assert participant_reports.query_data(client, "query Q { x }", {}) == {"Course": []}
+
+
+@pytest.mark.parametrize(
+    "failing_query, version, path",
+    [
+        ("GetOrganizationWithApiKey", "v1", V1_LIST),
+        ("GetOrganizationWithApiKey", "v2", V2_LIST),
+        ("GetCourseRegistrations", "v1", V1_REPORT),
+        ("GetCourseRegistrations", "v2", V2_REPORT),
+    ],
+)
+def test_a_database_failure_is_logged_once(eduhub, caplog, failing_query, version, path):
+    eduhub(**{failing_query: GRAPHQL_ERROR})
+
+    call(version, path)
+
+    errors = [r for r in caplog.records if r.levelname == "ERROR" and HASURA_TEXT in r.getMessage()]
+    assert len(errors) == 1
