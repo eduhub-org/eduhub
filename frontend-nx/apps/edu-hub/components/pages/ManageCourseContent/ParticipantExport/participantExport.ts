@@ -1,8 +1,9 @@
 /**
  * Builds the participant exports of the manage-course page: a CSV for
- * spreadsheets and mail merge, and two print layouts (attendance list, name
- * tags) that the browser turns into paper or a PDF. Everything here is pure
- * except `downloadTextFile` and `printHtml`, which touch the DOM.
+ * spreadsheets and mail merge, and the attendance list, a print layout that
+ * the browser turns into paper or a PDF. Name Tags are a real PDF instead
+ * (`nameTags.ts`, `nameTagsPdf.ts`). Everything here is pure except
+ * `downloadFile` and `printHtml`, which touch the DOM.
  */
 
 export interface ExportParticipant {
@@ -11,11 +12,13 @@ export interface ExportParticipant {
   organization: string;
   email: string;
   status: string;
+  userId?: string;
 }
 
 interface EnrollmentLike {
   status: string;
   User: {
+    id?: string;
     firstName: string | null;
     lastName: string | null;
     email: string | null;
@@ -32,6 +35,7 @@ export const toExportParticipants = (enrollments: EnrollmentLike[]): ExportParti
     organization: User.Organization?.name || User.organizationName || '',
     email: User.email ?? '',
     status,
+    userId: User.id,
   }));
 
 /* -------------------------------------------------------------------- CSV */
@@ -152,44 +156,6 @@ ${rows}
   return printDocument(courseTitle, style, body, lang);
 };
 
-/**
- * Name tags, 2 x 4 per A4 sheet at 90 x 55 mm (the usual badge-holder insert).
- * Dashed borders double as cutting lines.
- */
-export const buildNameTagsHtml = ({
-  courseTitle,
-  participants,
-  lang,
-}: {
-  courseTitle: string;
-  participants: ExportParticipant[];
-  lang: string;
-}): string => {
-  const tags = participants
-    .map(
-      (p) => `<div class="tag">
-<div class="first">${escapeHtml(p.firstName)}</div>
-<div class="last">${escapeHtml(p.lastName)}</div>
-${p.organization ? `<div class="org">${escapeHtml(p.organization)}</div>` : ''}
-<div class="event">${escapeHtml(courseTitle)}</div>
-</div>`
-    )
-    .join('\n');
-
-  const style = `
-@page { size: A4 portrait; margin: 13mm 15mm; }
-.sheet { display: grid; grid-template-columns: repeat(2, 90mm); grid-auto-rows: 55mm; justify-content: center; }
-.tag { border: 0.2mm dashed #999; padding: 6mm; display: flex; flex-direction: column; justify-content: center;
-  text-align: center; overflow: hidden; break-inside: avoid; position: relative; }
-.first { font-size: 22pt; font-weight: bold; line-height: 1.1; }
-.last { font-size: 14pt; margin-top: 1mm; }
-.org { font-size: 11pt; margin-top: 3mm; color: #333; }
-.event { font-size: 7pt; color: #666; position: absolute; left: 0; right: 0; bottom: 3mm; }
-`;
-
-  return printDocument(courseTitle, style, `<div class="sheet">${tags}</div>`, lang);
-};
-
 /* -------------------------------------------------------------- DOM side */
 
 export const exportFileName = (courseTitle: string, suffix: string, extension: string, date = new Date()): string => {
@@ -204,7 +170,7 @@ export const exportFileName = (courseTitle: string, suffix: string, extension: s
   return `${slug}-${suffix}-${date.toISOString().slice(0, 10)}.${extension}`;
 };
 
-export const downloadTextFile = (content: string, fileName: string, mimeType: string): void => {
+export const downloadFile = (content: BlobPart, fileName: string, mimeType: string): void => {
   const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
   const anchor = document.createElement('a');
   anchor.href = url;
