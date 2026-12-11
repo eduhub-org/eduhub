@@ -153,6 +153,10 @@ select_permissions:
         - status
         - isTest
         - attendanceCertificateURL
+        - achievementCertificateIssuedAt
+        - achievementCertificateWithdrawnAt
+        - attendanceCertificateIssuedAt
+        - attendanceCertificateWithdrawnAt
         - achievementCertificateURL
         - created_at
         - updated_at
@@ -177,6 +181,10 @@ select_permissions:
         - motivationRating
         - achievementCertificateURL
         - attendanceCertificateURL
+        - achievementCertificateIssuedAt
+        - achievementCertificateWithdrawnAt
+        - attendanceCertificateIssuedAt
+        - attendanceCertificateWithdrawnAt
         - created_at
         - updated_at
         - billingOrganizationId
@@ -194,6 +202,10 @@ select_permissions:
       columns:
         - achievementCertificateURL
         - attendanceCertificateURL
+        - achievementCertificateIssuedAt
+        - achievementCertificateWithdrawnAt
+        - attendanceCertificateIssuedAt
+        - attendanceCertificateWithdrawnAt
         - courseId
         - created_at
         - id
@@ -238,6 +250,10 @@ select_permissions:
         - motivationRating
         - achievementCertificateURL
         - attendanceCertificateURL
+        - achievementCertificateIssuedAt
+        - achievementCertificateWithdrawnAt
+        - attendanceCertificateIssuedAt
+        - attendanceCertificateWithdrawnAt
         - created_at
         - updated_at
         - billingOrganizationId

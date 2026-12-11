@@ -80,19 +80,20 @@ export function getErasureVariables(data, userId) {
 }
 
 export const ERASE_PERSONAL_DATA = gql`
+  # occupation and CourseEnrollment.location stay for funder reports (ADR 0011).
   mutation EraseAccountPersonalData(
     $userId: uuid!, $email: String!, $mailFilter: MailLog_bool_exp!, $sessions: [Session_updates!]!
   ) {
     update_User_by_pk(pk_columns: { id: $userId }, _set: {
       firstName: "ANON_USER", lastName: "ANON_USER", email: $email,
       picture: null, externalProfile: null, matriculationNumber: null,
-      organizationId: null, organizationName: null, occupation: null,
+      organizationId: null, organizationName: null,
       zipCode: null, country: null, city: null, addressLine1: null, addressLine2: null,
       matrixUserHandle: null, anonymousId: null, newsletterRegistration: false, status: DELETED
     }) { id }
     update_CourseEnrollment(where: { userId: { _eq: $userId } }, _set: {
       motivationLetter: "", motivationRating: UNRATED, questionnaireResponse: null,
-      cancellationRequestReason: null, location: null, billingOrganizationId: null,
+      cancellationRequestReason: null, billingOrganizationId: null,
       achievementCertificateURL: null, attendanceCertificateURL: null
     }) { affected_rows }
     cancelEnrollments: update_CourseEnrollment(where: {
