@@ -23,7 +23,13 @@ import NotificationSnackbar from '../../../common/dialogs/NotificationSnackbar';
 import { QuestionConfirmationDialog } from '../../../common/dialogs/QuestionConfirmationDialog';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import ChatMessage from './ChatMessage';
-import { ImageCheck, UPLOADABLE_IMAGE_TYPES, validateImageFile } from './imageUpload';
+import {
+  ImageCheck,
+  ImageTooLargeError,
+  shouldStripMetadata,
+  UPLOADABLE_IMAGE_TYPES,
+  validateImageFile,
+} from './imageUpload';
 import MessageActionSheet from './MessageActionSheet';
 import PinnedMessages from './PinnedMessages';
 import { useRoomModeration } from './useRoomModeration';
@@ -194,11 +200,17 @@ const ChatRoom: FC<{
     if (!pendingImage || sendingImage) return;
     setSendingImage(true);
     stickToBottom.current = true;
-    sendImage(pendingImage.file)
-      .then(() => setPendingImage(null))
+    // Once uploaded, the preview closes: a failed send then shows on the message
+    // itself ("Send again"), so the image cannot end up in the room twice.
+    let uploaded = false;
+    sendImage(pendingImage.file, () => {
+      uploaded = true;
+      setPendingImage(null);
+    })
       .catch((error) => {
         console.error('Could not send the chat image', error);
-        setImageError(t('image_send_failed'));
+        if (error instanceof ImageTooLargeError) setImageError(t('image_too_large'));
+        else if (!uploaded) setImageError(t('image_send_failed'));
       })
       .finally(() => setSendingImage(false));
   };
@@ -336,7 +348,11 @@ const ChatRoom: FC<{
           />
           <div className="min-w-0 flex-1 basis-40">
             <p className="truncate text-sm text-label-primary">{pendingImage.file.name}</p>
-            <p className="text-xs text-label-secondary">{sendingImage ? t('image_sending') : t('image_metadata_hint')}</p>
+            <p className="text-xs text-label-secondary">
+              {sendingImage
+                ? t('image_sending')
+                : t(shouldStripMetadata(pendingImage.file.type) ? 'image_metadata_hint' : 'image_gif_unchanged_hint')}
+            </p>
           </div>
           <div className="ml-auto flex shrink-0 gap-2">
             <Button className="whitespace-nowrap" onClick={() => setPendingImage(null)} disabled={sendingImage}>

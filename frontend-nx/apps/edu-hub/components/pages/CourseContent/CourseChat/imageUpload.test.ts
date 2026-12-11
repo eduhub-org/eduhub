@@ -1,4 +1,12 @@
-import { buildImageContent, fitWithin, MAX_IMAGE_BYTES, shouldStripMetadata, validateImageFile } from './imageUpload';
+import {
+  buildImageContent,
+  fitWithin,
+  ImageTooLargeError,
+  MAX_IMAGE_BYTES,
+  smallerEncodingFor,
+  shouldStripMetadata,
+  validateImageFile,
+} from './imageUpload';
 
 describe('validateImageFile', () => {
   it('accepts the raster types the chat can show', () => {
@@ -73,5 +81,35 @@ describe('buildImageContent', () => {
       height: 1,
     });
     expect(content.body).toBe('image.png');
+  });
+});
+
+describe('smallerEncodingFor', () => {
+  it('keeps an encoded image that fits the limit', () => {
+    expect(smallerEncodingFor({ type: 'image/png', size: MAX_IMAGE_BYTES })).toBeNull();
+  });
+
+  it('falls back to JPEG when a re-encoded PNG or WebP is too large', () => {
+    expect(smallerEncodingFor({ type: 'image/png', size: MAX_IMAGE_BYTES + 1 })).toBe('image/jpeg');
+    expect(smallerEncodingFor({ type: 'image/webp', size: MAX_IMAGE_BYTES + 1 })).toBe('image/jpeg');
+  });
+
+  it('has no smaller encoding for a JPEG that is still too large', () => {
+    expect(smallerEncodingFor({ type: 'image/jpeg', size: MAX_IMAGE_BYTES + 1 })).toBeNull();
+  });
+});
+
+describe('ImageTooLargeError', () => {
+  it('can be told apart from other upload failures', () => {
+    const error: unknown = new ImageTooLargeError();
+    expect(error instanceof ImageTooLargeError).toBe(true);
+    expect(error instanceof Error).toBe(true);
+  });
+});
+
+describe('fitWithin with extreme proportions', () => {
+  it('never scales a side down to zero pixels', () => {
+    expect(fitWithin(10000, 1, 4096)).toEqual({ width: 4096, height: 1 });
+    expect(fitWithin(1, 10000, 4096)).toEqual({ width: 1, height: 4096 });
   });
 });

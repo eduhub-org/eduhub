@@ -4403,7 +4403,8 @@
     "image_too_large": "Das Bild ist zu groß. Erlaubt sind bis zu 10 MB.",
     "image_empty": "Die Datei ist leer.",
     "image_send_failed": "Das Bild konnte nicht gesendet werden. Versuch es noch einmal.",
-    "image_metadata_hint": "Standort und andere Fotodaten werden vor dem Senden entfernt."
+    "image_metadata_hint": "Standort und andere Fotodaten werden vor dem Senden entfernt.",
+    "image_gif_unchanged_hint": "GIFs werden unverändert gesendet, so bleibt die Animation erhalten."
   },
   "chatsPage": {
     "title": "Meine Chats",

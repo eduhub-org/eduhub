@@ -34,7 +34,8 @@ export const fitWithin = (width: number, height: number, maxSide: number): { wid
   const longest = Math.max(width, height);
   if (longest <= maxSide) return { width, height };
   const scale = maxSide / longest;
-  return { width: Math.round(width * scale), height: Math.round(height * scale) };
+  // At least 1 px each: a 10000×1 image must not become 4096×0, which a canvas cannot encode.
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 };
 
 export interface ImageContentInput {
@@ -86,6 +87,23 @@ export interface PreparedImage {
   height: number;
 }
 
+/** Thrown when even the smallest encoding is over MAX_IMAGE_BYTES. */
+export class ImageTooLargeError extends Error {
+  constructor() {
+    super('The image is too large after re-encoding');
+    this.name = 'ImageTooLargeError';
+    Object.setPrototypeOf(this, ImageTooLargeError.prototype);
+  }
+}
+
+/**
+ * A canvas can encode an image larger than the original: Safari writes WebP
+ * as PNG, and canvas PNG compresses worse than most tools. Such an image is
+ * encoded again as JPEG; a JPEG that is still too large has nothing smaller.
+ */
+export const smallerEncodingFor = ({ type, size }: { type: string; size: number }): 'image/jpeg' | null =>
+  size > MAX_IMAGE_BYTES && normalizeType(type) !== 'image/jpeg' ? 'image/jpeg' : null;
+
 const canvasToBlob = (canvas: HTMLCanvasElement, type: string): Promise<Blob | null> =>
   new Promise((resolve) => canvas.toBlob(resolve, type, 0.9));
 
@@ -94,6 +112,7 @@ const canvasToBlob = (canvas: HTMLCanvasElement, type: string): Promise<Blob | n
  * way the camera meant, scaled to MAX_IMAGE_SIDE) and encoded again, which
  * leaves the metadata behind. A browser that cannot encode the type (Safari
  * and WebP) returns PNG instead; the real type is taken from the result.
+ * An encoding over MAX_IMAGE_BYTES is retried as JPEG, then refused.
  */
 export const prepareImage = async (file: File): Promise<PreparedImage> => {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -108,8 +127,18 @@ export const prepareImage = async (file: File): Promise<PreparedImage> => {
     const context = canvas.getContext('2d');
     if (!context) throw new Error('No 2D canvas');
     context.drawImage(bitmap, 0, 0, width, height);
-    const blob = await canvasToBlob(canvas, normalizeType(file.type));
+    let blob = await canvasToBlob(canvas, normalizeType(file.type));
     if (!blob) throw new Error('Could not encode the image');
+    const fallback = smallerEncodingFor(blob);
+    if (fallback) {
+      // JPEG has no transparency: put see-through parts on white instead of black.
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, width, height);
+      context.drawImage(bitmap, 0, 0, width, height);
+      blob = await canvasToBlob(canvas, fallback);
+      if (!blob) throw new Error('Could not encode the image');
+    }
+    if (blob.size > MAX_IMAGE_BYTES) throw new ImageTooLargeError();
     return { blob, mimeType: normalizeType(blob.type), width, height };
   } finally {
     bitmap.close();

@@ -27,7 +27,7 @@ Schlägt die Anmeldeseite das Konto einer anderen Person vor, zum Beispiel auf e
 ## Schreiben und lesen
 
 - Schreib Deine Nachricht und klicke auf **Senden** oder drück Enter. Mit Umschalt+Enter beginnst Du eine neue Zeile.
-- Mit dem **Bild-Symbol** links neben dem Eingabefeld hängst Du ein Bild an (PNG, JPEG, GIF oder WebP, bis 10 MB). Du siehst erst eine Vorschau und schickst das Bild mit **Bild senden** ab. Standort und andere Fotodaten werden vorher entfernt. Ein Klick auf ein Bild im Chat öffnet es in voller Größe.
+- Mit dem **Bild-Symbol** links neben dem Eingabefeld hängst Du ein Bild an (PNG, JPEG, GIF oder WebP, bis 10 MB). Du siehst erst eine Vorschau und schickst das Bild mit **Bild senden** ab. Bei Fotos werden Standort und andere Fotodaten vorher entfernt; GIFs werden unverändert gesendet, damit die Animation erhalten bleibt. Ein Klick auf ein Bild im Chat öffnet es in voller Größe.
 - Mit **Ältere Nachrichten laden** siehst Du frühere Nachrichten.
 - Konnte eine Nachricht nicht gesendet werden, steht darunter **Nicht gesendet.** Mit **Erneut senden** versuchst Du es noch einmal.
 - Deine eigenen Nachrichten kannst Du **Löschen**: Fahr mit der Maus über die Nachricht, oder halte sie auf dem Handy gedrückt. Sie verschwindet dann für alle; das lässt sich nicht rückgängig machen.

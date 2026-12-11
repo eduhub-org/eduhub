@@ -4418,7 +4418,8 @@
     "image_too_large": "The image is too large. The limit is 10 MB.",
     "image_empty": "The file is empty.",
     "image_send_failed": "The image could not be sent. Please try again.",
-    "image_metadata_hint": "Location and other photo data are removed before sending."
+    "image_metadata_hint": "Location and other photo data are removed before sending.",
+    "image_gif_unchanged_hint": "GIFs are sent unchanged so they keep their animation."
   },
   "chatsPage": {
     "title": "My chats",
