@@ -12,7 +12,10 @@ started them. Every runtime secret came from the `eduhub-application`
 variable set and the workspace variables. Terraform copied those values into
 Secret Manager, so they were also in the state as plain text. The workspace
 variable `GOOGLE_CREDENTIALS` was a JSON key of the `terraform` service
-account, which has `roles/editor` on the project.
+account. `bootstrap.sh` gives that account `roles/editor`, but in our two
+projects it also has `roles/owner`, so the key can read every secret value
+and change who has access to what. Neither project logs read access, so
+the audit log shows what the key changed, not what it read.
 
 On 2026-12-09 HashiCorp found unauthorized access inside HCP Terraform and
 suspended the service (security bulletin HCSEC-2026-64, which also covers a
@@ -91,10 +94,14 @@ CI stays on GitHub.
    a pull request runs in the same environment with the same account. The
    `GOOGLE_CREDENTIALS` key is deleted.
 
-   `bootstrap.sh` grants the account what it newly needs: use of the state
-   bucket and the KMS key, and read access to exactly the secrets of
-   decisions 3b and 5. It gets no read access to the service-only secrets
-   (3a), so a workflow can't read them.
+   `roles/owner` is removed from the account. In its place it gets what
+   the code needs beyond `roles/editor`, which is managing the access
+   bindings of the secrets and the services. `bootstrap.sh` also grants
+   what is new: use of the state bucket and the KMS key, and read access to
+   exactly the secrets of decisions 3b and 5. The account gets no read
+   access to the service-only secrets (3a). Because it manages their
+   access bindings it could still grant itself that access; the audit log
+   records such a change.
 5. **The workflow reads what Terraform itself needs from Secret Manager:**
    - a scoped Cloudflare API token, exported as `CLOUDFLARE_API_TOKEN`. It
      covers what the code manages and nothing else: DNS records, zone
@@ -152,7 +159,8 @@ CI stays on GitHub.
    SQL passwords included.
    `guest_token_secret` is the exception to weigh: a new value breaks every
    guest link already sent. After production is migrated, the HCP
-   workspaces, the variable set and `TF_API_TOKEN` are deleted.
+   workspaces, the variable sets (`eduhub-application` and
+   `eduhub-foundation`) and `TF_API_TOKEN` are deleted.
 
 ## Considered options
 
@@ -169,7 +177,7 @@ CI stays on GitHub.
   Anyone who can change a workflow can read them (the HashiCorp CI break-in
   worked exactly that way), and the values stay in state. With decision 4 a
   workflow in the environment still gets the `terraform` account, but that
-  account can't read the service-only secrets.
+  account has no read access to the service-only secrets.
 - **Deployment settings as tfvars files in the repository:** reviewed in
   PRs, but they would put our deployment into an open source repository
   meant to be generic.
