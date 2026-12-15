@@ -49,8 +49,11 @@ CI stays on GitHub.
      exist: not in a variable set, not in state, not in GitHub. Every
      reference reads `latest`. That includes `MCP_PROPOSAL_SECRET`, which
      today is pinned to the version Terraform created (`07_edu.tf`). A new
-     value takes effect on the next revision or instance start, so a
-     rotation ends with rolling out a new revision.
+     value takes effect on the next revision or instance start. A rotation
+     ends when every service and function that reads the secret has rolled
+     out a new revision. Shared secrets such as the Hasura admin secret are
+     read by Hasura, EduHub, both StuJo services and the Cloud Functions;
+     until all of them have rolled out, requests between them fail.
    - **b. Secrets Terraform itself uses.** These are the Cloud SQL user
      passwords (`keycloak_db_pw`, `hasura_db_pw`, set on `google_sql_user`)
      and `hasura_db_url`, which Terraform builds from the password and the
@@ -91,7 +94,11 @@ CI stays on GitHub.
      block with `lifecycle { destroy = false }`;
    - remove the references to them: the `depends_on` lists in
      `05_hasura.tf`, `06_cloud-functions.tf`, `07_edu.tf` and `08_stujo.tf`,
-     and the pinned `MCP_PROPOSAL_SECRET` key.
+     and the pinned `MCP_PROPOSAL_SECRET` key;
+   - after the `state rm`, delete the declarations of those version resources
+     (mostly in `01_secrets.tf`). In this order: a declaration deleted first
+     makes `plan` destroy the version, and one left in place makes it
+     create a new one.
 
    The migration is correct when `plan` creates, replaces or destroys
    nothing. The only expected in-place change is the edu service picking up
@@ -119,11 +126,21 @@ CI stays on GitHub.
 
 ## Consequences
 
-- Setting up a new environment gets a step after `bootstrap.sh`: fill in the
-  secrets and the `terraform-tfvars` entry before the first apply.
-- Rotating a secret means two steps: add the version, then roll out a new
-  revision. This now applies to `MCP_PROPOSAL_SECRET` as well, where
-  Terraform used to do it.
+- Setting up a new environment follows a fixed order:
+  1. `bootstrap.sh` also creates the secrets that must exist before any
+     apply: `terraform-tfvars`, the Cloudflare token and the Cloud SQL
+     passwords (3b). Fill in their values.
+  2. A targeted apply (`-target` on the `google_secret_manager_secret`
+     resources) creates the empty secrets of 3a.
+  3. Fill in their values, then run the full apply.
+- Rotating a service-only secret (3a) means two steps: add the version, then
+  roll out a new revision of every consumer. This now applies to
+  `MCP_PROPOSAL_SECRET` as well, where Terraform used to do it. The Cloud SQL
+  passwords (3b) are the exception: add the version, run the apply (it sets
+  the database password and writes a new `hasura_db_url`), then roll out
+  Keycloak or Hasura straight away. Running instances lose their database
+  login between the apply and the rollout, so this needs a short
+  maintenance window.
 - The database passwords and `hasura_db_url` remain readable to anyone who
   holds both the state and its encryption key.
 - A secret change no longer shows up in a PR. Secret Manager's versions and
