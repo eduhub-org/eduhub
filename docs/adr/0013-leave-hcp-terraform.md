@@ -32,23 +32,49 @@ CI stays on GitHub.
 
 1. **OpenTofu instead of Terraform, with client-side state encryption.** The
    code works unchanged. Encrypted state reveals nothing when a bucket or
-   backup leaks, wherever it lives.
+   backup leaks, wherever it lives. State encryption needs OpenTofu 1.7 or
+   later; CI pins one exact version, and `required_version` in `01_main.tf`
+   is raised to match. Encryption is required, not optional: a few secrets
+   stay in state (decision 3b).
 2. **State in a GCS bucket in each environment's own project**, created by
    `infrastructure/bootstrap/bootstrap.sh` (versioning on, public access
    blocked, only the `terraform` service account may write). The bucket name
    is passed in as partial backend config, not written in the code.
-3. **Secret values leave Terraform.** Terraform creates the empty secrets and
-   the Cloud Run and function references to them; these already read
-   `latest`. Values are set with `gcloud secrets versions add`, so Secret
-   Manager is the only place they exist: not in a variable set, not in
-   state, not in GitHub. A new value takes effect on the next revision or
-   instance start.
+3. **Secret values leave Terraform, except the few it needs itself.**
+   - **a. Secrets only the services read** (Hasura admin secret, NextAuth,
+     Stripe, Mailgun, Zoom, the MCP and guest-token keys, the Assistant and
+     GitHub App keys, and the rest). Terraform creates the empty secrets and
+     the Cloud Run and function references to them. Values are set with
+     `gcloud secrets versions add`, so Secret Manager is the only place they
+     exist: not in a variable set, not in state, not in GitHub. Every
+     reference reads `latest`. That includes `MCP_PROPOSAL_SECRET`, which
+     today is pinned to the version Terraform created (`07_edu.tf`). A new
+     value takes effect on the next revision or instance start, so a
+     rotation ends with rolling out a new revision.
+   - **b. Secrets Terraform itself uses.** These are the Cloud SQL user
+     passwords (`keycloak_db_pw`, `hasura_db_pw`, set on `google_sql_user`)
+     and `hasura_db_url`, which Terraform builds from the password and the
+     instance's private IP. Terraform reads the passwords from Secret Manager
+     with a data source and keeps writing `hasura_db_url`. They stay in state,
+     which is encrypted (decision 1).
+   - **c. Whether an optional secret is set** decides what Terraform creates:
+     the Matrix Synapse admin token, the Assistant's IONOS key, the GitHub
+     reports. That becomes a plain setting (e.g. `github_reports_enabled`)
+     in the deployment settings, and Terraform no longer looks at the
+     values. Set the value first, then the setting: a `latest` reference
+     with no version fails the deployment. The minimum-length rules in
+     `00_variables.tf` move into the documented procedure for setting a
+     value.
 4. **CI signs in with Workload Identity Federation.** GitHub's OIDC token is
    exchanged for short-lived credentials of the `terraform` service account,
    only for this repository and its `staging` and `production` environments.
    The `GOOGLE_CREDENTIALS` key is deleted.
 5. **The workflow reads what Terraform itself needs from Secret Manager:**
-   - the Cloudflare API token, exported as `CLOUDFLARE_API_TOKEN`;
+   - a scoped Cloudflare API token (DNS edit on our zones only), exported
+     as `CLOUDFLARE_API_TOKEN`. Today the provider uses the account-wide
+     global API key with `email`/`api_key`. Those arguments are removed and
+     the global key is rotated, so it doesn't end up in the deployment
+     settings;
    - the deployment settings: a `terraform-tfvars` entry per project, written
      to a file and passed with `-var-file`.
 
@@ -56,10 +82,20 @@ CI stays on GitHub.
    documents every variable for others' deployments.
 6. **Migration:** staging first, then production. Get the state from HCP
    once it is back, or from HashiCorp/IBM support. Rebuild it with `import`
-   blocks only if an infrastructure change can't wait. The migration is
-   correct when `plan` shows no changes other than the intended removal of
-   the `google_secret_manager_secret_version` resources (a `removed` block
-   with `destroy = false`, so the values stay).
+   blocks only if an infrastructure change can't wait. Per environment:
+   - before the switch, store the Cloud SQL passwords as their own secrets;
+     create the Cloudflare token;
+   - drop the `google_secret_manager_secret_version` resources of 3a from
+     state with `tofu state rm`, so the values stay in Secret Manager. This
+     is a one-off command and works in any version, unlike a `removed`
+     block with `lifecycle { destroy = false }`;
+   - remove the references to them: the `depends_on` lists in
+     `05_hasura.tf`, `06_cloud-functions.tf`, `07_edu.tf` and `08_stujo.tf`,
+     and the pinned `MCP_PROPOSAL_SECRET` key.
+
+   The migration is correct when `plan` creates, replaces or destroys
+   nothing. The only expected in-place change is the edu service picking up
+   `latest` for `MCP_PROPOSAL_SECRET`.
 
 ## Considered options
 
@@ -85,6 +121,11 @@ CI stays on GitHub.
 
 - Setting up a new environment gets a step after `bootstrap.sh`: fill in the
   secrets and the `terraform-tfvars` entry before the first apply.
+- Rotating a secret means two steps: add the version, then roll out a new
+  revision. This now applies to `MCP_PROPOSAL_SECRET` as well, where
+  Terraform used to do it.
+- The database passwords and `hasura_db_url` remain readable to anyone who
+  holds both the state and its encryption key.
 - A secret change no longer shows up in a PR. Secret Manager's versions and
   audit log are the record.
 - Changes to deployment settings aren't reviewed in PRs either; the
