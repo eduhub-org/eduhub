@@ -73,3 +73,6 @@ one of them would delete a whole project.
   this repository.
 - CI keeps signing in with the `github` service account's JSON key; keyless
   sign-in (Workload Identity Federation) is a separate decision.
+- Update (2026-12-15): ADR 0013 adds two things for the script to set up: the
+  state bucket and Workload Identity Federation for the `terraform` service
+  account. These replace the HCP Terraform workspace.
