@@ -18,10 +18,12 @@ On 2026-12-09 HashiCorp found unauthorized access inside HCP Terraform and
 suspended the service (security bulletin HCSEC-2026-64, which also covers a
 break-in into HashiCorp's own CI on 2026-12-05). On 2026-12-11 HashiCorp said
 a small subset of customers had been affected. It has not said how the
-attacker got in or what was read. While the service is down we can't run
-`terraform apply`, and the variables and state are out of reach. We have to
-assume that everything HCP held was read: every secret in the variable set
-and the state, and the `terraform` account's key.
+attacker got in or what was read. While the service was down we couldn't
+run `terraform apply`, and the variables and state were out of reach. The
+service returned on 2026-12-15 and deployments work again. That changes the
+timing of the migration, not the decision: we have to assume that everything
+HCP held was read, which is every secret in the variable set and the state,
+and the `terraform` account's key.
 
 Two other plans shape this decision:
 - we intend to move from Google Cloud to a German provider (Stackit or
@@ -106,11 +108,16 @@ CI stays on GitHub.
 
    The repository ships `infrastructure/application/example.tfvars`, which
    documents every variable for others' deployments.
-6. **Migration:** staging first, then production. Get the state from HCP
-   once it is back, or from HashiCorp/IBM support. Rebuild it with `import`
-   blocks only if an infrastructure change can't wait. The downloaded state
-   is plain text with every secret in it: keep it only as long as the
-   migration needs it. Per environment:
+6. **Migration:** staging first, then production. Right away, while HCP is
+   reachable, pull each workspace's state and export its plain variables
+   (the basis for `terraform-tfvars`), in case the service is suspended
+   again. HCP doesn't give sensitive variables back; their values are
+   already in Secret Manager. The downloaded state is plain text with every
+   secret in it: keep it only as long as the migration needs it. Per
+   environment:
+   - run a last `plan` on HCP and confirm it shows nothing unexpected (the
+     image revisions change on every run), so that the check after the
+     migration compares against a known state;
    - before the switch, store the Cloud SQL passwords as their own secrets;
      create the Cloudflare token;
    - move the state into the bucket. The first run needs OpenTofu's
@@ -134,19 +141,25 @@ CI stays on GitHub.
    expected in-place change is the edu service picking up `latest` for
    `MCP_PROPOSAL_SECRET`.
 
-   Rotation of what HCP held doesn't wait for the migration. The
-   `terraform` account's key is deleted now; that needs nothing from HCP.
-   Once an environment is migrated, every secret that was in the variable
-   set or the state gets a new value, the Cloud SQL passwords included.
+   Rotation of what HCP held is split. HCP runs Terraform with the
+   `terraform` account's key, so the key can't simply be deleted: it is
+   replaced now (a new key into the workspace, the old one deleted) and
+   deleted for good when the environment is migrated. `TF_API_TOKEN` is
+   replaced now as well. The other secrets wait for the migration, because
+   a new value set before it would go straight back into HCP. That is a
+   reason to migrate soon. Once an environment is migrated, every secret
+   that was in the variable set or the state gets a new value, the Cloud
+   SQL passwords included.
    `guest_token_secret` is the exception to weigh: a new value breaks every
    guest link already sent. After production is migrated, the HCP
    workspaces, the variable set and `TF_API_TOKEN` are deleted.
 
 ## Considered options
 
-- **Go back to HCP Terraform when it returns:** nothing to migrate, but a
-  breached, US-hosted third party stays on the path to production, for two
-  features GCS and Secret Manager provide.
+- **Stay on HCP Terraform now that it is back:** nothing to migrate, but a
+  breached, US-hosted third party stays on the path to production and keeps
+  holding our secrets and the `terraform` account's key, for what GCS,
+  Secret Manager and a GitHub runner provide.
 - **Stay on Terraform with a GCS backend:** possible, but the bucket can
   only encrypt at rest with our own key; there is no client-side encryption
   that moves with the state to another provider. We would also remain on
