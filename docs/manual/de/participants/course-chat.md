@@ -40,7 +40,7 @@ Der Chat läuft immer nur in einem Browser-Tab. Ist er schon in einem anderen Ta
 
 ## Der Chat in der Element-App
 
-Element ist die Chat-App von opencampus.sh. Mit **ZUM CHAT** auf der Kursseite oder dem Symbol **In der Element-App öffnen** oben rechts im Kurs-Chat öffnest Du denselben Kurs-Chat dort. Du meldest Dich mit demselben EduHub-Konto an und schreibst mit demselben Chat-Konto; alle Nachrichten erscheinen an beiden Stellen.
+Element ist die Chat-App von opencampus.sh. Mit **ZUM CHAT** auf der Kursseite oder dem Symbol **In der Element-App öffnen** oben rechts im Kurs-Chat öffnest Du denselben Kurs-Chat dort. Du meldest Dich mit demselben EduHub-Konto an und schreibst mit demselben Chat-Konto; alle Nachrichten erscheinen an beiden Stellen. Auf dem Handy öffnet **ZUM CHAT** den Kurs-Chat in Deiner Matrix-App, zum Beispiel Element X, wenn Du eine installiert hast; sonst zeigt die Seite matrix.to, welche Apps es gibt.
 
 In der Liste Deiner Sitzungen in Element steht EduHub als eigenes Gerät, zum Beispiel „EduHub on Chrome for macOS“. Element kann es als nicht verifiziert anzeigen. Das ist bei EduHub normal, weil der Kurs-Chat nicht verschlüsselt ist.
 

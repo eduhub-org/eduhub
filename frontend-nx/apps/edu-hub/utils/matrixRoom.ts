@@ -78,3 +78,23 @@ export function elementRoomUrl(roomId: string): string | null {
   const elementBaseUrl = process.env.NEXT_PUBLIC_MATRIX_ELEMENT_CLIENT_URL?.replace(/\/+$/, '');
   return elementBaseUrl ? `${elementBaseUrl}/#/room/${roomId}` : null;
 }
+
+/**
+ * The room as a matrix.to link, which phones hand to an installed Matrix app
+ * such as Element X. `via` names a server that knows the room: the room id's
+ * own server, or ours for room version 12 ids, which have none.
+ */
+export function matrixToRoomUrl(
+  roomId: string,
+  serverName: string | null | undefined = process.env.NEXT_PUBLIC_MATRIX_SERVER_NAME
+): string {
+  const via = roomId.match(/^![^:]+:(.+)$/)?.[1] ?? serverName?.trim();
+  return `https://matrix.to/#/${encodeURIComponent(roomId)}${via ? `?via=${encodeURIComponent(via)}` : ''}`;
+}
+
+/** Whether the browser runs on a phone or tablet, where Matrix apps take matrix.to links. */
+export function isMobileDevice(nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> = navigator): boolean {
+  if (/Android|iPhone|iPad|iPod/i.test(nav.userAgent)) return true;
+  // iPadOS reports itself as a Mac; only the touch screen gives it away.
+  return /Macintosh/.test(nav.userAgent) && nav.maxTouchPoints > 1;
+}
