@@ -77,7 +77,6 @@ RUN adduser -S nextjs -u 1001
 COPY --from=builder --chown=nextjs:nodejs /opt/app/apps/edu-hub/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /opt/app/apps/edu-hub/.next/static ./apps/edu-hub/.next/static
 COPY --from=builder --chown=nextjs:nodejs /opt/app/apps/edu-hub/public ./apps/edu-hub/public
-COPY --from=builder --chown=nextjs:nodejs /opt/app/node_modules/next/dist/compiled/jest-worker ./node_modules/next/dist/compiled/jest-worker
 
 WORKDIR /opt/app/apps/edu-hub
 
