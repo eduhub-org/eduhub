@@ -18,7 +18,8 @@ terraform {
 
   # The state (and any saved plan) is encrypted on the client with the
   # environment's Cloud KMS key before it is written. Every write uses
-  # method.aes_gcm.state; `enforced` makes OpenTofu refuse plain text.
+  # method.aes_gcm.state. `enforced` makes OpenTofu refuse plain text; for
+  # the state it is off only while the migration fallback below exists.
   encryption {
     key_provider "gcp_kms" "state" {
       kms_encryption_key = var.state_encryption_key

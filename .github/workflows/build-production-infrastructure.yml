@@ -335,8 +335,8 @@ jobs:
           set -euo pipefail
           token="$(gcloud secrets versions access latest \
             --secret=cloudflare-api-token --project="$PROJECT_ID")"
-          if [ -z "$token" ]; then
-            echo "::error::The cloudflare-api-token secret is empty."
+          if [ -z "$token" ] || [[ "$token" == *$'\n'* ]]; then
+            echo "::error::The cloudflare-api-token secret is empty or has more than one line."
             exit 1
           fi
           echo "::add-mask::${token}"
