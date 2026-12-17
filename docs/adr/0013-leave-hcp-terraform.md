@@ -14,8 +14,9 @@ Secret Manager, so they were also in the state as plain text. The workspace
 variable `GOOGLE_CREDENTIALS` was a JSON key of the `terraform` service
 account. `bootstrap.sh` gives that account `roles/editor`, but in our two
 projects it also has `roles/owner`, so the key can read every secret value
-and change who has access to what. Neither project logs read access, so
-the audit log shows what the key changed, not what it read.
+and change who has access to what. Until 2026-12-17 neither project logged
+read access, so for the time before that the audit log shows what the key
+changed, not what it read.
 
 On 2026-12-09 HashiCorp found unauthorized access inside HCP Terraform and
 suspended the service (security bulletin HCSEC-2026-64, which also covers a
@@ -102,6 +103,10 @@ CI stays on GitHub.
    access to the service-only secrets (3a). Because it manages their
    access bindings it could still grant itself that access; the audit log
    records such a change.
+
+   Both projects log every read and write in Secret Manager (data access
+   audit logs, turned on by hand on 2026-12-17). `bootstrap.sh` turns
+   this on as well, so a new project starts with it.
 5. **The workflow reads what Terraform itself needs from Secret Manager:**
    - a scoped Cloudflare API token, exported as `CLOUDFLARE_API_TOKEN`. It
      covers what the code manages and nothing else: DNS records, zone
