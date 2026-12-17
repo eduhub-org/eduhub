@@ -20,9 +20,9 @@
 #   CF_API_TOKEN=...  ./scripts/cloudflare_zone_inventory.sh stujo.net
 #   CF_API_EMAIL=... CF_API_KEY=...  ./scripts/cloudflare_zone_inventory.sh stujo.net
 #
-# The Global API Key (email + key) is the credential the Terraform provider
-# already uses, so it needs nothing new. A scoped API token with Zone:Read is
-# the better choice for a read-only inventory if you have one.
+# Prefer a scoped API token with Zone:Read. The Terraform provider no longer
+# uses the Global API Key (ADR 0013); email + key still work here if you have
+# nothing else.
 #
 # Output:
 #   <zone>-records.tsv   every record: type, name, content, proxied, ttl
@@ -193,7 +193,7 @@ Next:
      DMARC, domain verification — is in there and is NOT covered by the import
      blocks. Decide per record whether Terraform should adopt it (§4.2).
   2. Put ${IMPORTS} in infrastructure/application/ and set
-     stujo_net_zone_id = "${ZONE_ID}" in the workspace.
+     stujo_net_zone_id = "${ZONE_ID}" in the deployment settings (terraform-tfvars).
   3. Plan. The plan is the cutover review: imports, then the value/proxied
      changes on the records being repointed. Nothing applies until you say so.
 EOF

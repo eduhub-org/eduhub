@@ -330,11 +330,10 @@ defaultFormbricksEnrollmentSurveyUrl TEXT
 FORMBRICKS_API_KEY=fbk_your_api_key_here
 ```
 
-### Production (Terraform)
+### Production
 
-```hcl
-formbricks_api_key = "fbk_your_api_key_here"
-```
+Store the key as a version of the `formbricks-api-key` secret in Secret
+Manager and roll out `call-node-function` (see `infrastructure/README.md`).
 
 ## Testing Checklist
 

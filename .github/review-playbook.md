@@ -334,8 +334,8 @@ findings in them.
   be passed as Dockerfile build args and workflow inputs (#1562).
 - **Terraform**: functions `depends_on` the secret version and the IAM grant
   (#2008). Every function gets the env vars and keys it uses, and no unused
-  secret grants. State operations cover both workspaces
-  (`eduhub-application-staging` and `-production`) (#2166).
+  secret grants. State operations cover both environments' states
+  (staging and production) (#2166).
 - **Workflows**: actions are pinned to a full SHA. `${{ }}` values are passed
   through `env:`, never inlined in `run:` (#1851, #1811). YAML keys are at
   the right level (#1355).

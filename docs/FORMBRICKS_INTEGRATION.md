@@ -167,10 +167,9 @@ The API URL is extracted automatically from the survey URL.
 
 #### Production (Terraform)
 
-Add to Terraform workspace variables:
-```hcl
-formbricks_api_key = "fbk_your_api_key_here"
-```
+Store the key as a version of the `formbricks-api-key` secret in the
+environment's Google Cloud project and roll out `call-node-function`:
+"Setting and rotating a secret" in `infrastructure/README.md`.
 
 #### Getting an API Key
 

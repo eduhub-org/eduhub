@@ -1,7 +1,7 @@
 # Bootstrap a Google Cloud project
 
 `bootstrap.sh` sets up a Google Cloud project with everything the application
-Terraform workspace (`infrastructure/application`) expects before its first
+root (`infrastructure/application`) expects before its first
 run, including the state, its encryption key and the keyless sign-in of CI.
 Why this is a script and not Terraform: [ADR 0009](../../docs/adr/0009-bootstrap-gcp-projects-by-script.md);
 what ADR 0013 added: [ADR 0013](../../docs/adr/0013-leave-hcp-terraform.md).
@@ -68,7 +68,7 @@ organization-level roles; set those up separately.
   write access to a state bucket the script creates itself, in the same step.
   So it never takes `roles/owner` away either: do that
   [by hand](#removing-rolesowner-from-terraform).
-- **New APIs belong in the application workspace.** A feature that needs
+- **New APIs belong in the application root.** A feature that needs
   another Google API enables it next to the feature in
   `infrastructure/application`, with `disable_on_destroy = false`, as
   `aiplatform`, `billingbudgets` and `orgpolicy` already are. Don't add it to
@@ -137,17 +137,32 @@ gcloud iam workload-identity-pools providers describe github-oidc \
 ### Filling the pre-apply secrets
 
 The four secrets are created empty; give each a value before the first
-apply. Add values without a trailing newline:
+apply. A value is added without a trailing newline, and without showing it
+or putting it on a command line (the commands are for `bash`):
 
 ```bash
-printf '%s' "$VALUE" | gcloud secrets versions add <secret> \
-  --project <project-id> --data-file=-
-gcloud secrets versions add terraform-tfvars --project <project-id> \
-  --data-file=<file>.tfvars
+P='<project-id>'; S='<secret>'; IFS= read -rsp "Value for $S: " V && echo && [ -n "$V" ] && printf '%s' "$V" | gcloud secrets versions add "$S" --project "$P" --data-file=-; unset V
 ```
 
-`keycloak-db-pw` already exists in projects whose Terraform created it
-earlier; the script leaves it and its versions as they are.
+- `cloudflare-api-token`: a scoped API token (not the global key) that may
+  edit DNS records, zone settings and Worker routes on your zones and Worker
+  scripts on the account. One line; the workflow rejects anything else.
+- `keycloak-db-pw` and `hasura-db-pw`: the passwords Terraform sets on the
+  two database users. For a new environment generate them
+  (`openssl rand -hex 24`: no characters that need escaping in a URL).
+  `keycloak-db-pw` already exists in projects whose Terraform created it
+  earlier; the script leaves it and its versions as they are.
+- `terraform-tfvars`: the deployment settings. Copy
+  [`example.tfvars`](../application/example.tfvars), fill it in, and store the
+  file (a trailing newline does no harm here):
+
+  ```bash
+  gcloud secrets versions add terraform-tfvars --project "$P" --data-file='<file>.tfvars'
+  ```
+
+  Don't commit your copy. Leave the optional features off
+  (`matrix_synapse_admin_token_enabled`, `assistant_llm_api_key_enabled`,
+  `github_reports_enabled`) until their secrets have values.
 
 ### The terraform account's roles
 
@@ -182,43 +197,91 @@ gcloud projects remove-iam-policy-binding <project-id> \
 Then run the script with `--dry-run` again: it should report
 `Nothing to create or grant.` and no warnings.
 
-## The steps around the script
+## First deployment of a new environment
 
-Until the workflows move to OpenTofu (ADR 0013), deployments still run on
-HCP Terraform as below. The script already sets up what ADR 0013 needs; the
-steps for HCP are replaced when the workflows are.
+The order is fixed (ADR 0013, consequences): a secret needs a value before
+anything references it, and the secrets the services read are created by the
+application root itself. Run the commands in one `bash` shell from the
+repository root, after setting the project id and the region:
 
-1. **Run the script** (above).
-2. **HCP Terraform workspace.** In the `opencampus` organization (or your
-   own; it's set in `infrastructure/application/01_main.tf`), create a
-   CLI-driven workspace for the environment. Give it:
-   - the variable set with the shared variables of
-     `infrastructure/application/00_variables.tf` (at opencampus.sh:
-     `eduhub-application`);
-   - the workspace variables for this environment (`project_id`, `region`,
-     `zone`, the service names and URLs);
-   - `GOOGLE_CREDENTIALS` as a sensitive environment variable: a JSON key of
-     the `terraform` service account with its newlines removed.
+```bash
+P='<project-id>'; R='<region>'
+```
 
-   ```bash
-   gcloud iam service-accounts keys create terraform-key.json \
-     --iam-account terraform@<project-id>.iam.gserviceaccount.com
-   ```
+How a
+deployment runs and how secrets are maintained afterwards:
+[infrastructure/README.md](../README.md).
 
-   Delete the local key file once it's stored.
-3. **CI key.** The key-managing user issues a JSON key of the `github`
-   service account:
+1. **Run the script** ([Usage](#usage)) and note the
+   [values for the workflow](#values-for-the-workflow).
+2. **Fill the pre-apply secrets**
+   ([above](#filling-the-pre-apply-secrets)): `terraform-tfvars`,
+   `cloudflare-api-token`, `keycloak-db-pw`, `hasura-db-pw`.
+3. **Set up GitHub.** The workflows deploy the branch `staging` in the GitHub
+   environment `staging` and `production` in `production`. In the
+   environment, set the variables the workflow reads:
 
    ```bash
-   gcloud iam service-accounts keys create github-key.json \
-     --iam-account github@<project-id>.iam.gserviceaccount.com
+   : "${P:?set P}" "${R:?set R}"; REPO='<owner>/<repo>'; ENV=staging
+   gh variable set PROJECT_ID --env "$ENV" --repo "$REPO" --body "$P"
+   gh variable set TF_STATE_BUCKET --env "$ENV" --repo "$REPO" --body "$P-tfstate"
+   gh variable set TF_STATE_ENCRYPTION_KEY --env "$ENV" --repo "$REPO" --body "projects/$P/locations/$R/keyRings/terraform-state/cryptoKeys/state"
+   gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --env "$ENV" --repo "$REPO" --body "$(gcloud iam workload-identity-pools providers describe github-oidc --workload-identity-pool github-actions --location global --project "$P" --format='value(name)')"
    ```
 
-4. **GitHub.** In the repository's GitHub environment for the branch
-   (`staging`, `production`), set the variables `PROJECT_ID`, `TF_WORKSPACE`,
-   `TF_WORKSPACE_ID` and the `NEXT_PUBLIC_*` URLs, and store the `github` key
-   as the secret the workflow reads (`GCP_EDUHUB_STAGING_KEY` or
-   `GCP_EDUHUB_PRODUCTION_KEY`). `TF_API_TOKEN` and `GCP_REGION` are shared
-   repository secrets. Delete the local key file afterwards.
-5. **First deployment.** Push to the branch; the infrastructure workflow
-   builds the images and runs `terraform apply` in `infrastructure/application`.
+   Also set the `NEXT_PUBLIC_*` URLs the workflow lists under
+   `prepare_environment`. The environment's branch policy must allow the
+   branch and pull requests into it, or the plan of a pull request can't
+   sign in.
+
+   The image builds still use a key of the `github` service account (ADR
+   0013 leaves them out). The key-managing user issues it and stores it as
+   the repository secret the workflow reads (`GCP_EDUHUB_STAGING_KEY` or
+   `GCP_EDUHUB_PRODUCTION_KEY`); `GCP_REGION` is a repository secret too:
+
+   ```bash
+   gcloud iam service-accounts keys create github-key.json --iam-account "github@$P.iam.gserviceaccount.com" && gh secret set GCP_EDUHUB_STAGING_KEY --repo "$REPO" < github-key.json; rm -f github-key.json
+   ```
+
+4. **Targeted apply: create the empty secrets.** A full apply would fail
+   now, because the services reference secrets that don't exist yet. Run
+   this once on your machine as a project owner, with OpenTofu in the
+   version of `required_version` in `infrastructure/application/01_main.tf`.
+   It creates only the `google_secret_manager_secret` resources.
+   `keycloak-db-pw` is one of them and exists already (the script created
+   it so you could fill it), so it is imported first:
+
+   ```bash
+   : "${P:?set P}" "${R:?set R}"; cd infrastructure/application
+   gcloud auth application-default login && gcloud auth application-default set-quota-project "$P"
+   export TF_VAR_state_encryption_key="projects/$P/locations/$R/keyRings/terraform-state/cryptoKeys/state"
+   export CLOUDFLARE_API_TOKEN="$(gcloud secrets versions access latest --secret=cloudflare-api-token --project "$P")"
+   VARS="$(mktemp)" && gcloud secrets versions access latest --secret=terraform-tfvars --project "$P" --out-file="$VARS"
+   tofu init -backend-config="bucket=$P-tfstate"
+   tofu import -var-file="$VARS" google_secret_manager_secret.keycloak_db_pw "projects/$P/secrets/keycloak-db-pw"
+   tofu apply -var-file="$VARS" $(grep -hoE '^resource "google_secret_manager_secret" "[a-z_]+"' ./*.tf | sed -E 's/.*" "(.*)"/-target=google_secret_manager_secret.\1/'); rm -f "$VARS"
+   cd ../..
+   ```
+
+   Read the plan before you confirm: it must list only secrets to create,
+   and not `keycloak-db-pw`.
+5. **Fill their values.** Every secret the services always reference needs
+   a version, also for a feature you don't use:
+   [Secrets](../README.md#secrets) has the list, the command to find secrets
+   without a value, the minimum lengths, and the command that stores a value
+   without a trailing newline. `hasura-db-url` and the secrets of the
+   optional features stay empty. For `mcp-proposal-secret`:
+
+   ```bash
+   scripts/generate-mcp-proposal-secret.sh --project "$P"
+   ```
+
+6. **Full apply.** Push to the branch (or open a pull request into it first
+   to read the plan). The infrastructure workflow builds the images and
+   runs `tofu apply` in `infrastructure/application`. From here on,
+   everything is deployed by CI.
+
+Afterwards, switch optional features on
+([value first, then the setting](../README.md#switching-an-optional-feature-on)),
+and for a project that existed before ADR 0013 take
+[`roles/owner` away from `terraform`](#removing-rolesowner-from-terraform).
