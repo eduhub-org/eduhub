@@ -256,9 +256,25 @@ jobs:
     environment:
       name: staging
       url: https://edu-staging.opencampus.sh
+    # id-token: keyless sign-in as the terraform account (Workload Identity
+    # Federation, ADR 0013); no long-lived key.
+    permissions:
+      contents: read
+      id-token: write
     env:
-      TF_WORKSPACE: ${{ vars.TF_WORKSPACE }}
-      TF_WORKSPACE_ID: ${{ vars.TF_WORKSPACE_ID }}
+      # One exact OpenTofu version; keep required_version in
+      # infrastructure/application/01_main.tf in step with it.
+      OPENTOFU_VERSION: "1.13.12"
+      PROJECT_ID: ${{ vars.PROJECT_ID }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      # Read already at init (state encryption), so not in the var file.
+      TF_VAR_state_encryption_key: ${{ vars.TF_STATE_ENCRYPTION_KEY }}
+      TF_VAR_keycloak_sha: ${{ needs.check_folder_changes.outputs.keycloak_sha }}
+      TF_VAR_hasura_sha: ${{ needs.check_folder_changes.outputs.hasura_sha }}
+      TF_VAR_frontend_sha: ${{ needs.check_folder_changes.outputs.frontend_sha }}
+      TF_VAR_functions_sha: ${{ needs.check_folder_changes.outputs.functions_sha }}
 
     defaults:
       run:
@@ -283,33 +299,55 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v4
+      # After checkout: the action writes its credential configuration (no
+      # key, only how to exchange GitHub's OIDC token) into the workspace.
+      - name: Sign in to Google Cloud as terraform
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
-          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: terraform@${{ vars.PROJECT_ID }}.iam.gserviceaccount.com
 
-      - name: Terraform Format
-        id: fmt
-        run: terraform fmt -check
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
 
-      - name: Terraform Init
-        id: init
-        run: terraform init -var="keycloak_sha=${{ needs.check_folder_changes.outputs.keycloak_sha }}" -var="hasura_sha=${{ needs.check_folder_changes.outputs.hasura_sha }}" -var="frontend_sha=${{ needs.check_folder_changes.outputs.frontend_sha }}" -var="functions_sha=${{ needs.check_folder_changes.outputs.functions_sha }}"
+      - name: Set up OpenTofu
+        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: ${{ env.OPENTOFU_VERSION }}
+          tofu_wrapper: false
 
-      - name: Terraform Validate
-        id: validate
-        run: terraform validate -no-color
+      # Neither value is printed: the token is masked before it goes into
+      # the environment, and the settings go to a file outside the checkout.
+      - name: Read the Cloudflare token and the deployment settings
+        run: |
+          set -euo pipefail
+          token="$(gcloud secrets versions access latest \
+            --secret=cloudflare-api-token --project="$PROJECT_ID")"
+          if [ -z "$token" ]; then
+            echo "::error::The cloudflare-api-token secret is empty."
+            exit 1
+          fi
+          echo "::add-mask::${token}"
+          printf 'CLOUDFLARE_API_TOKEN=%s\n' "$token" >> "$GITHUB_ENV"
+          unset token
+          umask 077
+          gcloud secrets versions access latest \
+            --secret=terraform-tfvars --project="$PROJECT_ID" \
+            --out-file="$RUNNER_TEMP/deployment.tfvars"
 
-      - name: Terraform Plan
-        id: plan
+      - name: OpenTofu Init
+        run: tofu init -input=false -backend-config="bucket=${TF_STATE_BUCKET}"
+
+      - name: OpenTofu Format
+        run: tofu fmt -check
+
+      - name: OpenTofu Validate
+        run: tofu validate -no-color
+
+      - name: OpenTofu Plan
         if: github.event_name == 'pull_request'
-        run: terraform plan -detailed-exitcode -no-color -input=false -var="keycloak_sha=${{ needs.check_folder_changes.outputs.keycloak_sha }}" -var="hasura_sha=${{ needs.check_folder_changes.outputs.hasura_sha }}" -var="frontend_sha=${{ needs.check_folder_changes.outputs.frontend_sha }}" -var="functions_sha=${{ needs.check_folder_changes.outputs.functions_sha }}"
-        continue-on-error: true
+        run: tofu plan -no-color -input=false -var-file="$RUNNER_TEMP/deployment.tfvars"
 
-      - name: Check for Plan Failure
-        if: steps.plan.outputs.exitcode == 1
-        run: exit 1
-
-      - name: Terraform Apply
+      - name: OpenTofu Apply
         if: (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/production') && github.event_name == 'push'
-        run: terraform apply -auto-approve -input=false -var="keycloak_sha=${{ needs.check_folder_changes.outputs.keycloak_sha }}" -var="hasura_sha=${{ needs.check_folder_changes.outputs.hasura_sha }}" -var="frontend_sha=${{ needs.check_folder_changes.outputs.frontend_sha }}" -var="functions_sha=${{ needs.check_folder_changes.outputs.functions_sha }}"
+        run: tofu apply -auto-approve -input=false -var-file="$RUNNER_TEMP/deployment.tfvars"
