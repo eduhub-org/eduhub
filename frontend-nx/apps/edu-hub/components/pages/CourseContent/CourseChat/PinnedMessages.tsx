@@ -78,7 +78,11 @@ const PinnedMessages: FC<PinnedMessagesProps> = ({ client, room, pinnedIds, even
   if (messages.length === 0) return null;
 
   return (
-    <section aria-label={t('pinned_title')} className="border-b border-border-primary px-4 py-3">
+    // Capped and scrollable, so pins never crowd out the newest messages and the composer.
+    <section
+      aria-label={t('pinned_title')}
+      className="max-h-[35%] shrink-0 overflow-y-auto border-b border-border-primary px-4 py-3"
+    >
       <ul className="flex flex-col gap-2">
         {messages.map((message) => (
           <li

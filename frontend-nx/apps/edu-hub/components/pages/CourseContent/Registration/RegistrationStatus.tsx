@@ -1,4 +1,4 @@
-import { FC } from 'react';
+import { FC, MouseEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { MdHourglassEmpty, MdCancel, MdError, MdMailOutline, MdAccessTime } from 'react-icons/md';
 
@@ -9,8 +9,7 @@ import { CourseWithEnrollment_Course_by_pk_CourseEnrollments } from '../../../..
 import { Button } from '../../../common/Button';
 import { useDisplayDate } from '../../../../helpers/dateTimeHelpers';
 import { isInvitationExpired } from './types';
-import { elementRoomUrl } from '../../../../utils/matrixRoom';
-import { useCourseChatsAvailable } from '../../../../hooks/courseChatsAvailable';
+import { elementRoomUrl, isMobileDevice, matrixToRoomUrl } from '../../../../utils/matrixRoom';
 
 /**
  * Props for the RegistrationStatus component
@@ -82,12 +81,14 @@ const courseActionButtonClassName =
 const CourseLinkInfos: FC<{ course: Course_Course_by_pk }> = ({ course }) => {
   const t = useTranslations('course');
 
-  const courseChatsAvailable = useCourseChatsAvailable();
+  const chatLink = buildCourseChatLink(course);
   const { matrixRoomId } = course as Course_Course_by_pk & { matrixRoomId?: string | null };
-  // With the embedded course chat on, the button opens it on the chats page;
-  // Element stays one click away in the chat's header.
-  const chatLink =
-    courseChatsAvailable && matrixRoomId ? `/chats?course=${course.id}` : buildCourseChatLink(course);
+  // Phones open the room through matrix.to, which hands it to an installed
+  // Matrix app such as Element X. Decided on click: the server cannot tell.
+  const openChatInApp = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!matrixRoomId || !isMobileDevice()) return;
+    event.currentTarget.href = matrixToRoomUrl(matrixRoomId);
+  };
   // The meeting link is only on the logged-in course query (CourseWithEnrollment):
   // Hasura returns it to confirmed participants, instructors and admins only.
   const onlineLocation = course.CourseLocations?.find((location) => location.locationOption === 'ONLINE') as
@@ -108,7 +109,7 @@ const CourseLinkInfos: FC<{ course: Course_Course_by_pk }> = ({ course }) => {
   return (
     <div className="flex flex-col items-center w-full gap-3">
       {chatLink && (
-        <Button className={courseActionButtonClassName} as="a" href={chatLink} filled>
+        <Button className={courseActionButtonClassName} as="a" href={chatLink} onClick={openChatInApp} filled>
           {t('general.to_course_chat')}
         </Button>
       )}

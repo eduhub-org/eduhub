@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/router';
 import { useTranslations } from 'next-intl';
-import { MdImage, MdOpenInNew, MdWifiOff } from 'react-icons/md';
+import { MdCloseFullscreen, MdImage, MdOpenInFull, MdOpenInNew, MdWifiOff } from 'react-icons/md';
 import { NotificationCountType, RoomEvent, RoomStateEvent } from 'matrix-js-sdk';
 import type { MatrixClient, MatrixEvent } from 'matrix-js-sdk';
 
@@ -80,6 +80,8 @@ const ChatRoom: FC<{
   const [readMarker, setReadMarker] = useState<string | null | undefined>(undefined);
   const listRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
+  // Whether the message list is on screen; the chat can sit below the fold.
+  const listOnScreen = useRef(false);
   const heightBeforeOlder = useRef<number | null>(null);
   const ownUserId = client.getUserId();
 
@@ -134,14 +136,14 @@ const ChatRoom: FC<{
     };
   }, [room, onMemberCountChange]);
 
-  // Someone reading the newest messages in a visible tab has read them: send a
-  // read receipt (m.read) for the last message, which resets the unread count
-  // on the server and so on every device.
+  // Someone reading the newest messages in a visible tab, with the chat on
+  // screen, has read them: send a read receipt (m.read) for the last message,
+  // which resets the unread count on the server and so on every device.
   const markRead = useCallback(() => {
     const last = events[events.length - 1];
     const lastId = last?.getId();
     if (!room || !last || !lastId || last.status || !ownUserId) return;
-    if (!stickToBottom.current || document.visibilityState !== 'visible') return;
+    if (!stickToBottom.current || !listOnScreen.current || document.visibilityState !== 'visible') return;
     if (last.getSender() === ownUserId || room.hasUserReadEvent(ownUserId, lastId)) return;
     client.sendReadReceipt(last).catch((error) => console.warn('Could not send read receipt', error));
   }, [client, room, events, ownUserId]);
@@ -151,6 +153,28 @@ const ChatRoom: FC<{
     document.addEventListener('visibilitychange', markRead);
     return () => document.removeEventListener('visibilitychange', markRead);
   }, [markRead]);
+
+  // Messages that arrived while the chat was scrolled out of view count as read
+  // once at least half of the message list comes into view.
+  const markReadRef = useRef(markRead);
+  markReadRef.current = markRead;
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return undefined;
+    if (typeof IntersectionObserver === 'undefined') {
+      listOnScreen.current = true;
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        listOnScreen.current = entry.isIntersecting;
+        if (entry.isIntersecting) markReadRef.current();
+      },
+      { threshold: 0.5 }
+    );
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [room]);
 
   const handleScroll = () => {
     const list = listRef.current;
@@ -448,16 +472,26 @@ interface CourseChatProps {
   courseTitle: string;
   /** The same room in Element; the header links to it. */
   elementHref?: string | null;
-  /** For the course page's chat tab on phones, which shows the unread count too. */
   onUnreadChange?: (count: number) => void;
+  /** Whether the panel is shown at full height; only with `onToggleExpanded`. */
+  expanded?: boolean;
+  /** Shows a button at the right of the header that grows or shrinks the panel. */
+  onToggleExpanded?: () => void;
 }
 
 /**
- * The course's Matrix room as a panel that fills its container: a column next
- * to the course on wide screens, the chat tab on phones. Load it with
+ * The course's Matrix room as a panel that fills its container: at the bottom
+ * of the course page, or beside the chat list on the chats page. Load it with
  * next/dynamic and `ssr: false`; it runs a sync loop in the browser.
  */
-const CourseChat: FC<CourseChatProps> = ({ roomId, courseTitle, elementHref, onUnreadChange }) => {
+const CourseChat: FC<CourseChatProps> = ({
+  roomId,
+  courseTitle,
+  elementHref,
+  onUnreadChange,
+  expanded = false,
+  onToggleExpanded,
+}) => {
   const t = useTranslations('matrixChat');
   const router = useRouter();
   const status = useMatrixClient();
@@ -551,6 +585,22 @@ const CourseChat: FC<CourseChatProps> = ({ roomId, courseTitle, elementHref, onU
           >
             <MdOpenInNew aria-hidden="true" className="h-5 w-5" />
           </a>
+        )}
+        {onToggleExpanded && (
+          <button
+            type="button"
+            onClick={onToggleExpanded}
+            aria-expanded={expanded}
+            title={t(expanded ? 'collapse' : 'expand')}
+            aria-label={t(expanded ? 'collapse' : 'expand')}
+            className="rounded-md p-1 text-label-secondary hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            {expanded ? (
+              <MdCloseFullscreen aria-hidden="true" className="h-5 w-5" />
+            ) : (
+              <MdOpenInFull aria-hidden="true" className="h-5 w-5" />
+            )}
+          </button>
         )}
       </header>
       {content}

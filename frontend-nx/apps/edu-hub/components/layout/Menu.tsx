@@ -164,7 +164,8 @@ export const Menu: FC<IProps> = ({ anchorElement, isVisible, setVisible }) => {
         {t('menu.my_certificates')}
       </MenuItem>
 
-      {courseChatsAvailable && (
+      {/* Admins only while the course chat is still being tried out in production. */}
+      {isAdmin && courseChatsAvailable && (
         <MenuItem component={Link} href="/chats" onClick={closeMenu} selected={isActiveRoute('/chats')}>
           {t('menu.chats')}
         </MenuItem>
