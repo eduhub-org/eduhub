@@ -1,6 +1,6 @@
-import { FC, useEffect, useRef, useState } from 'react';
+import { FC, useEffect, useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { MdPushPin } from 'react-icons/md';
+import { MdExpandLess, MdExpandMore, MdPushPin } from 'react-icons/md';
 import { EventType, RoomEvent } from 'matrix-js-sdk';
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk';
 
@@ -23,13 +23,19 @@ interface PinnedMessagesProps {
 const bodyOf = (content: Record<string, unknown> | undefined): string | null =>
   typeof content?.body === 'string' ? content.body : null;
 
-/** Announcements pinned by the instructors, newest pin first, above the timeline. */
+/**
+ * Announcements pinned by the instructors, newest pin first, above the timeline.
+ * Folded into one line by default, so they never take the room of the messages;
+ * a click unfolds them in full.
+ */
 const PinnedMessages: FC<PinnedMessagesProps> = ({ client, room, pinnedIds, events, canPin, onUnpin }) => {
   const t = useTranslations('matrixChat');
   const [messages, setMessages] = useState<PinnedMessage[]>([]);
   // Pins fetched from the server, so new messages in the timeline do not fetch them again.
   const fetched = useRef(new Map<string, PinnedMessage>());
   const [redactions, setRedactions] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const listId = useId();
 
   // A pin deleted after it was fetched has to be fetched again to show as
   // deleted. RoomEvent.Redaction only fires for messages in the loaded
@@ -77,43 +83,64 @@ const PinnedMessages: FC<PinnedMessagesProps> = ({ client, room, pinnedIds, even
 
   if (messages.length === 0) return null;
 
+  const senderName = (message: PinnedMessage) => room.getMember(message.sender)?.name ?? message.sender;
+  const newest = messages[0];
+
   return (
-    // Capped and scrollable, so pins never crowd out the newest messages and the composer.
-    <section
-      aria-label={t('pinned_title')}
-      className="max-h-[35%] shrink-0 overflow-y-auto border-b border-border-primary px-4 py-3"
-    >
-      <ul className="flex flex-col gap-2">
-        {messages.map((message) => (
-          <li
-            key={message.id}
-            className="flex items-start gap-3 rounded-xl border border-[color-mix(in_srgb,var(--eduhub-warning)_40%,transparent)] bg-[color-mix(in_srgb,var(--eduhub-warning)_10%,transparent)] px-3 py-2 text-sm"
-          >
-            <MdPushPin aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-warning">
-                {t('pinned_title')} · {room.getMember(message.sender)?.name ?? message.sender}
-              </p>
-              <p
-                className={`mt-0.5 line-clamp-2 whitespace-pre-wrap break-words text-label-primary ${
-                  message.body === null ? 'italic opacity-80' : ''
-                }`}
-              >
-                {message.body ?? t('deleted')}
-              </p>
-            </div>
-            {canPin && (
-              <button
-                type="button"
-                onClick={() => onUnpin(message.id)}
-                className="shrink-0 text-xs text-label-secondary underline hover:text-brand"
-              >
-                {t('unpin')}
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
+    <section aria-label={t('pinned_title')} className="shrink-0 border-b border-border-primary">
+      <button
+        type="button"
+        onClick={() => setExpanded((value) => !value)}
+        aria-expanded={expanded}
+        aria-controls={listId}
+        title={t(expanded ? 'pinned_hide' : 'pinned_show')}
+        className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs hover:bg-[color-mix(in_srgb,var(--eduhub-warning)_10%,transparent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+      >
+        <MdPushPin aria-hidden="true" className="h-4 w-4 shrink-0 text-warning" />
+        <span className="shrink-0 font-semibold text-warning">{t('pinned_count', { count: messages.length })}</span>
+        {!expanded && (
+          <span className={`min-w-0 flex-1 truncate text-label-secondary ${newest.body === null ? 'italic' : ''}`}>
+            {newest.body ?? t('deleted')}
+          </span>
+        )}
+        {expanded && <span className="flex-1" />}
+        {expanded ? (
+          <MdExpandLess aria-hidden="true" className="h-4 w-4 shrink-0 text-label-secondary" />
+        ) : (
+          <MdExpandMore aria-hidden="true" className="h-4 w-4 shrink-0 text-label-secondary" />
+        )}
+      </button>
+      {expanded && (
+        // Capped and scrollable, so even unfolded pins leave room for the newest messages and the composer.
+        <ul id={listId} className="flex max-h-[min(50vh,24rem)] flex-col gap-2 overflow-y-auto px-4 pb-3">
+          {messages.map((message) => (
+            <li
+              key={message.id}
+              className="flex items-start gap-3 rounded-xl border border-[color-mix(in_srgb,var(--eduhub-warning)_40%,transparent)] bg-[color-mix(in_srgb,var(--eduhub-warning)_10%,transparent)] px-3 py-2 text-sm"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-warning">{senderName(message)}</p>
+                <p
+                  className={`mt-0.5 whitespace-pre-wrap break-words text-label-primary ${
+                    message.body === null ? 'italic opacity-80' : ''
+                  }`}
+                >
+                  {message.body ?? t('deleted')}
+                </p>
+              </div>
+              {canPin && (
+                <button
+                  type="button"
+                  onClick={() => onUnpin(message.id)}
+                  className="shrink-0 text-xs text-label-secondary underline hover:text-brand"
+                >
+                  {t('unpin')}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 };

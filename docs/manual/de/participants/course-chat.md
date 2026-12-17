@@ -31,7 +31,7 @@ Schlägt die Anmeldeseite das Konto einer anderen Person vor, zum Beispiel auf e
 - Mit **Ältere Nachrichten laden** siehst Du frühere Nachrichten.
 - Konnte eine Nachricht nicht gesendet werden, steht darunter **Nicht gesendet.** Mit **Erneut senden** versuchst Du es noch einmal.
 - Deine eigenen Nachrichten kannst Du **Löschen**: Fahr mit der Maus über die Nachricht, oder halte sie auf dem Handy gedrückt. Sie verschwindet dann für alle; das lässt sich nicht rückgängig machen.
-- Unter **Angeheftet** stehen wichtige Nachrichten, die die Kursleitung oben festhält.
+- Wichtige Nachrichten, die die Kursleitung oben festhält, stehen eingeklappt in einer Zeile mit Stecknadel, zum Beispiel **2 angeheftete Nachrichten**, daneben der Anfang der neuesten. Ein Klick auf die Zeile klappt sie ganz auf, ein zweiter wieder zu.
 - Der Chat zeigt an, wie viele neue Nachrichten Du noch nicht gesehen hast. Eine Linie **Neue Nachrichten** markiert, wo Du zuletzt aufgehört hast.
 
 Antworten und bearbeitete Nachrichten siehst Du im Kurs-Chat. Auf eine Nachricht antworten oder eine Nachricht bearbeiten kannst Du in EduHub nicht; dafür nutzt Du die Element-App.

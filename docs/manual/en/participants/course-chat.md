@@ -31,7 +31,7 @@ If the login page offers someone else's account, for example on a shared compute
 - **Load older messages** shows earlier messages.
 - If a message could not be sent, it says **Not sent.** below it. **Send again** tries once more.
 - You can **Delete** your own messages: move the mouse over the message, or press and hold it on a phone. It disappears for everyone; this cannot be undone.
-- **Pinned** shows important messages the instructors keep at the top.
+- Important messages the instructors keep at the top are folded into one line with a pin, for example **2 pinned messages**, followed by the start of the newest one. Click the line to unfold them in full, and again to fold them.
 - The chat shows how many new messages you have not seen yet. A **New messages** line marks where you left off.
 
 You see replies and edited messages in the course chat. You cannot reply to a message or edit a message in EduHub; use the Element app for that.
