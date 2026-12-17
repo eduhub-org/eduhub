@@ -7,7 +7,7 @@ import MatrixAuthStatus from '../../components/pages/MatrixAuth/MatrixAuthStatus
 import { useAppSettings } from '../../contexts/AppSettingsContext';
 import { useSignedInUserId } from '../../hooks/authentication';
 import { safeReturnTo } from '../../lib/matrix/config';
-import { markMatrixLoginPopup } from '../../lib/matrix/session';
+import { markMatrixLoginPopup, takeMatrixLoginPopup } from '../../lib/matrix/session';
 import { MatrixLoginError, startMatrixLogin } from '../../lib/matrix/oauth';
 
 /**
@@ -27,7 +27,10 @@ const MatrixLoginPage = () => {
 
   useEffect(() => {
     if (!router.isReady || status === 'loading' || settingsLoading || started.current) return;
+    // Write the mark either way: a popup login abandoned earlier in this tab
+    // must not make this same-tab login close the window at the end.
     if (router.query.popup === '1') markMatrixLoginPopup();
+    else takeMatrixLoginPopup();
 
     // Feature flag (Settings → Course chat): no chat, no chat login.
     if (!matrixChatEnabled) {
