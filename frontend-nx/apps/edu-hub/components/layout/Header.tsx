@@ -74,7 +74,7 @@ export const Header: FC = () => {
         <ClientOnly>
           <div className="shrink-0">
             {isLoggedIn && user ? (
-              <div className="flex">
+              <div className="flex items-center">
                 <div className="flex">
                   {/* A real <button>, not a clickable <div>: the click has to move focus onto the
                       trigger before the menu opens. With nothing focused (document.body), Chrome

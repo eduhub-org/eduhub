@@ -9,7 +9,12 @@ const PAID_REGISTRATION_TYPES = ['DIRECT_CONFIRMATION_AND_PAYMENT', 'DIRECT_WITH
 
 // Mails that tell someone they have a place: these carry the course's sessions
 // as an .ics file, so the dates can go straight into their calendar.
-const CALENDAR_TEMPLATE_TYPES = ['REGISTRATION_CONFIRMED', 'APPLICATION_CONFIRMED', 'WAITLIST_CONFIRMED'];
+const CALENDAR_TEMPLATE_TYPES = [
+  'REGISTRATION_CONFIRMED',
+  'APPLICATION_CONFIRMED',
+  'WAITLIST_CONFIRMED',
+  'GUEST_ENROLLED_BY_ORGANIZER',
+];
 
 /**
  * Sends enrollment status emails when CourseEnrollment status or invitationExpirationDate changes
@@ -201,6 +206,16 @@ export default async function sendEnrollmentEmail(req, logger) {
         baseTemplateType = 'WAITLIST_PROMOTED';
       } else if (fromWaitlist && enrollment.status === 'CONFIRMED') {
         baseTemplateType = 'WAITLIST_CONFIRMED';
+      } else if (op === 'INSERT' && enrollment.status === 'CONFIRMED' && enrollmentDetails.User?.status === 'GUEST') {
+        // A guest who registers themself is REGISTERED, and the account search
+        // lists active accounts only, so a new CONFIRMED guest enrollment comes
+        // from an Organizer enrolling them (enrollGuestForCourse, ADR 0012).
+        // They never asked for this mail, so it says who entered their data,
+        // links the privacy policy and, via the guest footer, their manage link.
+        // Status changes later on (also enrollGuestForCourse confirming a
+        // cancelled one again) send the ordinary mails, as
+        // helpers/enrollmentStatusEmail.ts predicts for organizers.
+        baseTemplateType = 'GUEST_ENROLLED_BY_ORGANIZER';
       } else {
         switch (enrollment.status) {
           case 'APPLIED':

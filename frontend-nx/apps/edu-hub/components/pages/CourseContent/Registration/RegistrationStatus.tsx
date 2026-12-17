@@ -1,4 +1,4 @@
-import { FC } from 'react';
+import { FC, MouseEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { MdHourglassEmpty, MdCancel, MdError, MdMailOutline, MdAccessTime } from 'react-icons/md';
 
@@ -9,6 +9,7 @@ import { CourseWithEnrollment_Course_by_pk_CourseEnrollments } from '../../../..
 import { Button } from '../../../common/Button';
 import { useDisplayDate } from '../../../../helpers/dateTimeHelpers';
 import { isInvitationExpired } from './types';
+import { elementRoomUrl, isMobileDevice, matrixToRoomUrl } from '../../../../utils/matrixRoom';
 
 /**
  * Props for the RegistrationStatus component
@@ -61,13 +62,9 @@ const getSafeExternalUrl = (value: string | null | undefined): string | null => 
   }
 };
 
-const buildCourseChatLink = (course: Course_Course_by_pk & { matrixRoomId?: string | null }): string | null => {
-  const matrixRoomId = course.matrixRoomId;
-  const elementBaseUrl = process.env.NEXT_PUBLIC_MATRIX_ELEMENT_CLIENT_URL?.replace(/\/+$/, '');
-  if (matrixRoomId && elementBaseUrl) {
-    return `${elementBaseUrl}/#/room/${matrixRoomId}`;
-  }
-  return course.chatLink ?? null;
+export const buildCourseChatLink = (course: Course_Course_by_pk & { matrixRoomId?: string | null }): string | null => {
+  const elementUrl = course.matrixRoomId ? elementRoomUrl(course.matrixRoomId) : null;
+  return elementUrl ?? course.chatLink ?? null;
 };
 
 /**
@@ -85,6 +82,13 @@ const CourseLinkInfos: FC<{ course: Course_Course_by_pk }> = ({ course }) => {
   const t = useTranslations('course');
 
   const chatLink = buildCourseChatLink(course);
+  const { matrixRoomId } = course as Course_Course_by_pk & { matrixRoomId?: string | null };
+  // Phones open the room through matrix.to, which hands it to an installed
+  // Matrix app such as Element X. Decided on click: the server cannot tell.
+  const openChatInApp = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!matrixRoomId || !isMobileDevice()) return;
+    event.currentTarget.href = matrixToRoomUrl(matrixRoomId);
+  };
   // The meeting link is only on the logged-in course query (CourseWithEnrollment):
   // Hasura returns it to confirmed participants, instructors and admins only.
   const onlineLocation = course.CourseLocations?.find((location) => location.locationOption === 'ONLINE') as
@@ -105,7 +109,7 @@ const CourseLinkInfos: FC<{ course: Course_Course_by_pk }> = ({ course }) => {
   return (
     <div className="flex flex-col items-center w-full gap-3">
       {chatLink && (
-        <Button className={courseActionButtonClassName} as="a" href={chatLink} filled>
+        <Button className={courseActionButtonClassName} as="a" href={chatLink} onClick={openChatInApp} filled>
           {t('general.to_course_chat')}
         </Button>
       )}

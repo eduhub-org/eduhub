@@ -62,6 +62,28 @@ export interface ManagedCourseParticipantExport_Course_by_pk_CourseEnrollments {
   User: ManagedCourseParticipantExport_Course_by_pk_CourseEnrollments_User;
 }
 
+export interface ManagedCourseParticipantExport_Course_by_pk_CourseInstructors_User {
+  __typename: "User";
+  id: any;
+  /**
+   * The user's first name
+   */
+  firstName: string;
+  /**
+   * The user's last name
+   */
+  lastName: string;
+}
+
+export interface ManagedCourseParticipantExport_Course_by_pk_CourseInstructors {
+  __typename: "CourseInstructor";
+  id: number;
+  /**
+   * An object relationship
+   */
+  User: ManagedCourseParticipantExport_Course_by_pk_CourseInstructors_User;
+}
+
 export interface ManagedCourseParticipantExport_Course_by_pk {
   __typename: "Course";
   id: number;
@@ -77,6 +99,10 @@ export interface ManagedCourseParticipantExport_Course_by_pk {
    * An array relationship
    */
   CourseEnrollments: ManagedCourseParticipantExport_Course_by_pk_CourseEnrollments[];
+  /**
+   * An array relationship
+   */
+  CourseInstructors: ManagedCourseParticipantExport_Course_by_pk_CourseInstructors[];
 }
 
 export interface ManagedCourseParticipantExport {

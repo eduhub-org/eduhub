@@ -14,6 +14,10 @@ export interface RemoveAchievementCertificates_update_CourseEnrollment_returning
    * URL to the file containing the user's achievement certificate (if he obtained one)
    */
   achievementCertificateURL: string | null;
+  /**
+   * When the achievement certificate was removed; cleared when it is issued again. Account deletion does not set it. Set by a trigger.
+   */
+  achievementCertificateWithdrawnAt: any | null;
 }
 
 export interface RemoveAchievementCertificates_update_CourseEnrollment {

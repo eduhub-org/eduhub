@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, expect, it, jest } from '@jest/globals';
 
 const request = jest.fn();
 const deleteFile = jest.fn();
@@ -38,7 +38,17 @@ const user = () => ({
   CourseEnrollments: [{ id: 8, achievementCertificateURL: 'achievement.pdf', attendanceCertificateURL: 'attendance.pdf' }],
   OrganizationNewsletterSubscriptions: [{ status: 'SUBSCRIBED' }],
 });
+// deleteMyAccount treats a set MATRIX_HOMESERVER_URL as "Matrix is configured".
+// Run without it, as in CI, so a local .env with the Matrix stack does not
+// change the results; tests that need it set it themselves.
+const savedHomeserverUrl = process.env.MATRIX_HOMESERVER_URL;
+afterEach(() => {
+  if (savedHomeserverUrl === undefined) delete process.env.MATRIX_HOMESERVER_URL;
+  else process.env.MATRIX_HOMESERVER_URL = savedHomeserverUrl;
+});
+
 beforeEach(() => {
+  delete process.env.MATRIX_HOMESERVER_URL;
   jest.clearAllMocks();
   request.mockImplementation(async (_endpoint, document) => {
     if (document.includes('query AccountDeletionData')) return {
@@ -102,6 +112,35 @@ it('deletes every certificate type, the profile image and resized versions', asy
   expect(erasure).toMatch(/^\s*update_Attendance\(/m);
   expect(unsubscribe.mock.invocationCallOrder[0]).toBeLessThan(request.mock.invocationCallOrder[1]);
   expect(request.mock.invocationCallOrder[1]).toBeLessThan(deleteIdentity.mock.invocationCallOrder[0]);
+});
+
+// The erase mutation's `_set` block for one root field, e.g. update_User_by_pk.
+const setBlock = (mutation, field) => mutation.match(new RegExp(`^\\s*${field}\\([^]*?_set: \\{([^}]*)\\}`, 'm'))[1];
+
+it('keeps the location and occupation that funder reports need (ADR 0011)', async () => {
+  await deleteMyAccount(req(), logger);
+  const erasure = request.mock.calls[1][1];
+  expect(setBlock(erasure, 'update_User_by_pk')).not.toMatch(/\boccupation\b/);
+  expect(setBlock(erasure, 'update_CourseEnrollment')).not.toMatch(/\blocation\b/);
+});
+
+it('still erases certificate links and all other personal fields', async () => {
+  await deleteMyAccount(req(), logger);
+  const erasure = request.mock.calls[1][1];
+  const userSet = setBlock(erasure, 'update_User_by_pk');
+  for (const field of [
+    'firstName', 'lastName', 'email', 'picture', 'externalProfile', 'matriculationNumber',
+    'organizationId', 'organizationName', 'zipCode', 'country', 'city', 'addressLine1',
+    'addressLine2', 'matrixUserHandle', 'anonymousId', 'newsletterRegistration', 'status',
+  ]) expect(userSet).toMatch(new RegExp(`\\b${field}:`));
+  const enrollmentSet = setBlock(erasure, 'update_CourseEnrollment');
+  for (const field of [
+    'motivationLetter', 'motivationRating', 'questionnaireResponse', 'cancellationRequestReason',
+    'billingOrganizationId', 'achievementCertificateURL', 'attendanceCertificateURL',
+  ]) expect(enrollmentSet).toMatch(new RegExp(`\\b${field}:`));
+  expect(enrollmentSet).toMatch(/achievementCertificateURL: null/);
+  expect(enrollmentSet).toMatch(/attendanceCertificateURL: null/);
+  expect(setBlock(erasure, 'update_CourseInstructor')).toMatch(/certificateURL: null/);
 });
 
 it('preserves database data, identity and paths for retry when storage cleanup fails', async () => {

@@ -1004,6 +1004,14 @@ export const MANAGED_COURSE_PARTICIPANT_EXPORT = gql`
           }
         }
       }
+      CourseInstructors(order_by: { id: asc }) {
+        id
+        User {
+          id
+          firstName
+          lastName
+        }
+      }
     }
   }
 `;

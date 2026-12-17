@@ -14,6 +14,10 @@ export interface RemoveAttendanceCertificates_update_CourseEnrollment_returning 
    * URL to the file containing the user's attendance certificate (if he obtained one)
    */
   attendanceCertificateURL: string | null;
+  /**
+   * When the attendance certificate was removed; cleared when it is issued again. Account deletion does not set it. Set by a trigger.
+   */
+  attendanceCertificateWithdrawnAt: any | null;
 }
 
 export interface RemoveAttendanceCertificates_update_CourseEnrollment {

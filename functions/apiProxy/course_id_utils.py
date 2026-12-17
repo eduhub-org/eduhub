@@ -63,3 +63,13 @@ def generate_course_hash_id(course_id, location_id=None):
         id_str = str(course_id)
     return generate_uuid_from_id(id_str)
 
+
+
+def generate_parent_course_id(course_id):
+    """
+    The id of a Course as the parent of its Course Instances (Participants
+    API v2). A UUID v5 like the instance ids, but from the name
+    "course:{course_id}", which no instance id is made from: a Course without
+    locations has the instance id of "{course_id}", and both ids differ.
+    """
+    return generate_uuid_from_id(f"course:{course_id}")

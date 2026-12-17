@@ -3748,8 +3748,10 @@ INSERT INTO public."CourseFundingOrganization" (id, "courseId", "organizationId"
   (6, 7004, 501),
   (7, 7004, 502),
   (8, 7004, 503),
-  (11, 7000, 502)
-ON CONFLICT (id) DO NOTHING;
+  (11, 7000, 502),
+  -- Funded by the organization of the test API key (Participants API tests)
+  (13, 7009, 160)
+ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public."Organization_id_seq"',
   GREATEST((SELECT max(id) FROM public."Organization"),

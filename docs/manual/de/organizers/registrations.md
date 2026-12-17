@@ -4,7 +4,7 @@ slug: organizers/registrations
 audience: [organizer, admin]
 order: 30
 language: de
-summary: Bewerbungen bewerten, Einladungen und Absagen senden, Einladungsfristen, Nachrücken von der Warteliste, Überbuchung und Anmeldungen stornieren.
+summary: Bewerbungen bewerten, Einladungen und Absagen senden, Einladungsfristen, Nachrücken von der Warteliste, Überbuchung, Gäste ohne Konto anmelden, Teilnehmende exportieren, Namensschilder drucken und Anmeldungen stornieren.
 ---
 
 Anmeldungen bearbeitest Du auf dem Anmeldereiter der Verwaltungsseite des Kurses. Je nach Anmeldeart heißt er **Bewerbungen**, **Registrierungen** oder **Registrierungen und Zahlungen**. Kurse mit externem Anmeldelink haben diesen Reiter nicht.
@@ -43,9 +43,60 @@ Freie Plätze gehören zuerst der Warteliste. Neue Personen können sich erst wi
 
 Du kannst mehr Plätze vergeben, als der Kurs hat, zum Beispiel weil Du mit Absagen rechnest. Vorher warnt Dich EduHub, um wie viele Plätze Du überbuchen würdest. Wer sich selbst anmeldet, kann einen Kurs nie überbuchen.
 
+## Gäste ohne Konto anmelden
+
+Mit **Teilnehmende hinzufügen/bearbeiten** und der Option **Gast ohne Konto** meldest Du eine Person an, die kein EduHub-Konto hat, zum Beispiel jemanden, der ohne Anmeldung zur Veranstaltung kommt. Trag Vor- und Nachname, E-Mail-Adresse und auf Wunsch die Organisation ein und klick auf **Gast anmelden**.
+
+- Die Anmeldung ist sofort bestätigt, ohne dass die Person einen Link anklicken muss. Das geht auch, wenn die Gast-Anmeldung für die Veranstaltung ausgeschaltet ist; der Schalter gilt nur für das öffentliche Formular.
+- Die Person bekommt eine Info-E-Mail im Namen der Veranstaltung mit Datum und Ort, der Datenschutzerklärung und einem Link, über den sie die Anmeldung stornieren und ihre Daten löschen lassen kann. Einen Newsletter bekommt sie nicht. War sie schon einmal für diese Veranstaltung angemeldet und hat storniert, bekommt sie stattdessen die übliche Bestätigungs-E-Mail.
+- Gehört die E-Mail-Adresse schon zu einem Konto, meldet EduHub dieses Konto an und sagt Dir das. Die Person bekommt dann die übliche Bestätigungs-E-Mail. Es entsteht nie ein zweiter Datensatz für dieselbe Adresse.
+- Hat die Person in diesem Kurs schon einen bestätigten, angemeldeten oder abgeschlossenen Platz, bleibt alles, wie es ist: Der Status ändert sich nicht, es geht keine E-Mail raus, und das Formular sagt Dir, dass die Person schon angemeldet ist.
+- Ist kein Platz mehr frei, warnt Dich das Formular vor der Überbuchung.
+- Trag nur Personen ein, die mit der Anmeldung einverstanden sind.
+
+Nach jeder Anmeldung ist das Formular wieder leer, sodass Du mehrere Gäste nacheinander eintragen kannst.
+
+## Teilnehmende exportieren
+
+**Teilnehmende exportieren** enthält alle angemeldeten, bestätigten und abgeschlossenen Teilnehmenden:
+
+- **Teilnahmeliste (CSV für Excel)** für Tabellen und Serienbriefe.
+- **Anwesenheitsliste (Drucken / PDF)** zum Abhaken vor Ort. Sie öffnet den Druckdialog Deines Browsers.
+- **Namensschilder (PDF)** öffnet einen Dialog, siehe unten.
+
+### Namensschilder
+
+Im Dialog **Namensschilder** wählst Du das Format:
+
+- **Etikettenbogen Avery Zweckform L4785**: 10 Etiketten à 80 × 50 mm pro A4-Bogen. Die Bögen L4786, L4787 und J4785 haben dieselben Maße.
+- **Normales A4-Papier mit Schnittlinien**: 10 Schilder à 90 × 55 mm pro Seite, zum Ausschneiden entlang der gestrichelten Linien, etwa für Namensschild-Hüllen.
+
+EduHub merkt sich das zuletzt gewählte Format in Deinem Browser.
+
+Bei Etikettenbögen wählst Du unter **Erstes freies Etikett**, wo der Druck beginnt. So kannst Du einen angebrochenen Bogen aufbrauchen: Die Etiketten davor bleiben leer, und wenn ein Bogen voll ist, geht es auf dem nächsten oben links weiter.
+
+Außer den Teilnehmenden kann das PDF Namensschilder für Personen enthalten, die sich nicht angemeldet haben:
+
+- **Team**: Die Kursleitenden stehen automatisch in der Liste. Ihr Namensschild zeigt statt der Organisation eine **Rollenzeile**, vorgegeben ist „Team“. Du kannst sie ändern, etwa in „Moderation“ oder „Vortrag“, oder den Haken bei allen rausnehmen, die nicht dabei sind. Wer leitet und zugleich teilnimmt, bekommt nur ein Namensschild: das als Teilnehmende, mit der eigenen Organisation. Der Dialog weist darauf hin, und die Rollenzeile lässt sich dann nicht ändern.
+- **Weitere Personen**: Helfende, Technik und alle anderen, die nicht teilnehmen. Gib Vor- und Nachnamen und optional eine Organisation oder Rollenzeile ein und klicke auf **Hinzufügen**. Sie stehen nur auf den Namensschildern, nicht auf der Anwesenheitsliste oder in der CSV.
+- **Leere Namensschilder**: die Anzahl leerer Schilder für Spontane, die ihren Namen von Hand eintragen.
+
+Um eine weitere Person als Teilnehmende anzumelden, zum Beispiel jemanden, der spontan kommt, klick neben ihr auf **Anmelden**. Das Formular ist das aus **Teilnehmende hinzufügen/bearbeiten**, nur ohne Statusauswahl: Die Anmeldung ist immer bestätigt.
+
+- Als Admin oder Kursleitung kannst Du das EduHub-Konto der Person auswählen; vor dem Bestätigen siehst Du, welche E-Mail sie bekommt. Wählst Du mehrere Konten, bleibt die weitere Person auf der Liste, weil EduHub nicht weiß, welches davon sie war: Entferne sie selbst, falls sie dabei war.
+- Bei **Gast ohne Konto** ist der Name schon eingetragen; ergänz die E-Mail-Adresse und auf Wunsch die Organisation und klick auf **Gast anmelden**. Die Rollenzeile bleibt nur auf dem Namensschild und wird nicht als Organisation der Person gespeichert. Es gilt alles, was oben unter „Gäste ohne Konto anmelden“ steht, auch dass eine Adresse mit vorhandenem Konto dieses Konto anmeldet. Der Dialog sagt Dir, was passiert ist.
+
+Nach der Anmeldung nimmt die Person teil: Sie verschwindet aus der Liste der weiteren Personen und bekommt genau ein Namensschild, als Teilnehmende.
+
+Dein Browser merkt sich die weiteren Personen und geänderten Rollenzeilen für diesen Kurs, damit Du am nächsten Veranstaltungstag nachdrucken kannst, ohne sie neu einzutippen. In EduHub werden sie nicht gespeichert. **Gemerkte Einträge löschen** entfernt sie.
+
+**PDF herunterladen** erstellt das PDF auf Deinem Gerät; die Daten werden dafür nirgends hingeschickt. Jedes Namensschild zeigt groß den Vornamen, darunter Nachnamen und Organisation oder Rollenzeile und klein den Kurstitel. Zuerst kommen die Teilnehmenden, nach Nachnamen von A bis Z sortiert, dann Team und weitere Personen, zuletzt die leeren Namensschilder. Lange Namen werden kleiner gesetzt, nie abgeschnitten.
+
+Drucke das PDF in **Originalgröße** (100 %), nicht „An Seite anpassen“, sonst passen die Schilder nicht auf die Etiketten.
+
 ## Weitere Aktionen
 
 - **Ausgewählte Registrierungen stornieren** storniert Anmeldungen im Namen der Personen.
-- Du kannst Personen nach Status oder Bewertung per E-Mail anschreiben und die Teilnehmendenliste exportieren.
+- Du kannst Personen nach Status oder Bewertung per E-Mail anschreiben.
 - Stornierungsanfragen für kostenpflichtige Anmeldungen kommen bei Dir an; Du entscheidest über die Stornierung und eine mögliche Erstattung.
-- Nur Admins können Teilnehmende von Hand hinzufügen oder bearbeiten (**Teilnehmende hinzufügen/bearbeiten**).
+- Personen mit EduHub-Konto aus der Liste aller Konten hinzufügen oder ihren Status von Hand ändern können nur Admins und die Kursleitung (**Teilnehmende hinzufügen/bearbeiten**, Option **Personen mit EduHub-Konto**). Als Org-Admin meldest Du Personen über ihre E-Mail-Adresse an (siehe oben).

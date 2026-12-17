@@ -46,6 +46,7 @@ import sendCourseUpdateEmail from "./sendCourseUpdateEmail/index.js";
 import notifySessionParticipants from "./notifySessionParticipants/index.js";
 import registerGuestForCourse from "./registerGuestForCourse/index.js";
 import confirmGuestRegistration from "./confirmGuestRegistration/index.js";
+import enrollGuestForCourse from "./enrollGuestForCourse/index.js";
 import manageGuestRegistration from "./manageGuestRegistration/index.js";
 import manageTestEnrollment from "./manageTestEnrollment/index.js";
 import syncRausgegangenEvent from "./syncRausgegangenEvent/index.js";
@@ -156,6 +157,7 @@ export const callNodeFunctionHandlers = {
   notifySessionParticipants,
   registerGuestForCourse,
   confirmGuestRegistration,
+  enrollGuestForCourse,
   manageGuestRegistration,
   manageTestEnrollment,
   syncRausgegangenEvent,

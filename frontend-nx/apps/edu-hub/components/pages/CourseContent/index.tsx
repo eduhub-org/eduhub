@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { FC, useState, useEffect, useCallback } from 'react';
+import dynamic from 'next/dynamic';
+import { FC, useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { CircularProgress } from '@mui/material';
 
@@ -19,6 +20,7 @@ import { DescriptionFields } from './DescriptionFields';
 import { FundingOrganizations } from './FundingOrganizations';
 import CourseProjectsSection from '../../common/TileSlider/CourseProjectsSection';
 import { RegistrationRail } from './RegistrationRail';
+import { buildCourseChatLink } from './Registration/RegistrationStatus';
 import { LearningGoals } from './LearningGoals';
 import { Sessions } from './Sessions';
 import { CourseParticipants } from './CourseParticipants';
@@ -39,6 +41,11 @@ import { useIsCourseWithEnrollment } from '../../../hooks/course';
 import { coursePath } from '../../../helpers/coursePath';
 import NotificationSnackbar from '../../common/dialogs/NotificationSnackbar';
 import { useDeclareParticipantPreview } from '../../../contexts/ParticipantPreviewContext';
+import { useCourseChatsAvailable } from '../../../hooks/courseChatsAvailable';
+
+// Browser only: it reads the Matrix session from localStorage and runs a sync
+// loop, and keeps matrix-js-sdk out of the server bundle.
+const CourseChat = dynamic(() => import('./CourseChat'), { ssr: false });
 
 /**
  * Page rhythm. Every vertical gap on this page comes from one of these, so a gap
@@ -68,6 +75,13 @@ const BODY_GRID = 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-x-6 g
  * nowhere to travel. The `top` offset comes from `useRailStickyTop`.
  */
 const RAIL_STICKY = 'lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-start lg:sticky';
+
+/**
+ * The course chat sits at the bottom of the page, below every other section.
+ * Compact by default, showing the latest posts; expanded, it fills the screen.
+ */
+const CHAT_PANEL_COMPACT = 'h-[20rem]';
+const CHAT_PANEL_EXPANDED = 'h-[calc(100dvh-2rem)]';
 
 /** Gap kept between the pinned rail and the viewport edge (Tailwind's `6`). */
 const RAIL_GAP_PX = 24;
@@ -105,9 +119,17 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
   const tCommon = useTranslations('common');
   const isLoggedIn = useIsLoggedIn();
   const userId = useUserId();
+  const courseChatsAvailable = useCourseChatsAvailable();
   const [resetValues, setResetValues] = useState<boolean | null>(null);
   const [showSuccessSnackbar, setShowSuccessSnackbar] = useState(false);
   const { railRef, railTop } = useRailStickyTop();
+  const [chatExpanded, setChatExpanded] = useState(false);
+  const chatPanelRef = useRef<HTMLDivElement>(null);
+  const toggleChatExpanded = useCallback(() => setChatExpanded((value) => !value), []);
+  // Bring the whole grown panel into view rather than leaving most of it below the fold.
+  useEffect(() => {
+    if (chatExpanded) chatPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [chatExpanded]);
   const [registrationSuccessWaitlist, setRegistrationSuccessWaitlist] = useState(false);
   const [participationExitKind, setParticipationExitKind] = useState<ParticipationExitKind | null>(null);
   const [cancellationRequested, setCancellationRequested] = useState(false);
@@ -288,6 +310,16 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
   const canSeeParticipants =
     isLoggedInParticipant || (isLoggedIn && courseEnrollment?.status === CourseEnrollmentStatus_enum.REGISTERED);
 
+  // The course chat is for the people taking part and the course's instructors,
+  // once an admin has switched it on (Settings → Course chat). Not while viewing
+  // as someone else: the Matrix session is the admin's own.
+  const matrixRoomId = authorizedCourseData?.Course_by_pk?.matrixRoomId;
+  const isCourseInstructor = !!userId && course.CourseInstructors.some((instructor) => instructor.User?.id === userId);
+  const showCourseChat =
+    courseChatsAvailable &&
+    !!matrixRoomId &&
+    (canSeeParticipants || isCourseInstructor);
+
   return (
     <div>
       {getCoursesAuthorizedLoading || getCoursesUnauthorizedLoading ? (
@@ -447,8 +479,24 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
                 </div>
               )}
               <DescriptionFields course={course} />
-              <FundingOrganizations courseFundingOrganizations={course.CourseFundingOrganizations ?? []} />
               <CourseProjectsSection courseId={id} />
+              {showCourseChat && (
+                <PageBlock>
+                  <div
+                    ref={chatPanelRef}
+                    className={chatExpanded ? CHAT_PANEL_EXPANDED : CHAT_PANEL_COMPACT}
+                  >
+                    <CourseChat
+                      roomId={matrixRoomId}
+                      courseTitle={course.title}
+                      elementHref={buildCourseChatLink(course)}
+                      expanded={chatExpanded}
+                      onToggleExpanded={toggleChatExpanded}
+                    />
+                  </div>
+                </PageBlock>
+              )}
+              <FundingOrganizations courseFundingOrganizations={course.CourseFundingOrganizations ?? []} />
             </div>
         </div>
       )}

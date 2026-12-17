@@ -16,8 +16,8 @@ admin role. Both call the same erasure implementation.
 
 | Data | Treatment |
 | --- | --- |
-| User profile | Replace name/email; clear picture, external profile, matriculation number, organization reference/name, occupation, postal code, country, city, address lines, Matrix handle and anonymous survey ID; disable newsletter registration; mark DELETED |
-| Course enrollments | Empty motivation letters, reset motivation rating, clear questionnaire JSON, cancellation reasons, location, billing organization and certificate URLs; cancel open enrollments; preserve completed/cancelled history |
+| User profile | Replace name/email; clear picture, external profile, matriculation number, organization reference/name, postal code, country, city, address lines, Matrix handle and anonymous survey ID; disable newsletter registration; mark DELETED |
+| Course enrollments | Empty motivation letters, reset motivation rating, clear questionnaire JSON, cancellation reasons, billing organization and certificate URLs; cancel open enrollments; preserve completed/cancelled history |
 | Certificates | Delete achievement, attendance/degree and instructor certificate files, including public files at their recorded paths; clear URLs |
 | Profile images | Delete the original and matching resized WebP files |
 | Attendance | Clear recorded identifiers and location; remove matching rows from cached raw session attendance, keeping other participants and a non-null cache to avoid reimport |
@@ -42,7 +42,10 @@ profile nor admin UI reports partial cleanup as success.
 ## Retained data and boundaries
 
 Anonymous participation/teaching history, timestamps, non-identifying statistics,
-shared project content and audit references remain. Shared project assets and
+shared project content and audit references remain. For Funder Reports the
+person's occupation and each Registration's location are kept, so the deleted
+account still counts in the right Course Instance (ADR 0011); the certificate
+files and links are deleted all the same. Shared project assets and
 organization-owned content are not erased when one contributor leaves.
 
 Existing invoices, Stripe references/hosted documents and instructor-payment

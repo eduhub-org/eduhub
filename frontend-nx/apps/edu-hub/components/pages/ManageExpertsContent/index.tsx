@@ -14,7 +14,7 @@ import { usePersistedPageSize, useTableGrid } from '../../common/TableGrid/hooks
 import { createMultiWordSearchCondition, NULLS_LAST } from '../../common/TableGrid/utils';
 import { PageBlock } from '../../common/PageBlock';
 import CommonPageHeader from '../../common/CommonPageHeader';
-import { buildCsv, downloadTextFile, exportFileName } from '../ManageCourseContent/ParticipantExport/participantExport';
+import { buildCsv, downloadFile, exportFileName } from '../ManageCourseContent/ParticipantExport/participantExport';
 
 import { useManageQuery } from '../../../hooks/authedQuery';
 import { useIsAdmin } from '../../../hooks/authentication';
@@ -293,7 +293,7 @@ const ManageExpertsContent: FC = () => {
         : await loadExportRows(searchFilter);
       const header = [t('first_name'), t('last_name'), t('organization'), t('email'), t('last_active')];
       const csv = buildCsv(expertCsvRows(all, header), locale === 'de' ? ';' : ',');
-      downloadTextFile(csv, exportFileName(t('headline'), t('export_file_suffix'), 'csv'), 'text/csv;charset=utf-8');
+      downloadFile(csv, exportFileName(t('headline'), t('export_file_suffix'), 'csv'), 'text/csv;charset=utf-8');
     } catch (exportError) {
       setActionError(exportError instanceof Error ? exportError.message : String(exportError));
     }

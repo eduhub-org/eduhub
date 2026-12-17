@@ -152,6 +152,34 @@ update (only `PRIVACY_POLICY_VERSION` was bumped). Whoever writes the next
   public GitHub repository, after an admin checked the text, without names or account references.
   Changed practice (all new), worded as such. The notice was deliberately deferred until more of
   the Assistant work ships (decided 2026-11-26).
+- **Guests enrolled by organizers** (policy version 2026-12-10, ADR 0012, issue #2284): the
+  organizers of a course or event (instructors, responsible org admins) and the platform admins
+  can enroll a guest directly with name, email address and optional
+  organization; the registration is confirmed without double opt-in and the guest gets an
+  information mail with the privacy policy and their manage link, no newsletter. Legal basis
+  Art. 6(1)(f), right to object. Changed practice (new), worded as such. Guests have no account,
+  so the in-app notice does not reach them; the information mail is their notice. The paragraph
+  still needs approval by the project owner or the data protection officer before release.
+- **Funder statistics after account deletion** (policy version 2026-12-10, ADR 0010, ADR 0011,
+  issue #2290): two kinds of change, worded apart. Deliberately deferred to go out together with
+  the items above (decided 2026-12-10).
+  - Changed practice: account deletion now keeps the course site of the first attendance (on site
+    or online), the occupation status and whether and when a certificate was issued or withdrawn
+    (the certificate files are still deleted); the v2 reports now also carry when a certificate
+    was issued or withdrawn (#2293, same policy version, folded in before it was released). Draft:
+    "**Förderstatistik:** Die Berichte an Fördermittelgeber enthalten jetzt, wann ein Zertifikat
+    ausgestellt oder entzogen wurde. Löschst du dein Konto, behalten wir dafür den Kursstandort
+    deiner ersten Teilnahme, deinen Beschäftigungsstatus und diese Zertifikatsangaben; die
+    Zertifikate selbst löschen wir weiterhin." / "**Funder statistics:** The reports to funding
+    organizations now include when a certificate was issued or withdrawn. If you delete your
+    account, we keep the course site of your first attendance, your occupation status and these
+    certificate details for them; the certificates themselves are still deleted."
+  - More transparency: registrations of deleted accounts already stayed in the statistics, without
+    name or email address, and reports were already split by course site. Draft: "Wir erklären
+    außerdem genauer, dass deine Kursanmeldungen ohne Namen und E-Mail-Adresse in diesen
+    Statistiken bleiben und nach Kursstandort getrennt berichtet werden." / "We also explain in
+    more detail that your course registrations remain in these statistics without your name and
+    email address and are reported separately for each course site."
 
 The policy has no public change history: GDPR asks for the current policy and
 for telling users about material changes, not for a changelog. What applied
@@ -238,3 +266,4 @@ All legal pages support both German and English translations. The language is au
 | 2026-11-05 | Privacy (same version, before deploy) | Named all processors and recipients: Mailgun (email, no open/click tracking), Zoom (attendance list and name matching, camera rule for certificates, recordings by consent: announced, presentation only, camera may be off, EU cloud, deleted 3 months after course end), Matrix/Element via Scheurer Technologies UG on Hetzner in Germany, reports to funding organizations (pseudonymized, Art. 6(1)(f)), public instructor/speaker profiles, self-hosted login and attendance surveys, self-service account deletion and what is kept, SEPA direct debit and Stripe invoices; StuJo: Job-Letter and email sections. Course page states the camera, name and recording rules |
 | 2026-11-25 | Privacy         | Added the AI Assistant section (edu-hub only, ADR 0005/0008): what goes to the language model (messages, role, page context, data fetched with the user's own rights), IONOS Cloud GmbH as processor in Germany (no logging or training per IONOS; DPA), search text of `search_knowledge` embedded with Google Vertex AI in the EU (index holds public content only), no stored conversations (tab-only session storage, cleared on logout; content-free metrics), 👎 conversations kept with consent for 30 days without account reference (Art. 6(1)(a)); answering on Art. 6(1)(b). The widget's privacy link now points to `/privacy#assistant`. No one-time notice: the processing is new and voluntary, and the widget links the section where it is used |
 | 2026-11-26 | Privacy (same version as 2026-11-25, before deploy) | Assistant processor named as IONOS Cloud GmbH. Course chat: replaced "processed exclusively in Germany" with server and backups in Germany plus Cloudflare, Inc. (USA) as proxy in front of `matrix.opencampus.sh` (EU-US Data Privacy Framework and SCCs, DPA); added the backup rotation (deleted accounts and messages leave the backups after 6 months at the latest). The AVV with Scheurer Technologies UG rests on Annex 1 of the Start & Connect AGB, which Campus Business Box e.V. still has to accept by mail (tech-support-docs `legal/data-processing-agreements.md`) |
+| 2026-12-10 | Privacy         | Guest registration: organizers (instructors, responsible org admins) and platform admins can enroll a guest directly with name, email address and optional organization (ADR 0012). No double opt-in; the registration is confirmed at once and the guest gets an information mail in the course's or event's name with date, place, privacy policy link and their manage link, no newsletter. An address with an account enrolls that account. Art. 6(1)(f) with the right to object; same retention as other guest data. Worded as changed practice. No one-time notice (deferred, see above) |

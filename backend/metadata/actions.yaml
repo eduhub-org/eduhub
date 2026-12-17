@@ -778,6 +778,21 @@ actions:
     permissions:
       - role: anonymous
     comment: Redeems a guest double opt-in token, creates the CourseEnrollment (which triggers the existing REGISTRATION_CONFIRMED mail) and returns a long-lived manage token.
+  - name: enrollGuestForCourse
+    definition:
+      kind: synchronous
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      headers:
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+        - name: Function-Name
+          value: enrollGuestForCourse
+    permissions:
+      - role: instructor_access
+      # Org admins on the course management page. Listed as org_admin itself: the
+      # inherited role does not pick up an org_admin_access action permission.
+      - role: org_admin
+    comment: An organizer enrolls a guest without an account directly (ADR 0012). Creates a GUEST User unless the address already has a user, and a CONFIRMED enrollment, whose trigger sends the guest an information mail. No double opt-in, no newsletter, independent of guestRegistrationEnabled. Authorization is in the handler (admins, the course's instructors, org admins whose grant covers the program type), because it queries with the admin secret.
   - name: manageGuestRegistration
     definition:
       kind: synchronous
@@ -956,6 +971,7 @@ custom_types:
     - name: RegisterGuestForCourseResult
     - name: ConfirmGuestRegistrationResult
     - name: ManageGuestRegistrationResult
+    - name: EnrollGuestForCourseResult
     - name: GuestRegistrationSummary
     - name: UpdateOrganizationWebsiteResult
     - name: SetJobPostingActiveResult

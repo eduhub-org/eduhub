@@ -1057,3 +1057,31 @@ type KnowledgePassage {
   similarity: Float!
   score: Float!
 }
+
+type Mutation {
+  enrollGuestForCourse(
+    courseId: Int!
+    firstName: String!
+    lastName: String!
+    email: String!
+    """Optional free-text organization, e.g. for name tags."""
+    organizationName: String
+  ): EnrollGuestForCourseResult!
+}
+
+"""
+Unlike RegisterGuestForCourseResult this one may say that the address already
+had an account or guest record: only the course's organizers can call it.
+"""
+type EnrollGuestForCourseResult {
+  success: Boolean!
+  error: String
+  messageKey: String
+  userId: uuid
+  """The address belonged to an account, which was enrolled instead."""
+  existingAccount: Boolean
+  """The address belonged to an existing guest record, which was enrolled."""
+  existingGuest: Boolean
+  """The person already held a place; nothing was changed."""
+  alreadyEnrolled: Boolean
+}

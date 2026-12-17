@@ -20,9 +20,14 @@ import {
 import { MdWarningAmber } from 'react-icons/md';
 import { StatusChangeEmailNotice } from '../../../common/StatusChangeEmailNotice';
 import { enrollmentStatusMailTemplate } from '../../../../helpers/enrollmentStatusEmail';
+import { EnrollGuestForm, GuestValues } from '../EnrollGuestForm';
+import { EnrollGuestForCourse_enrollGuestForCourse } from '../../../../queries/__generated__/EnrollGuestForCourse';
 
-interface AddParticipantsFormProps {
-  courseId: number;
+/** Whether the people to add have an EduHub account, or are Guests without one. */
+type AddMode = 'account' | 'guest';
+
+/** What the form needs to know about the course and the caller, apart from the course id. */
+export interface AddParticipantsSettings {
   registrationType: CourseRegistrationType_enum | null;
   hasApplicationProcess: boolean;
   hasCourseStarted: boolean;
@@ -30,7 +35,40 @@ interface AddParticipantsFormProps {
   freePlaces: number | null;
   takenPlaces: number;
   maxParticipants: number | null;
-  onSubmit: () => void;
+  /**
+   * Whether the caller may search all accounts (the list shows every user's email); see
+   * canSearchAccounts. Others get only the guest form, which enrolls an existing account by its
+   * address too.
+   */
+  canAddAccounts: boolean;
+}
+
+/**
+ * Admins and instructors already read every account, instructors after accepting the
+ * confidentiality commitment. Org admins see only some accounts and accept no such commitment,
+ * so they enroll by email address through the guest form.
+ */
+export const canSearchAccounts = ({
+  isAdmin,
+  isInstructor,
+  manageAsOrgAdmin,
+}: {
+  isAdmin: boolean;
+  isInstructor: boolean;
+  manageAsOrgAdmin: boolean;
+}): boolean => isAdmin || (isInstructor && !manageAsOrgAdmin);
+
+interface AddParticipantsFormProps extends AddParticipantsSettings {
+  courseId: number;
+  /** Called once the chosen accounts are enrolled, with those accounts. */
+  onSubmit: (enrolled: { id: string; name: string }[]) => void;
+  /** Enrolls as CONFIRMED only, without the status choice (enrolling an Extra Person). */
+  confirmedOnly?: boolean;
+  /** Prefills the "without account" form, e.g. from an Extra Person. */
+  initialGuestValues?: Partial<GuestValues>;
+  /** Called after a Guest enrollment, with the backend's answer. */
+  onGuestEnrolled?: (result: EnrollGuestForCourse_enrollGuestForCourse) => void;
+  className?: string;
 }
 
 /** Statuses that hold a place in the course. */
@@ -48,7 +86,12 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
   freePlaces,
   takenPlaces,
   maxParticipants,
+  canAddAccounts,
   onSubmit,
+  confirmedOnly = false,
+  initialGuestValues,
+  onGuestEnrolled,
+  className = 'bg-white shadow-lg rounded-lg p-6 w-[400px] min-h-[400px]',
 }) => {
   const t = useTranslations('manageCourse');
   const tCommon = useTranslations('common');
@@ -61,14 +104,15 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
   const dropoutLabel = hasCourseStarted ? t('add_as_aborted') : t('add_as_cancelled');
 
   // State hooks
+  const [mode, setMode] = useState<AddMode>(canAddAccounts ? 'account' : 'guest');
   const [selectedUserIds, setSelectedUserIds] = useState<{ id: string; name: string }[]>([]);
   const [selectedStatus, setSelectedStatus] = useState(
-    hasApplicationProcess ? CourseEnrollmentStatus_enum.APPLIED : CourseEnrollmentStatus_enum.CONFIRMED
+    hasApplicationProcess && !confirmedOnly ? CourseEnrollmentStatus_enum.APPLIED : CourseEnrollmentStatus_enum.CONFIRMED
   );
   const [userSelectionError, setUserSelectionError] = useState<string | null>(null);
 
   // GraphQL hooks
-  const { data, loading, error } = useRoleQuery(USER_LIST);
+  const { data, loading, error } = useRoleQuery(USER_LIST, { skip: !canAddAccounts });
   const [insertEnrollment] = useRoleMutation<UpdateEnrollment, UpdateEnrollmentVariables>(UPDATE_ENROLLMENT, {
     // The applications table is paged server-side via ManagedCourseApplications
     // (not part of the ManagedCourse payload anymore), so it must be refetched
@@ -164,7 +208,9 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
     // A user holding a preview enrollment on this course is left out by the
     // upsert (affected_rows 0) rather than silently turned into a hidden
     // participant, so say who was skipped instead of closing the form.
+    // A failed request is no success either: those accounts stay selected for another try.
     const skippedUsers: { id: string; name: string }[] = [];
+    const failedUsers: { id: string; name: string }[] = [];
     for (const user of selectedUserIds) {
       const result = await insertEnrollment({
         variables: {
@@ -174,24 +220,67 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
           status: selectedStatus as CourseEnrollmentStatus_enum,
         },
       }).catch((err) => console.error(`Failed to insert for user ${user.id}: ${err}`));
-      if (result && !result.data?.insert_CourseEnrollment?.affected_rows) {
+      if (!result) {
+        failedUsers.push(user);
+      } else if (!result.data?.insert_CourseEnrollment?.affected_rows) {
         skippedUsers.push(user);
       }
     }
 
-    if (skippedUsers.length > 0) {
-      setSelectedUserIds(skippedUsers);
+    if (skippedUsers.length > 0 || failedUsers.length > 0) {
+      const names = (users: { name: string }[]) => users.map((user) => user.name).join(', ');
+      setSelectedUserIds([...failedUsers, ...skippedUsers]);
       setUserSelectionError(
-        t('add_user_preview_conflict', { names: skippedUsers.map((user) => user.name).join(', ') })
+        [
+          failedUsers.length > 0 && t('add_user_failed', { names: names(failedUsers) }),
+          skippedUsers.length > 0 && t('add_user_preview_conflict', { names: names(skippedUsers) }),
+        ]
+          .filter(Boolean)
+          .join(' ')
       );
       return;
     }
 
-    onSubmit();
+    onSubmit(selectedUserIds);
   };
 
+  const modeSelector = canAddAccounts && (
+    <RadioButtonSelector
+      className="mb-6"
+      immediateCommit={false}
+      label={t('add_mode_label')}
+      itemId={0}
+      currentValue={mode}
+      radioOptions={[
+        { value: 'account', label: t('add_mode_account') },
+        { value: 'guest', label: t('add_mode_guest') },
+      ]}
+      onSelectedValueChange={(value: string) => setMode(value as AddMode)}
+      refetchQueries={[]}
+    />
+  );
+
+  // Guests are always enrolled as confirmed (ADR 0012), so the status choice
+  // and the account search do not apply. Two separate forms, as forms cannot nest.
+  if (mode === 'guest' || !canAddAccounts) {
+    return (
+      <div className={className}>
+        {modeSelector}
+        <EnrollGuestForm
+          courseId={courseId}
+          freePlaces={freePlaces}
+          takenPlaces={takenPlaces}
+          maxParticipants={maxParticipants}
+          initialValues={initialGuestValues}
+          onEnrolled={onGuestEnrolled ?? (() => undefined)}
+        />
+      </div>
+    );
+  }
+
   return (
-    <form onSubmit={handleSubmit} className="bg-white shadow-lg rounded-lg p-6 w-[400px] min-h-[400px]">
+    <form onSubmit={handleSubmit} className={className}>
+      {modeSelector}
       <TagSelector
         variant="material"
         label={t('selected_users')}
@@ -202,16 +291,18 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
         onValueUpdated={handleUserSelection}
         refetchQueries={[]}
       />
-      <RadioButtonSelector
-        className="mt-8"
-        immediateCommit={false}
-        label={t('status_label')}
-        itemId={0}
-        currentValue={selectedStatus}
-        radioOptions={radioOptions}
-        onSelectedValueChange={handleStatusSelection}
-        refetchQueries={[]}
-      />
+      {!confirmedOnly && (
+        <RadioButtonSelector
+          className="mt-8"
+          immediateCommit={false}
+          label={t('status_label')}
+          itemId={0}
+          currentValue={selectedStatus}
+          radioOptions={radioOptions}
+          onSelectedValueChange={handleStatusSelection}
+          refetchQueries={[]}
+        />
+      )}
       {isPaidRegistration && selectedStatus === CourseEnrollmentStatus_enum.CONFIRMED && (
         <p className="mt-4 text-sm text-label-secondary">{t('add_paid_no_payment_hint')}</p>
       )}
