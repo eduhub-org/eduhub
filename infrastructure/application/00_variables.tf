@@ -552,7 +552,7 @@ variable "summary_llm_price_output_eur_per_mtok" {
   default     = null
 }
 variable "github_app_id" {
-  description = "App ID of the EduHub Reports GitHub App, which turns approved Assistant reports into GitHub issues and syncs their status back (12_github_reports.tf). Empty turns the sync off, like github_reports_enabled = false."
+  description = "App ID of the EduHub Reports GitHub App, which turns approved Assistant reports into GitHub issues and syncs their status back (12_github_reports.tf). Empty turns the sync off."
   type        = string
   default     = ""
 }
