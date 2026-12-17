@@ -249,7 +249,7 @@ deployment runs and how secrets are maintained afterwards:
    version of `required_version` in `infrastructure/application/01_main.tf`.
    It creates only the `google_secret_manager_secret` resources.
    `keycloak-db-pw` is one of them and exists already (the script created
-   it so you could fill it), so it is imported first:
+   it so you could fill it); an `import` block in the root adopts it:
 
    ```bash
    : "${P:?set P}" "${R:?set R}"; cd infrastructure/application
@@ -258,13 +258,12 @@ deployment runs and how secrets are maintained afterwards:
    export CLOUDFLARE_API_TOKEN="$(gcloud secrets versions access latest --secret=cloudflare-api-token --project "$P")"
    VARS="$(mktemp)" && gcloud secrets versions access latest --secret=terraform-tfvars --project "$P" --out-file="$VARS"
    tofu init -backend-config="bucket=$P-tfstate"
-   tofu import -var-file="$VARS" google_secret_manager_secret.keycloak_db_pw "projects/$P/secrets/keycloak-db-pw"
    tofu apply -var-file="$VARS" $(grep -hoE '^resource "google_secret_manager_secret" "[a-z_]+"' ./*.tf | sed -E 's/.*" "(.*)"/-target=google_secret_manager_secret.\1/'); rm -f "$VARS"
    cd ../..
    ```
 
    Read the plan before you confirm: it must list only secrets to create,
-   and not `keycloak-db-pw`.
+   and `keycloak-db-pw` to import, not to create.
 5. **Fill their values.** Every secret the services always reference needs
    a version, also for a feature you don't use:
    [Secrets](../README.md#secrets) has the list, the command to find secrets
