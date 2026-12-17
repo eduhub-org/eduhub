@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { FC, useState, useEffect, useCallback } from 'react';
+import { FC, useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { CircularProgress } from '@mui/material';
 
@@ -77,16 +77,11 @@ const BODY_GRID = 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-x-6 g
 const RAIL_STICKY = 'lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-start lg:sticky';
 
 /**
- * With the course chat, the chat takes the right-hand column from md up (a
- * fixed panel that stays in view while the course scrolls), so the course body
- * runs in one column with the registration card at its top. On phones the
- * course and the chat are two tabs.
+ * The course chat sits at the bottom of the page, below every other section.
+ * Compact by default, showing the latest posts; expanded, it fills the screen.
  */
-const BODY_GRID_WITH_CHAT = 'grid grid-cols-1 gap-y-12';
-const CHAT_COLUMN = 'md:sticky md:top-6 md:w-[380px] lg:w-[440px] md:shrink-0';
-const CHAT_PANEL_HEIGHT = 'h-[calc(100dvh-11rem)] min-h-[26rem] md:h-[calc(100vh-3rem)] md:max-h-[56rem]';
-
-type CourseTab = 'course' | 'chat';
+const CHAT_PANEL_COMPACT = 'h-[20rem]';
+const CHAT_PANEL_EXPANDED = 'h-[calc(100dvh-2rem)]';
 
 /** Gap kept between the pinned rail and the viewport edge (Tailwind's `6`). */
 const RAIL_GAP_PX = 24;
@@ -122,15 +117,19 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
   const t = useTranslations('course');
   const tCoursePage = useTranslations('coursePage');
   const tCommon = useTranslations('common');
-  const tChat = useTranslations('matrixChat');
   const isLoggedIn = useIsLoggedIn();
   const userId = useUserId();
   const courseChatsAvailable = useCourseChatsAvailable();
   const [resetValues, setResetValues] = useState<boolean | null>(null);
   const [showSuccessSnackbar, setShowSuccessSnackbar] = useState(false);
   const { railRef, railTop } = useRailStickyTop();
-  const [courseTab, setCourseTab] = useState<CourseTab>('course');
-  const [chatUnread, setChatUnread] = useState(0);
+  const [chatExpanded, setChatExpanded] = useState(false);
+  const chatPanelRef = useRef<HTMLDivElement>(null);
+  const toggleChatExpanded = useCallback(() => setChatExpanded((value) => !value), []);
+  // Bring the whole grown panel into view rather than leaving most of it below the fold.
+  useEffect(() => {
+    if (chatExpanded) chatPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [chatExpanded]);
   const [registrationSuccessWaitlist, setRegistrationSuccessWaitlist] = useState(false);
   const [participationExitKind, setParticipationExitKind] = useState<ParticipationExitKind | null>(null);
   const [cancellationRequested, setCancellationRequested] = useState(false);
@@ -350,42 +349,7 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
                 </PageBlock>
               </div>
             </div>
-            {showCourseChat && (
-              <div role="tablist" aria-label={tChat('tabs_label')} className="-mt-8 flex gap-6 border-b border-border-primary px-6 md:hidden">
-                {(['course', 'chat'] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    role="tab"
-                    id={`course-tab-${tab}`}
-                    aria-selected={courseTab === tab}
-                    aria-controls={`course-tabpanel-${tab}`}
-                    onClick={() => setCourseTab(tab)}
-                    className={`-mb-px inline-flex items-center gap-2 border-b-2 py-3 text-base font-semibold ${
-                      courseTab === tab ? 'border-brand text-label-primary' : 'border-transparent text-label-secondary'
-                    }`}
-                  >
-                    {tChat(tab === 'course' ? 'tab_course' : 'tab_chat')}
-                    {tab === 'chat' && chatUnread > 0 && (
-                      <span className="rounded-full bg-brand px-2 py-0.5 text-xs text-white">{chatUnread}</span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div
-              className={`max-w-screen-xl mx-auto w-full ${
-                showCourseChat ? 'max-md:!mt-4 md:flex md:items-start md:gap-8 md:pr-6 xl:pr-0' : ''
-              }`}
-            >
-            <div
-              id="course-tabpanel-course"
-              role={showCourseChat ? 'tabpanel' : undefined}
-              aria-labelledby={showCourseChat ? 'course-tab-course' : undefined}
-              className={`min-w-0 flex-1 ${SECTION_RHYTHM} ${
-                showCourseChat && courseTab === 'chat' ? '!hidden md:!flex' : ''
-              }`}
-            >
+            <div className={`max-w-screen-xl mx-auto w-full ${SECTION_RHYTHM}`}>
               {isLoggedIn && resetValues && enrollmentId != null && (
                 <Onboarding
                   course={course}
@@ -395,7 +359,7 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
                 />
               )}
               <PageBlock>
-                <div className={showCourseChat ? BODY_GRID_WITH_CHAT : BODY_GRID}>
+                <div className={BODY_GRID}>
                   <div className="flex min-w-0 flex-col text-white lg:col-start-1 lg:row-start-1">
                     <span className="text-xl sm:text-2xl leading-snug">{course.tagline}</span>
                     {/* An event opened from a session of a course points back to that course. */}
@@ -409,11 +373,7 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
                     )}
                   </div>
 
-                  <div
-                    ref={showCourseChat ? undefined : railRef}
-                    className={showCourseChat ? 'max-w-xl' : RAIL_STICKY}
-                    style={showCourseChat ? undefined : { top: railTop }}
-                  >
+                  <div ref={railRef} className={RAIL_STICKY} style={{ top: railTop }}>
                     <RegistrationRail
                       course={course}
                       courseEnrollment={courseEnrollment ?? undefined}
@@ -424,7 +384,7 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
                     />
                   </div>
 
-                  <div className={`min-w-0 text-white space-y-8 ${showCourseChat ? '' : 'lg:col-start-1 lg:row-start-2'}`}>
+                  <div className="min-w-0 text-white space-y-8 lg:col-start-1 lg:row-start-2">
                     <LearningGoals learningGoals={course.learningGoals} />
                     {!isDegreeCourse ? (
                       <Sessions
@@ -519,26 +479,24 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
                 </div>
               )}
               <DescriptionFields course={course} />
-              <FundingOrganizations courseFundingOrganizations={course.CourseFundingOrganizations ?? []} />
               <CourseProjectsSection courseId={id} />
-            </div>
-            {showCourseChat && (
-              <div
-                id="course-tabpanel-chat"
-                role="tabpanel"
-                aria-labelledby="course-tab-chat"
-                className={`${CHAT_COLUMN} ${CHAT_PANEL_HEIGHT} mx-4 md:mx-0 ${
-                  courseTab === 'chat' ? '' : 'hidden md:block'
-                }`}
-              >
-                <CourseChat
-                  roomId={matrixRoomId}
-                  courseTitle={course.title}
-                  elementHref={buildCourseChatLink(course)}
-                  onUnreadChange={setChatUnread}
-                />
-              </div>
-            )}
+              {showCourseChat && (
+                <PageBlock>
+                  <div
+                    ref={chatPanelRef}
+                    className={chatExpanded ? CHAT_PANEL_EXPANDED : CHAT_PANEL_COMPACT}
+                  >
+                    <CourseChat
+                      roomId={matrixRoomId}
+                      courseTitle={course.title}
+                      elementHref={buildCourseChatLink(course)}
+                      expanded={chatExpanded}
+                      onToggleExpanded={toggleChatExpanded}
+                    />
+                  </div>
+                </PageBlock>
+              )}
+              <FundingOrganizations courseFundingOrganizations={course.CourseFundingOrganizations ?? []} />
             </div>
         </div>
       )}

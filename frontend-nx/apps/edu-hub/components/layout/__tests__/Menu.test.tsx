@@ -107,8 +107,16 @@ describe('account Menu', () => {
     expect(screen.queryByRole('menuitem', { name: 'menu.chats' })).toBeNull();
   });
 
-  it('links the chats page in the personal section', async () => {
+  it('hides the chats page from non-admins', async () => {
     mockCourseChatsAvailable = true;
+    mockIsInstructor = true;
+    await renderMenu();
+    expect(screen.queryByRole('menuitem', { name: 'menu.chats' })).toBeNull();
+  });
+
+  it('links the chats page in the personal section for admins', async () => {
+    mockCourseChatsAvailable = true;
+    mockIsAdmin = true;
     await renderMenu();
     expect(screen.getByRole('menuitem', { name: 'menu.chats' })).toHaveAttribute('href', '/chats');
   });

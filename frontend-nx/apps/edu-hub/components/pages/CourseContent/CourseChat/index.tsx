@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/router';
 import { useTranslations } from 'next-intl';
-import { MdImage, MdOpenInNew, MdWifiOff } from 'react-icons/md';
+import { MdCloseFullscreen, MdImage, MdOpenInFull, MdOpenInNew, MdWifiOff } from 'react-icons/md';
 import { NotificationCountType, RoomEvent, RoomStateEvent } from 'matrix-js-sdk';
 import type { MatrixClient, MatrixEvent } from 'matrix-js-sdk';
 
@@ -448,16 +448,26 @@ interface CourseChatProps {
   courseTitle: string;
   /** The same room in Element; the header links to it. */
   elementHref?: string | null;
-  /** For the course page's chat tab on phones, which shows the unread count too. */
   onUnreadChange?: (count: number) => void;
+  /** Whether the panel is shown at full height; only with `onToggleExpanded`. */
+  expanded?: boolean;
+  /** Shows a button at the right of the header that grows or shrinks the panel. */
+  onToggleExpanded?: () => void;
 }
 
 /**
- * The course's Matrix room as a panel that fills its container: a column next
- * to the course on wide screens, the chat tab on phones. Load it with
+ * The course's Matrix room as a panel that fills its container: at the bottom
+ * of the course page, or beside the chat list on the chats page. Load it with
  * next/dynamic and `ssr: false`; it runs a sync loop in the browser.
  */
-const CourseChat: FC<CourseChatProps> = ({ roomId, courseTitle, elementHref, onUnreadChange }) => {
+const CourseChat: FC<CourseChatProps> = ({
+  roomId,
+  courseTitle,
+  elementHref,
+  onUnreadChange,
+  expanded = false,
+  onToggleExpanded,
+}) => {
   const t = useTranslations('matrixChat');
   const router = useRouter();
   const status = useMatrixClient();
@@ -551,6 +561,22 @@ const CourseChat: FC<CourseChatProps> = ({ roomId, courseTitle, elementHref, onU
           >
             <MdOpenInNew aria-hidden="true" className="h-5 w-5" />
           </a>
+        )}
+        {onToggleExpanded && (
+          <button
+            type="button"
+            onClick={onToggleExpanded}
+            aria-expanded={expanded}
+            title={t(expanded ? 'collapse' : 'expand')}
+            aria-label={t(expanded ? 'collapse' : 'expand')}
+            className="rounded-md p-1 text-label-secondary hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            {expanded ? (
+              <MdCloseFullscreen aria-hidden="true" className="h-5 w-5" />
+            ) : (
+              <MdOpenInFull aria-hidden="true" className="h-5 w-5" />
+            )}
+          </button>
         )}
       </header>
       {content}
