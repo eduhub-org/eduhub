@@ -38,15 +38,9 @@ You see replies and edited messages in the course chat. You cannot reply to a me
 
 The chat runs in one browser tab at a time. If it is already open in another tab, this one shows a notice; close the chat in the other tab and it appears here.
 
-## All course chats at a glance
-
-With **GO TO CHAT** on the course page you find the chats of all your courses on one page. On the left is the list with each chat's newest message and the number of new messages; on the right is the chosen chat. On a phone you see the list first; tap a course to open its chat, and **All chats** takes you back.
-
-Courses whose semester is over are collapsed under **past courses**. **Go to course page** takes you to the course of the open chat.
-
 ## The chat in the Element app
 
-Element is the chat app of opencampus.sh. The **Open in the Element app** icon at the top right of the course chat opens the same course chat there. You log in with the same EduHub account and write with the same Chat Account; all messages appear in both places.
+Element is the chat app of opencampus.sh. **GO TO CHAT** on the course page and the **Open in the Element app** icon at the top right of the course chat open the same course chat there. You log in with the same EduHub account and write with the same Chat Account; all messages appear in both places.
 
 In the list of your sessions in Element, EduHub shows up as a device of its own, for example "EduHub on Chrome for macOS". Element may show it as unverified. That is normal for EduHub, because the course chat is not encrypted.
 
