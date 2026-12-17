@@ -80,6 +80,8 @@ const ChatRoom: FC<{
   const [readMarker, setReadMarker] = useState<string | null | undefined>(undefined);
   const listRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
+  // Whether the message list is on screen; the chat can sit below the fold.
+  const listOnScreen = useRef(false);
   const heightBeforeOlder = useRef<number | null>(null);
   const ownUserId = client.getUserId();
 
@@ -134,14 +136,14 @@ const ChatRoom: FC<{
     };
   }, [room, onMemberCountChange]);
 
-  // Someone reading the newest messages in a visible tab has read them: send a
-  // read receipt (m.read) for the last message, which resets the unread count
-  // on the server and so on every device.
+  // Someone reading the newest messages in a visible tab, with the chat on
+  // screen, has read them: send a read receipt (m.read) for the last message,
+  // which resets the unread count on the server and so on every device.
   const markRead = useCallback(() => {
     const last = events[events.length - 1];
     const lastId = last?.getId();
     if (!room || !last || !lastId || last.status || !ownUserId) return;
-    if (!stickToBottom.current || document.visibilityState !== 'visible') return;
+    if (!stickToBottom.current || !listOnScreen.current || document.visibilityState !== 'visible') return;
     if (last.getSender() === ownUserId || room.hasUserReadEvent(ownUserId, lastId)) return;
     client.sendReadReceipt(last).catch((error) => console.warn('Could not send read receipt', error));
   }, [client, room, events, ownUserId]);
@@ -151,6 +153,28 @@ const ChatRoom: FC<{
     document.addEventListener('visibilitychange', markRead);
     return () => document.removeEventListener('visibilitychange', markRead);
   }, [markRead]);
+
+  // Messages that arrived while the chat was scrolled out of view count as read
+  // once at least half of the message list comes into view.
+  const markReadRef = useRef(markRead);
+  markReadRef.current = markRead;
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return undefined;
+    if (typeof IntersectionObserver === 'undefined') {
+      listOnScreen.current = true;
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        listOnScreen.current = entry.isIntersecting;
+        if (entry.isIntersecting) markReadRef.current();
+      },
+      { threshold: 0.5 }
+    );
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [room]);
 
   const handleScroll = () => {
     const list = listRef.current;
