@@ -99,10 +99,9 @@ locals {
     }
   }
 
-  # The Synapse admin token has a version only once it is set, and a missing
-  # "latest" version would fail the deployment. Whether it is set is not
-  # itself secret, and must not be: it decides a for_each in the module.
-  matrix_synapse_admin_token = nonsensitive(var.matrix_synapse_admin_token != "") ? [local.secret_env.MATRIX_SYNAPSE_ADMIN_TOKEN] : []
+  # A missing "latest" version would fail the deployment, so the Synapse admin
+  # token is referenced only once its setting is on (value first, then setting).
+  matrix_synapse_admin_token = var.matrix_synapse_admin_token_enabled ? [local.secret_env.MATRIX_SYNAPSE_ADMIN_TOKEN] : []
 
   # Plain environment of the units built from callNodeFunction's code.
   matrix_env = {
@@ -457,7 +456,6 @@ module "cloud_function" {
   # GitHub App key (12_github_reports.tf, none while the sync is off) come first.
   depends_on = [
     google_secret_manager_secret_iam_member.summary_llm_api_key,
-    google_secret_manager_secret_version.github_app_private_key,
     google_secret_manager_secret_iam_member.github_app_private_key_functions,
   ]
 }

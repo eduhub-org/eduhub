@@ -107,15 +107,14 @@ resource "google_cloud_run_service" "eduhub" {
             }
           }
         }
-        # Signs the Proposed Changes of the MCP server (pages/api/mcp). Pinned to the
-        # version Terraform created, not "latest", so rotating the secret changes this
-        # template and rolls out a revision that uses the new key.
+        # Signs the Proposed Changes of the MCP server (pages/api/mcp). A new value
+        # takes effect with the next revision, like every other secret here.
         env {
           name = "MCP_PROPOSAL_SECRET"
           value_from {
             secret_key_ref {
               name = google_secret_manager_secret.mcp_proposal_secret.secret_id
-              key  = google_secret_manager_secret_version.mcp_proposal_secret.version
+              key  = "latest"
             }
           }
         }
@@ -173,7 +172,7 @@ resource "google_cloud_run_service" "eduhub" {
             name = "ASSISTANT_LLM_API_KEY"
             value_from {
               secret_key_ref {
-                name = google_secret_manager_secret.assistant_llm_api_key[0].secret_id
+                name = google_secret_manager_secret.assistant_llm_api_key.secret_id
                 key  = "latest"
               }
             }
@@ -229,20 +228,10 @@ resource "google_cloud_run_service" "eduhub" {
 
   autogenerate_revision_name = true
   depends_on = [
-    google_secret_manager_secret_version.hasura_graphql_admin_key,
-    google_secret_manager_secret_version.nextauth_secret,
-    google_secret_manager_secret_version.keycloak_hasura_client_secret,
-    google_secret_manager_secret_version.ghost_newsletter_credentials_encryption_key,
-    google_secret_manager_secret_version.stripe_secret_key,
-    google_secret_manager_secret_version.stripe_webhook_secret,
-    google_secret_manager_secret_version.mcp_proposal_secret,
     google_secret_manager_secret_iam_member.mcp_proposal_secret,
     google_secret_manager_secret_iam_member.stripe_secret_key_eduhub,
     google_secret_manager_secret_iam_member.stripe_webhook_secret_eduhub,
-    google_secret_manager_secret_version.assistant_llm_api_key,
     google_secret_manager_secret_iam_member.assistant_llm_api_key,
-    google_secret_manager_secret_version.github_app_private_key,
-    google_secret_manager_secret_version.github_app_webhook_secret,
     google_secret_manager_secret_iam_member.github_app_private_key_eduhub,
     google_secret_manager_secret_iam_member.github_app_webhook_secret_eduhub,
   ]
