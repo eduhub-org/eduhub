@@ -159,13 +159,16 @@ PROVIDER_CONDITION="assertion.repository == '${GITHUB_REPO}'"
 environments_cel="$(printf "'%s', " "${GITHUB_ENVIRONMENTS[@]}")"
 PROVIDER_CONDITION+=" && assertion.environment in [${environments_cel%, }]"
 
-# Secrets that must exist before any apply, and the only ones the terraform
-# account may read (ADR 0013, decisions 3b and 5).
+# The only secrets the terraform account may read (ADR 0013, decisions 3b
+# and 5). The first four need a value before any apply. hasura-db-url is
+# written by the root itself, which reads it back on every plan; it stays
+# empty until the first full apply.
 PRE_APPLY_SECRETS=(
   terraform-tfvars     # deployment settings, passed with -var-file
   cloudflare-api-token # scoped token, exported as CLOUDFLARE_API_TOKEN
   keycloak-db-pw       # Cloud SQL password of the keycloak user
   hasura-db-pw         # Cloud SQL password of the hasura user
+  hasura-db-url        # Hasura's connection string, written by the root
 )
 
 # Roles that let a member write objects of a bucket, or use a KMS key.
@@ -559,9 +562,9 @@ fi
 ensure_binding service-account "$TF_SA" roles/iam.workloadIdentityUser \
   "$WIF_MEMBER"
 
-# 12. Secrets needed before any apply ------------------------------------------
-# Created empty; their values are set by hand (README.md). The terraform
-# account may read exactly these, no other secret.
+# 12. Secrets Terraform reads --------------------------------------------------
+# Created empty; all but hasura-db-url get their values by hand (README.md).
+# The terraform account may read exactly these, no other secret.
 for secret in "${PRE_APPLY_SECRETS[@]}"; do
   if exists gcloud secrets describe "$secret" --project "$PROJECT_ID"; then
     ok "secret $secret"

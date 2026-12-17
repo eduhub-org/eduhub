@@ -46,9 +46,11 @@ what ADR 0013 added: [ADR 0013](../../docs/adr/0013-leave-hcp-terraform.md).
 - The **secrets Terraform reads itself**, created empty (automatic
   replication): `terraform-tfvars` (the deployment settings, passed with
   `-var-file`), `cloudflare-api-token` (exported as `CLOUDFLARE_API_TOKEN`),
-  and the Cloud SQL passwords `keycloak-db-pw` and `hasura-db-pw`.
-  `terraform` gets `roles/secretmanager.secretAccessor` on exactly these four
-  and on no other secret: it can't read the secrets only the services use.
+  the Cloud SQL passwords `keycloak-db-pw` and `hasura-db-pw`, and
+  `hasura-db-url`, which the root writes itself and reads back on every
+  plan. `terraform` gets `roles/secretmanager.secretAccessor` on exactly
+  these five and on no other secret: it can't read the secrets only the
+  services use.
 
 It makes no assumptions about an organization's groups, folders or
 organization-level roles; set those up separately.
@@ -136,8 +138,9 @@ gcloud iam workload-identity-pools providers describe github-oidc \
 
 ### Filling the pre-apply secrets
 
-The four secrets are created empty; give each a value before the first
-apply. A value is added without a trailing newline, and without showing it
+The secrets are created empty; give each of these four a value before the
+first apply (`hasura-db-url` gets its value from the first full apply, never
+by hand). A value is added without a trailing newline, and without showing it
 or putting it on a command line (the commands are for `bash`):
 
 ```bash
@@ -248,8 +251,8 @@ deployment runs and how secrets are maintained afterwards:
    this once on your machine as a project owner, with OpenTofu in the
    version of `required_version` in `infrastructure/application/01_main.tf`.
    It creates only the `google_secret_manager_secret` resources.
-   `keycloak-db-pw` is one of them and exists already (the script created
-   it so you could fill it); an `import` block in the root adopts it:
+   `keycloak-db-pw` and `hasura-db-url` are two of them and exist already
+   (the script created them); `import` blocks in the root adopt them:
 
    ```bash
    : "${P:?set P}" "${R:?set R}"; cd infrastructure/application
@@ -263,7 +266,7 @@ deployment runs and how secrets are maintained afterwards:
    ```
 
    Read the plan before you confirm: it must list only secrets to create,
-   and `keycloak-db-pw` to import, not to create.
+   and `keycloak-db-pw` and `hasura-db-url` to import, not to create.
 5. **Fill their values.** Every secret the services always reference needs
    a version, also for a feature you don't use:
    [Secrets](../README.md#secrets) has the list, the command to find secrets

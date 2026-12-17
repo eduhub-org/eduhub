@@ -99,8 +99,8 @@ instance starts. Two things follow:
 
 Three kinds of secrets:
 
-**Read by Terraform itself**, created by `bootstrap.sh`, readable by the `terraform`
-account:
+**Read by Terraform itself**, created by `bootstrap.sh`. These and `hasura-db-url` below
+are the only secrets the `terraform` account can read:
 
 | Secret | Holds |
 |---|---|
@@ -110,7 +110,9 @@ account:
 | `hasura-db-pw` | the [Cloud SQL password](#cloud-sql-passwords) of the Hasura user |
 
 **Written by Terraform:** `hasura-db-url`, Hasura's connection string, built from
-`hasura-db-pw` and the database's private IP, and read by Hasura. It gets its first
+`hasura-db-pw` and the database's private IP, and read by Hasura. `bootstrap.sh` creates
+it empty, because Terraform reads the version back on every plan and needs the access
+before it exists. It gets its first
 version in the first full apply. Never add a version by hand.
 
 **Service-only**, created by the application root. The `terraform` account can't read them.

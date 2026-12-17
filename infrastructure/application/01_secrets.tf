@@ -115,6 +115,14 @@ resource "google_secret_manager_secret" "hasura_db_url" {
   }
 }
 
+# bootstrap.sh creates this secret too, to give the terraform account read
+# access to it: the provider reads the version below back on every plan. See
+# the import of keycloak_db_pw above.
+import {
+  to = google_secret_manager_secret.hasura_db_url
+  id = "projects/${var.project_id}/secrets/hasura-db-url"
+}
+
 # sslmode=require: libpq defaults to "prefer", which silently falls back to
 # plaintext if TLS cannot be negotiated. Cloud SQL accepts TLS on the private IP
 # with its own server certificate, so no client certificate is needed.
