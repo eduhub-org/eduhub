@@ -62,10 +62,6 @@ locals {
 ######
 # Cloud Variables
 ###
-/* variable "GOOGLE_CREDENTIALS" {
-  description = "JSON key of the service account 'terraform created' created for the given project"
-}
- */
 # main
 variable "project_id" {
   description = "The id of the Google Cloud project that is created"
@@ -79,12 +75,8 @@ variable "zone" {
   description = "The zone for resources associated with the Google Cloud project"
   type        = string
 }
-variable "cloudflare_email" {
-  description = "Email for the user to access Cloudflare"
-  type        = string
-}
-variable "cloudflare_api_key" {
-  description = "API key for the user to access Cloudflare"
+variable "state_encryption_key" {
+  description = "Full resource name of the Cloud KMS key that encrypts the state (projects/<project>/locations/<region>/keyRings/terraform-state/cryptoKeys/state, created by bootstrap.sh). Needed already at init; CI sets it as TF_VAR_state_encryption_key."
   type        = string
 }
 variable "commit_sha" {
@@ -230,8 +222,8 @@ variable "hasura_memory_limit" {
   # HTTP 400 "For 1.0 CPU, memory must be between 128Mi and 4Gi inclusive"
   # (staging apply, 2026-07-24), even though gcloud/the v2 API accepts it.
   #
-  # This default is the production value. Staging overrides it to "1Gi" via its
-  # Terraform Cloud workspace variable: its dataset is a fraction of prod's, so
+  # This default is the production value. Staging overrides it to "1Gi" in its
+  # deployment settings (terraform-tfvars): its dataset is a fraction of prod's, so
   # the boot peak stays well under the limit and it saves ~$6/mo on the
   # always-on instance. Consequence: staging cannot reproduce a prod boot OOM.
   default = "2Gi"
