@@ -2,7 +2,9 @@
 
 - `bootstrap/`: [`bootstrap.sh`](bootstrap/bootstrap.sh) sets up a new Google Cloud
   project (project, APIs, the `terraform` and `github` service accounts, Docker registry,
-  main bucket) before the first Terraform run. No Terraform creates the project; why:
+  main bucket, and per ADR 0013 the state bucket and its KMS key, Workload
+  Identity Federation for CI and the secrets Terraform reads) before the first
+  Terraform run. No Terraform creates the project; why:
   [ADR 0009](../docs/adr/0009-bootstrap-gcp-projects-by-script.md). Steps around it:
   [bootstrap/README.md](bootstrap/README.md).
 - `application/`: everything else, applied by CI in one HCP Terraform workspace per
