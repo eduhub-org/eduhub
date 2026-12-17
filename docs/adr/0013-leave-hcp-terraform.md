@@ -96,13 +96,22 @@ CI stays on GitHub.
    `GOOGLE_CREDENTIALS` key is deleted.
 
    `roles/owner` is removed from the account. In its place it gets what
-   the code needs beyond `roles/editor`, which is managing the access
-   bindings of the secrets and the services. `bootstrap.sh` also grants
-   what is new: use of the state bucket and the KMS key, and read access to
-   exactly the secrets of decisions 3b and 5. The account gets no read
-   access to the service-only secrets (3a). Because it manages their
-   access bindings it could still grant itself that access; the audit log
-   records such a change.
+   the code needs beyond `roles/editor`: managing the access bindings of
+   the secrets, services, buckets and service accounts, and changing the
+   project's access policy, because the code grants eight roles at project
+   level (`06_cloud-functions.tf`, `11_assistant.tf`). `bootstrap.sh` also
+   grants what is new: use of the state bucket and the KMS key, and read
+   access to exactly the secrets of decisions 3b and 5. The account gets
+   no read access to the service-only secrets (3a).
+
+   This doesn't confine the account. Whoever may change the project's
+   access policy can grant themselves any role, including read access to
+   every secret, and can turn the logging below off. So removing
+   `roles/owner` takes away standing access, not the ability to get it
+   back; the admin activity log, which can't be turned off, records each
+   such change. Confining the account would mean moving the eight
+   project-level grants to `bootstrap.sh`, which is not part of this
+   decision.
 
    Both projects log every read and write in Secret Manager (data access
    audit logs, turned on by hand on 2026-12-17). `bootstrap.sh` turns
