@@ -53,7 +53,6 @@ RUN adduser -S nextjs -u 1001
 COPY --from=builder --chown=nextjs:nodejs /opt/app/apps/stujo/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /opt/app/apps/stujo/.next/static ./apps/stujo/.next/static
 COPY --from=builder --chown=nextjs:nodejs /opt/app/apps/stujo/public ./apps/stujo/public
-COPY --from=builder --chown=nextjs:nodejs /opt/app/node_modules/next/dist/compiled/jest-worker ./node_modules/next/dist/compiled/jest-worker
 
 WORKDIR /opt/app/apps/stujo
 
