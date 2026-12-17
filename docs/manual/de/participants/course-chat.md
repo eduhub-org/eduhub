@@ -27,13 +27,14 @@ Schlägt die Anmeldeseite das Konto einer anderen Person vor, zum Beispiel auf e
 ## Schreiben und lesen
 
 - Schreib Deine Nachricht und klicke auf **Senden** oder drück Enter. Mit Umschalt+Enter beginnst Du eine neue Zeile.
+- Mit dem **Bild-Symbol** links neben dem Eingabefeld hängst Du ein Bild an (PNG, JPEG, GIF oder WebP, bis 10 MB). Du siehst erst eine Vorschau und schickst das Bild mit **Bild senden** ab. Bei Fotos werden Standort und andere Fotodaten vorher entfernt; GIFs werden unverändert gesendet, damit die Animation erhalten bleibt. Ein Klick auf ein Bild im Chat öffnet es in voller Größe.
 - Mit **Ältere Nachrichten laden** siehst Du frühere Nachrichten.
 - Konnte eine Nachricht nicht gesendet werden, steht darunter **Nicht gesendet.** Mit **Erneut senden** versuchst Du es noch einmal.
 - Deine eigenen Nachrichten kannst Du **Löschen**: Fahr mit der Maus über die Nachricht, oder halte sie auf dem Handy gedrückt. Sie verschwindet dann für alle; das lässt sich nicht rückgängig machen.
 - Unter **Angeheftet** stehen wichtige Nachrichten, die die Kursleitung oben festhält.
 - Der Chat zeigt an, wie viele neue Nachrichten Du noch nicht gesehen hast, auf dem Handy auch am Reiter **Chat**. Eine Linie **Neue Nachrichten** markiert, wo Du zuletzt aufgehört hast.
 
-Bilder, Antworten und bearbeitete Nachrichten siehst Du im Kurs-Chat. Bilder senden, auf eine Nachricht antworten oder eine Nachricht bearbeiten kannst Du in EduHub nicht; dafür nutzt Du die Element-App.
+Antworten und bearbeitete Nachrichten siehst Du im Kurs-Chat. Auf eine Nachricht antworten oder eine Nachricht bearbeiten kannst Du in EduHub nicht; dafür nutzt Du die Element-App.
 
 Der Chat läuft immer nur in einem Browser-Tab. Ist er schon in einem anderen Tab offen, steht in diesem ein Hinweis; schließ ihn im anderen Tab, dann erscheint er hier.
 

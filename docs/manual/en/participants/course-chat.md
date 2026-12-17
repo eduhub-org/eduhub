@@ -27,13 +27,14 @@ If the login page offers someone else's account, for example on a shared compute
 ## Writing and reading
 
 - Type your message and click **Send** or press Enter. Shift+Enter starts a new line.
+- The **image icon** to the left of the text field attaches an image (PNG, JPEG, GIF or WebP, up to 10 MB). You first see a preview and send the image with **Send image**. For photos, location and other photo data are removed before sending; GIFs are sent unchanged so they keep their animation. Clicking an image in the chat opens it at full size.
 - **Load older messages** shows earlier messages.
 - If a message could not be sent, it says **Not sent.** below it. **Send again** tries once more.
 - You can **Delete** your own messages: move the mouse over the message, or press and hold it on a phone. It disappears for everyone; this cannot be undone.
 - **Pinned** shows important messages the instructors keep at the top.
 - The chat shows how many new messages you have not seen yet, on a phone also on the **Chat** tab. A **New messages** line marks where you left off.
 
-You see images, replies and edited messages in the course chat. You cannot send images, reply to a message or edit a message in EduHub; use the Element app for that.
+You see replies and edited messages in the course chat. You cannot reply to a message or edit a message in EduHub; use the Element app for that.
 
 The chat runs in one browser tab at a time. If it is already open in another tab, this one shows a notice; close the chat in the other tab and it appears here.
 
