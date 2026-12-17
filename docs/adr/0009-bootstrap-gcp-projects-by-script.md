@@ -77,3 +77,7 @@ one of them would delete a whole project.
   bucket and its KMS key, Workload Identity Federation for the `terraform`
   service account, the secrets Terraform reads before its first run, and the
   account's access to all of these. They replace the HCP Terraform workspace.
+  It still never removes anything, with one exception: on a state bucket it
+  has just created, it takes back the write access Cloud Storage gives
+  project editors on every new bucket, so that only `terraform` may write
+  the state.

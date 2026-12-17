@@ -67,6 +67,14 @@ resource "google_secret_manager_secret" "keycloak_db_pw" {
   }
 }
 
+# bootstrap.sh creates this secret, because its value must exist before the
+# first apply. On a new project the import adopts it instead of failing with
+# "already exists"; where the secret is in the state already, it does nothing.
+import {
+  to = google_secret_manager_secret.keycloak_db_pw
+  id = "projects/${var.project_id}/secrets/keycloak-db-pw"
+}
+
 # ===== Cloud SQL passwords, read to set them on the SQL users (03_databases.tf) =====
 # The Hasura password has no secret of its own here: bootstrap.sh creates
 # hasura-db-pw, and the services read hasura_db_url instead.
@@ -105,6 +113,14 @@ resource "google_secret_manager_secret" "hasura_db_url" {
   replication {
     auto {}
   }
+}
+
+# bootstrap.sh creates this secret too, to give the terraform account read
+# access to it: the provider reads the version below back on every plan. See
+# the import of keycloak_db_pw above.
+import {
+  to = google_secret_manager_secret.hasura_db_url
+  id = "projects/${var.project_id}/secrets/hasura-db-url"
 }
 
 # sslmode=require: libpq defaults to "prefer", which silently falls back to

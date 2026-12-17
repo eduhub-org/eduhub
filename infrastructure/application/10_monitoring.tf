@@ -263,7 +263,7 @@ resource "google_monitoring_alert_policy" "assistant_unauthorized" {
     content   = <<-EOT
       The Assistant's provider (`${var.assistant_llm_provider}`) rejects its credentials in `${var.project_id}`, so every chat fails.
 
-      - **ionos:** the AI Model Hub token has most likely expired (TTL at most 365 days). Create a new token in the IONOS Token Manager, put its value into `assistant_llm_api_key` (variable set `eduhub-application`) and redeploy. See "Renewing the IONOS token" in `infrastructure/README.md`.
+      - **ionos:** the AI Model Hub token has most likely expired (TTL at most 365 days). Create a new token in the IONOS Token Manager, add its value as a new version of the `assistant-llm-api-key` secret and roll out the edu service and `call-node-function`. See "Renewing the IONOS token" in `infrastructure/README.md`.
       - **vertex:** check that the default compute service account still has `roles/aiplatform.user`.
     EOT
   }
