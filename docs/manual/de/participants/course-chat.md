@@ -7,7 +7,7 @@ language: de
 summary: Wie Du den Kurs-Chat auf der Kursseite verbindest, darin schreibst und wie er mit der Element-App zusammenhängt.
 ---
 
-Hat ein Kurs einen **Kurs-Chat**, tauschst Du Dich darin mit den anderen Teilnehmenden und der Kursleitung aus. Sobald Deine Anmeldung bestätigt ist, bei Events mit direkter Anmeldung gleich nach der Anmeldung, steht er auf der Kursseite: am Computer und Tablet rechts neben dem Kurs, auf dem Handy im Reiter **Chat** oben auf der Seite. Hast Du Dich ohne Konto für ein Event angemeldet, siehst Du den Kurs-Chat nicht; dafür brauchst Du ein EduHub-Konto. Ob ein Kurs einen Kurs-Chat hat, legen die Organisator:innen fest.
+Hat ein Kurs einen **Kurs-Chat**, tauschst Du Dich darin mit den anderen Teilnehmenden und der Kursleitung aus. Sobald Deine Anmeldung bestätigt ist, bei Events mit direkter Anmeldung gleich nach der Anmeldung, steht er ganz unten auf der Kursseite. Er ist zuerst klein und zeigt nur die neuesten Nachrichten; mit dem Symbol **Chat vergrößern** oben rechts im Chat füllt er den ganzen Bildschirm, mit **Chat verkleinern** wird er wieder klein. Hast Du Dich ohne Konto für ein Event angemeldet, siehst Du den Kurs-Chat nicht; dafür brauchst Du ein EduHub-Konto. Ob ein Kurs einen Kurs-Chat hat, legen die Organisator:innen fest.
 
 Der Kurs-Chat ist ein Raum im Chat von opencampus.sh. Du schreibst darin mit Deinem **Chat-Konto**, das zu Deinem EduHub-Konto gehört. Wer nicht zu opencampus.sh gehört, kann ihm nicht beitreten.
 
@@ -32,23 +32,15 @@ Schlägt die Anmeldeseite das Konto einer anderen Person vor, zum Beispiel auf e
 - Konnte eine Nachricht nicht gesendet werden, steht darunter **Nicht gesendet.** Mit **Erneut senden** versuchst Du es noch einmal.
 - Deine eigenen Nachrichten kannst Du **Löschen**: Fahr mit der Maus über die Nachricht, oder halte sie auf dem Handy gedrückt. Sie verschwindet dann für alle; das lässt sich nicht rückgängig machen.
 - Unter **Angeheftet** stehen wichtige Nachrichten, die die Kursleitung oben festhält.
-- Der Chat zeigt an, wie viele neue Nachrichten Du noch nicht gesehen hast, auf dem Handy auch am Reiter **Chat**. Eine Linie **Neue Nachrichten** markiert, wo Du zuletzt aufgehört hast.
+- Der Chat zeigt an, wie viele neue Nachrichten Du noch nicht gesehen hast. Eine Linie **Neue Nachrichten** markiert, wo Du zuletzt aufgehört hast.
 
 Antworten und bearbeitete Nachrichten siehst Du im Kurs-Chat. Auf eine Nachricht antworten oder eine Nachricht bearbeiten kannst Du in EduHub nicht; dafür nutzt Du die Element-App.
 
 Der Chat läuft immer nur in einem Browser-Tab. Ist er schon in einem anderen Tab offen, steht in diesem ein Hinweis; schließ ihn im anderen Tab, dann erscheint er hier.
 
-## Alle Kurs-Chats auf einen Blick
-
-Unter **Chats** im Menü hinter Deinem Profilbild, über das Sprechblasen-Symbol oben rechts oder mit **ZUM CHAT** auf der Kursseite findest Du alle Kurs-Chats Deiner Kurse auf einer Seite. Links steht die Liste mit der jeweils letzten Nachricht und der Zahl neuer Nachrichten, rechts der gewählte Chat. Auf dem Handy siehst Du zuerst die Liste; tippe auf einen Kurs, um seinen Chat zu öffnen, und mit **Alle Chats** kommst Du zurück.
-
-Kurse, deren Semester vorbei ist, stehen eingeklappt unter **vergangene Kurse**. Mit **Zur Kursseite** wechselst Du zum Kurs des offenen Chats.
-
-Am Sprechblasen-Symbol steht die Zahl neuer Nachrichten, sobald der Chat in diesem Tab verbunden ist.
-
 ## Der Chat in der Element-App
 
-Element ist die Chat-App von opencampus.sh. Mit dem Symbol **In der Element-App öffnen** oben rechts im Kurs-Chat öffnest Du denselben Kurs-Chat dort. Du meldest Dich mit demselben EduHub-Konto an und schreibst mit demselben Chat-Konto; alle Nachrichten erscheinen an beiden Stellen.
+Element ist die Chat-App von opencampus.sh. Mit **ZUM CHAT** auf der Kursseite oder dem Symbol **In der Element-App öffnen** oben rechts im Kurs-Chat öffnest Du denselben Kurs-Chat dort. Du meldest Dich mit demselben EduHub-Konto an und schreibst mit demselben Chat-Konto; alle Nachrichten erscheinen an beiden Stellen. Auf dem Handy öffnet **ZUM CHAT** den Kurs-Chat in Deiner Matrix-App, zum Beispiel Element X, wenn Du eine installiert hast; sonst zeigt die Seite matrix.to, welche Apps es gibt.
 
 In der Liste Deiner Sitzungen in Element steht EduHub als eigenes Gerät, zum Beispiel „EduHub on Chrome for macOS“. Element kann es als nicht verifiziert anzeigen. Das ist bei EduHub normal, weil der Kurs-Chat nicht verschlüsselt ist.
 
