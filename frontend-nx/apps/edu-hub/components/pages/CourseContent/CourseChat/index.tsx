@@ -4,6 +4,7 @@ import {
   FormEvent,
   Fragment,
   KeyboardEvent,
+  MouseEvent,
   ReactNode,
   useCallback,
   useEffect,
@@ -22,6 +23,7 @@ import Loading from '../../../common/Loading';
 import NotificationSnackbar from '../../../common/dialogs/NotificationSnackbar';
 import { QuestionConfirmationDialog } from '../../../common/dialogs/QuestionConfirmationDialog';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
+import { openMatrixLoginPopup } from '../../../../lib/matrix/loginPopup';
 import ChatMessage from './ChatMessage';
 import {
   ImageCheck,
@@ -504,6 +506,12 @@ const CourseChat: FC<CourseChatProps> = ({
     setLoginHref(`/matrix/login?returnTo=${encodeURIComponent(router.asPath)}`);
   }, [router.asPath]);
 
+  // The login opens in a popup so this page stays as it is; when the browser
+  // blocks the popup, the link logs in in this tab instead.
+  const connectInPopup = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (openMatrixLoginPopup(loginHref)) event.preventDefault();
+  };
+
   // The count is only known while connected; before that there is nothing to show.
   const shownUnread = connected ? unread : 0;
   useEffect(() => {
@@ -527,7 +535,7 @@ const CourseChat: FC<CourseChatProps> = ({
     content = (
       <PanelMessage>
         <p className="max-w-xs text-label-primary">{t('connect_intro')}</p>
-        <Button as="a" href={loginHref} filled>
+        <Button as="a" href={loginHref} onClick={connectInPopup} filled>
           {t('connect_button')}
         </Button>
       </PanelMessage>
