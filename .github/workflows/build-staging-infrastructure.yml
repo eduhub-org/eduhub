@@ -240,7 +240,14 @@ jobs:
       GCP_SERVICE_ACCOUNT_KEY: ${{ secrets.GCP_EDUHUB_STAGING_KEY }}
 
   deploy_application:
-    if: always()
+    # A pull request gets a plan only when it comes from develop, staging or
+    # production: Workload Identity Federation refuses every other pull
+    # request (bootstrap.sh, ADR 0013 decision 4), because a pull request
+    # runs its own version of this workflow. A pull request from another
+    # branch is applied after its merge without a plan.
+    if: >-
+      always() && (github.event_name == 'push' ||
+      contains(fromJSON('["develop", "staging", "production"]'), github.head_ref))
     name: "Deploy Application Infrastructure"
     needs: [
         prepare_environment,
@@ -261,6 +268,12 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    # One apply at a time; a newer push waits, and replaces one that is still
+    # waiting. Plans don't take the state lock (-lock=false), so they never
+    # block or wait for an apply.
+    concurrency:
+      group: ${{ github.event_name == 'push' && 'tofu-apply-staging' || format('tofu-plan-{0}', github.run_id) }}
+      cancel-in-progress: false
     env:
       # One exact OpenTofu version; keep required_version in
       # infrastructure/application/01_main.tf in step with it.
@@ -297,7 +310,7 @@ jobs:
           exit 1
 
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # After checkout: the action writes its credential configuration (no
       # key, only how to exchange GitHub's OIDC token) into the workspace.
@@ -339,15 +352,15 @@ jobs:
         run: tofu init -input=false -backend-config="bucket=${TF_STATE_BUCKET}"
 
       - name: OpenTofu Format
-        run: tofu fmt -check
+        run: tofu fmt -check -recursive
 
       - name: OpenTofu Validate
         run: tofu validate -no-color
 
       - name: OpenTofu Plan
         if: github.event_name == 'pull_request'
-        run: tofu plan -no-color -input=false -var-file="$RUNNER_TEMP/deployment.tfvars"
+        run: tofu plan -no-color -input=false -lock=false -var-file="$RUNNER_TEMP/deployment.tfvars"
 
       - name: OpenTofu Apply
         if: (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/production') && github.event_name == 'push'
-        run: tofu apply -auto-approve -input=false -var-file="$RUNNER_TEMP/deployment.tfvars"
+        run: tofu apply -auto-approve -input=false -lock-timeout=10m -var-file="$RUNNER_TEMP/deployment.tfvars"
