@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
-import { useSession } from 'next-auth/react';
+import { getSession, useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 
 import MatrixAuthStatus from '../../components/pages/MatrixAuth/MatrixAuthStatus';
 import { useSignedInMatrixHandle, useSignedInUserId } from '../../hooks/authentication';
-import { abandonMatrixLogin, completeMatrixLogin, MatrixLoginError, parseMatrixCallback } from '../../lib/matrix/oauth';
+import {
+  abandonMatrixLogin,
+  completeMatrixLogin,
+  logoutMatrix,
+  MatrixLoginError,
+  parseMatrixCallback,
+} from '../../lib/matrix/oauth';
 import { matrixLoginPopupUrl } from '../../lib/matrix/loginPopup';
-import { takeMatrixLoginPopup } from '../../lib/matrix/session';
+import { loadMatrixSession, takeMatrixLoginPopup } from '../../lib/matrix/session';
 
 /**
  * Where the homeserver's OAuth 2.0 server sends the browser back after the
@@ -54,7 +60,21 @@ const MatrixCallbackPage = () => {
     }
 
     completeMatrixLogin({ code, state, eduHubUserId, expectedMatrixHandle, origin: window.location.origin })
-      .then(({ returnTo }) => {
+      .then(async ({ session, returnTo }) => {
+        // Logged out of EduHub (e.g. in the course tab) while the login ran:
+        // its session must not outlive that, so end it again.
+        if (!(await getSession())) {
+          await logoutMatrix(eduHubUserId);
+          setError(t('session_missing'));
+          return undefined;
+        }
+        // Storage refused the session (full, blocked): the chat could not
+        // pick it up, so say the login failed instead of "connected".
+        if (loadMatrixSession(eduHubUserId)?.accessToken !== session.accessToken) {
+          setReturnTo(returnTo);
+          setError(t('login_failed'));
+          return undefined;
+        }
         if (!popup) return router.replace(returnTo);
         setReturnTo(returnTo);
         setDone(true);

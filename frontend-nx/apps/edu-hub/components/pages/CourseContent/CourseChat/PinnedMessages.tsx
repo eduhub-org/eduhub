@@ -87,14 +87,16 @@ const PinnedMessages: FC<PinnedMessagesProps> = ({ client, room, pinnedIds, even
   const newest = messages[0];
 
   return (
-    <section aria-label={t('pinned_title')} className="shrink-0 border-b border-border-primary">
+    // Capped relative to the chat panel, so even unfolded pins leave room for
+    // the newest messages and the composer; the list scrolls within that.
+    <section aria-label={t('pinned_title')} className="flex max-h-[45%] shrink-0 flex-col border-b border-border-primary">
       <button
         type="button"
         onClick={() => setExpanded((value) => !value)}
         aria-expanded={expanded}
         aria-controls={listId}
         title={t(expanded ? 'pinned_hide' : 'pinned_show')}
-        className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs hover:bg-[color-mix(in_srgb,var(--eduhub-warning)_10%,transparent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+        className="flex w-full shrink-0 items-center gap-2 px-4 py-2 text-left text-xs hover:bg-[color-mix(in_srgb,var(--eduhub-warning)_10%,transparent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
       >
         <MdPushPin aria-hidden="true" className="h-4 w-4 shrink-0 text-warning" />
         <span className="shrink-0 font-semibold text-warning">{t('pinned_count', { count: messages.length })}</span>
@@ -111,8 +113,7 @@ const PinnedMessages: FC<PinnedMessagesProps> = ({ client, room, pinnedIds, even
         )}
       </button>
       {expanded && (
-        // Capped and scrollable, so even unfolded pins leave room for the newest messages and the composer.
-        <ul id={listId} className="flex max-h-[min(50vh,24rem)] flex-col gap-2 overflow-y-auto px-4 pb-3">
+        <ul id={listId} className="flex min-h-0 flex-col gap-2 overflow-y-auto px-4 pb-3">
           {messages.map((message) => (
             <li
               key={message.id}

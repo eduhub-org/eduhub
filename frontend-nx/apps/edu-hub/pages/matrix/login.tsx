@@ -52,7 +52,12 @@ const MatrixLoginPage = () => {
       returnTo: safeReturnTo(router.query.returnTo),
       origin: window.location.origin,
     })
-      .then((url) => window.location.assign(url))
+      .then((url) => {
+        // The popup goes on to the auth server's pages: cut its tie to the
+        // course tab, so nothing loaded there can steer that tab.
+        if (router.query.popup === '1') window.opener = null;
+        window.location.assign(url);
+      })
       .catch((loginError) => {
         console.error('Could not start the Matrix login', loginError);
         setError(
@@ -69,6 +74,7 @@ const MatrixLoginPage = () => {
       error={error}
       retryHref={router.asPath}
       backHref={safeReturnTo(router.query.returnTo)}
+      inPopup={router.query.popup === '1'}
     />
   );
 };
