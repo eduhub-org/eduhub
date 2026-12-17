@@ -7,12 +7,14 @@ import MatrixAuthStatus from '../../components/pages/MatrixAuth/MatrixAuthStatus
 import { useAppSettings } from '../../contexts/AppSettingsContext';
 import { useSignedInUserId } from '../../hooks/authentication';
 import { safeReturnTo } from '../../lib/matrix/config';
+import { markMatrixLoginPopup } from '../../lib/matrix/session';
 import { MatrixLoginError, startMatrixLogin } from '../../lib/matrix/oauth';
 
 /**
  * Starts the chat login: /matrix/login?returnTo=/course/123
  * Requires an EduHub login first, then sends the browser to the homeserver's
- * OAuth 2.0 server, which comes back to /matrix/callback.
+ * OAuth 2.0 server, which comes back to /matrix/callback. With popup=1 it runs
+ * in the login popup (lib/matrix/loginPopup.ts), which the callback closes.
  */
 const MatrixLoginPage = () => {
   const router = useRouter();
@@ -25,6 +27,7 @@ const MatrixLoginPage = () => {
 
   useEffect(() => {
     if (!router.isReady || status === 'loading' || settingsLoading || started.current) return;
+    if (router.query.popup === '1') markMatrixLoginPopup();
 
     // Feature flag (Settings → Course chat): no chat, no chat login.
     if (!matrixChatEnabled) {
@@ -55,7 +58,7 @@ const MatrixLoginPage = () => {
             : t('login_failed')
         );
       });
-  }, [router.isReady, router.query.returnTo, status, eduHubUserId, settingsLoading, matrixChatEnabled, t]);
+  }, [router.isReady, router.query.returnTo, router.query.popup, status, eduHubUserId, settingsLoading, matrixChatEnabled, t]);
 
   return (
     <MatrixAuthStatus

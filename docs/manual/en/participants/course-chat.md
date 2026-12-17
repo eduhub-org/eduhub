@@ -13,14 +13,14 @@ The course chat is a room in the opencampus.sh chat. You write in it with your *
 
 ## Connecting to the chat
 
-The first time, click **Connect to the chat**. EduHub takes you to the chat's login page:
+The first time, click **Connect to the chat**. The chat's login page opens in a small window, or in a new tab on a phone:
 
 1. If you are not logged in there yet, log in with your EduHub account.
 2. The page asks whether EduHub may open the chat for you. Confirm.
 
-You then return to the course page and the chat. You only need to do this once in this browser.
+The window then closes, and the chat on the course page connects. You only need to do this once in this browser. If your browser blocks the window, the login page opens in the same tab instead, and you come back to the course page afterwards.
 
-If the login does not work, **Back to the course** takes you back to the course page, and **Try again** starts the login again.
+If the login does not work, **Try again** starts it again. In the login window, **Close window** closes it; in the same tab, **Back to the course** takes you back to the course page.
 
 If the login page offers someone else's account, for example on a shared computer, EduHub discards that login and shows a notice. Try again and choose another account on the login page.
 

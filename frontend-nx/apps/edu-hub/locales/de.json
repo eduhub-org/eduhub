@@ -4338,6 +4338,8 @@
   "matrixChat": {
     "login_redirecting": "Du wirst zur Anmeldung für den Kurs-Chat weitergeleitet …",
     "login_completing": "Deine Anmeldung für den Kurs-Chat wird abgeschlossen …",
+    "login_done_popup": "Der Kurs-Chat ist verbunden. Du kannst dieses Fenster jetzt schließen.",
+    "close_window": "Fenster schließen",
     "not_configured": "Der Kurs-Chat ist hier nicht eingerichtet.",
     "login_failed": "Die Anmeldung beim Kurs-Chat hat nicht geklappt. Versuch es bitte noch einmal.",
     "login_denied": "Du hast die Anmeldung beim Kurs-Chat abgebrochen.",

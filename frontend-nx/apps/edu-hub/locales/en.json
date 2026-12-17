@@ -4353,6 +4353,8 @@
   "matrixChat": {
     "login_redirecting": "Taking you to the course chat login …",
     "login_completing": "Finishing your course chat login …",
+    "login_done_popup": "The course chat is connected. You can close this window now.",
+    "close_window": "Close window",
     "not_configured": "The course chat is not set up here.",
     "login_failed": "Logging in to the course chat did not work. Please try again.",
     "login_denied": "You cancelled the course chat login.",

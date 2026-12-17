@@ -13,14 +13,14 @@ Der Kurs-Chat ist ein Raum im Chat von opencampus.sh. Du schreibst darin mit Dei
 
 ## Den Chat verbinden
 
-Beim ersten Mal klickst Du auf **Chat verbinden**. EduHub leitet Dich zur Anmeldeseite des Chats weiter:
+Beim ersten Mal klickst Du auf **Chat verbinden**. Die Anmeldeseite des Chats öffnet sich in einem kleinen Fenster, auf dem Handy in einem neuen Tab:
 
 1. Bist Du dort noch nicht angemeldet, meldest Du Dich mit Deinem EduHub-Konto an.
 2. Die Seite fragt, ob EduHub den Chat für Dich öffnen darf. Bestätige das.
 
-Danach bist Du zurück auf der Kursseite und im Chat. In diesem Browser musst Du das nur einmal tun.
+Danach schließt sich das Fenster, und der Chat auf der Kursseite verbindet sich. In diesem Browser musst Du das nur einmal tun. Blockiert Dein Browser das Fenster, öffnet sich die Anmeldeseite stattdessen im selben Tab, und Du kommst danach zur Kursseite zurück.
 
-Klappt die Anmeldung nicht, bringt Dich **Zurück zum Kurs** zur Kursseite zurück, und **Erneut versuchen** startet die Anmeldung noch einmal.
+Klappt die Anmeldung nicht, startet **Erneut versuchen** sie noch einmal. Im Anmeldefenster schließt **Fenster schließen** es wieder; im selben Tab bringt Dich **Zurück zum Kurs** zur Kursseite zurück.
 
 Schlägt die Anmeldeseite das Konto einer anderen Person vor, zum Beispiel auf einem geteilten Rechner, verwirft EduHub diese Anmeldung und zeigt einen Hinweis. Versuch es dann noch einmal und wähle auf der Anmeldeseite ein anderes Konto.
 

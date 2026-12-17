@@ -7,6 +7,8 @@
  * - The OAuth client registration is per homeserver auth server and app origin.
  * - A login in progress (PKCE verifier, device, return path) lives in
  *   sessionStorage under its OAuth `state` and is consumed by the callback.
+ * - A login running in a popup marks its own tab in sessionStorage, so the
+ *   callback knows to close the window instead of navigating on.
  *
  * Storage can be unavailable (private mode, blocked site data), so every
  * access is guarded and a failure behaves like "nothing stored".
@@ -38,6 +40,7 @@ export interface PendingMatrixLogin {
 const SESSION_PREFIX = 'eduhub.matrix.session.';
 const CLIENT_PREFIX = 'eduhub.matrix.oauthClient.';
 const PENDING_PREFIX = 'eduhub.matrix.pendingLogin.';
+const POPUP_KEY = 'eduhub.matrix.loginPopup';
 
 /** A pending login older than this is ignored (the user abandoned it). */
 const PENDING_MAX_AGE_MS = 30 * 60 * 1000;
@@ -77,6 +80,10 @@ export const saveMatrixSession = (eduHubUserId: string, matrixSession: MatrixSes
   write(local, SESSION_PREFIX + eduHubUserId, matrixSession);
 
 export const clearMatrixSession = (eduHubUserId: string): void => remove(local, SESSION_PREFIX + eduHubUserId);
+
+/** Whether a localStorage key (e.g. from a `storage` event) is this EduHub user's Matrix session. */
+export const isMatrixSessionKey = (key: string | null, eduHubUserId: string): boolean =>
+  key === SESSION_PREFIX + eduHubUserId;
 
 /** EduHub user ids that have a Matrix session stored in this browser. */
 export const listMatrixSessionOwners = (): string[] => {
@@ -121,4 +128,14 @@ export const clearMatrixSessionIfCurrent = (eduHubUserId: string, accessToken: s
   if (!stored || stored.accessToken !== accessToken) return false;
   clearMatrixSession(eduHubUserId);
   return true;
+};
+
+/** Marks this tab as the login popup; the callback reads it with takeMatrixLoginPopup. */
+export const markMatrixLoginPopup = (): void => write(session, POPUP_KEY, true);
+
+/** Whether this tab is a login popup. Clears the mark, so a later login here is a normal one. */
+export const takeMatrixLoginPopup = (): boolean => {
+  const inPopup = read<boolean>(session, POPUP_KEY) === true;
+  remove(session, POPUP_KEY);
+  return inPopup;
 };
