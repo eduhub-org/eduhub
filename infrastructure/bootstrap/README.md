@@ -20,7 +20,9 @@ what ADR 0013 added: [ADR 0013](../../docs/adr/0013-leave-hcp-terraform.md).
 - The `docker-repo` Artifact Registry repository (Docker) in the region:
   `allUsers` reader, `github` writer, `terraform` repo admin.
 - The main bucket `gs://<project-id>` in the region, with a lifecycle rule that
-  deletes `temp/` objects after 7 days, and `github` as object admin.
+  deletes `temp/` objects after 7 days, `github` as object admin and
+  `terraform` as object viewer (the root reads the functions' source zips on
+  every plan; `roles/editor` reads no objects).
 - The **state encryption key**: KMS key ring `terraform-state` with the key
   `state` (encrypt/decrypt) in the region. Only `terraform` gets
   `roles/cloudkms.cryptoKeyEncrypterDecrypter` on it; project owners can use
@@ -37,10 +39,21 @@ what ADR 0013 added: [ADR 0013](../../docs/adr/0013-leave-hcp-terraform.md).
 - **Workload Identity Federation** for GitHub Actions: the pool
   `github-actions` and its OIDC provider `github-oidc` for
   `https://token.actions.githubusercontent.com`. The provider accepts only
-  tokens of the repository given with `--github-repo` that run in its
-  `staging` or `production` GitHub environment (attribute condition on the
-  `repository` and `environment` claims); which branches may run in those
-  environments is decided by their branch policies in GitHub. Those
+  tokens of the repository given with `--github-repo` (and its owner's
+  numeric id) that run in its `staging` or `production` GitHub environment,
+  and only for
+  - a push to the environment's own branch (`refs/heads/staging` in
+    `staging`, `refs/heads/production` in `production`): the apply;
+  - a pull request into that branch from `develop`, `staging` or
+    `production`: the plan.
+
+  The environments' branch policies don't protect the account on their
+  own: they let pull requests in (`refs/pull/*/merge`), and a pull request
+  runs its own version of the workflow, so without this condition anyone
+  who can push a branch could act as `terraform`. Google checks the
+  condition on the token's claims, so a changed workflow can't get around
+  it. A pull request from any other branch gets no plan (the workflows skip
+  the deploy job for it); after its merge the push applies as usual. Those
   identities get `roles/iam.workloadIdentityUser` on `terraform`, so CI can
   act as it without a key.
 - The **secrets Terraform reads itself**, created empty (automatic
@@ -107,8 +120,10 @@ granted) or `WARNING:` (differs, left alone). It ends with
 
 `--parent` is `folders/N` or `organizations/N`. `--github-repo` is the GitHub
 repository (`OWNER/NAME`, as in its URL) whose `staging` and `production`
-environments may deploy as `terraform`. Don't commit the real billing
-account, parent, user or repository to this repository.
+environments may deploy as `terraform`. The script looks up the numeric id
+of its owner on `api.github.com`; for a private repository pass it with
+`--github-owner-id` (`gh api repos/OWNER/NAME --jq .owner.id`). Don't commit
+the real billing account, parent, user or repository to this repository.
 
 ### Values for the workflow
 
@@ -189,7 +204,23 @@ the role covers it.
 Existing projects gave `terraform` `roles/owner` as well. The script never
 removes a role, so take it away by hand once the environment deploys with
 the roles above (after its first green deployment through Workload Identity
-Federation):
+Federation).
+
+A `plan` afterwards proves little: it only reads, and an apply needs more
+than a plan. Before removing the role, compare what the account did with
+`roles/owner` in the last 90 days with what the remaining roles cover. IAM's
+recommender records the permissions it used; this prints those that
+`roles/editor` and `roles/iam.securityAdmin` don't cover:
+
+```bash
+P='<project-id>'; SA="terraform@$P.iam.gserviceaccount.com"; comm -23 <(gcloud recommender insights list --project "$P" --billing-project "$P" --location global --insight-type google.iam.policy.Insight --filter="content.member:serviceAccount:$SA AND content.role:roles/owner" --format='value(content.exercisedPermissions[].permission)' | tr ';' '\n' | sort -u) <(for r in roles/editor roles/iam.securityAdmin; do gcloud iam roles describe "$r" --format='value(includedPermissions)' | tr ';' '\n'; done | sort -u)
+```
+
+Each permission it prints must come from a grant on a single resource
+instead: `secretmanager.versions.access` from the five secrets above,
+`storage.objects.get` from the main bucket. If the recommender has no
+insight for the account (too little activity), the next apply after the
+removal is the test. Then remove the role:
 
 ```bash
 gcloud projects remove-iam-policy-binding <project-id> \
@@ -234,8 +265,10 @@ deployment runs and how secrets are maintained afterwards:
 
    Also set the `NEXT_PUBLIC_*` URLs the workflow lists under
    `prepare_environment`. The environment's branch policy must allow the
-   branch and pull requests into it, or the plan of a pull request can't
-   sign in.
+   branch and pull requests into it (`refs/pull/*/merge`), or the plan of a
+   pull request can't run. Only pull requests from `develop`, `staging` or
+   `production` can sign in, whatever the policy allows (see
+   [What it sets up](#what-it-sets-up)).
 
    The image builds still use a key of the `github` service account (ADR
    0013 leaves them out). The key-managing user issues it and stores it as

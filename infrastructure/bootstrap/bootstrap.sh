@@ -27,7 +27,8 @@ usage() {
 Usage: bootstrap.sh --project-id ID --project-name NAME
                     --billing-account ACCOUNT_ID --parent folders/N|organizations/N
                     --region REGION --key-user EMAIL
-                    --github-repo OWNER/NAME [--dry-run]
+                    --github-repo OWNER/NAME [--github-owner-id N]
+                    [--dry-run]
 
   --project-id       Google Cloud project ID (also the main bucket's name)
   --project-name     Display name of the project
@@ -38,12 +39,14 @@ Usage: bootstrap.sh --project-id ID --project-name NAME
   --key-user         User who may create JSON keys for the github account
   --github-repo      GitHub repository whose staging and production
                      environments may deploy as the terraform account
+  --github-owner-id  Numeric id of the repository's owner; looked up on
+                     api.github.com when left out (public repositories)
   --dry-run          Print the planned actions; change nothing
 EOF
 }
 
 PROJECT_ID="" PROJECT_NAME="" BILLING_ACCOUNT="" PARENT="" REGION="" KEY_USER=""
-GITHUB_REPO=""
+GITHUB_REPO="" GITHUB_OWNER_ID=""
 DRY_RUN=false
 
 while (($#)); do
@@ -55,6 +58,7 @@ while (($#)); do
     --region) REGION="${2:-}"; shift 2 ;;
     --key-user) KEY_USER="${2:-}"; shift 2 ;;
     --github-repo) GITHUB_REPO="${2:-}"; shift 2 ;;
+    --github-owner-id) GITHUB_OWNER_ID="${2:-}"; shift 2 ;;
     --dry-run) DRY_RUN=true; shift ;;
     -h | --help) usage; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; usage >&2; exit 2 ;;
@@ -84,6 +88,22 @@ esac
 # characters for owner and name.
 if [[ ! "$GITHUB_REPO" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]]; then
   echo "--github-repo must be OWNER/NAME" >&2
+  exit 2
+fi
+
+# The owner's id goes into the sign-in condition next to the name: a name can
+# be given up and taken by someone else, the id can't.
+if [[ -z "$GITHUB_OWNER_ID" ]]; then
+  command -v curl >/dev/null || {
+    echo "curl is required to look up the owner id (or pass --github-owner-id)" >&2
+    exit 2
+  }
+  GITHUB_OWNER_ID="$(curl -fsS "https://api.github.com/repos/${GITHUB_REPO}" |
+    jq -r '.owner.id // empty')" || GITHUB_OWNER_ID=""
+fi
+if [[ ! "$GITHUB_OWNER_ID" =~ ^[0-9]+$ ]]; then
+  echo "Can't find the owner id of ${GITHUB_REPO}; pass --github-owner-id" \
+    "(gh api repos/${GITHUB_REPO} --jq .owner.id)" >&2
   exit 2
 fi
 
@@ -151,13 +171,34 @@ KEY_NAME+="/cryptoKeys/${KEY}"
 POOL="github-actions"
 PROVIDER="github-oidc"
 GITHUB_ISSUER="https://token.actions.githubusercontent.com"
+# Each environment is named after the branch it deploys.
 GITHUB_ENVIRONMENTS=(staging production)
+# Branches only reviewed code reaches; a pull request from one of them into
+# an environment's branch gets a plan.
+GITHUB_PLAN_BRANCHES=(develop staging production)
 PROVIDER_MAPPING="google.subject=assertion.sub"
 PROVIDER_MAPPING+=",attribute.repository=assertion.repository"
 PROVIDER_MAPPING+=",attribute.environment=assertion.environment"
+cel_list() { local l; l="$(printf "'%s', " "$@")"; echo "[${l%, }]"; }
+# A token is accepted from the repository's staging or production
+# environment, and only for
+# - a push to the environment's own branch (the apply), or
+# - a pull request into that branch from one of GITHUB_PLAN_BRANCHES (the
+#   plan).
+# The environments' branch policies let every pull request in, and a pull
+# request runs its own version of the workflow, so the environment alone
+# would give any branch's author the terraform account. Google checks this
+# condition, not the workflow.
 PROVIDER_CONDITION="assertion.repository == '${GITHUB_REPO}'"
-environments_cel="$(printf "'%s', " "${GITHUB_ENVIRONMENTS[@]}")"
-PROVIDER_CONDITION+=" && assertion.environment in [${environments_cel%, }]"
+PROVIDER_CONDITION+=" && assertion.repository_owner_id == '${GITHUB_OWNER_ID}'"
+PROVIDER_CONDITION+=" && assertion.environment in"
+PROVIDER_CONDITION+=" $(cel_list "${GITHUB_ENVIRONMENTS[@]}")"
+PROVIDER_CONDITION+=" && ((assertion.event_name == 'push'"
+PROVIDER_CONDITION+=" && assertion.ref == 'refs/heads/' + assertion.environment)"
+PROVIDER_CONDITION+=" || (assertion.event_name == 'pull_request'"
+PROVIDER_CONDITION+=" && assertion.base_ref == assertion.environment"
+PROVIDER_CONDITION+=" && assertion.head_ref in"
+PROVIDER_CONDITION+=" $(cel_list "${GITHUB_PLAN_BRANCHES[@]}")))"
 
 # The only secrets the terraform account may read (ADR 0013, decisions 3b
 # and 5). The first four need a value before any apply. hasura-db-url is
@@ -421,6 +462,11 @@ else
 fi
 ensure_binding bucket "$BUCKET" roles/storage.objectAdmin \
   "serviceAccount:$GH_SA"
+# The root reads the functions' source zips (their metadata) on every plan.
+# roles/editor doesn't read objects, and the bucket's default bindings give
+# project editors no read access either; without roles/owner this is it.
+ensure_binding bucket "$BUCKET" roles/storage.objectViewer \
+  "serviceAccount:$TF_SA"
 
 # 9. State encryption key ----------------------------------------------------
 # Never deleted while state encrypted with it exists: without it the state is

@@ -37,8 +37,11 @@ P='<project-id>'; R='<region>'
 
 A push to `staging` or `production` runs that branch's workflow
 (`.github/workflows/build-staging-infrastructure.yml`,
-`build-production-infrastructure.yml`); a pull request into the branch runs the same
-workflow up to the plan. The deploy job
+`build-production-infrastructure.yml`); a pull request into the branch from `develop`,
+`staging` or `production` runs the same workflow up to the plan. A pull request from any
+other branch gets no plan: it runs its own version of the workflow, so the sign-in refuses
+it ([bootstrap/README.md](bootstrap/README.md#what-it-sets-up)). Applies run one at a
+time; plans don't take the state lock. The deploy job
 
 1. signs in as `terraform@<project-id>` through Workload Identity Federation (no key);
 2. reads the `cloudflare-api-token` secret into `CLOUDFLARE_API_TOKEN` and the
