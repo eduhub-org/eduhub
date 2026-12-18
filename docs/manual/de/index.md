@@ -28,6 +28,7 @@ Organisator:innen sind die Kursleitungen eines Kurses und die Org-Admins der Org
 - [Anwesenheit und Zertifikate](organizers/attendance-and-certificates.md): Anwesenheit prüfen und Zertifikate ausstellen lassen.
 - [Kurse mit dem Assistenten einrichten](organizers/assistant.md): Texte, Einstellungen und Termine vom Assistenten entwerfen lassen.
 - [Den Kurs-Chat moderieren](organizers/course-chat.md): Nachrichten anheften und löschen, den Chat auf Kursseiten einschalten.
+- [Event-Ankündigungen einrichten](organizers/event-announcements.md): den News Channel und die Approver festlegen und bestimmen, welche Organisationen angekündigt werden (Admins).
 
 ## Der Assistent
 

@@ -8,6 +8,7 @@ import { useIsAdmin } from '../../../hooks/authentication';
 import {
   DELETE_ORGANIZATION_FEATURE,
   INSERT_ORGANIZATION_FEATURE,
+  UPDATE_ORGANIZATION_ANNOUNCE_EVENTS,
   UPDATE_ORGANIZATION_RAUSGEGANGEN_TEST_MODE,
 } from '../../../queries/organization';
 import { OrganizationList_Organization } from '../../../queries/__generated__/OrganizationList';
@@ -68,6 +69,18 @@ export const OrganizationFeaturesSection: React.FC<Props> = ({ organization, fea
           }}
         />
       ))}
+
+      {/* Event Announcements (ADR 0014): not an unlockable feature, an editorial
+          decision per organization, so a plain flag on the organization. */}
+      <CheckboxSelector
+        variant="material"
+        label={t('announce_events.label')}
+        helpText={t('announce_events.help')}
+        checked={Boolean(organization.announceEvents)}
+        updateValueMutation={UPDATE_ORGANIZATION_ANNOUNCE_EVENTS}
+        identifierVariables={{ id: organization.id }}
+        refetchQueries={['OrganizationList']}
+      />
 
       {activeFeatures.has('RAUSGEGANGEN') && (
         <div className="mt-3 border-t border-border-primary/30 pt-3">

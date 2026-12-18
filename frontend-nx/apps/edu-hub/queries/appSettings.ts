@@ -31,6 +31,31 @@ export const UPDATE_APP_SETTINGS_MATRIX_CHAT = gql`
   }
 `;
 
+// Event Announcements (ADR 0014). Admin only: Approver addresses are not public,
+// so these columns are not in APP_SETTINGS, which anonymous visitors load.
+export const ANNOUNCEMENT_SETTINGS = gql`
+  query AnnouncementSettings($appName: String!) {
+    AppSettings_by_pk(appName: $appName) {
+      appName
+      newsChannelRoomId
+      announcementApproverEmails
+    }
+  }
+`;
+
+export const UPDATE_APP_SETTINGS_ANNOUNCEMENTS = gql`
+  mutation UpdateAnnouncementSettings($appName: String!, $newsChannelRoomId: String, $announcementApproverEmails: jsonb!) {
+    update_AppSettings_by_pk(
+      pk_columns: { appName: $appName }
+      _set: { newsChannelRoomId: $newsChannelRoomId, announcementApproverEmails: $announcementApproverEmails }
+    ) {
+      appName
+      newsChannelRoomId
+      announcementApproverEmails
+    }
+  }
+`;
+
 export const UPDATE_APP_SETTINGS_OPERATOR = gql`
   mutation UpdateOperator($appName: String!, $operatorName: String, $privacyContactEmail: String) {
     update_AppSettings_by_pk(

@@ -3069,6 +3069,17 @@
         "create_failed": "Das Badge konnte nicht erstellt werden.",
         "duplicate_title": "Ein Badge mit diesem Titel existiert bereits."
       }
+    },
+    "announcements": {
+      "title": "Event-Ankündigungen",
+      "help": "EduHub kündigt öffentliche Events im News Channel an, nachdem eine Approverin oder ein Approver den Entwurf freigegeben hat. Solange kein Raum eingetragen ist, ist die Funktion aus. Welche Organisationen angekündigt werden, legst Du unter Organisationen fest.",
+      "newsChannelRoomId": "Raum-ID des News Channels",
+      "newsChannelRoomIdHelp": "Die Matrix-Raum-ID (beginnt mit „!“). Du kannst auch einen Link auf den Raum aus Element einfügen. Leer lassen schaltet die Ankündigungen aus.",
+      "approverEmails": "Approver (E-Mail-Adressen)",
+      "approverEmailsHelp": "Eine Adresse pro Zeile. Diese Personen bekommen neue Entwürfe per E-Mail und entscheiden darüber; die erste Entscheidung zählt.",
+      "invalidRoomId": "Das ist keine gültige Matrix-Raum-ID. Eine Raum-ID beginnt mit „!“, z. B. !abc123:opencampus.sh.",
+      "invalidEmails": "Keine gültige E-Mail-Adresse: {entries}",
+      "saved": "Gespeichert."
     }
   },
   "manageExperts": {
@@ -3327,6 +3338,10 @@
       "title": "Rausgegangen",
       "test_mode": "Testmodus",
       "test_mode_help": "Im Testmodus werden Veranstaltungen unveröffentlicht an Rausgegangen übertragen. Prüfe sie über den Vorschau-Link und schalte den Testmodus danach aus. Außerhalb der Produktion wird ohnehin nie veröffentlicht."
+    },
+    "announce_events": {
+      "label": "Events in opencampus News ankündigen",
+      "help": "Öffentliche Events dieser Organisation bekommen einen Ankündigungs-Entwurf für den News Channel. Ohne Freigabe wird nichts gepostet."
     }
   },
   "manageLocationAddresses": {
@@ -3734,8 +3749,8 @@
           "description": "FAQ-Bereich auf der Startseite"
         },
         "chat": {
-          "label": "Kurs-Chat",
-          "description": "Eingebetteten Matrix-Chat auf Kursseiten ein- oder ausschalten"
+          "label": "Chat",
+          "description": "Kurs-Chat auf Kursseiten und News Channel für Event-Ankündigungen"
         },
         "emails": {
           "label": "E-Mail-Vorlagen",
