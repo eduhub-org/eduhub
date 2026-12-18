@@ -29,6 +29,26 @@ const Availability: FC<{ o: Option }> = ({ o }) => {
   return null;
 };
 
+/** Optional explanation behind a small (i): shown on hover or keyboard focus. */
+const InfoTip: FC<{ text: string }> = ({ text }) =>
+  text ? (
+    <span className="group relative ml-1 inline-block align-middle">
+      <span
+        tabIndex={0}
+        aria-label={text}
+        className="inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-label-secondary text-[10px] font-semibold text-label-secondary"
+      >
+        i
+      </span>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden w-56 -translate-x-1/2 rounded border border-border-primary bg-bg-secondary p-2 text-xs font-normal text-label-primary shadow-lg group-focus-within:block group-hover:block"
+      >
+        {text}
+      </span>
+    </span>
+  ) : null;
+
 const QuestionField: FC<{ q: Question; sel: Selection; set: (s: Selection) => void }> = ({ q, sel, set }) => {
   const value = sel.answers[q.id];
   const answer = (v: string | string[] | boolean) => set({ ...sel, answers: { ...sel.answers, [q.id]: v } });
@@ -416,9 +436,9 @@ export const BuyerC: FC<BuyerProps> = ({ ticket, compact }) => {
       <div key={o.id} className={`flex items-center gap-4 border-b border-border-primary py-3 ${out ? 'opacity-50' : ''}`}>
         <div className="flex-1">
           <p className="font-medium">
-            {o.name || '(unnamed)'} <Availability o={o} />
+            {o.name || '(unnamed)'}
+            <InfoTip text={o.description} /> <Availability o={o} />
           </p>
-          <p className="text-xs text-label-secondary">{o.description}</p>
         </div>
         <p className="w-20 text-right">{kind === 'addon' ? '+ ' : ''}{o.price === 0 ? 'Free' : euro(o.price)}</p>
         <button
@@ -434,17 +454,16 @@ export const BuyerC: FC<BuyerProps> = ({ ticket, compact }) => {
 
   return (
     <div className={`text-label-primary ${compact ? '' : 'mx-auto max-w-5xl p-6'}`}>
-      {!compact && <p className="text-sm text-label-secondary">eduhub.opencampus.sh/course/123/ticket</p>}
       <h1 className="mb-6 text-2xl font-bold">{COURSE.title}</h1>
       <div className={`grid gap-8 ${compact ? '' : 'md:grid-cols-[1fr_18rem]'}`}>
         <div>
-          <h2 className="text-lg font-semibold">1 · Ticket</h2>
+          <h2 className="text-lg font-semibold">Ticket</h2>
           {ticket.tiers
             .filter((t) => !t.hidden)
             .map((t) => row(t, sel.tierId === t.id, () => setSel(tidy(ticket, { ...sel, tierId: t.id })), 'tier'))}
           {visibleAddons(ticket, sel).length > 0 && (
             <>
-              <h2 className="mt-6 text-lg font-semibold">2 · Extras</h2>
+              <h2 className="mt-6 text-lg font-semibold">Extras</h2>
               {visibleAddons(ticket, sel).map((a) =>
                 row(a, sel.addonIds.includes(a.id), () => setSel(toggleAddon(ticket, sel, a.id)), 'addon')
               )}
@@ -452,7 +471,7 @@ export const BuyerC: FC<BuyerProps> = ({ ticket, compact }) => {
           )}
           {visibleQuestions(ticket, sel).length > 0 && (
             <>
-              <h2 className="mb-3 mt-6 text-lg font-semibold">3 · About you</h2>
+              <h2 className="mb-3 mt-6 text-lg font-semibold">About you</h2>
               <div className="space-y-4">
                 {visibleQuestions(ticket, sel).map((q) => (
                   <QuestionField key={q.id} q={q} sel={sel} set={setSel} />
@@ -494,7 +513,6 @@ export const BuyerC: FC<BuyerProps> = ({ ticket, compact }) => {
               >
                 Continue to login
               </button>
-              <p className="mt-2 text-xs text-label-secondary">You log in on the next step. Nothing is reserved yet.</p>
             </>
           )}
         </aside>

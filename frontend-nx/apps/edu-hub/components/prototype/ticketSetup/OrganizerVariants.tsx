@@ -91,7 +91,7 @@ const MoreOptions: FC<{ ticket: Ticket; o: Option; set: (o: Option) => void; kin
 }) => (
   <div className="mt-2 space-y-3 rounded bg-bg-secondary p-3">
     <label className="block text-xs">
-      Description for buyers
+      Info for buyers (shown behind an (i))
       <input className={`${input} mt-1 w-full`} value={o.description} onChange={(e) => set({ ...o, description: e.target.value })} />
     </label>
     <label className="block text-xs">
