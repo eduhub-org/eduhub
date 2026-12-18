@@ -1,7 +1,7 @@
 // PROTOTYPE — throwaway. Three structurally different buyer dialogs for a
 // Ticket (ADR 0010): A one scrolling dialog, B steps, C a shop-style page.
 // Choosing happens before login; "Continue" only simulates login + Stripe.
-import { FC, ReactNode, useState } from 'react';
+import { FC, ReactNode, useEffect, useRef, useState } from 'react';
 import {
   COURSE,
   Option,
@@ -29,25 +29,48 @@ const Availability: FC<{ o: Option }> = ({ o }) => {
   return null;
 };
 
-/** Optional explanation behind a small (i): shown on hover or keyboard focus. */
-const InfoTip: FC<{ text: string }> = ({ text }) =>
-  text ? (
-    <span className="group relative ml-1 inline-block align-middle">
-      <span
-        tabIndex={0}
-        aria-label={text}
-        className="inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-label-secondary text-[10px] font-semibold text-label-secondary"
+/** Optional explanation behind a small (i). Desktop: hover or focus. Touch:
+ *  tap to open, tap again, tap elsewhere or Escape to close. */
+const InfoTip: FC<{ text: string }> = ({ text }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+  if (!text) return null;
+  return (
+    <span ref={ref} className="group relative inline-block align-middle">
+      <button
+        type="button"
+        aria-label="More info"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="-m-1 inline-flex p-2"
       >
-        i
-      </span>
+        <span className="inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-label-secondary text-[10px] font-semibold text-label-secondary">
+          i
+        </span>
+      </button>
       <span
         role="tooltip"
-        className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden w-56 -translate-x-1/2 rounded border border-border-primary bg-bg-secondary p-2 text-xs font-normal text-label-primary shadow-lg group-focus-within:block group-hover:block"
+        className={`absolute left-0 top-full z-10 w-56 max-w-[calc(100vw-2rem)] rounded border border-border-primary bg-bg-secondary p-2 text-xs font-normal text-label-primary shadow-lg ${
+          open ? 'block' : 'hidden'
+        } [@media(hover:hover)]:group-hover:block`}
       >
         {text}
       </span>
     </span>
-  ) : null;
+  );
+};
 
 const QuestionField: FC<{ q: Question; sel: Selection; set: (s: Selection) => void }> = ({ q, sel, set }) => {
   const value = sel.answers[q.id];
@@ -433,14 +456,17 @@ export const BuyerC: FC<BuyerProps> = ({ ticket, compact }) => {
   const row = (o: Option, chosen: boolean, onClick: () => void, kind: 'tier' | 'addon') => {
     const out = isSoldOut(o);
     return (
-      <div key={o.id} className={`flex items-center gap-4 border-b border-border-primary py-3 ${out ? 'opacity-50' : ''}`}>
-        <div className="flex-1">
+      <div
+        key={o.id}
+        className={`flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border-primary py-3 ${out ? 'opacity-50' : ''}`}
+      >
+        <div className="basis-full sm:basis-0 sm:flex-1">
           <p className="font-medium">
             {o.name || '(unnamed)'}
             <InfoTip text={o.description} /> <Availability o={o} />
           </p>
         </div>
-        <p className="w-20 text-right">{kind === 'addon' ? '+ ' : ''}{o.price === 0 ? 'Free' : euro(o.price)}</p>
+        <p className="ml-auto whitespace-nowrap text-right sm:ml-0 sm:w-20">{kind === 'addon' ? '+ ' : ''}{o.price === 0 ? 'Free' : euro(o.price)}</p>
         <button
           disabled={out}
           onClick={onClick}
