@@ -43,8 +43,9 @@ Alternatives considered:
 ## Decision
 
 A **Ticket** (see `CONTEXT.md`) is defined and bought entirely in EduHub, for
-every course with direct registration, free or paid. A course is paid when at
-least one of its prices is above 0.
+every course with direct registration, free or paid, and for every paid course
+whose organizers select participants. A course is paid when at least one of
+its prices is above 0.
 
 
 - **Ticket Tiers**: the buyer picks exactly one; its price replaces the base
@@ -61,17 +62,33 @@ least one of its prices is above 0.
 - **Ticket Questions** collect information and never change the price. Types: short text, long text, single choice,
   multiple choice and checkbox, each required or optional. Answers appear in
   the course's participant list and CSV export.
-- **One Ticket per person** (decided 2026-12-18): everyone buys their own
-  Ticket with their own account. Buying Tickets for other people in one
-  checkout, naming each of them, is a possible later extension; the model
-  should not rule it out, but nothing is built for it now.
+- **Several Tickets in one Order** (decided 2026-12-18): a buyer can buy
+  Tickets for other people in the same checkout.
+  - Only on courses without selection. Where organizers select participants,
+    the Ticket Questions are a personal application, so everyone buys their
+    own Ticket.
+  - Each person gets their own Ticket Tier and Add-ons; every Ticket counts
+    towards Option Capacity.
+  - The buyer names each other person (at least name and email) and answers
+    the Ticket Questions for everyone in the same step. Each person can
+    correct their own answers later.
+  - Each other person gets an email ("{buyer} has registered you for …") and
+    is registered at once, like a guest registration; they can create an
+    account later, e.g. to get their certificate.
+  - The buyer does not have to take part: "I'm taking part myself" is a
+    checkbox, ticked by default.
+  - One Ticket of an Order can be cancelled and refunded on its own; the
+    cancellation rules of AGB § 7 apply to each Ticket.
+  - At most 10 Tickets per Order by default; organizers can change the limit
+    under "More options".
 
 - **VAT per option**: each tier and add-on has a VAT rate, defaulting to the
   organization's `defaultVatRate`; the organizer can choose another rate or
   exempt under "More options" (e.g. an exempt course with a dinner at 19%).
   To be confirmed with bookkeeping before release.
 
-Formbricks remains for application questionnaires only. The Formbricks
+Formbricks remains only for applications to free courses; paid courses with
+selection use Ticket Questions instead (decided 2026-12-18). The Formbricks
 enrollment survey, "Validate Add-ons", `CourseAddonMapping` and the response
 polling are removed (no course used them in the 2026-11-05 backup; confirm
 before removing).
@@ -109,6 +126,18 @@ widget needs little later:
 - The Stripe success and cancel URLs accept an optional return address. With
   the widget, the success page shows "Back to {site}" for return addresses the
   Program has registered; nothing else is followed.
+
+## To check before release
+
+- AGB § 4 promises an immediate refund when an application is not accepted,
+  but refunds are issued by hand in Stripe today. Declining a paid
+  registration should probably refund automatically.
+- AGB § 5 says registration and application data are collected with
+  Formbricks; that no longer holds for Tickets. The privacy policy likely
+  needs the same change.
+- The AGB speak only of "der/die Teilnehmende". With Orders they need to say
+  who the contracting party is when a buyer pays for others, and the privacy
+  policy needs to cover the names and emails a buyer enters for others.
 
 ## Success criteria
 
