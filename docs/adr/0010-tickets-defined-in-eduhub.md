@@ -58,9 +58,13 @@ least one of its prices is above 0.
   gets a direct registration type.
 - **Conditions**, one kind only: an Add-on or Ticket Question can be limited
   to buyers who chose certain Ticket Tiers or Add-ons. Conditions do not chain.
-- **Ticket Questions** collect information only. Types: short text, long text, single choice,
+- **Ticket Questions** collect information and never change the price. Types: short text, long text, single choice,
   multiple choice and checkbox, each required or optional. Answers appear in
   the course's participant list and CSV export.
+- **Several Tickets in one Order** (decided 2026-12-18): a buyer can buy
+  Tickets for other people in the same checkout and names each of them, with
+  at least name and email. Details are still open (who answers the Ticket
+  Questions, the other person's account, cancelling one Ticket of an Order).
 
 - **VAT per option**: each tier and add-on has a VAT rate, defaulting to the
   organization's `defaultVatRate`; the organizer can choose another rate or
@@ -84,6 +88,13 @@ otherwise "from" the cheapest.
 
 Paid courses keep today's model for refusals: the buyer pays first, the
 organizers may decline the registration and refund the money in Stripe.
+This also holds where organizers select participants (e.g. the coding
+courses, decided 2026-12-18): their questions are Ticket Questions, answered
+in the same step as choosing and paying, not a separate questionnaire before
+or after. The AGB already allow this: § 4 lets the fee be taken with the
+application and promises a full, immediate refund to the original payment
+method if the application is not accepted; § 3 makes the contract start only
+with the organizer's confirmation.
 
 Ready for buying from other websites: a later widget (a "Buy ticket" button
 on an organizer's own site) opens EduHub's buying page in a new tab or popup;
