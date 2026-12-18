@@ -33,10 +33,9 @@ locals {
   assistant_llm_model = var.assistant_llm_model != "" ? var.assistant_llm_model : (
     var.assistant_llm_provider == "ionos" ? "Qwen/Qwen3.8-27B" : "google/gemini-3.8-flash"
   )
-  # The key is used only with a provider that needs one: the variable set shares it with
-  # every workspace, and on vertex it would replace the service account's token. Only
-  # whether it is set decides what to create; the key itself stays sensitive.
-  assistant_has_api_key = var.assistant_llm_provider == "ionos" && nonsensitive(var.assistant_llm_api_key != "")
+  # The key is used only with a provider that needs one: on vertex it would replace the
+  # service account's token. The setting says the secret has a value; Terraform never reads it.
+  assistant_has_api_key = var.assistant_llm_provider == "ionos" && var.assistant_llm_api_key_enabled
 
   # Weekly issue report summary (issue #2234): callNodeFunction's generateIssueReportSummary, with
   # its own (typically stronger) model at the same kind of EU provider. On ionos it reuses the
@@ -75,8 +74,8 @@ locals {
   } : name => value if local.summary_provider != "off" }
   summary_secrets = local.summary_has_api_key ? [{
     key       = "SUMMARY_LLM_API_KEY"
-    secret_id = google_secret_manager_secret.assistant_llm_api_key[0].secret_id
-    id        = google_secret_manager_secret.assistant_llm_api_key[0].id
+    secret_id = google_secret_manager_secret.assistant_llm_api_key.secret_id
+    id        = google_secret_manager_secret.assistant_llm_api_key.id
   }] : []
 }
 
@@ -84,7 +83,7 @@ locals {
 # its own token: the account already has roles/aiplatform.user for the expert search embeddings.
 resource "google_secret_manager_secret_iam_member" "summary_llm_api_key" {
   count     = local.summary_has_api_key ? 1 : 0
-  secret_id = google_secret_manager_secret.assistant_llm_api_key[0].id
+  secret_id = google_secret_manager_secret.assistant_llm_api_key.id
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${google_service_account.custom_cloud_function_account.email}"
 }
@@ -100,10 +99,11 @@ resource "google_project_iam_member" "summary_logs_viewer" {
 }
 
 # The provider's API key, for providers other than Vertex AI (which uses the
-# service account's token). Without a key nothing is created and the app
-# reports the Assistant as misconfigured, so a missing key never blocks a deploy.
+# service account's token). The secret always exists, empty until a value is
+# added; only assistant_llm_api_key_enabled references it. While that is off,
+# an ionos Assistant reports itself as misconfigured, so a missing key never
+# blocks a deploy.
 resource "google_secret_manager_secret" "assistant_llm_api_key" {
-  count     = local.assistant_has_api_key ? 1 : 0
   provider  = google-beta
   secret_id = "assistant-llm-api-key"
   replication {
@@ -111,16 +111,15 @@ resource "google_secret_manager_secret" "assistant_llm_api_key" {
   }
 }
 
-resource "google_secret_manager_secret_version" "assistant_llm_api_key" {
-  count       = local.assistant_has_api_key ? 1 : 0
-  provider    = google-beta
-  secret      = google_secret_manager_secret.assistant_llm_api_key[0].name
-  secret_data = var.assistant_llm_api_key
+# The secret used to exist only while the key was set.
+moved {
+  from = google_secret_manager_secret.assistant_llm_api_key[0]
+  to   = google_secret_manager_secret.assistant_llm_api_key
 }
 
 resource "google_secret_manager_secret_iam_member" "assistant_llm_api_key" {
   count     = local.assistant_has_api_key ? 1 : 0
-  secret_id = google_secret_manager_secret.assistant_llm_api_key[0].id
+  secret_id = google_secret_manager_secret.assistant_llm_api_key.id
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${data.google_project.eduhub.number}-compute@developer.gserviceaccount.com"
 }

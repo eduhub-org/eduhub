@@ -132,11 +132,6 @@ resource "google_cloud_run_service" "stujo" {
   }
 
   autogenerate_revision_name = true
-  depends_on = [
-    google_secret_manager_secret_version.hasura_graphql_admin_key,
-    google_secret_manager_secret_version.nextauth_secret,
-    google_secret_manager_secret_version.keycloak_hasura_client_secret,
-  ]
 }
 
 # Apply the public (no-auth) invoker policy to each white-label portal service.
@@ -269,9 +264,4 @@ resource "google_cloud_run_service" "stujo_portals" {
   }
 
   autogenerate_revision_name = true
-  depends_on = [
-    google_secret_manager_secret_version.hasura_graphql_admin_key,
-    google_secret_manager_secret_version.nextauth_secret,
-    google_secret_manager_secret_version.keycloak_hasura_client_secret,
-  ]
 }

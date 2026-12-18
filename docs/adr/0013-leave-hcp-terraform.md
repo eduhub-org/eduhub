@@ -89,9 +89,14 @@ CI stays on GitHub.
 4. **CI signs in with Workload Identity Federation.** GitHub's OIDC token is
    exchanged for short-lived credentials of the `terraform` service account,
    only for this repository and its `staging` and `production` environments.
-   That restriction relies on the branch policies of the two GitHub
-   environments, which decide which branches may run in them. The `plan` of
-   a pull request runs in the same environment with the same account. The
+   The branch policies of the two GitHub environments don't restrict this
+   enough: they admit every pull request (`refs/pull/*/merge`), and a pull
+   request runs its own version of the workflow. So the provider's
+   condition also checks the token's claims: a push to the environment's
+   own branch (the apply), or a pull request into it from `develop`,
+   `staging` or `production` (the plan), and the owner's numeric id next to
+   the repository's name. A pull request from any other branch gets no
+   plan. The `plan` runs in the same environment with the same account. The
    `GOOGLE_CREDENTIALS` key is deleted.
 
    `roles/owner` is removed from the account. In its place it gets what

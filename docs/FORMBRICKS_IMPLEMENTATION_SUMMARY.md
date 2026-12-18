@@ -95,10 +95,12 @@ This will generate:
 
 #### For Production/Staging (Terraform)
 
-Add these variables to your Terraform workspace:
+Set the URL in the deployment settings (the `terraform-tfvars` secret) and
+store the key as a version of the `formbricks-api-key` secret, then roll out
+`call-node-function`. Both procedures are in `infrastructure/README.md`
+("Deployment settings", "Setting and rotating a secret").
 ```hcl
 formbricks_api_url = "https://your-formbricks-instance.com"
-formbricks_api_key = "fb_prod_your_api_key_here"
 ```
 
 **To get your API key:**
