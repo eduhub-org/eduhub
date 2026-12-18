@@ -61,10 +61,10 @@ least one of its prices is above 0.
 - **Ticket Questions** collect information and never change the price. Types: short text, long text, single choice,
   multiple choice and checkbox, each required or optional. Answers appear in
   the course's participant list and CSV export.
-- **Several Tickets in one Order** (decided 2026-12-18): a buyer can buy
-  Tickets for other people in the same checkout and names each of them, with
-  at least name and email. Details are still open (who answers the Ticket
-  Questions, the other person's account, cancelling one Ticket of an Order).
+- **One Ticket per person** (decided 2026-12-18): everyone buys their own
+  Ticket with their own account. Buying Tickets for other people in one
+  checkout, naming each of them, is a possible later extension; the model
+  should not rule it out, but nothing is built for it now.
 
 - **VAT per option**: each tier and add-on has a VAT rate, defaulting to the
   organization's `defaultVatRate`; the organizer can choose another rate or
