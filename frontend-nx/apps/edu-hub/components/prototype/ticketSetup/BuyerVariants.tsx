@@ -21,7 +21,7 @@ export type BuyerProps = { ticket: Ticket; compact?: boolean };
 
 // ---------- small shared bits (markup only, no layout) ----------
 
-const Availability: FC<{ o: Option }> = ({ o }) => {
+export const Availability: FC<{ o: Option }> = ({ o }) => {
   const l = left(o);
   if (l === null) return null;
   if (l === 0) return <span className="rounded bg-fill-disabled px-2 py-0.5 text-xs text-label-secondary">Sold out</span>;
@@ -31,7 +31,7 @@ const Availability: FC<{ o: Option }> = ({ o }) => {
 
 /** Optional explanation behind a small (i). Desktop: hover or focus. Touch:
  *  tap to open, tap again, tap elsewhere or Escape to close. */
-const InfoTip: FC<{ text: string }> = ({ text }) => {
+export const InfoTip: FC<{ text: string }> = ({ text }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -72,7 +72,7 @@ const InfoTip: FC<{ text: string }> = ({ text }) => {
   );
 };
 
-const QuestionField: FC<{ q: Question; sel: Selection; set: (s: Selection) => void }> = ({ q, sel, set }) => {
+export const QuestionField: FC<{ q: Question; sel: Selection; set: (s: Selection) => void }> = ({ q, sel, set }) => {
   const value = sel.answers[q.id];
   const answer = (v: string | string[] | boolean) => set({ ...sel, answers: { ...sel.answers, [q.id]: v } });
   const label = (
@@ -146,7 +146,7 @@ const QuestionField: FC<{ q: Question; sel: Selection; set: (s: Selection) => vo
   }
 };
 
-const missingRequired = (t: Ticket, sel: Selection) =>
+export const missingRequired = (t: Ticket, sel: Selection) =>
   visibleQuestions(t, sel).filter((q) => {
     if (!q.required) return false;
     const v = sel.answers[q.id];
@@ -154,12 +154,12 @@ const missingRequired = (t: Ticket, sel: Selection) =>
   });
 
 /** Drop add-ons whose condition no longer holds after a tier change. */
-const tidy = (t: Ticket, sel: Selection): Selection => {
+export const tidy = (t: Ticket, sel: Selection): Selection => {
   const ok = visibleAddons(t, sel).map((a) => a.id);
   return { ...sel, addonIds: sel.addonIds.filter((id) => ok.includes(id)) };
 };
 
-const toggleAddon = (t: Ticket, sel: Selection, id: string) =>
+export const toggleAddon = (t: Ticket, sel: Selection, id: string) =>
   tidy(t, {
     ...sel,
     addonIds: sel.addonIds.includes(id) ? sel.addonIds.filter((x) => x !== id) : [...sel.addonIds, id],

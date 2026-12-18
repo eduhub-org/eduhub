@@ -6,7 +6,7 @@ import Head from 'next/head';
 import { useState } from 'react';
 import { Page } from '../../components/layout/Page';
 import { PrototypeSwitcher, ThemeScope, useVariant } from '../../components/prototype/PrototypeSwitcher';
-import { BUYER_VARIANTS } from '../../components/prototype/ticketSetup/BuyerVariants';
+import { ALL_BUYER_VARIANTS as BUYER_VARIANTS } from '../../components/prototype/ticketSetup/BuyerOrderVariants';
 import { COURSE, STUB_TICKET, euro } from '../../components/prototype/ticketSetup/stub';
 
 export const getServerSideProps: GetServerSideProps = async () =>
@@ -17,7 +17,7 @@ export default function TicketBuyPrototype() {
   const [open, setOpen] = useState(true);
   const V = BUYER_VARIANTS.find((v) => v.key === variant)!.C;
   const tiers = STUB_TICKET.tiers.filter((t) => !t.hidden);
-  const fullPage = variant === 'C';
+  const fullPage = ['C', 'D', 'E'].includes(variant);
   return (
     <Page>
       <Head>
