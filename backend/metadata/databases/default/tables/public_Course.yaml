@@ -40,6 +40,16 @@ object_relationships:
   - name: Weekday
     using:
       foreign_key_constraint_on: weekDay
+  # The course's Ticket (ADR 0010), at most one; row-filtered by its own permissions.
+  - name: Ticket
+    using:
+      manual_configuration:
+        column_mapping:
+          id: courseId
+        insertion_order: null
+        remote_table:
+          name: Ticket
+          schema: public
   # Set on an event shared on rausgegangen.de; row-filtered by its own permissions.
   - name: RausgegangenListing
     using:

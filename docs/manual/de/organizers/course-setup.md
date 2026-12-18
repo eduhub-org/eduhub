@@ -47,7 +47,7 @@ Weitere Einstellungen ändern Org-Admins und Admins in der aufgeklappten Zeile d
 
 ## Veröffentlichen
 
-Ein Kurs erscheint erst im Katalog, wenn er veröffentlicht ist. Wähle ihn unter **Kurse verwalten** aus und klicke auf **Ausgewählte veröffentlichen**; mit **Ausgewählte zurückziehen** nimmst Du ihn wieder offline. Ein Kurs oder Event lässt sich erst veröffentlichen, wenn er mindestens eine Kursleitung hat (bei einem Event eine:n Organisator:in). Die Spalte **Veröffentlicht** zeigt veröffentlichte Kurse mit einem grünen Punkt.
+Ein Kurs erscheint erst im Katalog, wenn er veröffentlicht ist. Wähle ihn unter **Kurse verwalten** aus und klicke auf **Ausgewählte veröffentlichen**; mit **Ausgewählte zurückziehen** nimmst Du ihn wieder offline. Ein Kurs oder Event lässt sich erst veröffentlichen, wenn er mindestens eine Kursleitung hat (bei einem Event eine:n Organisator:in) und, falls er ein Ticket hat, dessen Checkliste leer ist (siehe [Ein Ticket einrichten](ticket.md#checkliste-und-veroeffentlichen)). Die Spalte **Veröffentlicht** zeigt veröffentlichte Kurse mit einem grünen Punkt.
 
 ## Nächste Schritte
 

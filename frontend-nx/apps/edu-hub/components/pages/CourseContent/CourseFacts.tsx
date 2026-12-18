@@ -8,6 +8,7 @@ import { useAppSettings } from '../../../contexts/AppSettingsContext';
 import { formatSessionDateSpan } from '../../../helpers/sessionSchedule';
 import { Course_Course_by_pk } from '../../../queries/__generated__/Course';
 import { getRegistrationTypeConfig, isRegistrationClosed, placesOpenForRegistration } from './Registration/types';
+import { sellsTickets, tierPriceSummary } from '../../../helpers/ticket';
 
 interface IProps {
   course: Course_Course_by_pk;
@@ -106,6 +107,12 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
     ? (course.CourseAddonMappings ?? []).reduce((sum, addon) => sum + (addon.validatedPrice || 0), 0)
     : 0;
   const maxPrice = basePrice + addonsTotal;
+  // A course with Ticket Tiers states their prices instead (ADR 0010): each tier when there are
+  // up to three, otherwise "from" the cheapest.
+  const tierPrices = useMemo(
+    () => (sellsTickets(course.registrationType) ? tierPriceSummary(course.Ticket?.TicketOptions ?? []) : null),
+    [course.registrationType, course.Ticket]
+  );
   const showPrice = !isExternalRegistration || basePrice > 0;
 
   // Get next upcoming session (or last session if no future sessions) when weekday is NONE
@@ -290,7 +297,17 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
     if (showPrice) {
       elements.push(
         <Fact key="price" icon={<MdOutlineSell size={20} />} label={tCourse('info.price')}>
-          {maxPrice === 0 ? (
+          {tierPrices?.kind === 'list' ? (
+            <ul>
+              {tierPrices.tiers.map((tier) => (
+                <li key={tier.id}>
+                  {tier.name}: {tier.price === 0 ? tCoursePage('free_course') : formatPrice(tier.price, currency)}
+                </li>
+              ))}
+            </ul>
+          ) : tierPrices?.kind === 'from' ? (
+            tCourse('info.price_from', { price: formatPrice(tierPrices.price, currency) })
+          ) : maxPrice === 0 ? (
             tCoursePage('free_course')
           ) : maxPrice === basePrice ? (
             formatPrice(basePrice, currency)
@@ -351,6 +368,7 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
     formatPriceRange,
     basePrice,
     maxPrice,
+    tierPrices,
     currency,
     ectsTranslations,
     normalizedEctsKey,

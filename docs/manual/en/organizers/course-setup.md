@@ -47,7 +47,7 @@ Org Admins and Admins change further settings in the expanded row of the course 
 
 ## Publishing
 
-A course only appears in the catalogue once it is published. Under **Manage Courses**, select the course and choose **Publish Selected**; **Unpublish Selected** takes it offline again. A course or event can only be published once it has at least one instructor (for an event, an organizer). The **Published** column shows a green dot for published courses.
+A course only appears in the catalogue once it is published. Under **Manage Courses**, select the course and choose **Publish Selected**; **Unpublish Selected** takes it offline again. A course or event can only be published once it has at least one instructor (for an event, an organizer) and, if it has a Ticket, once its checklist is clear (see [Setting up a Ticket](ticket.md#checklist-and-publishing)). The **Published** column shows a green dot for published courses.
 
 ## Next steps
 

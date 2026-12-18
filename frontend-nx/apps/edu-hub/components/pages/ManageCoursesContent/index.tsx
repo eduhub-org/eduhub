@@ -31,6 +31,9 @@ import {
 import { isKnownCourseGroupOptionTitle } from '../../../helpers/courseGroupOptions';
 import { programTypeMessageKey } from '../../../helpers/programType';
 import { coursesWithoutInstructor } from '../../../helpers/courseInstructorRequirement';
+import { coursesWithTicketProblems } from '../../../helpers/ticket';
+import { COURSES_TICKETS } from '../../../queries/ticket';
+import { CoursesTickets, CoursesTicketsVariables } from '../../../queries/__generated__/CoursesTickets';
 import { DEGREE_COURSES } from '../../../queries/courseDegree';
 import { DegreeCourses } from '../../../queries/__generated__/DegreeCourses';
 import { DELETE_A_COURSE } from '../../../queries/mutateCourse';
@@ -427,6 +430,11 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
     COURSE_TITLES_IN_PROGRAMS,
     { context: { role: manageRole }, fetchPolicy: 'network-only' }
   );
+  // Before a bulk publish: the selected courses' Tickets, which must pass the Ticket checks.
+  const [fetchCoursesTickets] = useLazyRoleQuery<CoursesTickets, CoursesTicketsVariables>(COURSES_TICKETS, {
+    context: { role: manageRole },
+    fetchPolicy: 'network-only',
+  });
   const courseTitlesIn = useCallback(
     async (programId: number) => {
       const { data, error } = await fetchCourseTitles({ variables: { programIds: [programId] } });
@@ -520,6 +528,27 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
             setShowErrorNotification(true);
             return false;
           }
+          // A course whose Ticket still has problems (the Ticket tab's checklist) stays unpublished.
+          const unpublished = selectedCourses.filter((course) => !course.published);
+          if (unpublished.length > 0) {
+            const { data, error } = await fetchCoursesTickets({
+              variables: { courseIds: unpublished.map((course) => course.id) },
+            });
+            if (error || !data) throw error ?? new Error('Could not load the Tickets');
+            const blocked = coursesWithTicketProblems(data.Ticket);
+            if (blocked.length > 0) {
+              setErrorMessage(
+                t(`notifications.publish_requires_ticket.${messageKey}`, {
+                  titles: unpublished
+                    .filter((course) => blocked.includes(course.id))
+                    .map((course) => course.title)
+                    .join(', '),
+                })
+              );
+              setShowErrorNotification(true);
+              return false;
+            }
+          }
           // One statement for all selected courses: they all go public or none do.
           await publishCourses({ variables: { ids: courseIds } });
           // The publish mutation only returns the id, so the list rows (published marker and
@@ -588,6 +617,7 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
       refetch,
       updateCourse,
       publishCourses,
+      fetchCoursesTickets,
       createInstructorCertificates,
       t,
       messageKey,

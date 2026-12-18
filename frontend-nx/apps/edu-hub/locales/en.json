@@ -783,6 +783,7 @@
       "language": "Language",
       "price": "Price",
       "price_depends_on_add_ons": "depending on add-ons",
+      "price_from": "from {price}",
       "places": "Places",
       "places_left": "{count} left",
       "places_total": "of {count}",
@@ -1489,6 +1490,11 @@
       "publish_requires_instructor": {
         "courses": "These courses have no instructor yet and cannot be published: {titles}. Add an instructor first.",
         "events": "These events have no organizer yet and cannot be published: {titles}. Add an organizer first.",
+        "degrees": "These degrees cannot be published: {titles}."
+      },
+      "publish_requires_ticket": {
+        "courses": "The Ticket of these courses is not ready yet: {titles}. Fix the points on the Ticket tab first.",
+        "events": "The Ticket of these events is not ready yet: {titles}. Fix the points on the Ticket tab first.",
         "degrees": "These degrees cannot be published: {titles}."
       },
       "bulk_action_failed": {
@@ -2560,6 +2566,63 @@
         "preview_enrollment_conflict": "This address has a preview enrollment. End the preview first.",
         "enroll_guest_failed": "The guest could not be enrolled. Please try again."
       }
+    },
+    "ticket": {
+      "tab": "Ticket",
+      "tiers_heading": "Ticket types",
+      "tiers_hint": "Buyers pick exactly one ticket type. Its price is what they pay for taking part.",
+      "add_tier": "Add ticket type",
+      "tier_name_label": "Name of ticket type {number}",
+      "tier_name_placeholder": "e.g. Student",
+      "tier_price_label": "Price of ticket type {number} in euros",
+      "price_invalid": "Enter an amount in euros, e.g. 12.50.",
+      "free_on_purpose": "This ticket type is free on purpose",
+      "move_up": "Move ticket type {number} up",
+      "move_down": "Move ticket type {number} down",
+      "delete_tier": "Delete ticket type {number}",
+      "delete_tier_question": "Delete ticket type “{name}”?",
+      "delete_tier_confirm": "Delete",
+      "ready_to_publish": "Ready to publish",
+      "problems_heading": "{count, plural, one {One thing} other {# things}} to fix before publishing",
+      "problems": {
+        "noTier": "Add at least one ticket type.",
+        "unnamedTier": "Ticket type {number} has no name yet.",
+        "unconfirmedFreeTier": "Confirm that “{name}” is free on purpose.",
+        "unnamedAddon": "An extra has no name yet.",
+        "unlabelledQuestion": "A question has no text yet.",
+        "tooFewChoices": "A choice question needs at least two answers.",
+        "unknownCondition": "A condition refers to an option that no longer exists.",
+        "chainedCondition": "An extra depends on an option that has a condition itself."
+      },
+      "publish": {
+        "other": "Publish",
+        "courses": "Publish course",
+        "events": "Publish event"
+      },
+      "publish_disabled_hint": "Fix the listed points first.",
+      "published": {
+        "other": "Published.",
+        "courses": "The course is published.",
+        "events": "The event is published."
+      },
+      "publish_by_admin": {
+        "other": "Admins and Org Admins publish the offering once the list is clear.",
+        "courses": "Admins and Org Admins publish the course once the list is clear.",
+        "events": "Admins and Org Admins publish the event once the list is clear."
+      },
+      "publish_failed": "Publishing failed.",
+      "publish_needs_instructor": {
+        "other": "Publishing needs at least one person in charge.",
+        "courses": "A course needs at least one instructor before it can be published.",
+        "events": "An event needs at least one organizer before it can be published."
+      },
+      "preview_heading": "What buyers see",
+      "preview_section_ticket": "Ticket",
+      "preview_empty": "No ticket type yet.",
+      "unnamed_tier": "(unnamed)",
+      "free": "Free",
+      "save_failed": "The change could not be saved. Please try again.",
+      "load_failed": "The Ticket could not be loaded."
     }
   },
   "projectsOverview": {

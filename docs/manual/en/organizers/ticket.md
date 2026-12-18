@@ -1,0 +1,34 @@
+---
+title: Setting up a Ticket
+slug: organizers/ticket
+audience: [organizer, admin]
+order: 25
+language: en
+summary: The Ticket tab of a course with direct registration, ticket types with their prices, free ticket types, the checklist before publishing and the price shown on the course page.
+---
+
+A **Ticket** is what one person chooses when registering for a course. For now it consists of **ticket types** (Ticket Tiers), for example "Student", "Regular" and "Supporter", each with its own price. Buyers pick exactly one; its price is what they pay for taking part.
+
+## The Ticket tab
+
+Courses with direct registration have a **Ticket** tab on their manage page. The editor is on the left; on the right, always in view, are the checklist, the **Publish course** button and a preview of **What buyers see**. The preview and the checklist follow every change at once.
+
+## Ticket types and prices
+
+- **Add ticket type** adds a row. Give it a name and a price in euros; decimals are fine, with a comma or a point (for example `12,50` or `12.50`).
+- Names and prices are saved when you leave the field. An amount that is not a valid price is marked and not saved, and the course can't be published until you correct it.
+- The arrows move a ticket type up or down; buyers see them in this order. The bin deletes it after you confirm.
+
+## Free ticket types
+
+A ticket type may cost 0 €, for example free places next to paid ones. If at least one other price of the course is above 0, the course is paid, and a ticket type for 0 € needs the tick **This ticket type is free on purpose**. That way a forgotten price never gives places away. Changing the price takes the tick away again.
+
+## Checklist and publishing
+
+The checklist names everything that still has to be fixed, for example **Add at least one ticket type.** or a ticket type without a name. As long as it names anything, **Publish course** stays disabled. Once it shows **Ready to publish**, Admins and Org Admins can publish the course right there. Instructors see the checklist too; Admins and Org Admins publish the course for them.
+
+**Publish Selected** under **Manage Courses** checks the same: a course whose Ticket still has open points is not published, and the message names it. Courses without a Ticket are published as before.
+
+## The price on the course page
+
+As soon as a course with direct registration has ticket types, the course page shows their prices instead of the base price: every ticket type with its price when there are up to three, otherwise "from" the cheapest price.

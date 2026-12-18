@@ -357,6 +357,22 @@ export interface InsertEnrollment_insert_CourseEnrollment_returning_Course_Cours
   currency: string;
 }
 
+export interface InsertEnrollment_insert_CourseEnrollment_returning_Course_Ticket_TicketOptions {
+  __typename: "TicketOption";
+  id: number;
+  name: string;
+  price: number;
+}
+
+export interface InsertEnrollment_insert_CourseEnrollment_returning_Course_Ticket {
+  __typename: "Ticket";
+  id: number;
+  /**
+   * An array relationship
+   */
+  TicketOptions: InsertEnrollment_insert_CourseEnrollment_returning_Course_Ticket_TicketOptions[];
+}
+
 export interface InsertEnrollment_insert_CourseEnrollment_returning_Course_CourseEnrollments_Invoices {
   __typename: "Invoice";
   id: number;
@@ -601,6 +617,10 @@ export interface InsertEnrollment_insert_CourseEnrollment_returning_Course {
    * An array relationship
    */
   CourseAddonMappings: InsertEnrollment_insert_CourseEnrollment_returning_Course_CourseAddonMappings[];
+  /**
+   * An object relationship
+   */
+  Ticket: InsertEnrollment_insert_CourseEnrollment_returning_Course_Ticket | null;
   /**
    * An array relationship
    */

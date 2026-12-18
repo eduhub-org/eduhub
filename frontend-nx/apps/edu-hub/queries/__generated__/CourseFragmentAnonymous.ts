@@ -336,6 +336,22 @@ export interface CourseFragmentAnonymous_CourseAddonMappings {
   currency: string;
 }
 
+export interface CourseFragmentAnonymous_Ticket_TicketOptions {
+  __typename: "TicketOption";
+  id: number;
+  name: string;
+  price: number;
+}
+
+export interface CourseFragmentAnonymous_Ticket {
+  __typename: "Ticket";
+  id: number;
+  /**
+   * An array relationship
+   */
+  TicketOptions: CourseFragmentAnonymous_Ticket_TicketOptions[];
+}
+
 export interface CourseFragmentAnonymous {
   __typename: "Course";
   id: number;
@@ -509,4 +525,8 @@ export interface CourseFragmentAnonymous {
    * An array relationship
    */
   CourseAddonMappings: CourseFragmentAnonymous_CourseAddonMappings[];
+  /**
+   * An object relationship
+   */
+  Ticket: CourseFragmentAnonymous_Ticket | null;
 }

@@ -563,6 +563,22 @@ export interface ManagedCourse_Course_by_pk_CourseAddonMappings {
   currency: string;
 }
 
+export interface ManagedCourse_Course_by_pk_Ticket_TicketOptions {
+  __typename: "TicketOption";
+  id: number;
+  name: string;
+  price: number;
+}
+
+export interface ManagedCourse_Course_by_pk_Ticket {
+  __typename: "Ticket";
+  id: number;
+  /**
+   * An array relationship
+   */
+  TicketOptions: ManagedCourse_Course_by_pk_Ticket_TicketOptions[];
+}
+
 export interface ManagedCourse_Course_by_pk {
   __typename: "Course";
   id: number;
@@ -748,6 +764,10 @@ export interface ManagedCourse_Course_by_pk {
    * Currency code (EUR, USD, etc.)
    */
   currency: string | null;
+  /**
+   * An object relationship
+   */
+  Ticket: ManagedCourse_Course_by_pk_Ticket | null;
   /**
    * An array relationship
    */

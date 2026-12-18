@@ -573,6 +573,22 @@ export interface CourseWithEnrollment_Course_by_pk_CourseAddonMappings {
   currency: string;
 }
 
+export interface CourseWithEnrollment_Course_by_pk_Ticket_TicketOptions {
+  __typename: "TicketOption";
+  id: number;
+  name: string;
+  price: number;
+}
+
+export interface CourseWithEnrollment_Course_by_pk_Ticket {
+  __typename: "Ticket";
+  id: number;
+  /**
+   * An array relationship
+   */
+  TicketOptions: CourseWithEnrollment_Course_by_pk_Ticket_TicketOptions[];
+}
+
 export interface CourseWithEnrollment_Course_by_pk_CourseEnrollments_Invoices {
   __typename: "Invoice";
   id: number;
@@ -821,6 +837,10 @@ export interface CourseWithEnrollment_Course_by_pk {
    * An array relationship
    */
   CourseAddonMappings: CourseWithEnrollment_Course_by_pk_CourseAddonMappings[];
+  /**
+   * An object relationship
+   */
+  Ticket: CourseWithEnrollment_Course_by_pk_Ticket | null;
   matrixRoomId: string | null;
   /**
    * An array relationship

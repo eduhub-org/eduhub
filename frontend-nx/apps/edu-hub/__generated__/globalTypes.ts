@@ -3189,6 +3189,108 @@ export enum UserOccupation_enum {
 }
 
 /**
+ * unique or primary key constraints on table "TicketOptionKind"
+ */
+export enum TicketOptionKind_constraint {
+  TicketOptionKind_pkey = "TicketOptionKind_pkey",
+}
+
+export enum TicketOptionKind_enum {
+  ADDON = "ADDON",
+  TIER = "TIER",
+}
+
+/**
+ * update columns of table "TicketOptionKind"
+ */
+export enum TicketOptionKind_update_column {
+  comment = "comment",
+  value = "value",
+}
+
+/**
+ * unique or primary key constraints on table "TicketOption"
+ */
+export enum TicketOption_constraint {
+  TicketOption_pkey = "TicketOption_pkey",
+}
+
+/**
+ * select columns of table "TicketOption"
+ */
+export enum TicketOption_select_column {
+  capacity = "capacity",
+  created_at = "created_at",
+  description = "description",
+  freeConfirmed = "freeConfirmed",
+  hidden = "hidden",
+  id = "id",
+  kind = "kind",
+  name = "name",
+  onlyWith = "onlyWith",
+  price = "price",
+  sortOrder = "sortOrder",
+  ticketId = "ticketId",
+  updated_at = "updated_at",
+  vat = "vat",
+}
+
+/**
+ * select "TicketOption_aggregate_bool_exp_bool_and_arguments_columns" columns of table "TicketOption"
+ */
+export enum TicketOption_select_column_TicketOption_aggregate_bool_exp_bool_and_arguments_columns {
+  freeConfirmed = "freeConfirmed",
+  hidden = "hidden",
+}
+
+/**
+ * select "TicketOption_aggregate_bool_exp_bool_or_arguments_columns" columns of table "TicketOption"
+ */
+export enum TicketOption_select_column_TicketOption_aggregate_bool_exp_bool_or_arguments_columns {
+  freeConfirmed = "freeConfirmed",
+  hidden = "hidden",
+}
+
+/**
+ * update columns of table "TicketOption"
+ */
+export enum TicketOption_update_column {
+  capacity = "capacity",
+  created_at = "created_at",
+  description = "description",
+  freeConfirmed = "freeConfirmed",
+  hidden = "hidden",
+  id = "id",
+  kind = "kind",
+  name = "name",
+  onlyWith = "onlyWith",
+  price = "price",
+  sortOrder = "sortOrder",
+  ticketId = "ticketId",
+  updated_at = "updated_at",
+  vat = "vat",
+}
+
+/**
+ * unique or primary key constraints on table "Ticket"
+ */
+export enum Ticket_constraint {
+  Ticket_courseId_key = "Ticket_courseId_key",
+  Ticket_pkey = "Ticket_pkey",
+}
+
+/**
+ * update columns of table "Ticket"
+ */
+export enum Ticket_update_column {
+  courseId = "courseId",
+  created_at = "created_at",
+  id = "id",
+  maxPerOrder = "maxPerOrder",
+  updated_at = "updated_at",
+}
+
+/**
  * update columns of table "UserOccupation"
  */
 export enum UserOccupation_update_column {
@@ -7116,6 +7218,7 @@ export interface Course_bool_exp {
   attendanceCertificateTemplateId?: Int_comparison_exp | null;
   basePrice?: Int_comparison_exp | null;
   chatLink?: String_comparison_exp | null;
+  Ticket?: Ticket_bool_exp | null;
   contentDescriptionField1?: String_comparison_exp | null;
   contentDescriptionField2?: String_comparison_exp | null;
   cost?: String_comparison_exp | null;
@@ -7199,6 +7302,7 @@ export interface Course_insert_input {
   contentDescriptionField2?: string | null;
   cost?: string | null;
   courseSeriesId?: number | null;
+  Ticket?: Ticket_obj_rel_insert_input | null;
   coverImage?: string | null;
   coverImageCredits?: string | null;
   created_at?: any | null;
@@ -7378,6 +7482,7 @@ export interface Course_order_by {
   contentDescriptionField1?: order_by | null;
   contentDescriptionField2?: order_by | null;
   cost?: order_by | null;
+  Ticket?: Ticket_order_by | null;
   courseSeriesId?: order_by | null;
   coverImage?: order_by | null;
   coverImageCredits?: order_by | null;
@@ -14636,6 +14741,421 @@ export interface SessionSpeaker_sum_order_by {
 export interface SessionSpeaker_var_pop_order_by {
   id?: order_by | null;
   sessionId?: order_by | null;
+}
+
+/**
+ * Boolean expression to filter rows from the table "TicketOptionKind". All fields are combined with a logical 'AND'.
+ */
+export interface TicketOptionKind_bool_exp {
+  TicketOptions?: TicketOption_bool_exp | null;
+  TicketOptions_aggregate?: TicketOption_aggregate_bool_exp | null;
+  _and?: TicketOptionKind_bool_exp[] | null;
+  _not?: TicketOptionKind_bool_exp | null;
+  _or?: TicketOptionKind_bool_exp[] | null;
+  comment?: String_comparison_exp | null;
+  value?: String_comparison_exp | null;
+}
+
+/**
+ * Boolean expression to compare columns of type "TicketOptionKind_enum". All fields are combined with logical 'AND'.
+ */
+export interface TicketOptionKind_enum_comparison_exp {
+  _eq?: TicketOptionKind_enum | null;
+  _in?: TicketOptionKind_enum[] | null;
+  _is_null?: boolean | null;
+  _neq?: TicketOptionKind_enum | null;
+  _nin?: TicketOptionKind_enum[] | null;
+}
+
+/**
+ * input type for inserting data into table "TicketOptionKind"
+ */
+export interface TicketOptionKind_insert_input {
+  TicketOptions?: TicketOption_arr_rel_insert_input | null;
+  comment?: string | null;
+  value?: string | null;
+}
+
+/**
+ * input type for inserting object relation for remote table "TicketOptionKind"
+ */
+export interface TicketOptionKind_obj_rel_insert_input {
+  data: TicketOptionKind_insert_input;
+  on_conflict?: TicketOptionKind_on_conflict | null;
+}
+
+/**
+ * on_conflict condition type for table "TicketOptionKind"
+ */
+export interface TicketOptionKind_on_conflict {
+  constraint: TicketOptionKind_constraint;
+  update_columns: TicketOptionKind_update_column[];
+  where?: TicketOptionKind_bool_exp | null;
+}
+
+export interface TicketOption_aggregate_bool_exp {
+  bool_and?: TicketOption_aggregate_bool_exp_bool_and | null;
+  bool_or?: TicketOption_aggregate_bool_exp_bool_or | null;
+  count?: TicketOption_aggregate_bool_exp_count | null;
+}
+
+export interface TicketOption_aggregate_bool_exp_bool_and {
+  arguments: TicketOption_select_column_TicketOption_aggregate_bool_exp_bool_and_arguments_columns;
+  distinct?: boolean | null;
+  filter?: TicketOption_bool_exp | null;
+  predicate: Boolean_comparison_exp;
+}
+
+export interface TicketOption_aggregate_bool_exp_bool_or {
+  arguments: TicketOption_select_column_TicketOption_aggregate_bool_exp_bool_or_arguments_columns;
+  distinct?: boolean | null;
+  filter?: TicketOption_bool_exp | null;
+  predicate: Boolean_comparison_exp;
+}
+
+export interface TicketOption_aggregate_bool_exp_count {
+  arguments?: TicketOption_select_column[] | null;
+  distinct?: boolean | null;
+  filter?: TicketOption_bool_exp | null;
+  predicate: Int_comparison_exp;
+}
+
+/**
+ * order by aggregate values of table "TicketOption"
+ */
+export interface TicketOption_aggregate_order_by {
+  avg?: TicketOption_avg_order_by | null;
+  count?: order_by | null;
+  max?: TicketOption_max_order_by | null;
+  min?: TicketOption_min_order_by | null;
+  stddev?: TicketOption_stddev_order_by | null;
+  stddev_pop?: TicketOption_stddev_pop_order_by | null;
+  stddev_samp?: TicketOption_stddev_samp_order_by | null;
+  sum?: TicketOption_sum_order_by | null;
+  var_pop?: TicketOption_var_pop_order_by | null;
+  var_samp?: TicketOption_var_samp_order_by | null;
+  variance?: TicketOption_variance_order_by | null;
+}
+
+/**
+ * append existing jsonb value of filtered columns with new jsonb value
+ */
+export interface TicketOption_append_input {
+  onlyWith?: any | null;
+}
+
+/**
+ * input type for inserting array relation for remote table "TicketOption"
+ */
+export interface TicketOption_arr_rel_insert_input {
+  data: TicketOption_insert_input[];
+  on_conflict?: TicketOption_on_conflict | null;
+}
+
+/**
+ * order by avg() on columns of table "TicketOption"
+ */
+export interface TicketOption_avg_order_by {
+  capacity?: order_by | null;
+  id?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * Boolean expression to filter rows from the table "TicketOption". All fields are combined with a logical 'AND'.
+ */
+export interface TicketOption_bool_exp {
+  Ticket?: Ticket_bool_exp | null;
+  TicketOptionKind?: TicketOptionKind_bool_exp | null;
+  _and?: TicketOption_bool_exp[] | null;
+  _not?: TicketOption_bool_exp | null;
+  _or?: TicketOption_bool_exp[] | null;
+  capacity?: Int_comparison_exp | null;
+  created_at?: timestamptz_comparison_exp | null;
+  description?: String_comparison_exp | null;
+  freeConfirmed?: Boolean_comparison_exp | null;
+  hidden?: Boolean_comparison_exp | null;
+  id?: Int_comparison_exp | null;
+  kind?: TicketOptionKind_enum_comparison_exp | null;
+  name?: String_comparison_exp | null;
+  onlyWith?: jsonb_comparison_exp | null;
+  price?: Int_comparison_exp | null;
+  sortOrder?: Int_comparison_exp | null;
+  ticketId?: Int_comparison_exp | null;
+  updated_at?: timestamptz_comparison_exp | null;
+  vat?: String_comparison_exp | null;
+}
+
+/**
+ * delete the field or element with specified path (for JSON arrays, negative integers count from the end)
+ */
+export interface TicketOption_delete_at_path_input {
+  onlyWith?: string[] | null;
+}
+
+/**
+ * delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
+ */
+export interface TicketOption_delete_elem_input {
+  onlyWith?: number | null;
+}
+
+/**
+ * delete key/value pair or string element. key/value pairs are matched based on their key value
+ */
+export interface TicketOption_delete_key_input {
+  onlyWith?: string | null;
+}
+
+/**
+ * input type for incrementing numeric columns in table "TicketOption"
+ */
+export interface TicketOption_inc_input {
+  capacity?: number | null;
+  id?: number | null;
+  price?: number | null;
+  sortOrder?: number | null;
+  ticketId?: number | null;
+}
+
+/**
+ * input type for inserting data into table "TicketOption"
+ */
+export interface TicketOption_insert_input {
+  Ticket?: Ticket_obj_rel_insert_input | null;
+  TicketOptionKind?: TicketOptionKind_obj_rel_insert_input | null;
+  capacity?: number | null;
+  created_at?: any | null;
+  description?: string | null;
+  freeConfirmed?: boolean | null;
+  hidden?: boolean | null;
+  id?: number | null;
+  kind?: TicketOptionKind_enum | null;
+  name?: string | null;
+  onlyWith?: any | null;
+  price?: number | null;
+  sortOrder?: number | null;
+  ticketId?: number | null;
+  updated_at?: any | null;
+  vat?: string | null;
+}
+
+/**
+ * order by max() on columns of table "TicketOption"
+ */
+export interface TicketOption_max_order_by {
+  capacity?: order_by | null;
+  created_at?: order_by | null;
+  description?: order_by | null;
+  id?: order_by | null;
+  name?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+  updated_at?: order_by | null;
+  vat?: order_by | null;
+}
+
+/**
+ * order by min() on columns of table "TicketOption"
+ */
+export interface TicketOption_min_order_by {
+  capacity?: order_by | null;
+  created_at?: order_by | null;
+  description?: order_by | null;
+  id?: order_by | null;
+  name?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+  updated_at?: order_by | null;
+  vat?: order_by | null;
+}
+
+/**
+ * on_conflict condition type for table "TicketOption"
+ */
+export interface TicketOption_on_conflict {
+  constraint: TicketOption_constraint;
+  update_columns: TicketOption_update_column[];
+  where?: TicketOption_bool_exp | null;
+}
+
+/**
+ * prepend existing jsonb value of filtered columns with new jsonb value
+ */
+export interface TicketOption_prepend_input {
+  onlyWith?: any | null;
+}
+
+/**
+ * input type for updating data in table "TicketOption"
+ */
+export interface TicketOption_set_input {
+  capacity?: number | null;
+  created_at?: any | null;
+  description?: string | null;
+  freeConfirmed?: boolean | null;
+  hidden?: boolean | null;
+  id?: number | null;
+  kind?: TicketOptionKind_enum | null;
+  name?: string | null;
+  onlyWith?: any | null;
+  price?: number | null;
+  sortOrder?: number | null;
+  ticketId?: number | null;
+  updated_at?: any | null;
+  vat?: string | null;
+}
+
+/**
+ * order by stddev() on columns of table "TicketOption"
+ */
+export interface TicketOption_stddev_order_by {
+  capacity?: order_by | null;
+  id?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * order by stddev_pop() on columns of table "TicketOption"
+ */
+export interface TicketOption_stddev_pop_order_by {
+  capacity?: order_by | null;
+  id?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * order by stddev_samp() on columns of table "TicketOption"
+ */
+export interface TicketOption_stddev_samp_order_by {
+  capacity?: order_by | null;
+  id?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * order by sum() on columns of table "TicketOption"
+ */
+export interface TicketOption_sum_order_by {
+  capacity?: order_by | null;
+  id?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+export interface TicketOption_updates {
+  _append?: TicketOption_append_input | null;
+  _delete_at_path?: TicketOption_delete_at_path_input | null;
+  _delete_elem?: TicketOption_delete_elem_input | null;
+  _delete_key?: TicketOption_delete_key_input | null;
+  _inc?: TicketOption_inc_input | null;
+  _prepend?: TicketOption_prepend_input | null;
+  _set?: TicketOption_set_input | null;
+  where: TicketOption_bool_exp;
+}
+
+/**
+ * order by var_pop() on columns of table "TicketOption"
+ */
+export interface TicketOption_var_pop_order_by {
+  capacity?: order_by | null;
+  id?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * order by var_samp() on columns of table "TicketOption"
+ */
+export interface TicketOption_var_samp_order_by {
+  capacity?: order_by | null;
+  id?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * order by variance() on columns of table "TicketOption"
+ */
+export interface TicketOption_variance_order_by {
+  capacity?: order_by | null;
+  id?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * Boolean expression to filter rows from the table "Ticket". All fields are combined with a logical 'AND'.
+ */
+export interface Ticket_bool_exp {
+  Course?: Course_bool_exp | null;
+  TicketOptions?: TicketOption_bool_exp | null;
+  TicketOptions_aggregate?: TicketOption_aggregate_bool_exp | null;
+  _and?: Ticket_bool_exp[] | null;
+  _not?: Ticket_bool_exp | null;
+  _or?: Ticket_bool_exp[] | null;
+  courseId?: Int_comparison_exp | null;
+  created_at?: timestamptz_comparison_exp | null;
+  id?: Int_comparison_exp | null;
+  maxPerOrder?: Int_comparison_exp | null;
+  updated_at?: timestamptz_comparison_exp | null;
+}
+
+/**
+ * input type for inserting data into table "Ticket"
+ */
+export interface Ticket_insert_input {
+  Course?: Course_obj_rel_insert_input | null;
+  TicketOptions?: TicketOption_arr_rel_insert_input | null;
+  courseId?: number | null;
+  created_at?: any | null;
+  id?: number | null;
+  maxPerOrder?: number | null;
+  updated_at?: any | null;
+}
+
+/**
+ * input type for inserting object relation for remote table "Ticket"
+ */
+export interface Ticket_obj_rel_insert_input {
+  data: Ticket_insert_input;
+  on_conflict?: Ticket_on_conflict | null;
+}
+
+/**
+ * on_conflict condition type for table "Ticket"
+ */
+export interface Ticket_on_conflict {
+  constraint: Ticket_constraint;
+  update_columns: Ticket_update_column[];
+  where?: Ticket_bool_exp | null;
+}
+
+/**
+ * Ordering options when selecting data from "Ticket".
+ */
+export interface Ticket_order_by {
+  Course?: Course_order_by | null;
+  TicketOptions_aggregate?: TicketOption_aggregate_order_by | null;
+  courseId?: order_by | null;
+  created_at?: order_by | null;
+  id?: order_by | null;
+  maxPerOrder?: order_by | null;
+  updated_at?: order_by | null;
 }
 
 /**

@@ -350,6 +350,22 @@ export interface AdminCourseList_Course_CourseAddonMappings {
   currency: string;
 }
 
+export interface AdminCourseList_Course_Ticket_TicketOptions {
+  __typename: "TicketOption";
+  id: number;
+  name: string;
+  price: number;
+}
+
+export interface AdminCourseList_Course_Ticket {
+  __typename: "Ticket";
+  id: number;
+  /**
+   * An array relationship
+   */
+  TicketOptions: AdminCourseList_Course_Ticket_TicketOptions[];
+}
+
 export interface AdminCourseList_Course_InstructorPayment {
   __typename: "CourseInstructorPayment";
   id: number;
@@ -665,6 +681,10 @@ export interface AdminCourseList_Course {
    * An array relationship
    */
   CourseAddonMappings: AdminCourseList_Course_CourseAddonMappings[];
+  /**
+   * An object relationship
+   */
+  Ticket: AdminCourseList_Course_Ticket | null;
   /**
    * Shows whether the current status is DRAFT, READY_FOR_PUBLICATION, READY_FOR_APPLICATION, APPLICANTS_INVITED, or PARTICIPANTS_RATED, which is set in correspondance to the tabs completed on the course administration page
    */

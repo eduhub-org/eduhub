@@ -345,6 +345,22 @@ export interface AdminCourseFragment_CourseAddonMappings {
   currency: string;
 }
 
+export interface AdminCourseFragment_Ticket_TicketOptions {
+  __typename: "TicketOption";
+  id: number;
+  name: string;
+  price: number;
+}
+
+export interface AdminCourseFragment_Ticket {
+  __typename: "Ticket";
+  id: number;
+  /**
+   * An array relationship
+   */
+  TicketOptions: AdminCourseFragment_Ticket_TicketOptions[];
+}
+
 export interface AdminCourseFragment {
   __typename: "Course";
   id: number;
@@ -530,6 +546,10 @@ export interface AdminCourseFragment {
    * Currency code (EUR, USD, etc.)
    */
   currency: string | null;
+  /**
+   * An object relationship
+   */
+  Ticket: AdminCourseFragment_Ticket | null;
   /**
    * An array relationship
    */

@@ -453,6 +453,22 @@ export interface Course_Course_by_pk_CourseAddonMappings {
   currency: string;
 }
 
+export interface Course_Course_by_pk_Ticket_TicketOptions {
+  __typename: "TicketOption";
+  id: number;
+  name: string;
+  price: number;
+}
+
+export interface Course_Course_by_pk_Ticket {
+  __typename: "Ticket";
+  id: number;
+  /**
+   * An array relationship
+   */
+  TicketOptions: Course_Course_by_pk_Ticket_TicketOptions[];
+}
+
 export interface Course_Course_by_pk {
   __typename: "Course";
   id: number;
@@ -638,6 +654,10 @@ export interface Course_Course_by_pk {
    * An array relationship
    */
   CourseAddonMappings: Course_Course_by_pk_CourseAddonMappings[];
+  /**
+   * An object relationship
+   */
+  Ticket: Course_Course_by_pk_Ticket | null;
 }
 
 export interface Course {
