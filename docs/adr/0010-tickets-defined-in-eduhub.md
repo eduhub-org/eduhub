@@ -127,6 +127,15 @@ widget needs little later:
   the widget, the success page shows "Back to {site}" for return addresses the
   Program has registered; nothing else is followed.
 
+Buying page, settled with the prototype (branch `prototype/ticket-setup`,
+variant D, 2026-12-18): one shop-like page with the order summary beside it.
+It starts with a block for the buyer; "+ Add a person" adds a block with name
+and email, its own Ticket Tier, Add-ons and Ticket Questions. Sections are
+just "Ticket", "Extras" and "About you", unnumbered. An option's explanation
+sits behind a small (i), opened by hover, focus or tap, not as text under
+the option. Places chosen within the Order count against Option Capacity at
+once ("None left" for the next person).
+
 ## To check before release
 
 - AGB § 4 promises an immediate refund when an application is not accepted,
