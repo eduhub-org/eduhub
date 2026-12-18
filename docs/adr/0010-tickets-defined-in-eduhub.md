@@ -100,6 +100,11 @@ no empty names; on a paid course, a tier priced 0 must be confirmed by the
 organizer); the tab lists what is missing. After the first sale, prices and options can still change for new buyers; a sold
 option can be hidden but not deleted.
 
+Ticket tab layout, settled with the prototype (variant A, 2026-12-18): the
+editor (tiers, add-ons, questions, each with "More options" for description,
+VAT, condition and hiding) on the left; beside it, sticky, the checklist of
+what is missing, the publish button and the live preview of the buying page.
+
 Public course page: every tier with its price when there are up to three,
 otherwise "from" the cheapest.
 
