@@ -32,7 +32,7 @@ models invent people and promises when an Event's description is thin.
 ## Considered Options
 
 - *Let the model write the whole post*: shorter to build, but every fact would
-  need checking by the Approver, and an unnoticed invented guest goes public.
+  need checking by the Approver, and an unnoticed invented speaker goes public.
 - *Post fully automatically*: removes the Approver's work, but nobody reads a
   generated text before it speaks for opencampus.sh. Revisit once drafts have
   proven reliable.
@@ -43,8 +43,9 @@ models invent people and promises when an Event's description is thin.
 ## Consequences
 
 - Wording that is not in the Event's data cannot appear in an announcement;
-  organizers have to enter it. A guest without an account is entered as a
-  speaker by creating an account for them in the Event's sessions tab, as
-  organizers already can; there is no separate free-text guest field.
+  organizers have to enter it. An external speaker without an EduHub account
+  is entered as a speaker by creating an account for them in the Event's
+  sessions tab, as organizers already can; there is no separate free-text
+  speaker field.
 - The bot's access token is a separate secret per environment, and the bot
   has to be invited into each News Channel by hand.

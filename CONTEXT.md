@@ -38,8 +38,8 @@ A Course whose Program has type `EVENTS`. It follows every Course rule; it is no
 _Avoid_: treating externally synced listings (e.g. Rausgegangen) as Events
 
 **Course Group**:
-A label an organization puts on its Courses. Some Course Groups are shown as rows on the start page; the others are only tags.
-_Avoid_: tag, category, slider (for the label itself)
+A named set of Courses. A Course Group tied to a Program type holds all its published Courses on its own; the others hold the Courses put into them by hand. Only Course Groups owned by no organization can be rows on the start page; an organization's own Course Groups appear only in its course widget.
+_Avoid_: category, slider (for the group itself)
 
 **Session**:
 One scheduled meeting of a Course, with a start and an end.
