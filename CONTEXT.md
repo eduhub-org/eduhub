@@ -37,6 +37,10 @@ An invited person giving up their invitation. Its place is free again and the or
 A Course whose Program has type `EVENTS`. It follows every Course rule; it is not a separate concept.
 _Avoid_: treating externally synced listings (e.g. Rausgegangen) as Events
 
+**Course Group**:
+A named set of Courses. A Course Group tied to a Program type holds all its published Courses on its own; the others hold the Courses put into them by hand. Only Course Groups owned by no organization can be rows on the start page; an organization's own Course Groups appear only in its course widget.
+_Avoid_: category, slider (for the group itself)
+
 **Session**:
 One scheduled meeting of a Course, with a start and an end.
 
@@ -189,6 +193,28 @@ The email organizers send by hand when Sessions are rescheduled or their Session
 The email a person gets once their Registration is confirmed. It is the same for Events and other Courses: when and where it names follow the Course's Sessions and Session Locations, not its Program type.
 _Avoid_: event confirmation vs. course confirmation as separate emails
 
+### Announcements
+
+**Event Announcement**:
+A message in a News Channel that tells the opencampus.sh community about an upcoming public Event, a few days before its First Session. It appears only after an Approver has approved its Announcement Draft. Its facts (when, where, who speaks, what you take away, the link) always come from the Event itself; only its short intro is generated.
+_Avoid_: news post, Matrix message, Einzelveranstaltungs-Post
+
+**News Channel**:
+A chat room on the opencampus.sh chat server where Event Announcements appear. The general News Channel ("opencampus News") gets every announced Event.
+_Avoid_: Matrix room, Kanal; Course Chat (which belongs to one Course)
+
+**Announcement Draft**:
+The generated intro of an Event Announcement, waiting for an Approver. It is approved, edited and approved, or rejected; a rejected draft comes back only when the Event's First Session moves.
+_Avoid_: Assistant output (the Assistant acts for one person and writes no drafts)
+
+**Approver**:
+An Admin who is told about new Announcement Drafts and decides on them. The first decision counts.
+_Avoid_: Org Admin as Approver by default, editor, moderator
+
+**Announcement Correction**:
+A reply to an Event Announcement saying that the Event's time or place changed. It is posted without approval because it holds no generated text.
+_Avoid_: Session Change Notification (the email organizers send by hand)
+
 ### Chat
 
 **Chat Account**:
@@ -252,6 +278,7 @@ _Avoid_: Report (that is a bug report or idea sent through the Assistant), parti
 - A **Course** has zero or more **Sessions**; when it has any, exactly one of them is its **First Session**
 - A published course or event has at least one instructor (for an event, its **Organizers**); a degree has none
 - A **Participant** receives at most one **Session Reminder** per **Course**
+- An **Event** has at most one **Event Announcement** per **News Channel**, and only if its organization allows its Events to be announced; one approved **Announcement Draft** covers every News Channel it appears in
 - An EduHub account has exactly one **Chat Account**; a **Course** has at most one **Course Chat**
 - A **Session** has many **Attendance Records** and at most one **Attendance** per **Participant** (or person who completed the Course); a **Manual Attendance** overrides the automatic one
 - An **Attendance Record** belongs to at most one **Attendance**; an **Attendance** can combine several Zoom **Attendance Records** of the same person
@@ -286,4 +313,5 @@ _Avoid_: Report (that is a bug report or idea sent through the Assistant), parti
 - "Event confirmation mail" was asked for as a separate template from the course one. Resolved: there is one **Registration Confirmation**; a Course with a single Session simply reads like an event invitation because it has one date.
 - "Course" in MOOChub v4 and the Participants API means what EduHub calls a Course, but a funder books and counts per location. Resolved: the per-location variant is a **Course Instance**; v1's "course id" was already one.
 - "Chatbot" was used for the in-app AI help, and "instructors" for those who may change courses through it. Resolved: it is the **Assistant**, and course changes through it are for **Organizers** (and **Admins**), within the rights they already have.
+- "Einzelveranstaltungen" was asked for in the opencampus News chat, with a "summary from Claude". Resolved: they are **Events**, including Events with several Sessions, announced once before the First Session; the summary is the generated intro of an **Announcement Draft**, not the **Assistant**.
 - "Guests" was used both for people registered without an account and for unregistered helpers who need a name tag. Resolved: a **Guest** is a Participant without an account; a helper who is not a Participant is an **Extra Person**.
