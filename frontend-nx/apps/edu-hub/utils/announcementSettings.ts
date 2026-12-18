@@ -9,15 +9,18 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * come back in `invalid`, so the list can be refused before saving.
  */
 export function parseApproverEmails(input: string): { emails: string[]; invalid: string[] } {
-  const entries = input.split(/[\s,;]+/).filter(Boolean);
+  const emails: string[] = [];
+  const invalid: string[] = [];
   const seen = new Set<string>();
-  const emails = entries.filter((entry) => {
-    const key = entry.toLowerCase();
-    if (!EMAIL_PATTERN.test(entry) || seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  return { emails, invalid: entries.filter((entry) => !EMAIL_PATTERN.test(entry)) };
+  for (const entry of input.split(/[\s,;]+/).filter(Boolean)) {
+    if (!EMAIL_PATTERN.test(entry)) {
+      invalid.push(entry);
+    } else if (!seen.has(entry.toLowerCase())) {
+      seen.add(entry.toLowerCase());
+      emails.push(entry);
+    }
+  }
+  return { emails, invalid };
 }
 
 /**
