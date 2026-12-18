@@ -48,7 +48,7 @@ resource "google_sql_database" "keycloak" {
 resource "google_sql_user" "keycloak" {
   name     = var.keycloak_db_user
   instance = google_sql_database_instance.default.name
-  password = var.keycloak_db_pw
+  password = data.google_secret_manager_secret_version.keycloak_db_pw.secret_data
 }
 
 ###############################################################################
@@ -64,5 +64,5 @@ resource "google_sql_database" "hasura" {
 resource "google_sql_user" "hasura" {
   name     = var.hasura_db_user
   instance = google_sql_database_instance.default.name
-  password = var.hasura_db_pw
+  password = data.google_secret_manager_secret_version.hasura_db_pw.secret_data
 }

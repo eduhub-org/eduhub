@@ -70,8 +70,8 @@ be 301'd off stujo.net and onto opencampus.sh.
 
 ### The one Terraform switch
 
-`var.stujo_net_canonical` lives in the **production** Terraform Cloud workspace
-and is `false` everywhere until set (staging never sets it). On, it says *which
+`var.stujo_net_canonical` lives in the **production** deployment settings (the
+`terraform-tfvars` secret, see `infrastructure/README.md`) and is `false` everywhere until set (staging never sets it). On, it says *which
 domain the app calls itself*: `NEXTAUTH_URL`, the mail links and Stripe return
 URLs in the cloud functions, EduHub's outbound job links, and a 301 from a
 **direct** hit on an interim opencampus.sh host to its stujo.net equivalent.
@@ -261,7 +261,7 @@ Turning it back off is also how the public face is handed to
    either sending record is unverified.
 
    **h. Only now set `mailgun_additional_domains = ["stujo.net"]`** in the
-   production Terraform workspace and apply. The only diff is
+   production deployment settings (`terraform-tfvars`) and apply. The only diff is
    `MAILGUN_ADDITIONAL_DOMAINS` on the `sendMail` function — one revision, no
    other service touched.
 
@@ -362,8 +362,8 @@ Turning it back off is also how the public face is handed to
    (`createStripeJobPostingPrices`), webhook endpoint subscribed to
    `checkout.session.completed` **and** `invoice.finalized` (plus
    `invoice.paid`, `invoice.overdue`, `invoice.voided` and the Bank transfers
-   payment method activated, for "Kauf auf Rechnung"), and the workspace
-   variables `stujo_admin_email`, `stujo_seller_organization_id`,
+   payment method activated, for "Kauf auf Rechnung"), and the deployment
+   settings `stujo_admin_email`, `stujo_seller_organization_id`,
    `stripe_tax_rate_id` set as intended. Invoice document settings
    (support address, `rechnungen@opencampus.sh`, USt-IdNr., prefix `EDUHUB`)
    configured per `docs/STRIPE_INTEGRATION.md`.
@@ -704,15 +704,15 @@ So the question is not "delete or import?" but "which of these records should
 Terraform own?", answered per record. Get the list first:
 
 ```bash
-CF_API_EMAIL="$CLOUDFLARE_EMAIL" CF_API_KEY="$CLOUDFLARE_API_KEY" \
-  ./scripts/cloudflare_zone_inventory.sh stujo.net
+CF_API_TOKEN='<token with Zone:Read>' ./scripts/cloudflare_zone_inventory.sh stujo.net
 ```
 
 It writes `stujo.net-records.tsv` (the §2.1 inventory) and
 `stujo.net-import.tf` (import blocks for exactly the hosts
 `09_stujo_net.tf` declares). It is read-only; it never writes to Cloudflare.
-The Global API key the provider already uses works, since it is account-wide —
-no new credential, as long as stujo.net sits in the same Cloudflare account.
+Use a read-only token: the provider's own token (`cloudflare-api-token`) is
+scoped to what Terraform manages, and the Global API key is no longer used
+(ADR 0013).
 
 ### 4.2 Sort every record into one of four buckets
 
@@ -731,8 +731,8 @@ so it asks you to make it rather than making it for you.
 
 ### 4.3 Import via `import` blocks, not the CLI
 
-State lives in Terraform Cloud, and `required_version = "~> 1.3"` permits
-Terraform ≥ 1.5, so use **`import` blocks** rather than `terraform import`:
+State lives encrypted in the environment's GCS bucket and CI runs OpenTofu
+(ADR 0013), so use **`import` blocks** rather than `tofu import`:
 
 - they live in the repo, so the import is reviewed like any other change;
 - they run in the normal plan/apply — no local state access, no one-at-a-time
@@ -745,7 +745,7 @@ Steps:
 
 1. Drop the generated `stujo.net-import.tf` into
    `infrastructure/application/`, read it, and commit it.
-2. Set `stujo_net_zone_id` in the **production** workspace to the zone ID the
+2. Set `stujo_net_zone_id` in the **production** deployment settings to the zone ID the
    script printed. Leave it empty everywhere else — that is what keeps the zone
    out of the staging and dev plans.
 3. Plan, and read every line. Expect: imports for the web records, an in-place
@@ -767,12 +767,12 @@ state, nothing applied.**
 
 ```bash
 cd infrastructure/application
-terraform init          # downloads the provider; the cloud block only fetches state config
-terraform version       # note the exact cloudflare version it resolved
-terraform validate      # type-checks the config against the provider schema
+tofu init -backend=false   # downloads the provider, touches no state
+tofu version               # note the exact cloudflare version it resolved
+tofu validate              # type-checks the config against the provider schema
 ```
 
-`terraform validate` is the structural test. It fails loudly if the installed
+`tofu validate` is the structural test. It fails loudly if the installed
 provider does not support the Worker script or route resources.
 
 **Step 2 — commit the lockfile that `init` just wrote.**
@@ -786,15 +786,16 @@ passes validate today is not necessarily the version that runs the apply, and
 a provider that silently moves under a DNS change is not a risk worth carrying
 for free.
 
-**Step 3 — a speculative plan, for the parts a schema cannot check.** Phase
+**Step 3 — a plan, for the parts a schema cannot check.** Phase
 names and expression syntax are validated by Cloudflare's API, not by the
 provider schema, so only a plan reaches them. Set `stujo_net_zone_id` in the
-workspace and run `terraform plan`. With the `cloud` block this is a
-**speculative** run: it reads, it reports, it changes nothing. Read it against
+deployment settings (`terraform-tfvars`) and open the pull request into
+`production`: its workflow run plans and applies nothing. Read the plan against
 §4.3's expectations — imports, in-place updates, no destroys.
 
-If you are not ready to leave the variable set, unset it again afterwards; the
-plan has already told you what you needed.
+If you are not ready to leave the setting in place, store the previous
+`terraform-tfvars` content as a new version afterwards; the plan has already
+told you what you needed.
 
 **If the pinned version cannot express Workers**, raise the provider version,
 but pin it exactly and read the upgrade guide first. This is not small: v4 and
@@ -893,7 +894,7 @@ At this point stujo.net serves the new app and Rails is only reachable by IP.
 
 ### 4.8 Make stujo.net the public face
 
-1. Set `stujo_net_canonical = true` in the production workspace and apply. New
+1. Set `stujo_net_canonical = true` in the production deployment settings and apply. New
    revisions carry `NEXTAUTH_URL` on the stujo.net hosts, `STUJO_FRONTEND_URL`
    (mail links, Stripe return URLs) on the cloud functions, and
    `STUJO_CANONICAL_REDIRECTS=true`, which 301s a **direct** hit on an interim
