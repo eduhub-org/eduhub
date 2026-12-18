@@ -14,6 +14,7 @@ const customJestConfig = {
   // StuJo uses for shared edu-hub components has to be mapped by hand.
   moduleNameMapper: {
     '^@eduhub/(.*)$': '<rootDir>/../edu-hub/$1',
+    '^@opencampus/ticket-rules$': '<rootDir>/../../libs/ticket-rules/index.js',
   },
 };
 

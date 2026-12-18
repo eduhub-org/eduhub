@@ -132,6 +132,8 @@ services:
     working_dir: /functions
     volumes:
       - ./functions:/functions
+      # Target of the callNodeFunction/ticketRules symlink (../../frontend-nx/...).
+      - ./frontend-nx/libs/ticket-rules:/frontend-nx/libs/ticket-rules:ro
       - ./backend/init.d/file_storage:/home/node/www/emulated-bucket
     ports:
       - "127.0.0.1:42000-42024:42000-42024"

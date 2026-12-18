@@ -1,0 +1,7 @@
+{
+  "name": "@opencampus/ticket-rules",
+  "private": true,
+  "description": "The Ticket rules (tiers, add-ons, questions, capacity, prices). Imported by edu-hub/StuJo (tsconfig alias) and by callNodeFunction (./ticketRules symlink). No dependencies allowed.",
+  "type": "module",
+  "main": "index.js"
+}

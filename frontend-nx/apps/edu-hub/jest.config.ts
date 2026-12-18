@@ -13,6 +13,7 @@ const customJestConfig = {
   moduleNameMapper: {
     '^@eduhub/(.*)$': '<rootDir>/$1',
     '^@opencampus/shared-components$': '<rootDir>/components/shared-components/index.ts',
+    '^@opencampus/ticket-rules$': '<rootDir>/../../libs/ticket-rules/index.js',
   },
 };
 

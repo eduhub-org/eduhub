@@ -21,6 +21,11 @@ Frontend internals:
 - `locales/de.json`, `locales/en.json` — translations (German must use informal "Du")
 - `hooks/authedQuery.ts`, `hooks/authedMutation.ts` — role-aware Apollo hooks
 
+`frontend-nx/libs/ticket-rules/` holds the Ticket rules (plain ESM + JSDoc, no
+dependencies): edu-hub/StuJo import `@opencampus/ticket-rules`,
+`functions/callNodeFunction` imports `./ticketRules/index.js` (a symlink).
+Tests: `node --test frontend-nx/libs/ticket-rules/*.test.js`.
+
 The two apps share a single yarn workspace. `apps/stujo` imports edu-hub code
 through the `@eduhub/*` alias (`tsconfig.base.json`) with
 `experimental.externalDir` enabled in its `next.config.js`.

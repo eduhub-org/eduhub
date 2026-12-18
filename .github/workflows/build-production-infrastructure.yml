@@ -113,6 +113,8 @@ jobs:
 
           frontend_changed=$(check_folder_changes "frontend-nx")
           functions_changed=$(check_folder_changes "functions")
+          # callNodeFunction/ticketRules links to the Ticket rules outside functions/.
+          if [[ $(check_folder_changes "frontend-nx/libs/ticket-rules") == "true" ]]; then functions_changed=true; fi
 
           echo "hasura_changed=${hasura_changed}" >> $GITHUB_OUTPUT
           echo "keycloak_changed=${keycloak_changed}" >> $GITHUB_OUTPUT
@@ -124,7 +126,8 @@ jobs:
         run: |
           function calculate_sha() {
             folder=$1
-            sha=$(find $folder -type f -print0 | sort -z | xargs -0 sha1sum | awk '{print $1}' | sha1sum | awk '{print $1}')
+            # -L follows symlinks, so functions/ hashes the linked Ticket rules too.
+            sha=$(find -L $folder -type f -print0 | sort -z | xargs -0 sha1sum | awk '{print $1}' | sha1sum | awk '{print $1}')
             echo $sha
           }
 

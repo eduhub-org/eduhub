@@ -11,6 +11,8 @@ on:
       - functions/**
       # callNodeFunction's registry test checks the function names here.
       - backend/metadata/**
+      # The Ticket rules, linked into callNodeFunction as ./ticketRules.
+      - frontend-nx/libs/ticket-rules/**
       - .github/workflows/functions-code-checks.yml
     branches:
       - develop
@@ -21,6 +23,8 @@ on:
       - functions/**
       # callNodeFunction's registry test checks the function names here.
       - backend/metadata/**
+      # The Ticket rules, linked into callNodeFunction as ./ticketRules.
+      - frontend-nx/libs/ticket-rules/**
       - .github/workflows/functions-code-checks.yml
     branches:
       - develop
@@ -83,6 +87,9 @@ jobs:
 
       - name: node --test (functions/shared)
         run: node --test 'shared/*.test.js'
+
+      - name: node --test (Ticket rules, frontend-nx/libs/ticket-rules)
+        run: node --test '../frontend-nx/libs/ticket-rules/*.test.js'
 
   python:
     name: Python tests (${{ matrix.unit }})
