@@ -263,6 +263,7 @@ export enum AppSettings_constraint {
  * update columns of table "AppSettings"
  */
 export enum AppSettings_update_column {
+  announcementApproverEmails = "announcementApproverEmails",
   appName = "appName",
   backgroundImageURL = "backgroundImageURL",
   bannerBackgroundColor = "bannerBackgroundColor",
@@ -279,6 +280,7 @@ export enum AppSettings_update_column {
   heroHeadlineEn = "heroHeadlineEn",
   logoUrl = "logoUrl",
   matrixChatEnabled = "matrixChatEnabled",
+  newsChannelRoomId = "newsChannelRoomId",
   operatorName = "operatorName",
   previewImageURL = "previewImageURL",
   primaryColor = "primaryColor",
@@ -2183,6 +2185,7 @@ export enum Organization_select_column {
   addressLine2 = "addressLine2",
   aliases = "aliases",
   allowInvoicePayment = "allowInvoicePayment",
+  announceEvents = "announceEvents",
   apiKeyHash = "apiKeyHash",
   bankBic = "bankBic",
   bankIban = "bankIban",
@@ -2236,6 +2239,7 @@ export enum Organization_select_column {
  */
 export enum Organization_select_column_Organization_aggregate_bool_exp_bool_and_arguments_columns {
   allowInvoicePayment = "allowInvoicePayment",
+  announceEvents = "announceEvents",
   ghostNewsletterApiKeyConfigured = "ghostNewsletterApiKeyConfigured",
   ghostNewsletterDoubleOptInEnabled = "ghostNewsletterDoubleOptInEnabled",
   rausgegangenApiKeyConfigured = "rausgegangenApiKeyConfigured",
@@ -2247,6 +2251,7 @@ export enum Organization_select_column_Organization_aggregate_bool_exp_bool_and_
  */
 export enum Organization_select_column_Organization_aggregate_bool_exp_bool_or_arguments_columns {
   allowInvoicePayment = "allowInvoicePayment",
+  announceEvents = "announceEvents",
   ghostNewsletterApiKeyConfigured = "ghostNewsletterApiKeyConfigured",
   ghostNewsletterDoubleOptInEnabled = "ghostNewsletterDoubleOptInEnabled",
   rausgegangenApiKeyConfigured = "rausgegangenApiKeyConfigured",
@@ -2261,6 +2266,7 @@ export enum Organization_update_column {
   addressLine2 = "addressLine2",
   aliases = "aliases",
   allowInvoicePayment = "allowInvoicePayment",
+  announceEvents = "announceEvents",
   apiKeyHash = "apiKeyHash",
   bankBic = "bankBic",
   bankIban = "bankIban",
@@ -4176,6 +4182,7 @@ export interface AppSettings_bool_exp {
   _and?: AppSettings_bool_exp[] | null;
   _not?: AppSettings_bool_exp | null;
   _or?: AppSettings_bool_exp[] | null;
+  announcementApproverEmails?: jsonb_comparison_exp | null;
   appName?: String_comparison_exp | null;
   backgroundImageURL?: String_comparison_exp | null;
   bannerBackgroundColor?: String_comparison_exp | null;
@@ -4192,6 +4199,7 @@ export interface AppSettings_bool_exp {
   heroHeadlineEn?: String_comparison_exp | null;
   logoUrl?: String_comparison_exp | null;
   matrixChatEnabled?: Boolean_comparison_exp | null;
+  newsChannelRoomId?: String_comparison_exp | null;
   operatorName?: String_comparison_exp | null;
   previewImageURL?: String_comparison_exp | null;
   primaryColor?: String_comparison_exp | null;
@@ -4206,6 +4214,7 @@ export interface AppSettings_bool_exp {
  * input type for inserting data into table "AppSettings"
  */
 export interface AppSettings_insert_input {
+  announcementApproverEmails?: any | null;
   appName?: string | null;
   backgroundImageURL?: string | null;
   bannerBackgroundColor?: string | null;
@@ -4222,6 +4231,7 @@ export interface AppSettings_insert_input {
   heroHeadlineEn?: string | null;
   logoUrl?: string | null;
   matrixChatEnabled?: boolean | null;
+  newsChannelRoomId?: string | null;
   operatorName?: string | null;
   previewImageURL?: string | null;
   primaryColor?: string | null;
@@ -11186,6 +11196,7 @@ export interface Organization_bool_exp {
   addressLine2?: String_comparison_exp | null;
   aliases?: jsonb_comparison_exp | null;
   allowInvoicePayment?: Boolean_comparison_exp | null;
+  announceEvents?: Boolean_comparison_exp | null;
   apiKeyHash?: String_comparison_exp | null;
   bankBic?: String_comparison_exp | null;
   bankIban?: String_comparison_exp | null;
@@ -11256,6 +11267,7 @@ export interface Organization_insert_input {
   addressLine2?: string | null;
   aliases?: any | null;
   allowInvoicePayment?: boolean | null;
+  announceEvents?: boolean | null;
   apiKeyHash?: string | null;
   bankBic?: string | null;
   bankIban?: string | null;
@@ -11440,6 +11452,7 @@ export interface Organization_order_by {
   addressLine2?: order_by | null;
   aliases?: order_by | null;
   allowInvoicePayment?: order_by | null;
+  announceEvents?: order_by | null;
   apiKeyHash?: order_by | null;
   bankBic?: order_by | null;
   bankIban?: order_by | null;

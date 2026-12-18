@@ -68,6 +68,10 @@ export interface OrganizationList_Organization {
    * Whether Ghost double opt-in should be used for this organization newsletter.
    */
   ghostNewsletterDoubleOptInEnabled: boolean;
+  /**
+   * Whether this organization's public Events get Event Announcements in the News Channel.
+   */
+  announceEvents: boolean;
   created_at: any;
   updated_at: any;
   /**
