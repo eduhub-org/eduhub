@@ -28,6 +28,6 @@ Die Einstellungen des Raums, etwa wer beitreten darf, ob er verschlüsselt ist u
 
 ## Den Kurs-Chat auf Kursseiten einschalten (Admins)
 
-Der Kurs-Chat erscheint erst auf den Kursseiten, wenn ein Admin ihn unter **Einstellungen** → **Kurs-Chat** mit **Kurs-Chat auf Kursseiten anzeigen** einschaltet. Der Schalter gilt für alle Kurse mit Kurs-Chat. Ist er aus, führt auf der Kursseite nur der Button **ZUM CHAT** in die Element-App.
+Der Kurs-Chat erscheint erst auf den Kursseiten, wenn ein Admin ihn unter **Einstellungen** → **Chat** mit **Kurs-Chat auf Kursseiten anzeigen** einschaltet. Der Schalter gilt für alle Kurse mit Kurs-Chat. Ist er aus, führt auf der Kursseite nur der Button **ZUM CHAT** in die Element-App.
 
 Wer eine Kursseite als eine andere Person ansieht, sieht dort keinen Kurs-Chat. Admins sehen den Kurs-Chat eines Kurses nur, wenn sie in diesem Kurs Kursleitung oder Teilnehmende sind.

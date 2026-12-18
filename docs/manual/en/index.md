@@ -28,6 +28,7 @@ Organizers are the instructors of a course and the Org Admins of the organizatio
 - [Attendance and certificates](organizers/attendance-and-certificates.md): checking attendance and getting certificates issued.
 - [Setting up courses with the Assistant](organizers/assistant.md): letting the Assistant draft texts, settings and Sessions for you.
 - [Moderating the course chat](organizers/course-chat.md): pinning and deleting messages, switching the chat on for course pages.
+- [Setting up Event Announcements](organizers/event-announcements.md): setting the News Channel and the Approvers and choosing which organizations are announced (admins).
 
 ## The Assistant
 
