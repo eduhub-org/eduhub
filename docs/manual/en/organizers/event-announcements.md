@@ -4,7 +4,7 @@ slug: organizers/event-announcements
 audience: [admin]
 order: 70
 language: en
-summary: How admins set the News Channel and the Approvers for Event Announcements, decide per organization whether its Events are announced, and find the drafts on the News drafts page.
+summary: How admins set the News Channel and the Approvers for Event Announcements, decide per organization whether its Events are announced, and approve or reject the drafts on the News drafts page.
 ---
 
 An **Event Announcement** presents a public Event in the **News Channel**, a room on the opencampus.sh chat server, a few days before its first session. Its facts (when, where, who speaks, what you take away, the link) always come from the Event itself; only a short intro is generated. Nothing is posted until an **Approver** has approved the draft. Admins set this up in two places; the drafts are on the **News drafts** page.
@@ -37,7 +37,7 @@ A language model writes the intro, using only the Event's **Short Description** 
 
 ## News drafts
 
-You find the **News drafts** page in the menu under **Management**. Each entry shows the Event, its first session, the status and a preview of the complete announcement as it would be posted:
+You find the **News drafts** page in the menu under **Management**. Each entry shows the Event, its first session, the status, who decided and when, and a preview of the complete announcement as it would be posted:
 
 - title and intro
 - 📅 every session, or "from <date>, N sessions" for more than four sessions
@@ -48,4 +48,18 @@ You find the **News drafts** page in the menu under **Management**. Each entry s
 
 A line for which the Event has no data is left out. Sessions, place and speakers always come up to date from the Event: if you change them there, the preview changes too.
 
-Approving, editing and rejecting are not possible on this page yet, and nothing is posted yet.
+## Approving or rejecting
+
+While nobody has decided on a draft yet, its **Intro** is shown above the preview:
+
+- You can edit the intro. The preview shows your change shortly after you stop typing. Only the intro comes from the language model; check it for details that aren't in the Event.
+- **Approve** approves the draft with the intro as it is in the field.
+- **Reject** rejects it; the Event is then not announced.
+
+Both ask you first and can't be changed afterwards. The first decision counts: if another Approver has already decided, yours is not saved and the page shows theirs. After that, the entry shows the status and **Decided by <name> on <date>**.
+
+A rejected draft stays rejected, even if you change the Event. Only if its first session moves is a new draft made, once the new first session is at most seven days away, and the Approvers get an email again.
+
+If nobody has decided six days before the first session, the day before posting, all Approvers get one reminder by email. Nothing is posted without approval.
+
+Approved announcements are not posted in the News Channel yet; that comes in a next step.

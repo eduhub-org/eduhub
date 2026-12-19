@@ -3584,7 +3584,9 @@
       "JOB_ALERT": "Job alert",
       "JOB_ORGANIZATION_CLAIMED": "Job access: newly taken over",
       "JOB_ORGANIZATION_ACCESS_REQUEST": "Job access: request to the current admins",
-      "GUEST_ENROLLED_BY_ORGANIZER": "Guest enrolled by organizers"
+      "GUEST_ENROLLED_BY_ORGANIZER": "Guest enrolled by organizers",
+      "EVENT_ANNOUNCEMENT_DRAFTED": "Event announcement: new draft",
+      "EVENT_ANNOUNCEMENT_REMINDER": "Event announcement: reminder"
     },
     "placeholders": {
       "subject": "Enter email subject...",
@@ -3650,7 +3652,9 @@
       "JOB_ALERT": "Sent to subscribers with new postings matching their search profile",
       "JOB_ORGANIZATION_CLAIMED": "Goes to the StuJo contact address when someone takes over job management for a company themselves",
       "JOB_ORGANIZATION_ACCESS_REQUEST": "Goes to the current admins when someone else asks for access to their job offers",
-      "GUEST_ENROLLED_BY_ORGANIZER": "Sent when organizers enroll a guest without an account directly (information email with the privacy policy and a link to cancel and delete)"
+      "GUEST_ENROLLED_BY_ORGANIZER": "Sent when organizers enroll a guest without an account directly (information email with the privacy policy and a link to cancel and delete)",
+      "EVENT_ANNOUNCEMENT_DRAFTED": "Sent to all Approvers once an announcement draft has been written seven days before an event's first session (or a rejected draft is written again because the first session moved)",
+      "EVENT_ANNOUNCEMENT_REMINDER": "Sent once to all Approvers when nobody has decided on the announcement draft six days before the first session"
     },
     "delete_confirmation": "Are you sure you want to delete the email template \"{title}\"?",
     "unknown_trigger": "Unknown trigger type",
@@ -4281,7 +4285,7 @@
   "manageNewsDrafts": {
     "NewsDrafts": {
       "title": "News drafts",
-      "intro": "Seven days before the first session of an announced event, a draft of its announcement in the News Channel appears here. The preview shows the announcement as it would be posted; date, place and speakers always come up to date from the event.",
+      "intro": "Seven days before the first session of an announced event, a draft of its announcement in the News Channel appears here. You can edit the intro and approve or reject the draft; the first decision counts. The preview shows the announcement as it would be posted; date, place and speakers always come up to date from the event.",
       "none": "No drafts yet.",
       "load_failed": "The drafts could not be loaded."
     },
@@ -4289,6 +4293,29 @@
       "first_session": "Draft for the first session on {date}",
       "preview": "Preview of the announcement",
       "preview_failed": "The preview could not be created.",
+      "decided_by": "Decided by {name} on {date}",
+      "decided_at": "Decided on {date}",
+      "intro_label": "Intro",
+      "intro_hint": "Only the intro comes from the language model. Check it for invented details; everything below it comes from the event.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "confirm": {
+        "APPROVED": {
+          "title": "Approve draft?",
+          "question": "The announcement for “{title}” will be approved with this intro. The decision can't be changed.",
+          "confirm": "Approve"
+        },
+        "REJECTED": {
+          "title": "Reject draft?",
+          "question": "“{title}” will not be announced. A new draft only comes if its first session moves. The decision can't be changed.",
+          "confirm": "Reject"
+        }
+      },
+      "errors": {
+        "EVENT_ANNOUNCEMENT_ALREADY_DECIDED": "Someone else has already decided on this draft. The list now shows their decision.",
+        "EVENT_ANNOUNCEMENT_INTRO_EMPTY": "The intro must not be empty.",
+        "DECISION_FAILED": "The decision could not be saved. Please try again."
+      },
       "status": {
         "DRAFTED": "Draft",
         "APPROVED": "Approved",

@@ -74,10 +74,26 @@ const respondWith = ({ room = ROOM, approvers = ['a@example.com', 'b@example.com
     if (query.includes('EventAnnouncementCandidates')) return Promise.resolve({ Course: events });
     if (query.includes('ExistingEventAnnouncements')) {
       return Promise.resolve({
-        EventAnnouncement: existing.filter(
-          (row) => row.roomId === variables.roomId && variables.courseIds.includes(row.courseId)
-        ),
+        EventAnnouncement: existing
+          .filter((row) => row.roomId === variables.roomId && variables.courseIds.includes(row.courseId))
+          .map((row) => ({ ...row })),
       });
+    }
+    // Conditional updates, applied the way Hasura would: only to rows that
+    // still match the where clause.
+    if (query.includes('RenewEventAnnouncementDraft')) {
+      const matching = existing.filter(
+        (row) => row.id === variables.id && row.status === 'REJECTED' && row.firstSessionStart === variables.draftedFor
+      );
+      matching.forEach((row) => Object.assign(row, variables.set));
+      return Promise.resolve({ update_EventAnnouncement: { affected_rows: matching.length } });
+    }
+    if (query.includes('MarkEventAnnouncementReminded')) {
+      const matching = existing.filter(
+        (row) => row.id === variables.id && row.status === 'DRAFTED' && row.reminderSentAt == null
+      );
+      matching.forEach((row) => Object.assign(row, { reminderSentAt: variables.now }));
+      return Promise.resolve({ update_EventAnnouncement: { affected_rows: matching.length } });
     }
     if (query.includes('InsertEventAnnouncementDraft')) {
       const object = variables.object;
@@ -126,7 +142,7 @@ describe('runEventAnnouncements', () => {
   });
 
   it('waits while the First Session is more than seven days away', async () => {
-    respondWith({ events: [buildEvent({ firstSessionInDays: 7.5 })] });
+    respondWith({ events: [buildEvent({ firstSessionInDays: 8 })] });
 
     const result = await run();
 
@@ -187,6 +203,153 @@ describe('runEventAnnouncements', () => {
     expect(result.draftsCreated).toBe(1);
     expect(inserted.map((row) => row.courseId)).toEqual([2]);
     expect(mockComplete).toHaveBeenCalledTimes(1);
+  });
+
+  describe('a rejected draft', () => {
+    const rejected = (event, overrides = {}) => ({
+      id: 50,
+      courseId: event.id,
+      roomId: ROOM,
+      status: 'REJECTED',
+      generatedIntro: 'Alter Text',
+      editedIntro: 'Bearbeitet',
+      decidedByUserId: 'approver-1',
+      decidedAt: inDays(-1),
+      reminderSentAt: inDays(-1),
+      firstSessionStart: event.Sessions[0].startDateTime,
+      ...overrides,
+    });
+
+    it('stays rejected while the First Session stays where it was', async () => {
+      const event = buildEvent({ firstSessionInDays: 5 });
+      const row = rejected(event);
+      respondWith({ events: [event], existing: [row] });
+
+      const result = await run();
+
+      expect(result.draftsCreated).toBe(0);
+      expect(mockComplete).not.toHaveBeenCalled();
+      expect(mockQueueEmail).not.toHaveBeenCalled();
+      expect(row).toMatchObject({ status: 'REJECTED', generatedIntro: 'Alter Text' });
+    });
+
+    it('becomes a fresh draft once the First Session has moved, and the Approvers are told', async () => {
+      const event = buildEvent({ firstSessionInDays: 6 });
+      const row = rejected(event, { firstSessionStart: inDays(3) });
+      respondWith({ events: [event], existing: [row] });
+
+      const result = await run();
+
+      expect(result.draftsCreated).toBe(1);
+      expect(row).toEqual({
+        ...rejected(event),
+        status: 'DRAFTED',
+        generatedIntro: 'Komm vorbei!',
+        editedIntro: null,
+        decidedByUserId: null,
+        decidedAt: null,
+        reminderSentAt: null,
+      });
+      expect(mockQueueEmail.mock.calls.map(([args]) => [args.templateType, args.recipientEmail])).toEqual([
+        ['EVENT_ANNOUNCEMENT_DRAFTED', 'a@example.com'],
+        ['EVENT_ANNOUNCEMENT_DRAFTED', 'b@example.com'],
+      ]);
+    });
+
+    it('is left alone when another run renewed it first', async () => {
+      const event = buildEvent({ firstSessionInDays: 6 });
+      const row = rejected(event, { firstSessionStart: inDays(3) });
+      respondWith({ events: [event], existing: [row] });
+      const answer = mockGraphqlRequest.getMockImplementation();
+      mockGraphqlRequest.mockImplementation((query, variables) =>
+        query.includes('RenewEventAnnouncementDraft')
+          ? Promise.resolve({ update_EventAnnouncement: { affected_rows: 0 } })
+          : answer(query, variables)
+      );
+
+      expect((await run()).draftsCreated).toBe(0);
+      expect(mockQueueEmail).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the Approver reminder', () => {
+    const undecided = (event, overrides = {}) => ({
+      id: 60 + event.id,
+      courseId: event.id,
+      roomId: ROOM,
+      status: 'DRAFTED',
+      generatedIntro: 'Komm vorbei!',
+      editedIntro: null,
+      reminderSentAt: null,
+      firstSessionStart: event.Sessions[0].startDateTime,
+      ...overrides,
+    });
+    const reminders = () =>
+      mockQueueEmail.mock.calls.filter(([args]) => args.templateType === 'EVENT_ANNOUNCEMENT_REMINDER');
+
+    it('reminds every Approver once, six days before the First Session, of an undecided draft', async () => {
+      // 19:30 in Berlin six days ahead: due today, though more than 6 × 24 hours away.
+      const event = buildEvent({ firstSessionInDays: 6.44 });
+      const row = undecided(event);
+      respondWith({ events: [event], existing: [row] });
+
+      const first = await run();
+
+      expect(first.remindersSent).toBe(1);
+      expect(reminders().map(([args]) => args.recipientEmail)).toEqual(['a@example.com', 'b@example.com']);
+      const [args] = reminders()[0];
+      expect(args).toMatchObject({
+        includeTemplateCopies: true,
+        metadata: { type: 'EVENT_ANNOUNCEMENT_REMINDER', eventAnnouncementId: row.id, recipient: 'a@example.com' },
+      });
+      expect(args.variableReplacer('[EventAnnouncement:DraftsLink]')).toBe('https://edu.opencampus.sh/manage/news-drafts');
+      expect(row.reminderSentAt).toBe(NOW.toISOString());
+
+      mockQueueEmail.mockClear();
+      const second = await run();
+
+      expect(second.remindersSent).toBe(0);
+      expect(reminders()).toEqual([]);
+    });
+
+    it('catches up a reminder a missed run did not send', async () => {
+      const event = buildEvent({ firstSessionInDays: 4 });
+      respondWith({ events: [event], existing: [undecided(event)] });
+
+      expect((await run()).remindersSent).toBe(1);
+    });
+
+    it('waits while the First Session is more than six days away', async () => {
+      const event = buildEvent({ firstSessionInDays: 7 });
+      respondWith({ events: [event], existing: [undecided(event)] });
+
+      expect((await run()).remindersSent).toBe(0);
+      expect(reminders()).toEqual([]);
+    });
+
+    it.each(['APPROVED', 'REJECTED', 'POSTED', 'FAILED'])('does not remind of a %s draft', async (status) => {
+      const event = buildEvent({ firstSessionInDays: 6 });
+      respondWith({ events: [event], existing: [undecided(event, { status, decidedAt: inDays(-1) })] });
+
+      expect((await run()).remindersSent).toBe(0);
+      expect(reminders()).toEqual([]);
+    });
+
+    it('does not remind once the draft could no longer be posted (less than 24 hours left)', async () => {
+      const event = buildEvent({ firstSessionInDays: 0.5 });
+      respondWith({ events: [event], existing: [undecided(event)] });
+
+      expect((await run()).remindersSent).toBe(0);
+    });
+
+    it('does not remind of a draft written in the same run', async () => {
+      respondWith({ events: [buildEvent({ firstSessionInDays: 3 })] });
+
+      const result = await run();
+
+      expect(result).toMatchObject({ draftsCreated: 1, remindersSent: 0 });
+      expect(reminders()).toEqual([]);
+    });
   });
 
   it('sends no email when the record already existed (insert conflict)', async () => {

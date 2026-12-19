@@ -3569,7 +3569,9 @@
       "JOB_ALERT": "Job-Benachrichtigung",
       "JOB_ORGANIZATION_CLAIMED": "Stellen-Zugang: neu übernommen",
       "JOB_ORGANIZATION_ACCESS_REQUEST": "Stellen-Zugang: Anfrage an Verwalter:innen",
-      "GUEST_ENROLLED_BY_ORGANIZER": "Gast von Veranstalter:innen angemeldet"
+      "GUEST_ENROLLED_BY_ORGANIZER": "Gast von Veranstalter:innen angemeldet",
+      "EVENT_ANNOUNCEMENT_DRAFTED": "Event-Ankündigung: neuer Entwurf",
+      "EVENT_ANNOUNCEMENT_REMINDER": "Event-Ankündigung: Erinnerung"
     },
     "placeholders": {
       "subject": "E-Mail-Betreff eingeben...",
@@ -3635,7 +3637,9 @@
       "JOB_ALERT": "Geht an Abonnenten mit neuen Anzeigen, die zu ihrem Suchprofil passen",
       "JOB_ORGANIZATION_CLAIMED": "Geht an die StuJo-Kontaktadresse, wenn jemand die Stellen-Verwaltung eines Unternehmens selbst übernimmt",
       "JOB_ORGANIZATION_ACCESS_REQUEST": "Geht an die bisherigen Verwalter:innen, wenn jemand anderes Zugang zu ihren Stellenanzeigen anfragt",
-      "GUEST_ENROLLED_BY_ORGANIZER": "Gesendet, wenn Veranstalter:innen einen Gast ohne Konto direkt anmelden (Info-E-Mail mit Datenschutzerklärung und Link zum Stornieren und Löschen)"
+      "GUEST_ENROLLED_BY_ORGANIZER": "Gesendet, wenn Veranstalter:innen einen Gast ohne Konto direkt anmelden (Info-E-Mail mit Datenschutzerklärung und Link zum Stornieren und Löschen)",
+      "EVENT_ANNOUNCEMENT_DRAFTED": "Geht an alle Approver, sobald sieben Tage vor dem ersten Termin eines Events ein Ankündigungsentwurf entstanden ist (oder ein abgelehnter Entwurf neu entsteht, weil sich der erste Termin verschoben hat)",
+      "EVENT_ANNOUNCEMENT_REMINDER": "Geht einmal an alle Approver, wenn sechs Tage vor dem ersten Termin noch niemand über den Ankündigungsentwurf entschieden hat"
     },
     "delete_confirmation": "Bist du sicher, dass du die E-Mail-Vorlage „{title}“ löschen möchtest?",
     "unknown_trigger": "Unbekannter Auslöser-Typ",
@@ -4266,7 +4270,7 @@
   "manageNewsDrafts": {
     "NewsDrafts": {
       "title": "News-Entwürfe",
-      "intro": "Sieben Tage vor dem ersten Termin eines angekündigten Events entsteht hier ein Entwurf für seine Ankündigung im News Channel. Die Vorschau zeigt die Ankündigung so, wie sie gepostet würde; Datum, Ort und Referent:innen kommen immer aktuell aus dem Event.",
+      "intro": "Sieben Tage vor dem ersten Termin eines angekündigten Events entsteht hier ein Entwurf für seine Ankündigung im News Channel. Du kannst das Intro bearbeiten und den Entwurf freigeben oder ablehnen; die erste Entscheidung zählt. Die Vorschau zeigt die Ankündigung so, wie sie gepostet würde; Datum, Ort und Referent:innen kommen immer aktuell aus dem Event.",
       "none": "Noch keine Entwürfe.",
       "load_failed": "Die Entwürfe konnten nicht geladen werden."
     },
@@ -4274,6 +4278,29 @@
       "first_session": "Entwurf für den ersten Termin am {date}",
       "preview": "Vorschau der Ankündigung",
       "preview_failed": "Die Vorschau konnte nicht erstellt werden.",
+      "decided_by": "Entschieden von {name} am {date}",
+      "decided_at": "Entschieden am {date}",
+      "intro_label": "Intro",
+      "intro_hint": "Nur das Intro stammt vom Sprachmodell. Prüf es auf erfundene Angaben; alles darunter kommt aus dem Event.",
+      "approve": "Freigeben",
+      "reject": "Ablehnen",
+      "confirm": {
+        "APPROVED": {
+          "title": "Entwurf freigeben?",
+          "question": "Die Ankündigung für „{title}“ wird mit diesem Intro freigegeben. Die Entscheidung lässt sich nicht ändern.",
+          "confirm": "Freigeben"
+        },
+        "REJECTED": {
+          "title": "Entwurf ablehnen?",
+          "question": "„{title}“ wird nicht angekündigt. Einen neuen Entwurf gibt es nur, wenn sich der erste Termin verschiebt. Die Entscheidung lässt sich nicht ändern.",
+          "confirm": "Ablehnen"
+        }
+      },
+      "errors": {
+        "EVENT_ANNOUNCEMENT_ALREADY_DECIDED": "Jemand anderes hat über diesen Entwurf schon entschieden. Die Liste zeigt jetzt die getroffene Entscheidung.",
+        "EVENT_ANNOUNCEMENT_INTRO_EMPTY": "Das Intro darf nicht leer sein.",
+        "DECISION_FAILED": "Die Entscheidung konnte nicht gespeichert werden. Versuch es bitte noch einmal."
+      },
       "status": {
         "DRAFTED": "Entwurf",
         "APPROVED": "Freigegeben",

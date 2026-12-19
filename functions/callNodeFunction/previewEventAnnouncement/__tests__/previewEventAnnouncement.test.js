@@ -46,6 +46,26 @@ describe('previewEventAnnouncement', () => {
     expect(result.formattedBody).toContain('<strong>KI im Alltag</strong>');
   });
 
+  it('renders the intro an Approver saved instead of the generated one', async () => {
+    mockGraphqlRequest.mockResolvedValue({ EventAnnouncement_by_pk: { ...ROW, editedIntro: 'Sei dabei!' } });
+
+    const result = await previewEventAnnouncement({ body: { input: { eventAnnouncementId: 7 } } }, mockLogger);
+
+    expect(result.body).toContain('\n\nSei dabei!\n\n');
+    expect(result.body).not.toContain('Komm vorbei!');
+  });
+
+  it('renders the intro it is given while an Approver edits it', async () => {
+    mockGraphqlRequest.mockResolvedValue({ EventAnnouncement_by_pk: { ...ROW, editedIntro: 'Sei dabei!' } });
+
+    const result = await previewEventAnnouncement(
+      { body: { input: { eventAnnouncementId: 7, intro: ' Noch besser. ' } } },
+      mockLogger
+    );
+
+    expect(result.body).toContain('\n\nNoch besser.\n\n');
+  });
+
   it('answers with an error when the announcement does not exist', async () => {
     mockGraphqlRequest.mockResolvedValue({ EventAnnouncement_by_pk: null });
 

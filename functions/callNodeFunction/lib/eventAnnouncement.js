@@ -9,10 +9,15 @@ import { resolveSessionLocations } from './sessionLocations.js';
  */
 
 const TIME_ZONE = 'Europe/Berlin';
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 /** An Announcement Draft is generated from this long before the First Session. */
 export const DRAFT_LEAD_DAYS = 7;
+/** The Approvers are reminded of an undecided draft from this long before the First Session. */
+export const REMINDER_LEAD_DAYS = 6;
+/** Nothing is posted later than this long before the First Session. */
+export const POSTING_FLOOR_HOURS = 24;
 /** The daily run acts at this Berlin hour (its cron fires at 07:00 and 08:00 UTC). */
 export const RUN_HOUR_BERLIN = 9;
 /** More Sessions than this are summarised as "ab <date>, N Termine". */
@@ -183,15 +188,53 @@ export function renderEventAnnouncement(event, intro, { frontendUrl }) {
 }
 
 /**
+ * The intro an Event Announcement is posted with: the one an Approver edited,
+ * or else the generated one.
+ */
+export const announcementIntro = (row) => row.editedIntro?.trim() || row.generatedIntro;
+
+const berlinDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/**
+ * How many Berlin calendar days lie between `now` and `firstSessionStart`.
+ * The run happens once a day at 09:00, so "N days before the First Session"
+ * means N calendar days, whatever the Event's start time.
+ */
+const berlinDaysUntil = (firstSessionStart, now) =>
+  (Date.parse(berlinDate.format(new Date(firstSessionStart))) - Date.parse(berlinDate.format(now))) / DAY_MS;
+
+/**
  * Whether the draft is due: the First Session has not started and is at most
- * DRAFT_LEAD_DAYS away. No lower bound, so an Event created inside the window,
- * or one a missed run left out, is caught up (like the Session Reminder).
+ * DRAFT_LEAD_DAYS Berlin calendar days away. No lower bound, so an Event
+ * created inside the window, or one a missed run left out, is caught up (like
+ * the Session Reminder).
  */
 export function isDraftDue(firstSessionStart, now) {
   if (!firstSessionStart) return false;
-  const start = new Date(firstSessionStart).getTime();
-  return start > now.getTime() && start - DRAFT_LEAD_DAYS * DAY_MS <= now.getTime();
+  return new Date(firstSessionStart) > now && berlinDaysUntil(firstSessionStart, now) <= DRAFT_LEAD_DAYS;
 }
+
+/**
+ * Whether the Approvers should be reminded of an undecided draft: the First
+ * Session is at most REMINDER_LEAD_DAYS Berlin calendar days away (the day
+ * before posting day), and still far enough away that an approved draft could
+ * be posted. "Due since", so a missed run is caught up.
+ */
+export function isReminderDue(firstSessionStart, now) {
+  if (!firstSessionStart) return false;
+  return (
+    new Date(firstSessionStart).getTime() - now.getTime() > POSTING_FLOOR_HOURS * HOUR_MS &&
+    berlinDaysUntil(firstSessionStart, now) <= REMINDER_LEAD_DAYS
+  );
+}
+
+/** Whether two timestamps name the same instant, whatever their notation. */
+export const sameInstant = (a, b) => new Date(a).getTime() === new Date(b).getTime();
 
 /** Whether `now` falls in the hour that is 09:00 in Berlin, summer or winter time. */
 export const isAnnouncementRunHour = (now) => Number(hourFormat.format(now)) === RUN_HOUR_BERLIN;
