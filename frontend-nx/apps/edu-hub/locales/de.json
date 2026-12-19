@@ -54,6 +54,7 @@
       "faq": "FAQ",
       "user": "Benutzer",
       "reports": "Meldungen",
+      "news_drafts": "News-Entwürfe",
       "admin_users": "Admin-Benutzer",
       "experts": "Experten",
       "courses": "Kurse",
@@ -4261,6 +4262,26 @@
     "org_rules_link": "Zu den Regeln und FAQ",
     "version_release": "Stand des Handbuchs: Release <release></release>, Commit <commit></commit>",
     "version_commit": "Stand des Handbuchs: Commit <commit></commit> (noch kein Release)"
+  },
+  "manageNewsDrafts": {
+    "NewsDrafts": {
+      "title": "News-Entwürfe",
+      "intro": "Sieben Tage vor dem ersten Termin eines angekündigten Events entsteht hier ein Entwurf für seine Ankündigung im News Channel. Die Vorschau zeigt die Ankündigung so, wie sie gepostet würde; Datum, Ort und Referent:innen kommen immer aktuell aus dem Event.",
+      "none": "Noch keine Entwürfe.",
+      "load_failed": "Die Entwürfe konnten nicht geladen werden."
+    },
+    "DraftCard": {
+      "first_session": "Entwurf für den ersten Termin am {date}",
+      "preview": "Vorschau der Ankündigung",
+      "preview_failed": "Die Vorschau konnte nicht erstellt werden.",
+      "status": {
+        "DRAFTED": "Entwurf",
+        "APPROVED": "Freigegeben",
+        "REJECTED": "Abgelehnt",
+        "POSTED": "Gepostet",
+        "FAILED": "Fehlgeschlagen"
+      }
+    }
   },
   "manageReports": {
     "headline": "Meldungen",

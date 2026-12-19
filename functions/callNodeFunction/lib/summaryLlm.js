@@ -64,13 +64,17 @@ export const costEur = (config, usage) =>
 
 /**
  * One completion without tools. Returns the text and the token usage. Errors carry the status code
- * only, never the request or response content.
+ * only, never the request or response content. `fakeText` is what the fake provider answers.
  */
-export const complete = async (config, messages, { fetchImpl = globalThis.fetch } = {}) => {
+export const complete = async (
+  config,
+  messages,
+  { fetchImpl = globalThis.fetch, fakeText = "## Overview\n\n(Fake summary for local development.)" } = {}
+) => {
   if (config.provider === "fake") {
     const input = messages.map((m) => m.content).join("\n").length;
     return {
-      text: "## Overview\n\n(Fake summary for local development.)",
+      text: fakeText,
       usage: { inputTokens: Math.ceil(input / 4), outputTokens: 10 },
     };
   }

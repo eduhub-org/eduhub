@@ -35,6 +35,8 @@
 - "!include public_CourseSeries.yaml"
 - "!include public_CourseStatus.yaml"
 - "!include public_DegreeParticipationStats.yaml"
+- "!include public_EventAnnouncement.yaml"
+- "!include public_EventAnnouncementStatus.yaml"
 - "!include public_ExpertNote.yaml"
 - "!include public_ExpertRoleEmbedding.yaml"
 - "!include public_ExpertRoleMatch.yaml"

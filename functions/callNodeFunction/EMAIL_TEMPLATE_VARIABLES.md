@@ -161,6 +161,15 @@ The email template variable system is centralized in `lib/emailTemplateVariables
   - Example: `https://edu.opencampus.sh/privacy`
   - Available in: all emails except the job board mails, which use their own replacers
 
+### Event Announcement Variables
+*Available in: EVENT_ANNOUNCEMENT_DRAFTED (to the Approvers)*
+
+- **`[EventAnnouncement:DraftsLink]`**: Link to the News drafts admin page
+  - Example: `https://edu.opencampus.sh/manage/news-drafts`
+- The Event's title is `[Enrollment:CourseId--Course:Name]`, its First
+  Session `[Session:DateTimeRange]`. Approvers are listed by email address
+  only, so `[User:*]` stays empty.
+
 ### StuJo Job Board Variables
 *Available in: job posting emails (employer-facing)*
 

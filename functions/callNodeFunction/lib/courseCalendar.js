@@ -1,4 +1,4 @@
-import { resolveSessionLocations } from '../sendSessionReminders/index.js';
+import { resolveSessionLocations } from './sessionLocations.js';
 import * as config from './config.js';
 
 const CRLF = '\r\n';

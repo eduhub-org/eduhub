@@ -330,3 +330,23 @@
     - name: Hasura-Secret
       value_from_env: HASURA_CLOUD_FUNCTION_SECRET
   comment: Compares reports linked to GitHub issues with GitHub and corrects status, link and the issue footer (issue 2234 follow-up)
+- name: run_event_announcements
+  webhook: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+  # 07:00 and 08:00 UTC; the handler acts only in the run where it is 09:00 in
+  # Berlin, so summer and winter time both work (#2347).
+  schedule: 0 7,8 * * *
+  include_in_metadata: true
+  payload: {}
+  retry_conf:
+    num_retries: 0
+    retry_interval_seconds: 10
+    # Below callNodeFunction's 180 s timeout. Drafts not written in time are
+    # caught up by the next day's run.
+    timeout_seconds: 170
+    tolerance_seconds: 3000
+  headers:
+    - name: Function-Name
+      value: runEventAnnouncements
+    - name: Hasura-Secret
+      value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+  comment: Daily Event Announcement run at 09:00 Berlin time; generates Announcement Drafts and emails the Approvers (issue 2347)

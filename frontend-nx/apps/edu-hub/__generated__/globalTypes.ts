@@ -1082,6 +1082,14 @@ export enum Course_update_column {
   weekDay = "weekDay",
 }
 
+export enum EventAnnouncementStatus_enum {
+  APPROVED = "APPROVED",
+  DRAFTED = "DRAFTED",
+  FAILED = "FAILED",
+  POSTED = "POSTED",
+  REJECTED = "REJECTED",
+}
+
 /**
  * unique or primary key constraints on table "ExpertNote"
  */
@@ -1852,6 +1860,7 @@ export enum MailTemplateType_enum {
   DECLINE = "DECLINE",
   ENROLLMENT_ABORTED = "ENROLLMENT_ABORTED",
   ENROLLMENT_CANCELLED = "ENROLLMENT_CANCELLED",
+  EVENT_ANNOUNCEMENT_DRAFTED = "EVENT_ANNOUNCEMENT_DRAFTED",
   GUEST_ALREADY_HAS_ACCOUNT = "GUEST_ALREADY_HAS_ACCOUNT",
   GUEST_ENROLLED_BY_ORGANIZER = "GUEST_ENROLLED_BY_ORGANIZER",
   GUEST_REGISTRATION_CONFIRM = "GUEST_REGISTRATION_CONFIRM",

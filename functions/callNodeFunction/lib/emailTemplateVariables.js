@@ -82,7 +82,7 @@ export const EMAIL_VARIABLES = {
     '[Enrollment:CourseId--Course:Name]': {
       description: 'Course title',
       example: 'Introduction to Data Science',
-      categories: ['enrollment', 'session']
+      categories: ['enrollment', 'session', 'announcement']
     },
     '[Course:StartTime]': {
       description: 'Course start date (formatted)',
@@ -165,7 +165,7 @@ export const EMAIL_VARIABLES = {
     '[Session:DateTimeRange]': {
       description: 'Session date with start and end time (Berlin time); both full timestamps when it ends on another day',
       example: '27.10.2026, 17:00–19:00',
-      categories: ['session']
+      categories: ['session', 'announcement']
     },
     '[Session:Location]': {
       description: 'Where the session takes place: venue or address, or the meeting link for online sessions',
@@ -311,6 +311,13 @@ export const EMAIL_VARIABLES = {
     '[OrganizationClaim:Verification]': { description: 'How the claim was verified, as a readable sentence rather than the raw enum', example: 'E-Mail-Domain stimmt mit der Website überein', categories: ['organizationclaim'] },
     '[OrganizationClaim:AdminUrl]': { description: 'Link to the admin screen where the grant can be reviewed or revoked', example: 'https://edu.opencampus.sh/manage/settings/access', categories: ['organizationclaim'] },
     '[OrganizationClaim:ContactEmail]': { description: 'The address responsible for StuJo enquiries, for the recipient to write to', example: 'stujo@opencampus.sh', categories: ['organizationclaim'] }
+  },
+
+  // Event Announcement mails to the Approvers (runEventAnnouncements). The
+  // Event is [Enrollment:CourseId--Course:Name], its First Session
+  // [Session:DateTimeRange].
+  EVENT_ANNOUNCEMENT: {
+    '[EventAnnouncement:DraftsLink]': { description: 'Link to the News drafts admin page', example: 'https://edu.opencampus.sh/manage/news-drafts', categories: ['announcement'] }
   },
 
   // Cancellation request of a paid enrollment (sendCancellationRequestEmail).
@@ -564,6 +571,9 @@ export function createVariableReplacer(data, formatDate) {
       .replaceAll('[Session:Duration]', data.session?.duration || '')
       .replaceAll('[Session:ReminderText]', data.session?.reminderText || 'is starting soon')
       .replaceAll('[Session:ReminderTime]', data.session?.reminderTime || 'soon');
+
+    // Event Announcement variables
+    result = result.replaceAll('[EventAnnouncement:DraftsLink]', data.eventAnnouncement?.draftsLink || '');
 
     // Cancellation request variables. The reason is participant-authored text,
     // so it is substituted last - never rescanned for the placeholders above -

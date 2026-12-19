@@ -4,10 +4,10 @@ slug: organizers/event-announcements
 audience: [admin]
 order: 70
 language: de
-summary: Wie Admins den News Channel und die Approver für Event-Ankündigungen festlegen und pro Organisation bestimmen, ob ihre Events angekündigt werden.
+summary: Wie Admins den News Channel und die Approver für Event-Ankündigungen festlegen, pro Organisation bestimmen, ob ihre Events angekündigt werden, und die Entwürfe auf der Seite News-Entwürfe finden.
 ---
 
-Eine **Event-Ankündigung** stellt ein öffentliches Event ein paar Tage vor seinem ersten Termin im **News Channel** vor, einem Raum auf dem opencampus.sh-Chatserver. Die Fakten (wann, wo, wer spricht, was Du mitnimmst, der Link) kommen immer aus dem Event selbst; nur eine kurze Einleitung wird generiert. Gepostet wird erst, wenn ein **Approver** den Entwurf freigegeben hat. Die Einstellungen dafür nehmen Admins an zwei Stellen vor.
+Eine **Event-Ankündigung** stellt ein öffentliches Event ein paar Tage vor seinem ersten Termin im **News Channel** vor, einem Raum auf dem opencampus.sh-Chatserver. Die Fakten (wann, wo, wer spricht, was Du mitnimmst, der Link) kommen immer aus dem Event selbst; nur eine kurze Einleitung wird generiert. Gepostet wird erst, wenn ein **Approver** den Entwurf freigegeben hat. Die Einstellungen dafür nehmen Admins an zwei Stellen vor; die Entwürfe stehen auf der Seite **News-Entwürfe**.
 
 ## News Channel und Approver
 
@@ -21,3 +21,31 @@ Unter **Einstellungen** → **Chat** im Bereich **Event-Ankündigungen**:
 ## Welche Organisationen angekündigt werden
 
 Unter **Einstellungen** → **Organisationen** klappst Du die Zeile einer Organisation auf und setzt im Bereich **Freigeschaltete Funktionen** den Haken bei **Events in opencampus News ankündigen**. Nur für die Events dieser Organisationen entstehen Entwürfe. Neue Organisationen haben den Haken nicht; für opencampus.sh ist er gesetzt.
+
+## Wann ein Entwurf entsteht
+
+Jeden Morgen um 9 Uhr prüft EduHub die Events. Sieben Tage vor dem ersten Termin entsteht ein **Entwurf**, wenn
+
+- das Event und sein Programm veröffentlicht sind,
+- seine Organisation den Haken bei **Events in opencampus News ankündigen** hat,
+- sein erster Termin noch bevorsteht und
+- eine Raum-ID für den News Channel eingetragen ist.
+
+Wird ein Event erst später angelegt oder veröffentlicht, entsteht sein Entwurf am nächsten Morgen. Jedes Event bekommt pro News Channel nur einen Entwurf.
+
+Die Einleitung schreibt ein Sprachmodell, und zwar nur aus der **Kurzbeschreibung** und den beiden **Info-Blöcken** des Events: auf Deutsch, bei englischen Events auf Englisch. Alle Approver bekommen eine E-Mail mit einem Link auf die Seite **News-Entwürfe**.
+
+## News-Entwürfe
+
+Die Seite **News-Entwürfe** findest Du im Menü unter **Verwaltung**. Jeder Eintrag zeigt das Event, seinen ersten Termin, den Status und eine Vorschau der vollständigen Ankündigung, so wie sie gepostet würde:
+
+- Titel und Einleitung
+- 📅 alle Termine, bei mehr als vier Terminen „ab <Datum>, N Termine“
+- 📍 der Ort; bei Online-Terminen steht dort nur „Online“, nie der Meeting-Link
+- 🎤 die Referent:innen der Termine
+- **Das nimmst Du mit** aus den Lernzielen
+- der Link zur Eventseite
+
+Eine Zeile, für die das Event keine Angaben hat, fehlt. Termine, Ort und Referent:innen kommen immer aktuell aus dem Event: Änderst Du sie dort, ändert sich auch die Vorschau.
+
+Freigeben, Bearbeiten und Ablehnen ist auf dieser Seite noch nicht möglich, und gepostet wird noch nichts.

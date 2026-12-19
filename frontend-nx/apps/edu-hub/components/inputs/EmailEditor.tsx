@@ -47,6 +47,8 @@ export function getTemplateCategory(templateType?: string): string {
   // Cancellation request of a paid enrollment: [User:*] is the recipient, the
   // participant has their own [Cancellation:*] placeholders.
   const cancellationRequestTemplates = ['CANCELLATION_REQUEST_ORGANIZER', 'CANCELLATION_REQUEST_CONFIRMATION'];
+  // Event Announcement mails go to the Approvers, listed by email address only.
+  const announcementTemplates = ['EVENT_ANNOUNCEMENT_DRAFTED'];
   // StuJo job board mails address employers, not participants, so none of the
   // enrollment placeholders apply to them.
   const jobPostingTemplates = [
@@ -68,6 +70,7 @@ export function getTemplateCategory(templateType?: string): string {
   if (generalTemplates.includes(templateType)) return 'general';
   if (organizerTemplates.includes(templateType)) return 'organizer';
   if (cancellationRequestTemplates.includes(templateType)) return 'cancellationrequest';
+  if (announcementTemplates.includes(templateType)) return 'announcement';
   if (jobPostingTemplates.includes(templateType)) return 'jobposting';
   if (organizationClaimTemplates.includes(templateType)) return 'organizationclaim';
 
@@ -111,7 +114,7 @@ export const INSTRUCTOR_CERTIFICATE_HTML_VARIABLES: EditorVariable[] = [
 const EMAIL_PLACEHOLDERS: EditorVariable[] = [
   { text: '[User:FirstName]', label: 'User Firstname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest'] },
   { text: '[User:LastName]', label: 'User Lastname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest'] },
-  { text: '[Enrollment:CourseId--Course:Name]', label: 'Course Name', categories: ['enrollment', 'session', 'organizer', 'cancellationrequest'] },
+  { text: '[Enrollment:CourseId--Course:Name]', label: 'Course Name', categories: ['enrollment', 'session', 'organizer', 'cancellationrequest', 'announcement'] },
   { text: '[Course:StartTime]', label: 'Course Start', categories: ['enrollment'] },
   { text: '[Course:EndTime]', label: 'Course End', categories: ['enrollment'] },
   { text: '[Course:DateTime]', label: 'Course Date & Time', categories: ['enrollment'] },
@@ -125,7 +128,7 @@ const EMAIL_PLACEHOLDERS: EditorVariable[] = [
   { text: '[Enrollment:CourseLink]', label: 'Course Link', categories: ['enrollment', 'session', 'organizer'] },
   { text: '[Session:Title]', label: 'Session Title', categories: ['session'] },
   { text: '[Session:StartDateTime]', label: 'Session Start', categories: ['session'] },
-  { text: '[Session:DateTimeRange]', label: 'Session Date & Time', categories: ['session'] },
+  { text: '[Session:DateTimeRange]', label: 'Session Date & Time', categories: ['session', 'announcement'] },
   { text: '[Session:Location]', label: 'Session Location', categories: ['session'] },
   { text: '[Session:Duration]', label: 'Session Duration', categories: ['session'] },
   { text: '[System:PasswordResetLink]', label: 'Password Reset Link', categories: ['general'] },
@@ -173,6 +176,7 @@ const EMAIL_PLACEHOLDERS: EditorVariable[] = [
   { text: '[Cancellation:RequestedAt]', label: 'Request Date', categories: ['cancellationrequest'] },
   { text: '[Cancellation:Reason]', label: 'Reason (block)', categories: ['cancellationrequest'] },
   { text: '[Cancellation:ManageLink]', label: 'Course Management Link', categories: ['cancellationrequest'] },
+  { text: '[EventAnnouncement:DraftsLink]', label: 'News Drafts Link', categories: ['announcement'] },
 ];
 
 const sanitizeEmailHtml = (content: string): string =>

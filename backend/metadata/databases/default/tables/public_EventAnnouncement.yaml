@@ -1,0 +1,9 @@
+table:
+  name: EventAnnouncement
+  schema: public
+object_relationships:
+  - name: Course
+    using:
+      foreign_key_constraint_on: courseId
+# Event Announcements (ADR 0014), written by the runEventAnnouncements cron and
+# shown on the News drafts page. Admins only (full access by default).
