@@ -9,6 +9,32 @@ import { CourseEnrollmentStatus_enum } from "./../../__generated__/globalTypes";
 // GraphQL query operation: ManagedCourseParticipantExport
 // ====================================================
 
+export interface ManagedCourseParticipantExport_Course_by_pk_Ticket_TicketOptions {
+  __typename: "TicketOption";
+  id: number;
+  name: string;
+}
+
+export interface ManagedCourseParticipantExport_Course_by_pk_Ticket_TicketQuestions {
+  __typename: "TicketQuestion";
+  id: number;
+  label: string;
+  sortOrder: number;
+}
+
+export interface ManagedCourseParticipantExport_Course_by_pk_Ticket {
+  __typename: "Ticket";
+  id: number;
+  /**
+   * An array relationship
+   */
+  TicketOptions: ManagedCourseParticipantExport_Course_by_pk_Ticket_TicketOptions[];
+  /**
+   * An array relationship
+   */
+  TicketQuestions: ManagedCourseParticipantExport_Course_by_pk_Ticket_TicketQuestions[];
+}
+
 export interface ManagedCourseParticipantExport_Course_by_pk_Sessions {
   __typename: "Session";
   id: number;
@@ -57,6 +83,14 @@ export interface ManagedCourseParticipantExport_Course_by_pk_CourseEnrollments {
    */
   status: CourseEnrollmentStatus_enum;
   /**
+   * The Ticket Tier chosen.
+   */
+  ticketOptionId: number | null;
+  /**
+   * Answers to the Ticket Questions by question id: text, a choice, a list of choices or true (ADR 0010).
+   */
+  ticketAnswers: any;
+  /**
    * An object relationship
    */
   User: ManagedCourseParticipantExport_Course_by_pk_CourseEnrollments_User;
@@ -91,6 +125,10 @@ export interface ManagedCourseParticipantExport_Course_by_pk {
    * The title of the course (only editable by an admin user)
    */
   title: string;
+  /**
+   * An object relationship
+   */
+  Ticket: ManagedCourseParticipantExport_Course_by_pk_Ticket | null;
   /**
    * An array relationship
    */

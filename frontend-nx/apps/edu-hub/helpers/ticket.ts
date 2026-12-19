@@ -1,7 +1,7 @@
 import { publishProblems, ticketFromRow, type Ticket } from '@opencampus/ticket-rules';
 
 /**
- * Glue between a course's Ticket as stored (tables `Ticket`, `TicketOption`) and the shared
+ * Glue between a course's Ticket as stored (tables `Ticket`, `TicketOption`, `TicketQuestion`) and the shared
  * Ticket rules module, plus the euro amounts organizers type and visitors read. The rules
  * themselves live in `@opencampus/ticket-rules`; nothing here decides what a Ticket may be.
  */
@@ -25,9 +25,25 @@ export interface TicketOptionRow {
   inCheckoutCount?: number | null;
 }
 
+/** One `TicketQuestion` row as the GraphQL documents select it. */
+export interface TicketQuestionRow {
+  id: number;
+  label: string;
+  /** TicketQuestionType: SHORT, LONG, SINGLE, MULTI or CHECKBOX. */
+  type: string;
+  /** jsonb: the answers to pick from (SINGLE, MULTI). */
+  choices: unknown;
+  required: boolean;
+  /** jsonb: ids of options this question is limited to. */
+  onlyWith: unknown;
+  sortOrder: number;
+}
+
 export interface TicketRow {
   maxPerOrder: number;
   TicketOptions: TicketOptionRow[];
+  /** Documents that do not select them read a Ticket without questions. */
+  TicketQuestions?: TicketQuestionRow[];
 }
 
 /**

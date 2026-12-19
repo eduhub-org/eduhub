@@ -60,7 +60,7 @@ After each enrollment the form is empty again, so you can enter several guests o
 
 **Export participants** includes all registered, confirmed and completed participants:
 
-- **Participant list (CSV for Excel)** for spreadsheets and mail merge.
+- **Participant list (CSV for Excel)** for spreadsheets and mail merge. On a course that sells Tickets it also has the ticket type and the answers to the [questions](ticket.md#questions).
 - **Attendance list (print / PDF)** to tick off on site. It opens your browser's print dialog.
 - **Name tags (PDF)** opens a dialog, see below.
 

@@ -201,6 +201,8 @@ select_permissions:
         - cancellationRequestedAt
         - cancellationRequestReason
         - questionnaireResponse
+        - ticketOptionId
+        - ticketAnswers
       filter: {}
       allow_aggregations: true
   - role: user_access
@@ -230,6 +232,7 @@ select_permissions:
         - ticketOptionId
         - priceAtPurchase
         - vatRateAtPurchase
+        - ticketAnswers
       filter:
         _and:
           - userId:
@@ -274,6 +277,8 @@ select_permissions:
         - cancellationRequestedAt
         - cancellationRequestReason
         - questionnaireResponse
+        - ticketOptionId
+        - ticketAnswers
       filter:
         _or:
           - Course:

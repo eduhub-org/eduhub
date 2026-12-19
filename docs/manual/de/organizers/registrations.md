@@ -60,7 +60,7 @@ Nach jeder Anmeldung ist das Formular wieder leer, sodass Du mehrere Gäste nach
 
 **Teilnehmende exportieren** enthält alle angemeldeten, bestätigten und abgeschlossenen Teilnehmenden:
 
-- **Teilnahmeliste (CSV für Excel)** für Tabellen und Serienbriefe.
+- **Teilnahmeliste (CSV für Excel)** für Tabellen und Serienbriefe. Bei einem Kurs, der Tickets verkauft, enthält sie auch die Ticketart und die Antworten auf die [Fragen](ticket.md#fragen).
 - **Anwesenheitsliste (Drucken / PDF)** zum Abhaken vor Ort. Sie öffnet den Druckdialog Deines Browsers.
 - **Namensschilder (PDF)** öffnet einen Dialog, siehe unten.
 

@@ -1,11 +1,19 @@
 import { FC } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { buyerOnlyOrder, orderProblems, orderTotal, placesLeftFor, type Ticket } from '@opencampus/ticket-rules';
+import {
+  buyerOnlyOrder,
+  orderProblems,
+  orderTotal,
+  placesLeftFor,
+  visibleQuestions,
+  type Ticket,
+} from '@opencampus/ticket-rules';
 
 import { InfoTip } from '../../../common/InfoTip';
 import { Button } from '../../../common/Button';
 import { formatCents } from '../../../../helpers/ticket';
+import { TicketQuestionFields } from './TicketQuestionFields';
 
 /** Below this many places an option says "Only N left". */
 const FEW_PLACES_LEFT = 5;
@@ -14,6 +22,9 @@ export interface TicketPurchaseFormProps {
   ticket: Ticket;
   tierId: string | null;
   onTierChange?: (tierId: string) => void;
+  /** Answers to the Ticket Questions by question id. */
+  answers?: Record<string, unknown>;
+  onAnswerChange?: (questionId: string, answer: unknown) => void;
   /** A visitor logs in first; `preview` is the Ticket tab's view, which cannot be submitted. */
   account: 'loggedOut' | 'loggedIn' | 'preview';
   termsAccepted: boolean;
@@ -35,6 +46,8 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
   ticket,
   tierId,
   onTierChange,
+  answers = {},
+  onAnswerChange,
   account,
   termsAccepted,
   onTermsChange,
@@ -46,16 +59,21 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
   const t = useTranslations('ticketPurchase');
   const tCourse = useTranslations('course');
   const locale = useLocale();
-  const order = buyerOnlyOrder(tierId);
+  const order = buyerOnlyOrder(tierId, answers);
+  const questions = visibleQuestions(ticket, order.people[0]);
   const tiers = ticket.tiers.filter((tier) => !tier.hidden);
   const chosen = tiers.find((tier) => tier.id === tierId) ?? null;
   const total = orderTotal(ticket, order);
   const price = (cents: number) => (cents === 0 ? t('free') : formatCents(cents, locale));
 
-  const missing: string[] = orderProblems(ticket, order, { selection: false })
-    .map((problem) => problem.code)
-    .filter((code): code is 'tierMissing' | 'soldOut' => code === 'tierMissing' || code === 'soldOut')
-    .map((code) => t(`missing.${code}`));
+  const missing: string[] = orderProblems(ticket, order, { selection: false }).flatMap((problem) => {
+    if (problem.code === 'tierMissing' || problem.code === 'soldOut') return [t(`missing.${problem.code}`)];
+    if (problem.code === 'answerMissing' || problem.code === 'invalidAnswer') {
+      const label = ticket.questions.find((q) => q.id === problem.questionId)?.label ?? '';
+      return [t(`missing.${problem.code}`, { label })];
+    }
+    return [];
+  });
   if (account !== 'loggedOut' && !termsAccepted) missing.push(t('missing.terms'));
   const canContinue = account !== 'preview' && !busy && (account === 'loggedOut' ? !!chosen : missing.length === 0);
 
@@ -97,6 +115,12 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
             );
           })}
         </div>
+        {questions.length > 0 && (
+          <>
+            <h3 className="mb-3 mt-6 text-lg font-semibold">{t('section_about_you')}</h3>
+            <TicketQuestionFields questions={questions} answers={answers} onAnswerChange={onAnswerChange} />
+          </>
+        )}
       </section>
 
       <aside className={`h-fit rounded-lg bg-bg-secondary p-4 ${layout === 'wide' ? 'md:sticky md:top-4' : ''}`}>

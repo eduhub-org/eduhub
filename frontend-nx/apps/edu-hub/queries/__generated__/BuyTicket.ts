@@ -27,4 +27,5 @@ export interface BuyTicketVariables {
   tierId: number;
   acceptTerms: boolean;
   returnUrl?: string | null;
+  answers?: any | null;
 }

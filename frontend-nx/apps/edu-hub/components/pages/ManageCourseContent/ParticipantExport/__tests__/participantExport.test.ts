@@ -3,6 +3,7 @@ import {
   buildCsv,
   escapeHtml,
   exportFileName,
+  participantCsvRows,
   toExportParticipants,
 } from '../participantExport';
 
@@ -79,5 +80,24 @@ describe('exportFileName', () => {
     expect(exportFileName('***', 'participants', 'csv', new Date('2026-09-28T10:00:00Z'))).toBe(
       'course-participants-2026-09-28.csv'
     );
+  });
+});
+
+describe('participantCsvRows', () => {
+  const labels = { lastName: 'Last', firstName: 'First', organization: 'Org', email: 'Email', status: 'Status' };
+
+  it('has the participant columns, then the extra columns such as the Ticket columns', () => {
+    const participants = toExportParticipants([
+      { ...enrollment({}, 'CONFIRMED'), ticketOptionId: 1, ticketAnswers: { 10: 'Kiel' } },
+    ]);
+    const extra = [
+      { id: 'tier', header: 'Ticket', value: (e: { ticketOptionId?: number | null }) => (e.ticketOptionId === 1 ? 'Student' : '') },
+      { id: 'q10', header: 'City', value: (e: { ticketAnswers?: unknown }) => String((e.ticketAnswers as Record<string, string>)[10]) },
+    ];
+
+    expect(participantCsvRows(participants, labels, (s) => s.toLowerCase(), extra)).toEqual([
+      ['Last', 'First', 'Org', 'Email', 'Status', 'Ticket', 'City'],
+      ['Lovelace', 'Ada', '', 'ada@example.com', 'confirmed', 'Student', 'Kiel'],
+    ]);
   });
 });

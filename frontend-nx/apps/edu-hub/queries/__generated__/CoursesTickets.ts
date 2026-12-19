@@ -3,7 +3,7 @@
 // @generated
 // This file was automatically generated and should not be edited.
 
-import { TicketOptionKind_enum } from "./../../__generated__/globalTypes";
+import { TicketOptionKind_enum, TicketQuestionType_enum } from "./../../__generated__/globalTypes";
 
 // ====================================================
 // GraphQL query operation: CoursesTickets
@@ -32,6 +32,17 @@ export interface CoursesTickets_Ticket_TicketOptions {
   inCheckoutCount: number | null;
 }
 
+export interface CoursesTickets_Ticket_TicketQuestions {
+  __typename: "TicketQuestion";
+  id: number;
+  label: string;
+  type: TicketQuestionType_enum;
+  choices: any;
+  required: boolean;
+  onlyWith: any;
+  sortOrder: number;
+}
+
 export interface CoursesTickets_Ticket {
   __typename: "Ticket";
   id: number;
@@ -41,6 +52,10 @@ export interface CoursesTickets_Ticket {
    * An array relationship
    */
   TicketOptions: CoursesTickets_Ticket_TicketOptions[];
+  /**
+   * An array relationship
+   */
+  TicketQuestions: CoursesTickets_Ticket_TicketQuestions[];
 }
 
 export interface CoursesTickets {

@@ -104,6 +104,7 @@ type Mutation {
     tierId: Int!
     acceptTerms: Boolean!
     returnUrl: String
+    answers: jsonb
   ): BuyTicketResult!
 }
 

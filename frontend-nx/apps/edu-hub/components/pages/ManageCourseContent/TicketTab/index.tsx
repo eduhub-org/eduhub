@@ -31,6 +31,7 @@ import { TicketOptionKind_enum } from '../../../../__generated__/globalTypes';
 import { ErrorMessageDialog } from '../../../common/dialogs/ErrorMessageDialog';
 import Loading from '../../../common/Loading';
 import { TicketSetup, TierDraft } from './TicketSetup';
+import { useTicketQuestions } from './useTicketQuestions';
 
 interface Props {
   courseId: number;
@@ -83,6 +84,23 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // The last state of each tier the server holds, to save only what changed.
   const saved = useRef(new Map<number, TierDraft>());
+  // Saves still running; publishing waits for them, so it never approves what was not stored.
+  const pendingSaves = useRef(new Set<Promise<boolean>>());
+  const track = useCallback((pending: Promise<boolean>) => {
+    pendingSaves.current.add(pending);
+    pending.finally(() => pendingSaves.current.delete(pending));
+    return pending;
+  }, []);
+
+  const fail = useCallback(
+    (e: unknown) => {
+      console.error('Ticket save failed', e);
+      setErrorMessage(t('save_failed'));
+    },
+    [t]
+  );
+
+  const { questions, actions: questionActions, load: loadQuestions } = useTicketQuestions({ ticketId, fail, track });
 
   useEffect(() => {
     if (!data || tiers !== null) return;
@@ -94,28 +112,13 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
     drafts.forEach((draft) => saved.current.set(draft.id, draft));
     setTiers(drafts);
     setOtherOptions(options.filter((o) => o.kind !== TicketOptionKind_enum.TIER));
-  }, [data, tiers, locale]);
-
-  const fail = useCallback(
-    (e: unknown) => {
-      console.error('Ticket save failed', e);
-      setErrorMessage(t('save_failed'));
-    },
-    [t]
-  );
+    loadQuestions(ticket?.TicketQuestions ?? []);
+  }, [data, tiers, locale, loadQuestions]);
 
   const patch = (id: number, change: Partial<TierDraft>) =>
     setTiers((current) => current?.map((tier) => (tier.id === id ? { ...tier, ...change } : tier)) ?? current);
 
-  // Saves still running; publishing waits for them, so it never approves what was not stored.
-  const pendingSaves = useRef(new Set<Promise<boolean>>());
-
-  const save = (tier: TierDraft) => {
-    const pending = saveNow(tier);
-    pendingSaves.current.add(pending);
-    pending.finally(() => pendingSaves.current.delete(pending));
-    return pending;
-  };
+  const save = (tier: TierDraft) => track(saveNow(tier));
 
   /** Resolves to whether the tier is stored as shown. */
   const saveNow = async (tier: TierDraft): Promise<boolean> => {
@@ -260,6 +263,8 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
       <TicketSetup
         tiers={tiers}
         otherOptions={otherOptions}
+        questions={questions}
+        questionActions={questionActions}
         maxPerOrder={maxPerOrder}
         programType={programType}
         published={published}

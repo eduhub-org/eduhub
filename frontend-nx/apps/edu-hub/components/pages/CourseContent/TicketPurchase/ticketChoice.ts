@@ -7,7 +7,12 @@ const keyOf = (courseId: number) => `eduhub.ticketChoice.${courseId}`;
 
 export interface TicketChoice {
   tierId: string | null;
+  /** Answers to the Ticket Questions so far, by question id. */
+  answers?: Record<string, unknown>;
 }
+
+const isAnswers = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export const saveTicketChoice = (courseId: number, choice: TicketChoice): void => {
   try {
@@ -21,7 +26,8 @@ export const loadTicketChoice = (courseId: number): TicketChoice | null => {
   try {
     const raw = window.sessionStorage.getItem(keyOf(courseId));
     const parsed = raw ? JSON.parse(raw) : null;
-    return parsed && (typeof parsed.tierId === 'string' || parsed.tierId === null) ? { tierId: parsed.tierId } : null;
+    if (!parsed || (typeof parsed.tierId !== 'string' && parsed.tierId !== null)) return null;
+    return { tierId: parsed.tierId, answers: isAnswers(parsed.answers) ? parsed.answers : {} };
   } catch {
     return null;
   }

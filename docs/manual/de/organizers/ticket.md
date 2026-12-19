@@ -4,10 +4,10 @@ slug: organizers/ticket
 audience: [organizer, admin]
 order: 25
 language: de
-summary: Der Ticket-Reiter eines Kurses mit direkter Anmeldung, Ticketarten mit ihren Preisen, kostenfreie Ticketarten, die Checkliste vor dem Veröffentlichen, der Verkauf und der Preis auf der Kursseite.
+summary: Der Ticket-Reiter eines Kurses mit direkter Anmeldung, Ticketarten mit ihren Preisen, kostenfreie Ticketarten, Fragen beim Kauf, die Checkliste vor dem Veröffentlichen, der Verkauf und der Preis auf der Kursseite.
 ---
 
-Ein **Ticket** ist das, was eine Person bei der Anmeldung zu einem Kurs wählt. Vorerst besteht es aus **Ticketarten** (Ticket Tiers), zum Beispiel „Studierende“, „Regulär“ und „Förderticket“, jede mit eigenem Preis. Wer sich anmeldet, wählt genau eine; ihr Preis ist das, was für die Teilnahme gezahlt wird.
+Ein **Ticket** ist das, was eine Person bei der Anmeldung zu einem Kurs wählt. Es besteht aus **Ticketarten** (Ticket Tiers), zum Beispiel „Studierende“, „Regulär“ und „Förderticket“, jede mit eigenem Preis, und wahlweise aus **Fragen**, die beim Kauf beantwortet werden. Wer sich anmeldet, wählt genau eine Ticketart; ihr Preis ist das, was für die Teilnahme gezahlt wird.
 
 ## Der Ticket-Reiter
 
@@ -23,15 +23,28 @@ Kurse mit direkter Anmeldung haben auf ihrer Verwaltungsseite den Reiter **Ticke
 
 Eine Ticketart darf 0 € kosten, zum Beispiel für kostenfreie Plätze neben bezahlten. Ist mindestens ein anderer Preis des Kurses höher als 0, ist der Kurs kostenpflichtig, und eine Ticketart für 0 € braucht das Häkchen **Diese Ticketart ist absichtlich kostenlos**. So verschenkt ein vergessener Preis keine Plätze. Änderst Du den Preis, verschwindet das Häkchen wieder.
 
+## Fragen
+
+Unter **Fragen** fragst Du beim Kauf ab, was Du über jede teilnehmende Person wissen musst, zum Beispiel den Studiengang, eine T-Shirt-Größe oder ob Fotos in Ordnung sind. **Frage hinzufügen** legt eine an; das geht, sobald der Kurs eine Ticketart hat.
+
+- Gib den Text der Frage ein und wähle den Antworttyp: **Kurzer Text**, **Langer Text**, **Eins auswählen**, **Mehrere auswählen** oder ein **Ja/Nein-Häkchen**.
+- Bei **Eins auswählen** und **Mehrere auswählen** gibst Du die Antworten zur Auswahl ein, eine pro Zeile. Eine solche Frage braucht mindestens zwei.
+- **Pflichtfrage** heißt, dass es ohne Antwort nicht weitergeht. Ein Ja/Nein-Häkchen als Pflicht (**Muss angehakt werden**) muss angehakt werden, zum Beispiel als Zustimmung.
+- **Nur bei:** beschränkt eine Frage auf bestimmte Ticketarten (oder Zusatzoptionen). Hakst Du nichts an, wird die Frage immer gestellt; hakst Du etwas an, nur denen, die eine davon gewählt haben.
+- Texte werden gespeichert, wenn Du das Feld verlässt, alles andere sofort. Mit den Pfeilen änderst Du die Reihenfolge, der Papierkorb löscht eine Frage, nachdem Du bestätigt hast. Bereits gegebene Antworten auf eine gelöschte Frage bleiben gespeichert, werden aber nicht mehr angezeigt.
+- Bei einem Kurs, der schon verkauft wird, pausiert eine neue Frage den Verkauf, bis sie ihren Text (und bei einer Auswahlfrage zwei Antworten) hat: EduHub verkauft nur ein Ticket, dessen Checkliste leer ist. Fülle sie also gleich aus.
+
+Die Vorschau zeigt die Fragen unter **Über Dich** so, wie Käufer:innen sie sehen, auch Fragen, die nur bei einer bestimmten Ticketart erscheinen.
+
 ## Checkliste und Veröffentlichen
 
-Die Checkliste nennt alles, was noch zu klären ist, zum Beispiel **Lege mindestens eine Ticketart an.** oder eine Ticketart ohne Namen. Solange sie etwas nennt, bleibt **Kurs veröffentlichen** gesperrt. Zeigt sie **Bereit zur Veröffentlichung**, können Admins und Org-Admins den Kurs direkt dort veröffentlichen. Kursleitungen sehen die Checkliste auch; für sie veröffentlichen Admins und Org-Admins den Kurs.
+Die Checkliste nennt alles, was noch zu klären ist, zum Beispiel **Lege mindestens eine Ticketart an.**, eine Ticketart ohne Namen, eine Frage ohne Text oder eine Auswahlfrage mit weniger als zwei Antworten. Solange sie etwas nennt, bleibt **Kurs veröffentlichen** gesperrt. Zeigt sie **Bereit zur Veröffentlichung**, können Admins und Org-Admins den Kurs direkt dort veröffentlichen. Kursleitungen sehen die Checkliste auch; für sie veröffentlichen Admins und Org-Admins den Kurs.
 
 **Ausgewählte veröffentlichen** unter **Kurse verwalten** prüft dasselbe: Ein Kurs, dessen Ticket noch offene Punkte hat, wird nicht veröffentlicht, und die Meldung nennt ihn. Kurse ohne Ticket werden wie bisher veröffentlicht.
 
 ## Verkauf
 
-Sobald der Kurs veröffentlicht ist, öffnet **Jetzt registrieren** auf der Kursseite die Kaufseite mit diesen Ticketarten: siehe [Ein Ticket kaufen](../participants/registration.md#ein-ticket-kaufen). Die Vorschau im Ticket-Reiter ist genau diese Seite; Du kannst dort probehalber auswählen, aber nicht weitergehen. EduHub prüft das Ticket beim Kauf noch einmal, sodass ein Kurs, dessen Ticket noch offene Punkte hat, nichts verkauft, auch wenn er veröffentlicht ist. Eine Ticketart, die schon gekauft wurde, lässt sich nicht mehr löschen. Wer ein Ticket gekauft hat, steht in der Teilnehmendenliste wie alle anderen, die sich direkt registriert haben. Die Produkte und Preise der Ticketarten in Stripe werden automatisch aktuell gehalten.
+Sobald der Kurs veröffentlicht ist, öffnet **Jetzt registrieren** auf der Kursseite die Kaufseite mit diesen Ticketarten: siehe [Ein Ticket kaufen](../participants/registration.md#ein-ticket-kaufen). Die Vorschau im Ticket-Reiter ist genau diese Seite; Du kannst dort probehalber auswählen, aber nicht weitergehen. EduHub prüft das Ticket beim Kauf noch einmal, sodass ein Kurs, dessen Ticket noch offene Punkte hat, nichts verkauft, auch wenn er veröffentlicht ist. Eine Ticketart, die schon gekauft wurde, lässt sich nicht mehr löschen. Wer ein Ticket gekauft hat, steht in der Anmeldeliste wie alle anderen, die sich direkt registriert haben, mit einer Spalte **Ticket** für die gekaufte Ticketart und einer Spalte pro Frage mit der Antwort. Die Teilnahmeliste als CSV hat dieselben Spalten. Die Produkte und Preise der Ticketarten in Stripe werden automatisch aktuell gehalten.
 
 ## Der Preis auf der Kursseite
 

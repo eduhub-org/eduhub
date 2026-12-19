@@ -1,6 +1,6 @@
 import { gql } from '@apollo/client';
 
-// A course's Ticket (ADR 0010): tiers now, add-ons and questions to come. Read and written on the
+// A course's Ticket (ADR 0010): tiers, add-ons and Ticket Questions. Read and written on the
 // course's Ticket tab; prices are cents, gross.
 
 export const TICKET_OPTION_FRAGMENT = gql`
@@ -21,14 +21,30 @@ export const TICKET_OPTION_FRAGMENT = gql`
   }
 `;
 
+export const TICKET_QUESTION_FRAGMENT = gql`
+  fragment TicketQuestionFragment on TicketQuestion {
+    id
+    label
+    type
+    choices
+    required
+    onlyWith
+    sortOrder
+  }
+`;
+
 export const COURSE_TICKET = gql`
   ${TICKET_OPTION_FRAGMENT}
+  ${TICKET_QUESTION_FRAGMENT}
   query CourseTicket($courseId: Int!) {
     Ticket(where: { courseId: { _eq: $courseId } }) {
       id
       maxPerOrder
       TicketOptions(order_by: [{ sortOrder: asc }, { id: asc }]) {
         ...TicketOptionFragment
+      }
+      TicketQuestions(order_by: [{ sortOrder: asc }, { id: asc }]) {
+        ...TicketQuestionFragment
       }
     }
   }
@@ -37,6 +53,7 @@ export const COURSE_TICKET = gql`
 // The Tickets of several courses, to check them before a bulk publish.
 export const COURSES_TICKETS = gql`
   ${TICKET_OPTION_FRAGMENT}
+  ${TICKET_QUESTION_FRAGMENT}
   query CoursesTickets($courseIds: [Int!]!) {
     Ticket(where: { courseId: { _in: $courseIds } }) {
       id
@@ -44,6 +61,9 @@ export const COURSES_TICKETS = gql`
       maxPerOrder
       TicketOptions {
         ...TicketOptionFragment
+      }
+      TicketQuestions {
+        ...TicketQuestionFragment
       }
     }
   }
@@ -98,9 +118,44 @@ export const REORDER_TICKET_OPTIONS = gql`
   }
 `;
 
+export const INSERT_TICKET_QUESTION = gql`
+  ${TICKET_QUESTION_FRAGMENT}
+  mutation InsertTicketQuestion($question: TicketQuestion_insert_input!) {
+    insert_TicketQuestion_one(object: $question) {
+      ...TicketQuestionFragment
+    }
+  }
+`;
+
+export const UPDATE_TICKET_QUESTION = gql`
+  ${TICKET_QUESTION_FRAGMENT}
+  mutation UpdateTicketQuestion($id: Int!, $changes: TicketQuestion_set_input!) {
+    update_TicketQuestion_by_pk(pk_columns: { id: $id }, _set: $changes) {
+      ...TicketQuestionFragment
+    }
+  }
+`;
+
+export const DELETE_TICKET_QUESTION = gql`
+  mutation DeleteTicketQuestion($id: Int!) {
+    delete_TicketQuestion_by_pk(id: $id) {
+      id
+    }
+  }
+`;
+
+export const REORDER_TICKET_QUESTIONS = gql`
+  mutation ReorderTicketQuestions($updates: [TicketQuestion_updates!]!) {
+    update_TicketQuestion_many(updates: $updates) {
+      affected_rows
+    }
+  }
+`;
+
 // What the buying page shows (ADR 0010, #2334): the options still offered, with the places taken
 // by paid purchases and open checkouts. Readable without logging in, so no organizer-only columns.
 export const TICKET_PURCHASE = gql`
+  ${TICKET_QUESTION_FRAGMENT}
   query TicketPurchase($courseId: Int!) {
     Course_by_pk(id: $courseId) {
       id
@@ -124,14 +179,23 @@ export const TICKET_PURCHASE = gql`
         soldCount
         inCheckoutCount
       }
+      TicketQuestions(order_by: [{ sortOrder: asc }, { id: asc }]) {
+        ...TicketQuestionFragment
+      }
     }
   }
 `;
 
 // Called once when the buyer continues to payment; answers with the Stripe checkout to go to.
 export const BUY_TICKET = gql`
-  mutation BuyTicket($courseId: Int!, $tierId: Int!, $acceptTerms: Boolean!, $returnUrl: String) {
-    buyTicket(courseId: $courseId, tierId: $tierId, acceptTerms: $acceptTerms, returnUrl: $returnUrl) {
+  mutation BuyTicket($courseId: Int!, $tierId: Int!, $acceptTerms: Boolean!, $returnUrl: String, $answers: jsonb) {
+    buyTicket(
+      courseId: $courseId
+      tierId: $tierId
+      acceptTerms: $acceptTerms
+      returnUrl: $returnUrl
+      answers: $answers
+    ) {
       success
       checkoutUrl
       orderId

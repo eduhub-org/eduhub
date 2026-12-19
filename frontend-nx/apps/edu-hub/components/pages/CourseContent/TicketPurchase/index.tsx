@@ -33,6 +33,7 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
   const t = useTranslations('ticketPurchase');
   const isLoggedIn = useIsLoggedIn();
   const [tierId, setTierId] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [redirecting, setRedirecting] = useState(false);
@@ -50,6 +51,7 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
         ticketRow && {
           maxPerOrder: ticketRow.maxPerOrder,
           TicketOptions: ticketRow.TicketOptions.map((o) => ({ ...o, freeConfirmed: false })),
+          TicketQuestions: ticketRow.TicketQuestions,
         }
       ),
     [ticketRow]
@@ -59,25 +61,33 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
   useEffect(() => {
     const saved = loadTicketChoice(courseId);
     if (saved?.tierId) setTierId(saved.tierId);
+    if (saved?.answers) setAnswers(saved.answers);
   }, [courseId]);
 
   const chooseTier = (id: string) => {
     setTierId(id);
     setErrorKey(null);
-    saveTicketChoice(courseId, { tierId: id });
+    saveTicketChoice(courseId, { tierId: id, answers });
+  };
+
+  const changeAnswer = (questionId: string, value: unknown) => {
+    const next = { ...answers, [questionId]: value };
+    setAnswers(next);
+    setErrorKey(null);
+    saveTicketChoice(courseId, { tierId, answers: next });
   };
 
   const onContinue = async () => {
     if (!tierId) return;
     if (!isLoggedIn) {
-      saveTicketChoice(courseId, { tierId });
+      saveTicketChoice(courseId, { tierId, answers });
       signIn('keycloak', { callbackUrl: `${window.location.origin}${ticketPagePath(courseId, returnUrl)}` });
       return;
     }
     setErrorKey(null);
     try {
       const { data: result } = await buyTicket({
-        variables: { courseId, tierId: Number(tierId), acceptTerms: termsAccepted, returnUrl },
+        variables: { courseId, tierId: Number(tierId), acceptTerms: termsAccepted, returnUrl, answers },
       });
       const answer = result?.buyTicket;
       if (answer?.success && answer.checkoutUrl) {
@@ -108,6 +118,8 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
       ticket={ticket}
       tierId={tierId}
       onTierChange={chooseTier}
+      answers={answers}
+      onAnswerChange={changeAnswer}
       account={isLoggedIn ? 'loggedIn' : 'loggedOut'}
       termsAccepted={termsAccepted}
       onTermsChange={setTermsAccepted}

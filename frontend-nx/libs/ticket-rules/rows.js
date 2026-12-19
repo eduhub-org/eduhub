@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * A course's Ticket as stored (tables `Ticket`, `TicketOption`, as the GraphQL documents select
- * them) in the shape the rules read. Lives here so the buying page and buyTicket read a Ticket the
+ * A course's Ticket as stored (tables `Ticket`, `TicketOption`, `TicketQuestion`, as the GraphQL
+ * documents select them) in the shape the rules read. Lives here so the buying page and buyTicket read a Ticket the
  * same way.
  */
 
@@ -28,14 +28,27 @@ export const DEFAULT_MAX_PER_ORDER = 10;
  */
 
 /**
- * @typedef {object} TicketRow
- * @property {number} maxPerOrder
- * @property {TicketOptionRow[]} TicketOptions
+ * One `TicketQuestion` row.
+ * @typedef {object} TicketQuestionRow
+ * @property {number | string} id
+ * @property {string} label
+ * @property {string} type 'SHORT', 'LONG', 'SINGLE', 'MULTI' or 'CHECKBOX'
+ * @property {unknown} choices jsonb: the answers to pick from
+ * @property {boolean} required
+ * @property {unknown} onlyWith jsonb: option ids
+ * @property {number} sortOrder
  */
 
 /**
- * @param {TicketOptionRow} a
- * @param {TicketOptionRow} b
+ * @typedef {object} TicketRow
+ * @property {number} maxPerOrder
+ * @property {TicketOptionRow[]} TicketOptions
+ * @property {TicketQuestionRow[]} [TicketQuestions] documents that do not select them read none
+ */
+
+/**
+ * @param {{ id: number | string, sortOrder: number }} a
+ * @param {{ id: number | string, sortOrder: number }} b
  */
 const bySortOrder = (a, b) => a.sortOrder - b.sortOrder || Number(a.id) - Number(b.id);
 
@@ -54,12 +67,27 @@ const toOption = (row) => ({
   hidden: row.hidden,
   vat: /** @type {import('./index.js').Vat} */ (row.vat),
   freeConfirmed: row.freeConfirmed ?? false,
-  onlyWith: Array.isArray(row.onlyWith) ? row.onlyWith.map(String) : [],
+  onlyWith: idList(row.onlyWith),
+});
+
+/** @param {unknown} ids */
+const idList = (ids) => (Array.isArray(ids) ? ids.map(String) : []);
+
+/**
+ * @param {TicketQuestionRow} row
+ * @returns {import('./index.js').Question}
+ */
+const toQuestion = (row) => ({
+  id: String(row.id),
+  label: row.label,
+  type: /** @type {import('./index.js').QuestionType} */ (row.type.toLowerCase()),
+  options: Array.isArray(row.choices) ? row.choices.filter((c) => typeof c === 'string') : [],
+  required: row.required,
+  onlyWith: idList(row.onlyWith),
 });
 
 /**
- * The stored Ticket for the rules. A course without one has an empty Ticket. Questions follow
- * with #2336.
+ * The stored Ticket for the rules. A course without one has an empty Ticket.
  * @param {TicketRow | null | undefined} ticket
  * @returns {import('./index.js').Ticket}
  */
@@ -68,7 +96,7 @@ export function ticketFromRow(ticket) {
   return {
     tiers: options.filter((o) => o.kind === 'TIER').map(toOption),
     addons: options.filter((o) => o.kind === 'ADDON').map(toOption),
-    questions: [],
+    questions: [...(ticket?.TicketQuestions ?? [])].sort(bySortOrder).map(toQuestion),
     maxPerOrder: ticket?.maxPerOrder ?? DEFAULT_MAX_PER_ORDER,
   };
 }

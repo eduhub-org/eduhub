@@ -9,6 +9,32 @@ import { CourseEnrollment_bool_exp, CourseEnrollment_order_by, CourseRegistratio
 // GraphQL query operation: ManagedCourseApplications
 // ====================================================
 
+export interface ManagedCourseApplications_Course_by_pk_Ticket_TicketOptions {
+  __typename: "TicketOption";
+  id: number;
+  name: string;
+}
+
+export interface ManagedCourseApplications_Course_by_pk_Ticket_TicketQuestions {
+  __typename: "TicketQuestion";
+  id: number;
+  label: string;
+  sortOrder: number;
+}
+
+export interface ManagedCourseApplications_Course_by_pk_Ticket {
+  __typename: "Ticket";
+  id: number;
+  /**
+   * An array relationship
+   */
+  TicketOptions: ManagedCourseApplications_Course_by_pk_Ticket_TicketOptions[];
+  /**
+   * An array relationship
+   */
+  TicketQuestions: ManagedCourseApplications_Course_by_pk_Ticket_TicketQuestions[];
+}
+
 export interface ManagedCourseApplications_Course_by_pk_TakenPlaces_aggregate {
   __typename: "CourseEnrollment_aggregate_fields";
   count: number;
@@ -242,6 +268,14 @@ export interface ManagedCourseApplications_Course_by_pk_CourseEnrollments {
    */
   questionnaireResponse: any | null;
   /**
+   * The Ticket Tier chosen.
+   */
+  ticketOptionId: number | null;
+  /**
+   * Answers to the Ticket Questions by question id: text, a choice, a list of choices or true (ADR 0010).
+   */
+  ticketAnswers: any;
+  /**
    * An object relationship
    */
   User: ManagedCourseApplications_Course_by_pk_CourseEnrollments_User;
@@ -380,6 +414,10 @@ export interface ManagedCourseApplications_Course_by_pk {
    * Participant limit; NULL means no limit (0 or less is stored as NULL)
    */
   maxParticipants: number | null;
+  /**
+   * An object relationship
+   */
+  Ticket: ManagedCourseApplications_Course_by_pk_Ticket | null;
   /**
    * An aggregate relationship
    */

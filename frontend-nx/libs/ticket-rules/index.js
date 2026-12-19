@@ -164,8 +164,12 @@ export function publishProblems(ticket) {
   return out;
 }
 
-/** @param {Question} q */
-const choicesOf = (q) => [...new Set(q.options.map((o) => o.trim()).filter((o) => o !== ''))];
+/**
+ * The answers a pick-one or pick-several question offers: trimmed, without blanks and repeats.
+ * @param {Question} q
+ * @returns {string[]}
+ */
+export const choicesOf = (q) => [...new Set(q.options.map((o) => o.trim()).filter((o) => o !== ''))];
 
 /**
  * @param {Ticket} ticket
@@ -373,14 +377,15 @@ export function lineItems(ticket, order, orgVatRate) {
 }
 
 /**
- * An Order of one Ticket, for the buyer, of the given tier: all there is until Orders hold
- * several people (#2337).
+ * An Order of one Ticket, for the buyer, of the given tier, with their answers to the Ticket
+ * Questions: all there is until Orders hold several people (#2337).
  * @param {string | null} tierId
+ * @param {Record<string, unknown>} [answers] by question id
  * @returns {Order}
  */
-export const buyerOnlyOrder = (tierId) => ({
+export const buyerOnlyOrder = (tierId, answers = {}) => ({
   buyerAttends: true,
-  people: [{ tierId, addonIds: [], answers: {}, name: '', email: '' }],
+  people: [{ tierId, addonIds: [], answers, name: '', email: '' }],
 });
 
 /**
