@@ -284,6 +284,12 @@ variable "matrix_synapse_admin_token_enabled" {
   default     = false
 }
 
+variable "matrix_news_bot_access_token_enabled" {
+  description = "Give callNodeFunction the matrix-news-bot-access-token secret: the access token of the News bot, a dedicated non-admin Matrix account that posts Event Announcements into the News Channel. Add the secret's value before turning this on. While off, approved announcements are marked as failed instead of posted."
+  type        = bool
+  default     = false
+}
+
 variable "mailgun_domain" {
   description = "Domain for the Mailgun API"
   type        = string
