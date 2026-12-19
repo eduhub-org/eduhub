@@ -20,4 +20,5 @@ export interface PreviewEventAnnouncement {
 
 export interface PreviewEventAnnouncementVariables {
   eventAnnouncementId: number;
+  intro?: string | null;
 }

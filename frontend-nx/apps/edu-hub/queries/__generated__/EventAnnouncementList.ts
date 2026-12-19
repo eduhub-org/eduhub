@@ -9,6 +9,19 @@ import { EventAnnouncementStatus_enum } from "./../../__generated__/globalTypes"
 // GraphQL query operation: EventAnnouncementList
 // ====================================================
 
+export interface EventAnnouncementList_EventAnnouncement_DecidedByUser {
+  __typename: "User";
+  id: any;
+  /**
+   * The user's first name
+   */
+  firstName: string;
+  /**
+   * The user's last name
+   */
+  lastName: string;
+}
+
 export interface EventAnnouncementList_EventAnnouncement_Course {
   __typename: "Course";
   id: number;
@@ -26,6 +39,22 @@ export interface EventAnnouncementList_EventAnnouncement {
    * Start of the First Session the draft was made for; a rejected draft returns when it moves.
    */
   firstSessionStart: any;
+  /**
+   * The 2-3 sentence intro written by the language model.
+   */
+  generatedIntro: string;
+  /**
+   * The intro as the Approver edited it; NULL means the generated intro is used.
+   */
+  editedIntro: string | null;
+  /**
+   * When the draft was approved or rejected; NULL while it is undecided.
+   */
+  decidedAt: any | null;
+  /**
+   * An object relationship
+   */
+  DecidedByUser: EventAnnouncementList_EventAnnouncement_DecidedByUser | null;
   /**
    * An object relationship
    */

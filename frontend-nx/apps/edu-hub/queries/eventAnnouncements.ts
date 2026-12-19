@@ -15,6 +15,14 @@ export const EVENT_ANNOUNCEMENT_LIST = gql`
       id
       status
       firstSessionStart
+      generatedIntro
+      editedIntro
+      decidedAt
+      DecidedByUser {
+        id
+        firstName
+        lastName
+      }
       Course {
         id
         title
@@ -23,13 +31,32 @@ export const EVENT_ANNOUNCEMENT_LIST = gql`
   }
 `;
 
-/** The full announcement as it would be posted now, rendered by the posting template. */
+/**
+ * The full announcement as it would be posted now, rendered by the posting
+ * template. `intro` renders an intro the Approver is still editing.
+ */
 export const PREVIEW_EVENT_ANNOUNCEMENT = gql`
-  query PreviewEventAnnouncement($eventAnnouncementId: Int!) {
-    previewEventAnnouncement(eventAnnouncementId: $eventAnnouncementId) {
+  query PreviewEventAnnouncement($eventAnnouncementId: Int!, $intro: String) {
+    previewEventAnnouncement(eventAnnouncementId: $eventAnnouncementId, intro: $intro) {
       success
       error
       formattedBody
+    }
+  }
+`;
+
+/**
+ * Approve or reject an Announcement Draft, optionally with an edited intro
+ * (#2348). The first decision counts; a decided draft answers with
+ * messageKey EVENT_ANNOUNCEMENT_ALREADY_DECIDED.
+ */
+export const DECIDE_EVENT_ANNOUNCEMENT = gql`
+  mutation DecideEventAnnouncement($eventAnnouncementId: Int!, $decision: String!, $intro: String) {
+    decideEventAnnouncement(eventAnnouncementId: $eventAnnouncementId, decision: $decision, intro: $intro) {
+      success
+      error
+      messageKey
+      status
     }
   }
 `;
