@@ -16,6 +16,8 @@ const DAY_MS = 24 * HOUR_MS;
 export const DRAFT_LEAD_DAYS = 7;
 /** The Approvers are reminded of an undecided draft from this long before the First Session. */
 export const REMINDER_LEAD_DAYS = 6;
+/** An approved announcement is posted from RUN_HOUR_BERLIN this many Berlin calendar days before the First Session. */
+export const POSTING_LEAD_DAYS = 5;
 /** Nothing is posted later than this long before the First Session. */
 export const POSTING_FLOOR_HOURS = 24;
 /** The daily run acts at this Berlin hour (its cron fires at 07:00 and 08:00 UTC). */
@@ -141,6 +143,40 @@ export const eventLink = (event, frontendUrl) =>
   `${frontendUrl}${COPY[languageOf(event)].path}/event/${event.id}?${REF_PARAM}`;
 
 /**
+ * The facts of a posted announcement that a correction (#2350) watches: the
+ * First Session's time and its resolved places, never a meeting link. Stored
+ * as EventAnnouncement.postedFacts when the announcement is posted.
+ */
+export function announcementFacts(event) {
+  const first = event.Sessions?.[0];
+  return {
+    firstSessionStart: first?.startDateTime ?? null,
+    firstSessionEnd: first?.endDateTime ?? null,
+    places: first ? places([first]) : [],
+  };
+}
+
+/** The Course fields isAnnounceable reads. */
+export const ANNOUNCEABLE_FIELDS = `
+  published
+  Program {
+    published
+    type
+    Organization { announceEvents }
+  }
+`;
+
+/** Statuses of an approved announcement that is still to be posted (FAILED is tried again). */
+export const POSTABLE_STATUSES = ['APPROVED', 'FAILED'];
+
+/** A published Event in a published Program of an organization that announces its Events. */
+export const isAnnounceable = (course) =>
+  course?.published === true &&
+  course.Program?.published === true &&
+  course.Program?.type === 'EVENTS' &&
+  course.Program?.Organization?.announceEvents === true;
+
+/**
  * The Event Announcement as a Matrix message: a plain `body` and an HTML
  * `formattedBody`. A line whose data is missing is left out.
  *
@@ -231,6 +267,20 @@ export function isReminderDue(firstSessionStart, now) {
     new Date(firstSessionStart).getTime() - now.getTime() > POSTING_FLOOR_HOURS * HOUR_MS &&
     berlinDaysUntil(firstSessionStart, now) <= REMINDER_LEAD_DAYS
   );
+}
+
+/**
+ * Whether an approved announcement should be posted: its posting time, 09:00
+ * in Berlin POSTING_LEAD_DAYS calendar days before the First Session, has
+ * passed, and the First Session is more than POSTING_FLOOR_HOURS away. "Due
+ * since", so a missed run and an approval after the posting time are caught
+ * up, but never later than the floor.
+ */
+export function isPostingDue(firstSessionStart, now) {
+  if (!firstSessionStart) return false;
+  if (new Date(firstSessionStart).getTime() - now.getTime() <= POSTING_FLOOR_HOURS * HOUR_MS) return false;
+  const days = berlinDaysUntil(firstSessionStart, now);
+  return days < POSTING_LEAD_DAYS || (days === POSTING_LEAD_DAYS && Number(hourFormat.format(now)) >= RUN_HOUR_BERLIN);
 }
 
 /** Whether two timestamps name the same instant, whatever their notation. */

@@ -115,6 +115,8 @@ export const matrixConfig = () => ({
   mainSpaceId: trimmedEnv('MATRIX_MAIN_SPACE_ID'),
   adminUserId: trimmedEnv('MATRIX_ADMIN_USER_ID'),
   serverName: trimmedEnv('MATRIX_SERVER_NAME'),
+  // The News bot that posts Event Announcements (#2349); never the admin token.
+  newsBotAccessToken: trimmedEnv('MATRIX_NEWS_BOT_ACCESS_TOKEN'),
 });
 
 /** Public base URL of the storage bucket. */

@@ -76,7 +76,7 @@ const parseRetryAfterMs = (header) => {
 /**
  * Matrix homeservers (Synapse, etc.) often return 429 under burst traffic. Retry with backoff + Retry-After.
  */
-const fetchMatrixWithRateLimitRetry = async (url, init, signal) => {
+export const fetchMatrixWithRateLimitRetry = async (url, init, signal) => {
   let lastResponse;
   for (let attempt = 0; attempt <= MAX_MATRIX_FETCH_RETRIES; attempt++) {
     lastResponse = await fetch(url, { ...init, signal });

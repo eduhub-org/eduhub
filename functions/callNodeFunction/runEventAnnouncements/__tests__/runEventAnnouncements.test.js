@@ -3,6 +3,9 @@ import { jest } from '@jest/globals';
 const mockGraphqlRequest = jest.fn();
 const mockQueueEmail = jest.fn();
 const mockComplete = jest.fn();
+const mockLlmConfig = jest.fn();
+const mockNewsBotConfig = jest.fn();
+const mockSendNewsMessage = jest.fn();
 
 const mockLogger = { info: jest.fn(), debug: jest.fn(), error: jest.fn(), warn: jest.fn() };
 
@@ -17,8 +20,14 @@ jest.unstable_mockModule('graphql-request', () => {
 jest.unstable_mockModule('../../lib/queueEmail.js', () => ({ queueEmail: mockQueueEmail }));
 
 jest.unstable_mockModule('../../lib/summaryLlm.js', () => ({
-  summaryLlmConfig: () => ({ provider: 'fake', model: 'test-model' }),
+  summaryLlmConfig: mockLlmConfig,
   complete: mockComplete,
+}));
+
+jest.unstable_mockModule('../../lib/matrixNewsBot.js', () => ({
+  newsBotConfig: mockNewsBotConfig,
+  sendNewsMessage: mockSendNewsMessage,
+  sendNewsThreadReply: jest.fn(),
 }));
 
 const { default: runEventAnnouncements } = await import('../index.js');
@@ -29,6 +38,7 @@ const OFF_HOUR = new Date('2027-01-07T07:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
 const inDays = (days) => new Date(NOW.getTime() + days * DAY).toISOString();
 const ROOM = '!news:opencampus.sh';
+const BOT = { homeserverUrl: 'https://matrix.opencampus.sh', accessToken: 'news-bot-token' };
 
 const buildEvent = ({
   id = 1,
@@ -95,6 +105,11 @@ const respondWith = ({ room = ROOM, approvers = ['a@example.com', 'b@example.com
       matching.forEach((row) => Object.assign(row, { reminderSentAt: variables.now }));
       return Promise.resolve({ update_EventAnnouncement: { affected_rows: matching.length } });
     }
+    if (query.includes('RecordEventAnnouncementPostResult')) {
+      const matching = existing.filter((row) => row.id === variables.id && ['APPROVED', 'FAILED'].includes(row.status));
+      matching.forEach((row) => Object.assign(row, variables.set));
+      return Promise.resolve({ update_EventAnnouncement: { affected_rows: matching.length } });
+    }
     if (query.includes('InsertEventAnnouncementDraft')) {
       const object = variables.object;
       if (inserted.some((row) => row.courseId === object.courseId && row.roomId === object.roomId)) {
@@ -119,6 +134,9 @@ describe('runEventAnnouncements', () => {
     process.env.FRONTEND_URL = 'https://edu.opencampus.sh';
     mockQueueEmail.mockResolvedValue({ success: true, mailId: 1 });
     mockComplete.mockResolvedValue({ text: 'Komm vorbei!', usage: { inputTokens: 10, outputTokens: 5 } });
+    mockLlmConfig.mockReturnValue({ provider: 'fake', model: 'test-model' });
+    mockNewsBotConfig.mockReturnValue(BOT);
+    mockSendNewsMessage.mockResolvedValue('$announcement');
   });
 
   afterEach(() => jest.useRealTimers());
@@ -349,6 +367,161 @@ describe('runEventAnnouncements', () => {
 
       expect(result).toMatchObject({ draftsCreated: 1, remindersSent: 0 });
       expect(reminders()).toEqual([]);
+    });
+  });
+
+  describe('posting an approved announcement', () => {
+    const approved = (event, overrides = {}) => ({
+      id: 70 + event.id,
+      courseId: event.id,
+      roomId: ROOM,
+      status: 'APPROVED',
+      generatedIntro: 'Generiert.',
+      editedIntro: 'Vom Approver bearbeitet.',
+      decidedByUserId: 'approver-1',
+      decidedAt: inDays(-1),
+      reminderSentAt: null,
+      firstSessionStart: event.Sessions[0].startDateTime,
+      matrixEventId: null,
+      postedAt: null,
+      postedFacts: null,
+      postError: null,
+      ...overrides,
+    });
+
+    it('posts it as the News bot at 09:00 five days before the First Session, and stores the event ID and facts', async () => {
+      // 19:00 in Berlin five days ahead: due today, though more than 5 × 24 hours away.
+      const event = buildEvent({ firstSessionInDays: 5.42 });
+      event.Sessions[0].SessionAddresses = [{ address: 'Wissenschaftspark, Kiel', locationOption: 'INPERSON' }];
+      const row = approved(event);
+      respondWith({ events: [event], existing: [row] });
+
+      const result = await run();
+
+      expect(result).toMatchObject({ success: true, posted: 1, postFailed: 0 });
+      expect(mockSendNewsMessage).toHaveBeenCalledTimes(1);
+      const [bot, message] = mockSendNewsMessage.mock.calls[0];
+      expect(bot).toBe(BOT);
+      expect(message).toMatchObject({ roomId: ROOM, txnId: `eduhub-event-announcement-${row.id}` });
+      expect(message.body).toContain('Vom Approver bearbeitet.');
+      expect(message.body).not.toContain('Generiert.');
+      expect(message.body).toContain('📍 Wissenschaftspark, Kiel');
+      expect(message.body).toContain('https://edu.opencampus.sh/event/1?ref=matrix-news');
+      expect(message.formattedBody).toContain('<strong>Event 1</strong>');
+      expect(row).toMatchObject({
+        status: 'POSTED',
+        matrixEventId: '$announcement',
+        postedAt: NOW.toISOString(),
+        postedFacts: {
+          firstSessionStart: event.Sessions[0].startDateTime,
+          firstSessionEnd: null,
+          places: ['Wissenschaftspark, Kiel'],
+        },
+        postError: null,
+        decidedAt: inDays(-1),
+      });
+    });
+
+    it('waits while the First Session is more than five days away', async () => {
+      const event = buildEvent({ firstSessionInDays: 6 });
+      const row = approved(event);
+      respondWith({ events: [event], existing: [row] });
+
+      expect((await run()).posted).toBe(0);
+      expect(mockSendNewsMessage).not.toHaveBeenCalled();
+      expect(row.status).toBe('APPROVED');
+    });
+
+    it('catches up an announcement a missed run did not post', async () => {
+      const event = buildEvent({ firstSessionInDays: 3 });
+      const row = approved(event);
+      respondWith({ events: [event], existing: [row] });
+
+      expect((await run()).posted).toBe(1);
+      expect(row.status).toBe('POSTED');
+    });
+
+    it('does not post less than 24 hours before the First Session', async () => {
+      const event = buildEvent({ firstSessionInDays: 0.9 });
+      const row = approved(event);
+      respondWith({ events: [event], existing: [row] });
+
+      expect((await run()).posted).toBe(0);
+      expect(mockSendNewsMessage).not.toHaveBeenCalled();
+      expect(row.status).toBe('APPROVED');
+    });
+
+    it.each(['DRAFTED', 'REJECTED', 'POSTED'])('does not post a %s announcement', async (status) => {
+      const event = buildEvent({ firstSessionInDays: 3 });
+      respondWith({ events: [event], existing: [approved(event, { status })] });
+
+      expect((await run()).posted).toBe(0);
+      expect(mockSendNewsMessage).not.toHaveBeenCalled();
+    });
+
+    it('marks a failed send as FAILED with the error, and carries on with the next Event', async () => {
+      const first = buildEvent({ id: 1, firstSessionInDays: 3 });
+      const second = buildEvent({ id: 2, firstSessionInDays: 4 });
+      const failing = approved(first);
+      const working = approved(second);
+      mockSendNewsMessage.mockRejectedValueOnce(new Error('M_FORBIDDEN: User @news:opencampus.sh not in room'));
+      respondWith({ events: [first, second], existing: [failing, working] });
+
+      const result = await run();
+
+      expect(result).toMatchObject({ success: true, posted: 1, postFailed: 1 });
+      expect(failing).toMatchObject({
+        status: 'FAILED',
+        matrixEventId: null,
+        postError: 'M_FORBIDDEN: User @news:opencampus.sh not in room',
+        decidedAt: inDays(-1),
+      });
+      expect(working.status).toBe('POSTED');
+      expect(mockLogger.error).toHaveBeenCalledWith(
+        expect.stringContaining(`announcement ${failing.id}`),
+        expect.objectContaining({ error: 'M_FORBIDDEN: User @news:opencampus.sh not in room' })
+      );
+    });
+
+    it('tries a FAILED announcement again and clears its error once it is posted', async () => {
+      const event = buildEvent({ firstSessionInDays: 3 });
+      const row = approved(event, { status: 'FAILED', postError: 'M_FORBIDDEN: not in room' });
+      respondWith({ events: [event], existing: [row] });
+
+      expect((await run()).posted).toBe(1);
+      expect(row).toMatchObject({ status: 'POSTED', matrixEventId: '$announcement', postError: null });
+    });
+
+    it('posts nothing without the bot token, logs why and shows it on the announcement', async () => {
+      mockNewsBotConfig.mockImplementation(() => {
+        throw new Error('MATRIX_NEWS_BOT_ACCESS_TOKEN is not set');
+      });
+      const event = buildEvent({ firstSessionInDays: 3 });
+      const row = approved(event);
+      respondWith({ events: [event], existing: [row] });
+
+      const result = await run();
+
+      expect(result).toMatchObject({ posted: 0, postFailed: 1 });
+      expect(mockSendNewsMessage).not.toHaveBeenCalled();
+      expect(row).toMatchObject({ status: 'FAILED', postError: 'MATRIX_NEWS_BOT_ACCESS_TOKEN is not set' });
+      expect(mockLogger.error).toHaveBeenCalledWith(
+        expect.stringContaining('not posted'),
+        expect.objectContaining({ error: 'MATRIX_NEWS_BOT_ACCESS_TOKEN is not set' })
+      );
+    });
+
+    it('still posts when the intro model is not configured', async () => {
+      mockLlmConfig.mockReturnValue(null);
+      const event = buildEvent({ firstSessionInDays: 3 });
+      const row = approved(event);
+      respondWith({ events: [event, buildEvent({ id: 2, firstSessionInDays: 7 })], existing: [row] });
+
+      const result = await run();
+
+      expect(result).toMatchObject({ posted: 1, draftsCreated: 0 });
+      expect(row.status).toBe('POSTED');
+      expect(mockComplete).not.toHaveBeenCalled();
     });
   });
 

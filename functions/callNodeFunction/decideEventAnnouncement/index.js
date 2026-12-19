@@ -1,5 +1,15 @@
 import { gql } from 'graphql-request';
 import { createHasuraClient } from '../lib/hasura.js';
+import {
+  ANNOUNCEABLE_FIELDS,
+  EVENT_ANNOUNCEMENT_COURSE_FIELDS,
+  isAnnounceable,
+  isPostingDue,
+} from '../lib/eventAnnouncement.js';
+import { postEventAnnouncement } from '../lib/postEventAnnouncement.js';
+
+// Hasura gives the action 30 seconds; the Matrix request gets the most of it.
+const POST_TIMEOUT_MS = 20_000;
 
 const DECISIONS = ['APPROVED', 'REJECTED'];
 
@@ -22,6 +32,45 @@ const GET_STATE = gql`
   }
 `;
 
+const GET_FOR_POSTING = gql`
+  query EventAnnouncementForPosting($id: Int!) {
+    EventAnnouncement_by_pk(id: $id) {
+      id
+      roomId
+      status
+      generatedIntro
+      editedIntro
+      Course {
+        ${EVENT_ANNOUNCEMENT_COURSE_FIELDS}
+        ${ANNOUNCEABLE_FIELDS}
+      }
+    }
+  }
+`;
+
+/**
+ * Posts a just approved announcement when its posting time has already passed
+ * and the First Session is more than POSTING_FLOOR_HOURS away (#2349).
+ * Otherwise the daily run posts it, or nobody does after the floor. Returns
+ * the posting result, or null when nothing was posted.
+ */
+async function postIfDue(id, client, logger) {
+  const now = new Date();
+  let row;
+  try {
+    row = (await client.request(GET_FOR_POSTING, { id }))?.EventAnnouncement_by_pk;
+  } catch (error) {
+    logger.error(`Event Announcement ${id}: reading it for posting failed, the daily run posts it`, {
+      error: error.message,
+    });
+    return null;
+  }
+  const course = row?.Course;
+  if (row?.status !== 'APPROVED' || !isAnnounceable(course)) return null;
+  if (!isPostingDue(course.Sessions?.[0]?.startDateTime, now)) return null;
+  return postEventAnnouncement({ row, course, client, logger, now, signal: AbortSignal.timeout(POST_TIMEOUT_MS) });
+}
+
 const refuse = (messageKey, error) => ({ success: false, messageKey, error });
 
 /**
@@ -29,7 +78,10 @@ const refuse = (messageKey, error) => ({ success: false, messageKey, error });
  * and may edit its intro at the same time. The decision, the Approver (the
  * calling admin) and the time are recorded. The first decision counts: a
  * draft that is no longer undecided is refused. Admins only (the action has
- * no other role). Nothing is posted here; posting comes with #2349.
+ * no other role). An approval after the posting time (09:00 in Berlin, five
+ * days before the First Session) posts right away, but never within 24 hours
+ * of the First Session (#2349). A failed post keeps the approval and answers
+ * with status FAILED and the error.
  */
 export default async function decideEventAnnouncement(req, logger) {
   const { eventAnnouncementId: id, decision, intro } = req.body?.input ?? {};
@@ -69,5 +121,11 @@ export default async function decideEventAnnouncement(req, logger) {
   }
 
   logger.info(`Event Announcement ${id}: ${decision} by ${approverId}`);
-  return { success: true, status: decision };
+  if (decision !== 'APPROVED') return { success: true, status: decision };
+
+  const posting = await postIfDue(id, client, logger);
+  if (!posting) return { success: true, status: decision };
+  return posting.error
+    ? { success: true, status: posting.status, error: posting.error }
+    : { success: true, status: posting.status };
 }
