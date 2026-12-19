@@ -11,10 +11,13 @@ import {
   buildIntroMessages,
   isAnnouncementRunHour,
   isDraftDue,
+  isReminderDue,
+  sameInstant,
 } from '../lib/eventAnnouncement.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const DRAFTED_MAIL_TYPE = 'EVENT_ANNOUNCEMENT_DRAFTED';
+export const REMINDER_MAIL_TYPE = 'EVENT_ANNOUNCEMENT_REMINDER';
 // What the fake model provider (local development) writes as the intro.
 const FAKE_INTRO = '(Fake intro for local development.)';
 
@@ -53,8 +56,12 @@ const GET_CANDIDATES = gql`
 const GET_EXISTING = gql`
   query ExistingEventAnnouncements($roomId: String!, $courseIds: [Int!]!) {
     EventAnnouncement(where: { roomId: { _eq: $roomId }, courseId: { _in: $courseIds } }) {
+      id
       courseId
       roomId
+      status
+      firstSessionStart
+      reminderSentAt
     }
   }
 `;
@@ -72,6 +79,32 @@ const INSERT_DRAFT = gql`
   }
 `;
 
+// A rejected draft becomes a fresh one when the First Session has moved. The
+// where clause makes sure only one run renews it, and only while it is still
+// the rejected draft for the old start.
+const RENEW_DRAFT = gql`
+  mutation RenewEventAnnouncementDraft($id: Int!, $draftedFor: timestamptz!, $set: EventAnnouncement_set_input!) {
+    update_EventAnnouncement(
+      where: { id: { _eq: $id }, status: { _eq: REJECTED }, firstSessionStart: { _eq: $draftedFor } }
+      _set: $set
+    ) {
+      affected_rows
+    }
+  }
+`;
+
+// Marked before the emails go out, so an undecided draft is reminded of once.
+const MARK_REMINDED = gql`
+  mutation MarkEventAnnouncementReminded($id: Int!, $now: timestamptz!) {
+    update_EventAnnouncement(
+      where: { id: { _eq: $id }, status: { _eq: DRAFTED }, reminderSentAt: { _is_null: true } }
+      _set: { reminderSentAt: $now }
+    ) {
+      affected_rows
+    }
+  }
+`;
+
 /** A published Event in a published Program of an organization that announces its Events. */
 export const isAnnounceable = (course) =>
   course.published === true &&
@@ -85,8 +118,12 @@ const approverEmails = (settings) =>
     .map((email) => String(email).trim())
     .filter(Boolean);
 
-/** Emails every Approver that a new Announcement Draft is waiting. Returns how many were queued. */
-async function notifyApprovers({ approvers, course, eventAnnouncementId, client, logger }) {
+/**
+ * Emails every Approver about an Announcement Draft: that a new one is waiting
+ * (DRAFTED_MAIL_TYPE) or that it is still undecided (REMINDER_MAIL_TYPE).
+ * Returns how many were queued.
+ */
+async function notifyApprovers({ templateType, approvers, course, eventAnnouncementId, client, logger }) {
   const firstSession = course.Sessions[0];
   const replaceVariables = createVariableReplacer({
     course: { id: course.id, title: course.title },
@@ -96,17 +133,17 @@ async function notifyApprovers({ approvers, course, eventAnnouncementId, client,
   let queued = 0;
   for (const [index, recipientEmail] of approvers.entries()) {
     const result = await queueEmail({
-      templateType: DRAFTED_MAIL_TYPE,
+      templateType,
       variableReplacer: replaceVariables,
       recipientEmail,
       // The template's own cc/bcc get one copy per draft, not one per Approver.
       includeTemplateCopies: index === 0,
-      metadata: { type: DRAFTED_MAIL_TYPE, eventAnnouncementId, recipient: recipientEmail },
+      metadata: { type: templateType, eventAnnouncementId, recipient: recipientEmail },
       client,
       logger,
     });
     if (result?.success) queued++;
-    else logger.error(`Announcement Draft ${eventAnnouncementId}: email to an Approver not queued: ${result?.messageKey}`);
+    else logger.error(`Announcement Draft ${eventAnnouncementId}: ${templateType} email to an Approver not queued: ${result?.messageKey}`);
   }
   return queued;
 }
@@ -115,11 +152,16 @@ async function notifyApprovers({ approvers, course, eventAnnouncementId, client,
  * The daily Event Announcement run (#2347, parent #2343). A Hasura cron fires
  * at 07:00 and 08:00 UTC; only the run where it is 09:00 in Berlin acts.
  *
- * It generates an Announcement Draft for every announceable Event whose First
- * Session is at most DRAFT_LEAD_DAYS away and that has no EventAnnouncement
- * row for the News Channel room yet, and emails the Approvers. An empty room
- * setting turns the feature off. An Event whose intro could not be written is
- * left for the next run.
+ * For every announceable Event whose First Session is at most DRAFT_LEAD_DAYS
+ * away it:
+ * - generates an Announcement Draft if the Event has no EventAnnouncement row
+ *   for the News Channel room yet, and emails the Approvers;
+ * - drafts a rejected Event again, and emails the Approvers, once its First
+ *   Session has moved; until then a rejected draft stays rejected (#2348);
+ * - reminds the Approvers once of a draft still undecided REMINDER_LEAD_DAYS
+ *   before the First Session, the day before posting day (#2348).
+ * An empty room setting turns the feature off. An Event whose intro could not
+ * be written is left for the next run.
  */
 export default async function runEventAnnouncements(req, logger) {
   const now = new Date();
@@ -156,12 +198,15 @@ export default async function runEventAnnouncements(req, logger) {
   const existing = candidates.length
     ? (await client.request(GET_EXISTING, { roomId, courseIds: candidates.map((c) => c.id) }))?.EventAnnouncement ?? []
     : [];
-  const announced = new Set(existing.map((row) => row.courseId));
+  const rowByCourse = new Map(existing.map((row) => [row.courseId, row]));
 
   let draftsCreated = 0;
   let emailsQueued = 0;
+  let remindersSent = 0;
   let failed = 0;
-  for (const course of candidates.filter((c) => !announced.has(c.id))) {
+
+  /** Writes the intro and saves it with `save`; returns the saved row's id, or null. */
+  async function draft(course, save) {
     let intro;
     try {
       ({ text: intro } = await complete(llm, buildIntroMessages(course), { fakeText: FAKE_INTRO }));
@@ -170,41 +215,91 @@ export default async function runEventAnnouncements(req, logger) {
       logger.error(`Event Announcements: no intro for course ${course.id}, retried in the next run`, {
         error: error.message,
       });
-      continue;
+      return null;
     }
-
-    let row;
     try {
-      row = (
-        await client.request(INSERT_DRAFT, {
-          object: {
-            courseId: course.id,
-            roomId,
-            status: 'DRAFTED',
-            generatedIntro: intro,
-            firstSessionStart: course.Sessions[0].startDateTime,
-          },
-        })
-      )?.insert_EventAnnouncement_one;
+      return await save(intro);
     } catch (error) {
       failed++;
       logger.error(`Event Announcements: draft for course ${course.id} not saved, retried in the next run`, {
         error: error.message,
       });
-      continue;
-    }
-    // null: the row already existed (insert conflict), so nobody is emailed again.
-    if (!row) continue;
-
-    draftsCreated++;
-    logger.info(`Event Announcements: drafted announcement ${row.id} for course ${course.id}`);
-    try {
-      emailsQueued += await notifyApprovers({ approvers, course, eventAnnouncementId: row.id, client, logger });
-    } catch (error) {
-      // The draft is saved and is on the News drafts page; its email is not retried.
-      logger.error(`Event Announcements: Approvers not emailed about announcement ${row.id}`, { error: error.message });
+      return null;
     }
   }
 
-  return { success: true, draftsCreated, emailsQueued, failed };
+  async function tellApprovers(templateType, course, eventAnnouncementId) {
+    try {
+      return await notifyApprovers({ templateType, approvers, course, eventAnnouncementId, client, logger });
+    } catch (error) {
+      // The draft is saved and is on the News drafts page; its email is not retried.
+      logger.error(`Event Announcements: Approvers not sent ${templateType} about announcement ${eventAnnouncementId}`, {
+        error: error.message,
+      });
+      return 0;
+    }
+  }
+
+  for (const course of candidates) {
+    const firstSessionStart = course.Sessions[0].startDateTime;
+    const row = rowByCourse.get(course.id);
+
+    if (!row) {
+      const id = await draft(course, async (generatedIntro) =>
+        (
+          await client.request(INSERT_DRAFT, {
+            object: { courseId: course.id, roomId, status: 'DRAFTED', generatedIntro, firstSessionStart },
+          })
+        )?.insert_EventAnnouncement_one?.id ?? null
+      );
+      // null: not written, or the row already existed (insert conflict), so nobody is emailed again.
+      if (id == null) continue;
+      draftsCreated++;
+      logger.info(`Event Announcements: drafted announcement ${id} for course ${course.id}`);
+      emailsQueued += await tellApprovers(DRAFTED_MAIL_TYPE, course, id);
+    } else if (row.status === 'REJECTED' && !sameInstant(row.firstSessionStart, firstSessionStart)) {
+      // A rejected draft stays rejected; only a moved First Session brings it back.
+      const renewed = await draft(
+        course,
+        async (generatedIntro) =>
+          (
+            await client.request(RENEW_DRAFT, {
+              id: row.id,
+              draftedFor: row.firstSessionStart,
+              set: {
+                status: 'DRAFTED',
+                generatedIntro,
+                firstSessionStart,
+                editedIntro: null,
+                decidedByUserId: null,
+                decidedAt: null,
+                reminderSentAt: null,
+              },
+            })
+          )?.update_EventAnnouncement?.affected_rows
+      );
+      if (!renewed) continue;
+      draftsCreated++;
+      logger.info(`Event Announcements: rejected announcement ${row.id} drafted again, its First Session moved`);
+      emailsQueued += await tellApprovers(DRAFTED_MAIL_TYPE, course, row.id);
+    } else if (row.status === 'DRAFTED' && !row.reminderSentAt && isReminderDue(firstSessionStart, now)) {
+      let marked;
+      try {
+        marked = (await client.request(MARK_REMINDED, { id: row.id, now: now.toISOString() }))
+          ?.update_EventAnnouncement?.affected_rows;
+      } catch (error) {
+        failed++;
+        logger.error(`Event Announcements: reminder for announcement ${row.id} not marked, retried in the next run`, {
+          error: error.message,
+        });
+        continue;
+      }
+      if (!marked) continue;
+      remindersSent++;
+      logger.info(`Event Announcements: reminding the Approvers of undecided announcement ${row.id}`);
+      emailsQueued += await tellApprovers(REMINDER_MAIL_TYPE, course, row.id);
+    }
+  }
+
+  return { success: true, draftsCreated, remindersSent, emailsQueued, failed };
 }

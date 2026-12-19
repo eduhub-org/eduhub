@@ -1,5 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
-import { buildIntroMessages, isAnnouncementRunHour, isDraftDue, renderEventAnnouncement } from '../eventAnnouncement.js';
+import {
+  buildIntroMessages,
+  isAnnouncementRunHour,
+  isDraftDue,
+  isReminderDue,
+  renderEventAnnouncement,
+} from '../eventAnnouncement.js';
 
 const FRONTEND = 'https://edu.opencampus.sh';
 const DAY = 24 * 60 * 60 * 1000;
@@ -152,13 +158,35 @@ describe('renderEventAnnouncement', () => {
 describe('isDraftDue', () => {
   const now = new Date('2027-01-07T08:00:00Z');
 
-  it('is due from seven days before the First Session until it starts', () => {
+  it('is due from the Berlin day seven days before the First Session until it starts', () => {
     expect(isDraftDue('2027-01-14T08:00:00Z', now)).toBe(true);
-    expect(isDraftDue('2027-01-14T08:00:01Z', now)).toBe(false);
+    // 23:00 in Berlin on the 14th: still seven calendar days, though more than 7 × 24 hours.
+    expect(isDraftDue('2027-01-14T22:00:00Z', now)).toBe(true);
+    // 00:30 in Berlin on the 15th: eight days.
+    expect(isDraftDue('2027-01-14T23:30:00Z', now)).toBe(false);
     // Caught up: created later than the 7-day mark, or a missed run.
     expect(isDraftDue('2027-01-08T08:00:00Z', now)).toBe(true);
     expect(isDraftDue('2027-01-07T08:00:00Z', now)).toBe(false);
     expect(isDraftDue(null, now)).toBe(false);
+  });
+});
+
+describe('isReminderDue', () => {
+  const now = new Date('2027-01-07T08:00:00Z');
+
+  it('is due from the Berlin day six days before the First Session, the day before posting day', () => {
+    // 19:00 in Berlin on the 13th: six calendar days, though more than 6 × 24 hours.
+    expect(isReminderDue('2027-01-13T18:00:00Z', now)).toBe(true);
+    // 00:30 in Berlin on the 14th: seven days.
+    expect(isReminderDue('2027-01-13T23:30:00Z', now)).toBe(false);
+    // Caught up after a missed run.
+    expect(isReminderDue('2027-01-10T08:00:00Z', now)).toBe(true);
+    expect(isReminderDue(null, now)).toBe(false);
+  });
+
+  it('is no longer due once the draft could not be posted (less than 24 hours left)', () => {
+    expect(isReminderDue('2027-01-08T08:00:01Z', now)).toBe(true);
+    expect(isReminderDue('2027-01-08T07:59:59Z', now)).toBe(false);
   });
 });
 

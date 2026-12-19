@@ -162,7 +162,7 @@ The email template variable system is centralized in `lib/emailTemplateVariables
   - Available in: all emails except the job board mails, which use their own replacers
 
 ### Event Announcement Variables
-*Available in: EVENT_ANNOUNCEMENT_DRAFTED (to the Approvers)*
+*Available in: EVENT_ANNOUNCEMENT_DRAFTED, EVENT_ANNOUNCEMENT_REMINDER (to the Approvers)*
 
 - **`[EventAnnouncement:DraftsLink]`**: Link to the News drafts admin page
   - Example: `https://edu.opencampus.sh/manage/news-drafts`
