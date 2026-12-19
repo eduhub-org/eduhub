@@ -52,6 +52,14 @@ export interface EventAnnouncementList_EventAnnouncement {
    */
   decidedAt: any | null;
   /**
+   * When the announcement was posted in the News Channel.
+   */
+  postedAt: any | null;
+  /**
+   * Why the last posting attempt failed (status FAILED); cleared once it is posted.
+   */
+  postError: string | null;
+  /**
    * An object relationship
    */
   DecidedByUser: EventAnnouncementList_EventAnnouncement_DecidedByUser | null;

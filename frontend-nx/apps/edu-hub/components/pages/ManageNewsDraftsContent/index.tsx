@@ -30,6 +30,8 @@ import {
 } from '../../../queries/__generated__/DecideEventAnnouncement';
 
 const TIME_ZONE = 'Europe/Berlin';
+/** Nothing is posted later than this before the First Session (POSTING_FLOOR_HOURS in the functions). */
+const POSTING_FLOOR_MS = 24 * 60 * 60 * 1000;
 /** How long the intro editor waits after the last keystroke before the preview follows. */
 const PREVIEW_DELAY_MS = 600;
 
@@ -171,6 +173,8 @@ const DraftCard: FC<{ draft: EventAnnouncementList_EventAnnouncement }> = ({ dra
     return () => clearTimeout(timer);
   }, [intro]);
   const firstSession = formatDateTime(draft.firstSessionStart, locale);
+  // The start the draft was made for; close enough to tell whether posting can still happen.
+  const pastFloor = Date.now() >= new Date(draft.firstSessionStart).getTime() - POSTING_FLOOR_MS;
   const decider = [draft.DecidedByUser?.firstName, draft.DecidedByUser?.lastName].filter(Boolean).join(' ');
 
   return (
@@ -188,6 +192,22 @@ const DraftCard: FC<{ draft: EventAnnouncementList_EventAnnouncement }> = ({ dra
               {decider
                 ? t('decided_by', { name: decider, date: formatDateTime(draft.decidedAt, locale) })
                 : t('decided_at', { date: formatDateTime(draft.decidedAt, locale) })}
+            </p>
+          )}
+          {draft.status === EventAnnouncementStatus_enum.APPROVED && (
+            <p className="text-sm text-label-secondary">
+              {t(pastFloor ? 'not_posted_too_late' : 'waiting_for_posting')}
+            </p>
+          )}
+          {draft.status === EventAnnouncementStatus_enum.POSTED && draft.postedAt && (
+            <p className="text-sm text-label-secondary">
+              {t('posted_at', { date: formatDateTime(draft.postedAt, locale) })}
+            </p>
+          )}
+          {draft.status === EventAnnouncementStatus_enum.FAILED && (
+            <p className="text-sm text-error">
+              {t('post_failed', { error: draft.postError ?? '' })}
+              {pastFloor ? ` ${t('not_posted_too_late')}` : ` ${t('post_retry')}`}
             </p>
           )}
         </div>
@@ -218,7 +238,8 @@ const DraftCard: FC<{ draft: EventAnnouncementList_EventAnnouncement }> = ({ dra
 /**
  * The News drafts page (#2347): the Event Announcements the daily run has
  * drafted, each with its Event, First Session, status, decision and a full
- * preview. Undecided drafts can be edited, approved or rejected (#2348).
+ * preview. Undecided drafts can be edited, approved or rejected (#2348). Shows
+ * when an announcement was posted, or why posting failed (#2349).
  */
 const ManageNewsDraftsContent: FC = () => {
   const t = useTranslations('manageNewsDrafts.NewsDrafts');
