@@ -65,6 +65,7 @@ import reconcileIssueReportsWithGithub from "./reconcileIssueReportsWithGithub/i
 import runEventAnnouncements from "./runEventAnnouncements/index.js";
 import previewEventAnnouncement from "./previewEventAnnouncement/index.js";
 import decideEventAnnouncement from "./decideEventAnnouncement/index.js";
+import postEventAnnouncementCancellation from "./postEventAnnouncementCancellation/index.js";
 import { createDispatcher } from "./lib/dispatcher.js";
 
 // Handlers by the `Function-Name` (legacy: `name`) header Hasura sends, one map
@@ -176,6 +177,7 @@ export const callNodeFunctionHandlers = {
   runEventAnnouncements,
   previewEventAnnouncement,
   decideEventAnnouncement,
+  postEventAnnouncementCancellation,
 };
 
 /**

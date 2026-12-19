@@ -162,10 +162,13 @@ The email template variable system is centralized in `lib/emailTemplateVariables
   - Available in: all emails except the job board mails, which use their own replacers
 
 ### Event Announcement Variables
-*Available in: EVENT_ANNOUNCEMENT_DRAFTED, EVENT_ANNOUNCEMENT_REMINDER (to the Approvers)*
+*Available in: EVENT_ANNOUNCEMENT_DRAFTED, EVENT_ANNOUNCEMENT_REMINDER, EVENT_ANNOUNCEMENT_CORRECTED, EVENT_ANNOUNCEMENT_UNPUBLISHED (to the Approvers)*
 
 - **`[EventAnnouncement:DraftsLink]`**: Link to the News drafts admin page
   - Example: `https://edu.opencampus.sh/manage/news-drafts`
+- **`[EventAnnouncement:CorrectionText]`**: The Announcement Correction the
+  News bot posted, one line per change (EVENT_ANNOUNCEMENT_CORRECTED only)
+  - Example: `⚠️ Neuer Ort: Wissenschaftspark, Kiel`
 - The Event's title is `[Enrollment:CourseId--Course:Name]`, its First
   Session `[Session:DateTimeRange]`. Approvers are listed by email address
   only, so `[User:*]` stays empty.
