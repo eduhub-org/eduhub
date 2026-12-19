@@ -4,7 +4,7 @@ slug: organizers/registrations
 audience: [organizer, admin]
 order: 30
 language: en
-summary: Rating applications, sending invitations and rejections, invitation deadlines, moving people up from the waitlist, overbooking, enrolling guests without an account, exporting participants, printing name tags and cancelling registrations.
+summary: Rating applications, sending invitations and rejections, invitation deadlines, moving people up from the waitlist, overbooking, enrolling guests without an account, exporting participants, printing name tags, cancelling registrations and refunding paid Tickets.
 ---
 
 You handle registrations on the registrations tab of the course's manage page. It is called **Applications**, **Registrations** or **Registrations and Payments**, depending on the registration type. Courses with an external registration link have no such tab.
@@ -93,6 +93,20 @@ Your browser remembers the extra people and changed role lines for this course, 
 **Download PDF** creates the PDF on your device; the data isn't sent anywhere for it. Each name tag shows the first name in large type, then the last name and organization or role line, and the course title in small type. Participants come first, sorted A to Z by last name, then the team and extra people, then the blank name tags. Long names are set smaller, never cut off.
 
 Print the PDF at **actual size** (100 %), not "fit to page", or the tags won't line up with the labels.
+
+## Cancelling a paid Ticket with a refund
+
+When you cancel registrations with **Cancel selected registrations**, the dialog shows which of them are paid Tickets and their amount. With the box **Refund the paid Ticket** ticked (the default), EduHub pays back each Ticket's full amount to the original payment method through Stripe. Only that Ticket is refunded: other Tickets of the same purchase stay valid. The refund is recorded with the purchase's invoice; once every Ticket of a purchase is refunded, the invoice counts as refunded.
+
+- Cancellation fees are not deducted. Under the cancellation terms you decide per case: refund in full, or untick the box and cancel without a refund.
+- Free Tickets are cancelled without a refund.
+- A direct debit that has not been collected yet can't be refunded. Cancel without a refund for now, or wait until the money is in.
+- To refund later (a debit collected since, or a refund that failed), select the cancelled registration and cancel it again with the box ticked. Nothing else changes and no second email is sent.
+- A Ticket is never refunded twice.
+- Registrations paid without a Ticket are refunded in Stripe, as before.
+- If Stripe does not accept a refund, the registration is cancelled all the same and you are told. Try again as above; don't refund it in Stripe by hand, or the buyer is paid twice.
+
+If someone pays a checkout after EduHub had already given up its places (rare: a payment completed just after a failure), the payment goes back automatically.
 
 ## Other actions
 

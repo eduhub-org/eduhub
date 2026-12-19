@@ -4,7 +4,7 @@ slug: organizers/registrations
 audience: [organizer, admin]
 order: 30
 language: de
-summary: Bewerbungen bewerten, Einladungen und Absagen senden, Einladungsfristen, Nachrücken von der Warteliste, Überbuchung, Gäste ohne Konto anmelden, Teilnehmende exportieren, Namensschilder drucken und Anmeldungen stornieren.
+summary: Bewerbungen bewerten, Einladungen und Absagen senden, Einladungsfristen, Nachrücken von der Warteliste, Überbuchung, Gäste ohne Konto anmelden, Teilnehmende exportieren, Namensschilder drucken, Anmeldungen stornieren und bezahlte Tickets erstatten.
 ---
 
 Anmeldungen bearbeitest Du auf dem Anmeldereiter der Verwaltungsseite des Kurses. Je nach Anmeldeart heißt er **Bewerbungen**, **Registrierungen** oder **Registrierungen und Zahlungen**. Kurse mit externem Anmeldelink haben diesen Reiter nicht.
@@ -93,6 +93,20 @@ Dein Browser merkt sich die weiteren Personen und geänderten Rollenzeilen für 
 **PDF herunterladen** erstellt das PDF auf Deinem Gerät; die Daten werden dafür nirgends hingeschickt. Jedes Namensschild zeigt groß den Vornamen, darunter Nachnamen und Organisation oder Rollenzeile und klein den Kurstitel. Zuerst kommen die Teilnehmenden, nach Nachnamen von A bis Z sortiert, dann Team und weitere Personen, zuletzt die leeren Namensschilder. Lange Namen werden kleiner gesetzt, nie abgeschnitten.
 
 Drucke das PDF in **Originalgröße** (100 %), nicht „An Seite anpassen“, sonst passen die Schilder nicht auf die Etiketten.
+
+## Ein bezahltes Ticket mit Erstattung stornieren
+
+Wenn Du Registrierungen mit **Ausgewählte Registrierungen stornieren** stornierst, zeigt der Dialog, welche davon bezahlte Tickets sind und ihren Betrag. Ist das Kästchen **Das bezahlte Ticket erstatten** angehakt (Standard), zahlt EduHub über Stripe den vollen Betrag jedes Tickets an die ursprüngliche Zahlungsart zurück. Erstattet wird nur dieses Ticket: Andere Tickets desselben Kaufs bleiben gültig. Die Erstattung wird bei der Rechnung des Kaufs vermerkt; sind alle Tickets eines Kaufs erstattet, gilt die Rechnung als erstattet.
+
+- Stornogebühren werden nicht abgezogen. Nach den Stornobedingungen entscheidest Du je Fall: voll erstatten oder das Kästchen abwählen und ohne Erstattung stornieren.
+- Kostenlose Tickets werden ohne Erstattung storniert.
+- Eine Lastschrift, die noch nicht eingezogen ist, kann nicht erstattet werden. Storniere vorerst ohne Erstattung oder warte, bis das Geld da ist.
+- Um später zu erstatten (eine inzwischen eingezogene Lastschrift oder eine gescheiterte Erstattung), wähle die stornierte Registrierung aus und storniere sie noch einmal mit angehaktem Kästchen. Sonst ändert sich nichts, und es geht keine zweite E-Mail raus.
+- Ein Ticket wird nie zweimal erstattet.
+- Registrierungen, die ohne Ticket bezahlt wurden, erstattest Du wie bisher in Stripe.
+- Nimmt Stripe eine Erstattung nicht an, wird die Registrierung trotzdem storniert und Du bekommst einen Hinweis. Versuche es wie oben erneut; erstatte nicht von Hand in Stripe, sonst bekommt die Person das Geld doppelt.
+
+Bezahlt jemand einen Checkout, nachdem EduHub dessen Plätze schon freigegeben hatte (selten: eine Zahlung, die kurz nach einem Fehler abgeschlossen wird), geht das Geld automatisch zurück.
 
 ## Weitere Aktionen
 

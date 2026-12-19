@@ -21,6 +21,8 @@ import validateFormbricksSurvey from "./validateFormbricksSurvey/index.js";
 import saveCourseFormbricksEnrollmentSurvey from "./saveCourseFormbricksEnrollmentSurvey/index.js";
 import createStripeCheckout from "./createStripeCheckout/index.js";
 import buyTicket from "./buyTicket/index.js";
+import cancelEnrollments from "./cancelEnrollments/index.js";
+import enrollmentRefunds from "./enrollmentRefunds/index.js";
 import syncStripeTicketPrice from "./syncStripeTicketPrice/index.js";
 import createStripeBasePrice from "./createStripeBasePrice/index.js";
 import createStripeAddonPrices from "./createStripeAddonPrices/index.js";
@@ -140,6 +142,8 @@ export const callNodeFunctionHandlers = {
   saveCourseFormbricksEnrollmentSurvey,
   createStripeCheckout,
   buyTicket,
+  cancelEnrollments,
+  enrollmentRefunds,
   syncStripeTicketPrice,
   createStripeBasePrice,
   createStripeAddonPrices,

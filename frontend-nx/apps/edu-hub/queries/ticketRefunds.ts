@@ -1,0 +1,36 @@
+import { gql } from '@apollo/client';
+
+/**
+ * An organizer cancels or declines registrations (issue #2338). Paid Tickets are refunded through
+ * Stripe, each as a partial refund of its Order's payment; a decline always refunds.
+ */
+export const CANCEL_ENROLLMENTS = gql`
+  mutation CancelEnrollments($courseId: Int!, $enrollmentIds: [Int!]!, $status: EnrollmentCancellationStatus!, $refund: Boolean!) {
+    cancelEnrollments(courseId: $courseId, enrollmentIds: $enrollmentIds, status: $status, refund: $refund) {
+      success
+      changedCount
+      refundedCount
+      refundTotal
+      failedRefundCount
+      error
+      messageKey
+    }
+  }
+`;
+
+/** What cancelling or declining these registrations would refund, for the confirmation dialog. */
+export const ENROLLMENT_REFUNDS = gql`
+  query EnrollmentRefunds($courseId: Int!, $enrollmentIds: [Int!]!) {
+    enrollmentRefunds(courseId: $courseId, enrollmentIds: $enrollmentIds) {
+      success
+      error
+      messageKey
+      refunds {
+        enrollmentId
+        amount
+        refundable
+        reason
+      }
+    }
+  }
+`;

@@ -257,29 +257,6 @@ export const UPDATE_ENROLLMENT_STATUS_WHEN_CONFIRMED = gql`
 `;
 
 /**
- * An organizer cancelling registrations (e.g. after a participant's cancellation request). Guarded
- * on the statuses a participant still holds a place from, so a row that moved on in the meantime -
- * completed, rejected, already cancelled - is left alone; the status change sends the participant
- * the ENROLLMENT_CANCELLED mail. Any refund is issued in Stripe.
- */
-export const CANCEL_ENROLLMENTS_BY_ORGANIZER = gql`
-  mutation CancelEnrollmentsByOrganizer($enrollmentIds: [Int!]!, $courseId: Int!) {
-    update_CourseEnrollment(
-      where: {
-        _and: [
-          { id: { _in: $enrollmentIds } }
-          { courseId: { _eq: $courseId } }
-          { status: { _in: [APPLIED, WAITLIST, INVITED, CONFIRMED, REGISTERED] } }
-        ]
-      }
-      _set: { status: CANCELLED }
-    ) {
-      affected_rows
-    }
-  }
-`;
-
-/**
  * An organizer gives a waitlisted person a place on a direct-registration course. Only a row still
  * on the waitlist moves, so a double click or a stale table cannot confirm anyone else.
  */
