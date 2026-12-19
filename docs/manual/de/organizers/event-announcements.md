@@ -4,7 +4,7 @@ slug: organizers/event-announcements
 audience: [admin]
 order: 70
 language: de
-summary: Wie Admins den News Channel und die Approver für Event-Ankündigungen festlegen, pro Organisation bestimmen, ob ihre Events angekündigt werden, und die Entwürfe auf der Seite News-Entwürfe freigeben oder ablehnen.
+summary: Wie Admins den News Channel und die Approver für Event-Ankündigungen festlegen, pro Organisation bestimmen, ob ihre Events angekündigt werden, die Entwürfe auf der Seite News-Entwürfe freigeben oder ablehnen, und wann freigegebene Ankündigungen gepostet werden.
 ---
 
 Eine **Event-Ankündigung** stellt ein öffentliches Event ein paar Tage vor seinem ersten Termin im **News Channel** vor, einem Raum auf dem opencampus.sh-Chatserver. Die Fakten (wann, wo, wer spricht, was Du mitnimmst, der Link) kommen immer aus dem Event selbst; nur eine kurze Einleitung wird generiert. Gepostet wird erst, wenn ein **Approver** den Entwurf freigegeben hat. Die Einstellungen dafür nehmen Admins an zwei Stellen vor; die Entwürfe stehen auf der Seite **News-Entwürfe**.
@@ -62,4 +62,14 @@ Ein abgelehnter Entwurf bleibt abgelehnt, auch wenn Du das Event änderst. Nur w
 
 Hat sechs Tage vor dem ersten Termin, am Tag vor dem Posten, noch niemand entschieden, bekommen alle Approver einmal eine Erinnerung per E-Mail. Ohne Freigabe wird nichts gepostet.
 
-Freigegebene Ankündigungen werden noch nicht im News Channel gepostet; das kommt in einem nächsten Schritt.
+## Posten
+
+Eine freigegebene Ankündigung postet der **News-Bot**, ein eigenes Chat-Konto, das nur dort posten darf, im News Channel:
+
+- um 9:00 Uhr fünf Tage vor dem ersten Termin,
+- sofort, wenn Du sie erst nach diesem Zeitpunkt freigibst,
+- aber nie später als 24 Stunden vor dem ersten Termin. Eine später freigegebene Ankündigung wird nicht gepostet.
+
+Die Fakten werden beim Posten aus dem Event übernommen; Änderungen bis dahin sind also enthalten. Danach steht beim Eintrag **Im News Channel gepostet am <Datum>**.
+
+Schlägt das Posten fehl, etwa weil der News-Bot nicht im Raum ist oder sein Zugangstoken fehlt, zeigt der Eintrag den Status **Fehlgeschlagen** und den Grund. Behebe die Ursache; am nächsten Morgen um 9:00 Uhr versucht EduHub es erneut, solange der erste Termin mehr als 24 Stunden entfernt ist.

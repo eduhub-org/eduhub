@@ -4,7 +4,7 @@ slug: organizers/event-announcements
 audience: [admin]
 order: 70
 language: en
-summary: How admins set the News Channel and the Approvers for Event Announcements, decide per organization whether its Events are announced, and approve or reject the drafts on the News drafts page.
+summary: How admins set the News Channel and the Approvers for Event Announcements, decide per organization whether its Events are announced, approve or reject the drafts on the News drafts page, and when approved announcements are posted.
 ---
 
 An **Event Announcement** presents a public Event in the **News Channel**, a room on the opencampus.sh chat server, a few days before its first session. Its facts (when, where, who speaks, what you take away, the link) always come from the Event itself; only a short intro is generated. Nothing is posted until an **Approver** has approved the draft. Admins set this up in two places; the drafts are on the **News drafts** page.
@@ -62,4 +62,14 @@ A rejected draft stays rejected, even if you change the Event. Only if its first
 
 If nobody has decided six days before the first session, the day before posting, all Approvers get one reminder by email. Nothing is posted without approval.
 
-Approved announcements are not posted in the News Channel yet; that comes in a next step.
+## Posting
+
+An approved announcement is posted in the News Channel by the **News bot**, a separate chat account that may post only there:
+
+- at 9:00 five days before the first session,
+- right away when you approve it after that time,
+- but never later than 24 hours before the first session. An announcement approved later is not posted.
+
+The facts are filled in from the Event at the moment of posting, so changes you make up to then are included. After that, the entry shows **Posted in the News Channel on <date>**.
+
+If posting fails, for example because the News bot is not a member of the room or its access token is missing, the entry shows the status **Failed** and the reason. Fix the cause; the next morning at 9:00 EduHub tries again, as long as the first session is more than 24 hours away.
