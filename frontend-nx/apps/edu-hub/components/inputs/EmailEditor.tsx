@@ -48,7 +48,12 @@ export function getTemplateCategory(templateType?: string): string {
   // participant has their own [Cancellation:*] placeholders.
   const cancellationRequestTemplates = ['CANCELLATION_REQUEST_ORGANIZER', 'CANCELLATION_REQUEST_CONFIRMATION'];
   // Event Announcement mails go to the Approvers, listed by email address only.
-  const announcementTemplates = ['EVENT_ANNOUNCEMENT_DRAFTED', 'EVENT_ANNOUNCEMENT_REMINDER'];
+  const announcementTemplates = [
+    'EVENT_ANNOUNCEMENT_DRAFTED',
+    'EVENT_ANNOUNCEMENT_REMINDER',
+    'EVENT_ANNOUNCEMENT_CORRECTED',
+    'EVENT_ANNOUNCEMENT_UNPUBLISHED',
+  ];
   // StuJo job board mails address employers, not participants, so none of the
   // enrollment placeholders apply to them.
   const jobPostingTemplates = [
@@ -177,6 +182,7 @@ const EMAIL_PLACEHOLDERS: EditorVariable[] = [
   { text: '[Cancellation:Reason]', label: 'Reason (block)', categories: ['cancellationrequest'] },
   { text: '[Cancellation:ManageLink]', label: 'Course Management Link', categories: ['cancellationrequest'] },
   { text: '[EventAnnouncement:DraftsLink]', label: 'News Drafts Link', categories: ['announcement'] },
+  { text: '[EventAnnouncement:CorrectionText]', label: 'Posted Correction', categories: ['announcement'] },
 ];
 
 const sanitizeEmailHtml = (content: string): string =>

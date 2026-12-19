@@ -20,6 +20,7 @@ export const EVENT_ANNOUNCEMENT_LIST = gql`
       decidedAt
       postedAt
       postError
+      cancellationNoticePostedAt
       DecidedByUser {
         id
         firstName
@@ -28,6 +29,11 @@ export const EVENT_ANNOUNCEMENT_LIST = gql`
       Course {
         id
         title
+        published
+        Program {
+          id
+          published
+        }
       }
     }
   }
@@ -61,6 +67,21 @@ export const DECIDE_EVENT_ANNOUNCEMENT = gql`
       error
       messageKey
       status
+    }
+  }
+`;
+
+/**
+ * Post the cancellation notice in the thread of a posted announcement whose
+ * Event was unpublished (#2350). Posted once; a second call answers with
+ * messageKey EVENT_ANNOUNCEMENT_NOTICE_ALREADY_POSTED.
+ */
+export const POST_EVENT_ANNOUNCEMENT_CANCELLATION = gql`
+  mutation PostEventAnnouncementCancellation($eventAnnouncementId: Int!) {
+    postEventAnnouncementCancellation(eventAnnouncementId: $eventAnnouncementId) {
+      success
+      error
+      messageKey
     }
   }
 `;

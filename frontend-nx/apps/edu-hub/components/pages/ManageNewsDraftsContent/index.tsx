@@ -14,6 +14,7 @@ import { EventAnnouncementStatus_enum } from '../../../__generated__/globalTypes
 import {
   DECIDE_EVENT_ANNOUNCEMENT,
   EVENT_ANNOUNCEMENT_LIST,
+  POST_EVENT_ANNOUNCEMENT_CANCELLATION,
   PREVIEW_EVENT_ANNOUNCEMENT,
 } from '../../../queries/eventAnnouncements';
 import {
@@ -28,6 +29,10 @@ import {
   DecideEventAnnouncement,
   DecideEventAnnouncementVariables,
 } from '../../../queries/__generated__/DecideEventAnnouncement';
+import {
+  PostEventAnnouncementCancellation,
+  PostEventAnnouncementCancellationVariables,
+} from '../../../queries/__generated__/PostEventAnnouncementCancellation';
 
 const TIME_ZONE = 'Europe/Berlin';
 /** Nothing is posted later than this before the First Session (POSTING_FLOOR_HOURS in the functions). */
@@ -37,6 +42,8 @@ const PREVIEW_DELAY_MS = 600;
 
 type Decision = EventAnnouncementStatus_enum.APPROVED | EventAnnouncementStatus_enum.REJECTED;
 const DECISION_ERRORS = ['EVENT_ANNOUNCEMENT_ALREADY_DECIDED', 'EVENT_ANNOUNCEMENT_INTRO_EMPTY'];
+const NOTICE_ERRORS = ['EVENT_ANNOUNCEMENT_NOTICE_ALREADY_POSTED', 'EVENT_ANNOUNCEMENT_EVENT_PUBLISHED'];
+const NOTICE_FAILED = 'EVENT_ANNOUNCEMENT_NOTICE_FAILED';
 
 const formatDateTime = (value: string, locale: string) =>
   new Date(value).toLocaleString(locale, { timeZone: TIME_ZONE, dateStyle: 'medium', timeStyle: 'short' });
@@ -156,6 +163,74 @@ const DecisionForm: FC<{
   );
 };
 
+/** Whether the Event or its Program is no longer published. */
+const isUnpublished = (draft: EventAnnouncementList_EventAnnouncement) =>
+  !draft.Course.published || !draft.Course.Program.published;
+
+/**
+ * A posted announcement whose Event was unpublished (#2350): nothing is posted
+ * on its own, so an Approver can post the cancellation notice in its thread,
+ * once. Afterwards the card says when it was posted.
+ */
+const CancellationNotice: FC<{ draft: EventAnnouncementList_EventAnnouncement }> = ({ draft }) => {
+  const t = useTranslations('manageNewsDrafts.DraftCard');
+  const locale = useLocale();
+  const [confirming, setConfirming] = useState(false);
+  const [errorKey, setErrorKey] = useState<string | null>(null);
+  const [postNotice, { loading }] = useAdminMutation<
+    PostEventAnnouncementCancellation,
+    PostEventAnnouncementCancellationVariables
+  >(POST_EVENT_ANNOUNCEMENT_CANCELLATION, { refetchQueries: [EVENT_ANNOUNCEMENT_LIST] });
+
+  if (draft.cancellationNoticePostedAt) {
+    return (
+      <p className="text-sm text-label-secondary">
+        {t('cancellation_notice_posted_at', { date: formatDateTime(draft.cancellationNoticePostedAt, locale) })}
+      </p>
+    );
+  }
+  if (!isUnpublished(draft)) return null;
+
+  const confirm = async () => {
+    setConfirming(false);
+    setErrorKey(null);
+    try {
+      const { data } = await postNotice({ variables: { eventAnnouncementId: draft.id } });
+      const result = data?.postEventAnnouncementCancellation;
+      if (!result?.success) {
+        const messageKey = result?.messageKey ?? '';
+        // The reason (e.g. the bot is not in the room) is in the function log, not shown here.
+        setErrorKey(NOTICE_ERRORS.includes(messageKey) ? messageKey : NOTICE_FAILED);
+      }
+    } catch (error) {
+      console.error('Posting the cancellation notice failed', error);
+      setErrorKey(NOTICE_FAILED);
+    }
+  };
+
+  return (
+    <div className="mt-2 flex flex-col items-start gap-2">
+      <p className="text-sm text-error">{t('unpublished_after_posting')}</p>
+      <Button disabled={loading} onClick={() => setConfirming(true)}>
+        {t('post_cancellation_notice')}
+      </Button>
+      <NotificationSnackbar
+        open={errorKey !== null}
+        onClose={() => setErrorKey(null)}
+        message={errorKey ? t(`errors.${errorKey}`) : ''}
+      />
+      <QuestionConfirmationDialog
+        open={confirming}
+        title={t('confirm.CANCELLATION.title')}
+        question={t('confirm.CANCELLATION.question', { title: draft.Course.title })}
+        confirmationText={t('confirm.CANCELLATION.confirm')}
+        onClose={() => setConfirming(false)}
+        onConfirm={confirm}
+      />
+    </div>
+  );
+};
+
 /**
  * One Event Announcement. The preview is rendered by a function call, so it is
  * only loaded while the card is open; undecided drafts start open. While an
@@ -204,6 +279,7 @@ const DraftCard: FC<{ draft: EventAnnouncementList_EventAnnouncement }> = ({ dra
               {t('posted_at', { date: formatDateTime(draft.postedAt, locale) })}
             </p>
           )}
+          {draft.status === EventAnnouncementStatus_enum.POSTED && <CancellationNotice draft={draft} />}
           {draft.status === EventAnnouncementStatus_enum.FAILED && (
             <p className="text-sm text-error">
               {t('post_failed', { error: draft.postError ?? '' })}
@@ -239,7 +315,8 @@ const DraftCard: FC<{ draft: EventAnnouncementList_EventAnnouncement }> = ({ dra
  * The News drafts page (#2347): the Event Announcements the daily run has
  * drafted, each with its Event, First Session, status, decision and a full
  * preview. Undecided drafts can be edited, approved or rejected (#2348). Shows
- * when an announcement was posted, or why posting failed (#2349).
+ * when an announcement was posted, or why posting failed (#2349), and offers a
+ * cancellation notice once a posted Event is unpublished (#2350).
  */
 const ManageNewsDraftsContent: FC = () => {
   const t = useTranslations('manageNewsDrafts.NewsDrafts');
