@@ -4,20 +4,41 @@ slug: organizers/ticket
 audience: [organizer, admin]
 order: 25
 language: de
-summary: Der Ticket-Reiter eines Kurses mit direkter Anmeldung, Ticketarten mit ihren Preisen, kostenfreie Ticketarten, die Checkliste vor dem Veröffentlichen, der Verkauf und der Preis auf der Kursseite.
+summary: Der Ticket-Reiter eines Kurses mit direkter Anmeldung, Ticketarten und Extras mit ihren Preisen, Plätze pro Option, weitere Optionen (Info, MwSt., Nur mit, Ausgeblendet), kostenfreie Ticketarten, die Checkliste vor dem Veröffentlichen, der Verkauf und der Preis auf der Kursseite.
 ---
 
-Ein **Ticket** ist das, was eine Person bei der Anmeldung zu einem Kurs wählt. Vorerst besteht es aus **Ticketarten** (Ticket Tiers), zum Beispiel „Studierende“, „Regulär“ und „Förderticket“, jede mit eigenem Preis. Wer sich anmeldet, wählt genau eine; ihr Preis ist das, was für die Teilnahme gezahlt wird.
+Ein **Ticket** ist das, was eine Person bei der Anmeldung zu einem Kurs wählt. Es besteht aus **Ticketarten** (Ticket Tiers), zum Beispiel „Studierende“, „Regulär“ und „Förderticket“, jede mit eigenem Preis, und optionalen **Extras** (Add-ons) wie einem Abschlussessen. Wer sich anmeldet, wählt genau eine Ticketart und dazu beliebige Extras; zusammen ergeben ihre Preise den Betrag, der gezahlt wird.
 
 ## Der Ticket-Reiter
 
-Kurse mit direkter Anmeldung haben auf ihrer Verwaltungsseite den Reiter **Ticket**. Links bearbeitest Du die Ticketarten; rechts, immer im Blick, stehen die Checkliste, der Button **Kurs veröffentlichen** und eine Vorschau **So sieht es beim Kauf aus**. Vorschau und Checkliste folgen jeder Änderung sofort.
+Kurse mit direkter Anmeldung haben auf ihrer Verwaltungsseite den Reiter **Ticket**. Links bearbeitest Du die Ticketarten und Extras; rechts, immer im Blick, stehen die Checkliste, der Button **Kurs veröffentlichen** und eine Vorschau **So sieht es beim Kauf aus**. Vorschau und Checkliste folgen jeder Änderung sofort.
 
 ## Ticketarten und Preise
 
 - **Ticketart hinzufügen** legt eine Zeile an. Gib ihr einen Namen und einen Preis in Euro; Nachkommastellen gehen mit Komma oder Punkt (zum Beispiel `12,50` oder `12.50`).
 - Namen und Preise werden gespeichert, wenn Du das Feld verlässt. Ein Betrag, der kein gültiger Preis ist, wird markiert und nicht gespeichert, und der Kurs lässt sich erst veröffentlichen, wenn Du ihn korrigiert hast.
 - Mit den Pfeilen verschiebst Du eine Ticketart nach oben oder unten; in dieser Reihenfolge sehen sie die Käufer:innen. Der Papierkorb löscht sie, nachdem Du bestätigt hast.
+
+## Extras
+
+Unter **Extras** legt **Extra hinzufügen** ein Extra mit Namen und Preis an; Du bearbeitest es wie eine Ticketart. Auf der Kaufseite stehen die Extras unter **Extras** und werden einfach angehakt.
+
+## Plätze pro Option
+
+Das Feld **Plätze** neben dem Preis begrenzt, wie viele von einer Ticketart oder einem Extra verkauft werden können, zum Beispiel 40 Plätze beim Abendessen. Lass es leer für keine Grenze. Sobald eine Option eine Grenze oder einen Kauf hat, zeigt die Zeile, wie viele **verkauft** sind, wie viele **im Bezahlvorgang** sind (gerade von jemandem reserviert, der bezahlt) und wie viele noch **frei** sind. Auf der Kaufseite steht **Nur noch 3**, wenn nur noch wenige frei sind, und **Ausverkauft**, wenn keine mehr frei sind.
+
+## Weitere Optionen
+
+**Weitere Optionen** unter jeder Ticketart und jedem Extra enthält, was selten gebraucht wird:
+
+- **Info für Käufer:innen**: eine Erklärung, die sich über das (i) neben dem Namen öffnet.
+- **MwSt.**: wie die Organisation (Standard), 19 %, 7 % oder befreit, zum Beispiel ein Abendessen mit 19 % bei einem steuerbefreiten Kurs. Stripe und die Rechnung zeigen jede Option mit ihrer eigenen MwSt.
+- **Nur mit** (nur bei Extras): Das Extra wird nur angeboten, wenn eine der angehakten Ticketarten oder eines der angehakten Extras gewählt ist, zum Beispiel das Abendessen nur mit dem Ticket „Regulär“. Ist nichts angehakt, gibt es das Extra zu jedem Ticket. Ein Extra kann nur von Optionen abhängen, die selbst keine Bedingung haben.
+- **Ausgeblendet**: Die Option wird nicht mehr angeboten, bleibt aber im Editor und in bisherigen Käufen erhalten.
+
+## Optionen ändern, wenn schon verkauft wurde
+
+Eine Option, die schon gekauft wurde (oder gerade bezahlt wird), lässt sich nicht mehr löschen: Ihr Papierkorb ist gesperrt, blende sie stattdessen unter **Weitere Optionen** aus. Name und Preis kannst Du weiter ändern; ein neuer Preis gilt nur für neue Käufe, bisherige Käufe behalten ihren Preis.
 
 ## Kostenfreie Ticketarten
 
@@ -31,7 +52,7 @@ Die Checkliste nennt alles, was noch zu klären ist, zum Beispiel **Lege mindest
 
 ## Verkauf
 
-Sobald der Kurs veröffentlicht ist, öffnet **Jetzt registrieren** auf der Kursseite die Kaufseite mit diesen Ticketarten: siehe [Ein Ticket kaufen](../participants/registration.md#ein-ticket-kaufen). Die Vorschau im Ticket-Reiter ist genau diese Seite; Du kannst dort probehalber auswählen, aber nicht weitergehen. EduHub prüft das Ticket beim Kauf noch einmal, sodass ein Kurs, dessen Ticket noch offene Punkte hat, nichts verkauft, auch wenn er veröffentlicht ist. Eine Ticketart, die schon gekauft wurde, lässt sich nicht mehr löschen. Wer ein Ticket gekauft hat, steht in der Teilnehmendenliste wie alle anderen, die sich direkt registriert haben. Die Produkte und Preise der Ticketarten in Stripe werden automatisch aktuell gehalten.
+Sobald der Kurs veröffentlicht ist, öffnet **Jetzt registrieren** auf der Kursseite die Kaufseite mit diesen Ticketarten: siehe [Ein Ticket kaufen](../participants/registration.md#ein-ticket-kaufen). Die Vorschau im Ticket-Reiter ist genau diese Seite; Du kannst dort probehalber auswählen, aber nicht weitergehen. EduHub prüft das Ticket beim Kauf noch einmal, sodass ein Kurs, dessen Ticket noch offene Punkte hat, nichts verkauft, auch wenn er veröffentlicht ist. Wer ein Ticket gekauft hat, steht in der Teilnehmendenliste wie alle anderen, die sich direkt registriert haben. Die Produkte und Preise der Ticketarten und Extras in Stripe werden automatisch aktuell gehalten.
 
 ## Der Preis auf der Kursseite
 
