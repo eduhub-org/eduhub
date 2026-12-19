@@ -9,7 +9,8 @@ object_relationships:
   - name: TicketOptionKind
     using:
       foreign_key_constraint_on: kind
-# Places that count against an option's capacity: paid purchases and open checkouts (ADR 0010).
+# Places that count against an option's capacity: paid purchases and open checkouts, of tiers and
+# add-ons alike (ADR 0010).
 computed_fields:
   - name: soldCount
     definition:

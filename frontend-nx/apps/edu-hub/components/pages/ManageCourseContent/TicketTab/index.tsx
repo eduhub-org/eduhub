@@ -30,7 +30,8 @@ import { PublishCourses, PublishCoursesVariables } from '../../../../queries/__g
 import { TicketOptionKind_enum } from '../../../../__generated__/globalTypes';
 import { ErrorMessageDialog } from '../../../common/dialogs/ErrorMessageDialog';
 import Loading from '../../../common/Loading';
-import { TicketSetup, TierDraft } from './TicketSetup';
+import { OptionDraft, OptionKind, TicketSetup } from './TicketSetup';
+import { onlyWithIds, OptionSettings } from './OptionMoreOptions';
 
 interface Props {
   courseId: number;
@@ -42,16 +43,40 @@ interface Props {
   onPublished: () => void;
 }
 
-const toDraft = (row: TicketOptionRow, locale: string): TierDraft => ({
+const toDraft = (row: TicketOptionRow, locale: string): OptionDraft => ({
   ...row,
   priceText: centsToEuroInput(row.price, locale),
   priceInvalid: false,
+  capacityText: row.capacity === null ? '' : String(row.capacity),
+  capacityInvalid: false,
 });
 
+/** What a draft stores: the columns organizers edit. */
+const editable = (o: OptionDraft) => ({
+  name: o.name,
+  price: o.price,
+  freeConfirmed: o.freeConfirmed,
+  capacity: o.capacity,
+  description: o.description,
+  vat: o.vat,
+  hidden: o.hidden,
+  onlyWith: onlyWithIds(o),
+});
+
+/** A capacity as typed: empty = unlimited, else a whole number of places; undefined = invalid. */
+const parseCapacity = (text: string): number | null | undefined => {
+  const trimmed = text.trim();
+  if (trimmed === '') return null;
+  return /^\d+$/.test(trimmed) ? Number(trimmed) : undefined;
+};
+
+/** Constraints that keep a bought option from being deleted. */
+const BOUGHT_CONSTRAINTS = ['CourseEnrollment_ticketOptionId_fkey', 'CourseEnrollmentTicketAddon_ticketOptionId_fkey'];
+
 /**
- * The course's Ticket tab: loads the Ticket, keeps the tiers being edited, and saves each tier when
- * a field is left (names and prices) or at once (everything else). Nothing waits for a save to show:
- * the checklist and preview follow every keystroke.
+ * The course's Ticket tab: loads the Ticket, keeps the tiers and add-ons being edited, and saves
+ * each option when a field is left (names, prices, capacities, info) or at once (everything else).
+ * Nothing waits for a save to show: the checklist and preview follow every keystroke.
  */
 export const TicketTab: FC<Props> = ({ courseId, programType, published, canPublish, onPublished }) => {
   const t = useProgramTypeTranslations('manageCourse.ticket', programType);
@@ -74,27 +99,26 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
 
   const [ticketId, setTicketId] = useState<number | null>(null);
   const [maxPerOrder, setMaxPerOrder] = useState(DEFAULT_MAX_PER_ORDER);
-  // Tiers as edited here; filled once from the server, then kept in step with each save.
-  const [tiers, setTiers] = useState<TierDraft[] | null>(null);
-  // Add-ons are edited from #2335 on; kept so the checklist sees the whole Ticket.
-  const [otherOptions, setOtherOptions] = useState<TicketOptionRow[]>([]);
+  // Tiers and add-ons as edited here; filled once from the server, then kept in step with each save.
+  const [options, setOptions] = useState<OptionDraft[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  // The last state of each tier the server holds, to save only what changed.
-  const saved = useRef(new Map<number, TierDraft>());
+  // The last state of each option the server holds, to save only what changed.
+  const saved = useRef(new Map<number, OptionDraft>());
 
   useEffect(() => {
-    if (!data || tiers !== null) return;
+    if (!data || options !== null) return;
     const ticket = data.Ticket[0];
     setTicketId(ticket?.id ?? null);
     setMaxPerOrder(ticket?.maxPerOrder ?? DEFAULT_MAX_PER_ORDER);
-    const options = ticket?.TicketOptions ?? [];
-    const drafts = options.filter((o) => o.kind === TicketOptionKind_enum.TIER).map((o) => toDraft(o, locale));
+    const drafts = (ticket?.TicketOptions ?? []).map((o) => toDraft(o, locale));
     drafts.forEach((draft) => saved.current.set(draft.id, draft));
-    setTiers(drafts);
-    setOtherOptions(options.filter((o) => o.kind !== TicketOptionKind_enum.TIER));
-  }, [data, tiers, locale]);
+    setOptions(drafts);
+  }, [data, options, locale]);
+
+  const ofKind = (kind: OptionKind) =>
+    (options ?? []).filter((o) => o.kind === kind).sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
 
   const fail = useCallback(
     (e: unknown) => {
@@ -104,29 +128,27 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
     [t]
   );
 
-  const patch = (id: number, change: Partial<TierDraft>) =>
-    setTiers((current) => current?.map((tier) => (tier.id === id ? { ...tier, ...change } : tier)) ?? current);
+  const patch = (id: number, change: Partial<OptionDraft>) =>
+    setOptions((current) => current?.map((o) => (o.id === id ? { ...o, ...change } : o)) ?? current);
 
   // Saves still running; publishing waits for them, so it never approves what was not stored.
   const pendingSaves = useRef(new Set<Promise<boolean>>());
 
-  const save = (tier: TierDraft) => {
-    const pending = saveNow(tier);
+  const save = (option: OptionDraft) => {
+    const pending = saveNow(option);
     pendingSaves.current.add(pending);
     pending.finally(() => pendingSaves.current.delete(pending));
     return pending;
   };
 
-  /** Resolves to whether the tier is stored as shown. */
-  const saveNow = async (tier: TierDraft): Promise<boolean> => {
-    const before = saved.current.get(tier.id);
-    const changes = { name: tier.name, price: tier.price, freeConfirmed: tier.freeConfirmed };
-    const unchanged =
-      before?.name === changes.name && before.price === changes.price && before.freeConfirmed === changes.freeConfirmed;
-    if (unchanged) return true;
+  /** Resolves to whether the option is stored as shown. */
+  const saveNow = async (option: OptionDraft): Promise<boolean> => {
+    const before = saved.current.get(option.id);
+    const changes = editable(option);
+    if (before && JSON.stringify(editable(before)) === JSON.stringify(changes)) return true;
     try {
-      await updateOption({ variables: { id: tier.id, changes } });
-      saved.current.set(tier.id, tier);
+      await updateOption({ variables: { id: option.id, changes } });
+      saved.current.set(option.id, option);
       return true;
     } catch (e) {
       fail(e);
@@ -138,35 +160,47 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
 
   const handlePriceChange = (id: number, text: string) => {
     const cents = parseEuroToCents(text);
-    const tier = tiers?.find((x) => x.id === id);
-    if (cents === null || !tier) return patch(id, { priceText: text, priceInvalid: true });
+    const option = options?.find((x) => x.id === id);
+    if (cents === null || !option) return patch(id, { priceText: text, priceInvalid: true });
     // A new price needs a new confirmation that a tier is free on purpose.
     patch(id, {
       priceText: text,
       priceInvalid: false,
       price: cents,
-      freeConfirmed: cents === tier.price ? tier.freeConfirmed : false,
+      freeConfirmed: cents === option.price ? option.freeConfirmed : false,
     });
   };
 
+  const handleCapacityChange = (id: number, text: string) => {
+    const capacity = parseCapacity(text);
+    if (capacity === undefined) return patch(id, { capacityText: text, capacityInvalid: true });
+    patch(id, { capacityText: text, capacityInvalid: false, capacity });
+  };
+
+  const handleDescriptionChange = (id: number, description: string) => patch(id, { description });
+
   const handleCommit = (id: number) => {
-    const tier = tiers?.find((x) => x.id === id);
-    if (tier) save(tier);
+    const option = options?.find((x) => x.id === id);
+    if (option) save(option);
   };
 
-  const handleFreeConfirmedChange = (id: number, freeConfirmed: boolean) => {
-    const tier = tiers?.find((x) => x.id === id);
-    if (!tier) return;
-    patch(id, { freeConfirmed });
-    save({ ...tier, freeConfirmed });
+  /** Shows and saves one change at once, leaving fields still being typed in to their own save. */
+  const saveChange = (id: number, change: Partial<OptionDraft>) => {
+    patch(id, change);
+    const stored = saved.current.get(id);
+    if (stored) save({ ...stored, ...change });
   };
 
-  const handleAdd = async () => {
-    if (!tiers || busy) return;
+  const handleFreeConfirmedChange = (id: number, freeConfirmed: boolean) => saveChange(id, { freeConfirmed });
+
+  const handleSettingsChange = (id: number, change: Partial<OptionSettings>) => saveChange(id, change);
+
+  const handleAdd = async (kind: OptionKind) => {
+    if (!options || busy) return;
     setBusy(true);
     const option = {
-      kind: TicketOptionKind_enum.TIER,
-      sortOrder: tiers.reduce((max, tier) => Math.max(max, tier.sortOrder + 1), 0),
+      kind: kind === 'ADDON' ? TicketOptionKind_enum.ADDON : TicketOptionKind_enum.TIER,
+      sortOrder: ofKind(kind).reduce((max, o) => Math.max(max, o.sortOrder + 1), 0),
     };
     try {
       let row: TicketOptionRow | undefined;
@@ -182,7 +216,7 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
       if (row) {
         const draft = toDraft(row, locale);
         saved.current.set(draft.id, draft);
-        setTiers((current) => [...(current ?? []), draft]);
+        setOptions((current) => [...(current ?? []), draft]);
       }
     } catch (e) {
       fail(e);
@@ -197,12 +231,17 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
     try {
       await deleteOption({ variables: { id } });
       saved.current.delete(id);
-      setTiers((current) => current?.filter((tier) => tier.id !== id) ?? current);
+      setOptions((current) => current?.filter((o) => o.id !== id) ?? current);
+      // Add-ons offered only with the deleted option lose that condition rather than point nowhere.
+      [...saved.current.values()]
+        .filter((o) => onlyWithIds(o).includes(id))
+        .forEach((o) => saveChange(o.id, { onlyWith: onlyWithIds(o).filter((x) => x !== id) }));
     } catch (e) {
-      // A ticket type someone has bought (or started to buy) stays: the database refuses.
-      if (String((e as Error)?.message ?? '').includes('CourseEnrollment_ticketOptionId_fkey')) {
+      // An option someone has bought (or started to buy) stays: the database refuses.
+      const message = String((e as Error)?.message ?? '');
+      if (BOUGHT_CONSTRAINTS.some((constraint) => message.includes(constraint))) {
         console.error('Ticket save failed', e);
-        setErrorMessage(t('delete_tier_bought'));
+        setErrorMessage(t(options?.find((o) => o.id === id)?.kind === 'ADDON' ? 'delete_addon_bought' : 'delete_tier_bought'));
       } else {
         fail(e);
       }
@@ -212,23 +251,26 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
   };
 
   const handleMove = async (id: number, direction: -1 | 1) => {
-    if (!tiers || busy) return;
-    const from = tiers.findIndex((tier) => tier.id === id);
+    const moved = options?.find((o) => o.id === id);
+    if (!options || !moved || busy) return;
+    const list = ofKind(moved.kind as OptionKind);
+    const from = list.findIndex((o) => o.id === id);
     const to = from + direction;
-    if (from < 0 || to < 0 || to >= tiers.length) return;
-    const reordered = [...tiers];
+    if (from < 0 || to < 0 || to >= list.length) return;
+    const reordered = [...list];
     [reordered[from], reordered[to]] = [reordered[to], reordered[from]];
-    const renumbered = reordered.map((tier, sortOrder) => ({ ...tier, sortOrder }));
-    setTiers(renumbered);
+    const renumbered = new Map(reordered.map((o, sortOrder) => [o.id, sortOrder]));
+    const before = options;
+    setOptions(options.map((o) => (renumbered.has(o.id) ? { ...o, sortOrder: renumbered.get(o.id) as number } : o)));
     setBusy(true);
     try {
       await reorderOptions({
         variables: {
-          updates: renumbered.map((tier) => ({ where: { id: { _eq: tier.id } }, _set: { sortOrder: tier.sortOrder } })),
+          updates: [...renumbered].map(([optionId, sortOrder]) => ({ where: { id: { _eq: optionId } }, _set: { sortOrder } })),
         },
       });
     } catch (e) {
-      setTiers(tiers);
+      setOptions(before);
       fail(e);
     } finally {
       setBusy(false);
@@ -253,13 +295,13 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
   };
 
   if (error) return <p className="text-error">{t('load_failed')}</p>;
-  if (loading || tiers === null) return <Loading />;
+  if (loading || options === null) return <Loading />;
 
   return (
     <>
       <TicketSetup
-        tiers={tiers}
-        otherOptions={otherOptions}
+        tiers={ofKind('TIER')}
+        addons={ofKind('ADDON')}
         maxPerOrder={maxPerOrder}
         programType={programType}
         published={published}
@@ -267,7 +309,10 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
         publishing={publishing}
         onNameChange={handleNameChange}
         onPriceChange={handlePriceChange}
+        onCapacityChange={handleCapacityChange}
+        onDescriptionChange={handleDescriptionChange}
         onCommit={handleCommit}
+        onSettingsChange={handleSettingsChange}
         onFreeConfirmedChange={handleFreeConfirmedChange}
         onAdd={handleAdd}
         onRemove={handleRemove}

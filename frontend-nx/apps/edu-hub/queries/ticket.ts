@@ -1,6 +1,6 @@
 import { gql } from '@apollo/client';
 
-// A course's Ticket (ADR 0010): tiers now, add-ons and questions to come. Read and written on the
+// A course's Ticket (ADR 0010): tiers and add-ons, questions to come. Read and written on the
 // course's Ticket tab; prices are cents, gross.
 
 export const TICKET_OPTION_FRAGMENT = gql`
@@ -130,8 +130,14 @@ export const TICKET_PURCHASE = gql`
 
 // Called once when the buyer continues to payment; answers with the Stripe checkout to go to.
 export const BUY_TICKET = gql`
-  mutation BuyTicket($courseId: Int!, $tierId: Int!, $acceptTerms: Boolean!, $returnUrl: String) {
-    buyTicket(courseId: $courseId, tierId: $tierId, acceptTerms: $acceptTerms, returnUrl: $returnUrl) {
+  mutation BuyTicket($courseId: Int!, $tierId: Int!, $addonIds: [Int!], $acceptTerms: Boolean!, $returnUrl: String) {
+    buyTicket(
+      courseId: $courseId
+      tierId: $tierId
+      addonIds: $addonIds
+      acceptTerms: $acceptTerms
+      returnUrl: $returnUrl
+    ) {
       success
       checkoutUrl
       orderId

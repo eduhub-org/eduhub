@@ -1,0 +1,102 @@
+table:
+  name: CourseEnrollmentTicketAddon
+  schema: public
+# Add-ons bought with a Ticket (ADR 0010). Written only by buyTicket (admin secret); buyers read
+# their own, organizers those of their courses.
+object_relationships:
+  - name: CourseEnrollment
+    using:
+      foreign_key_constraint_on: courseEnrollmentId
+  - name: Order
+    using:
+      foreign_key_constraint_on: orderId
+  - name: TicketOption
+    using:
+      foreign_key_constraint_on: ticketOptionId
+select_permissions:
+  - role: user_access
+    permission:
+      columns:
+        - id
+        - courseEnrollmentId
+        - orderId
+        - ticketOptionId
+        - priceAtPurchase
+        - vatRateAtPurchase
+        - created_at
+      filter:
+        CourseEnrollment:
+          userId:
+            _eq: X-Hasura-User-Id
+  - role: instructor_access
+    permission:
+      columns:
+        - id
+        - courseEnrollmentId
+        - orderId
+        - ticketOptionId
+        - priceAtPurchase
+        - vatRateAtPurchase
+        - created_at
+      filter:
+        CourseEnrollment:
+          Course:
+            CourseInstructors:
+              User:
+                id:
+                  _eq: X-Hasura-User-Id
+      allow_aggregations: true
+  - role: org_admin_access
+    permission:
+      columns:
+        - id
+        - courseEnrollmentId
+        - orderId
+        - ticketOptionId
+        - priceAtPurchase
+        - vatRateAtPurchase
+        - created_at
+      filter:
+        CourseEnrollment:
+          Course:
+            Program:
+              _or:
+                - _and:
+                    - type:
+                        _eq: EVENTS
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageEvents:
+                                _eq: true
+                - _and:
+                    - type:
+                        _eq: COURSES
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageCourses:
+                                _eq: true
+                - _and:
+                    - type:
+                        _eq: DEGREES
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageDegrees:
+                                _eq: true
+                # A settings admin manages every program type for their organization.
+                - Organization:
+                    OrganizationAdmins:
+                      _and:
+                        - userId:
+                            _eq: X-Hasura-User-Id
+                        - canManageSettings:
+                            _eq: true
+      allow_aggregations: true

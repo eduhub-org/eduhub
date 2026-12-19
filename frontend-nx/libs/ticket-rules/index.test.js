@@ -452,4 +452,22 @@ describe('buyerOnlyOrder', () => {
       ['tierMissing']
     );
   });
+
+  it('carries the buyer\'s add-ons into the bill', () => {
+    const ticket = {
+      tiers: [option('t', { price: 1000 })],
+      addons: [option('a', { price: 500, vat: '19' }), option('b', { price: 300 })],
+      questions: [],
+      maxPerOrder: 10,
+    };
+    const order = buyerOnlyOrder('t', ['a']);
+    assert.deepEqual(orderProblems(ticket, order, { selection: false }), []);
+    assert.deepEqual(
+      lineItems(ticket, order, 7).map((i) => [i.optionId, i.kind, i.price, i.vatRate]),
+      [
+        ['t', 'tier', 1000, 7],
+        ['a', 'addon', 500, 19],
+      ]
+    );
+  });
 });

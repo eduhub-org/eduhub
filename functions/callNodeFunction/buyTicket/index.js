@@ -17,11 +17,13 @@ import { createHasuraClient } from '../lib/hasura.js';
 import * as config from '../lib/config.js';
 
 /**
- * Buying a Ticket (ADR 0010, issue #2334), called once when the buyer continues to payment.
+ * Buying a Ticket (ADR 0010, issues #2334, #2335), called once when the buyer continues to
+ * payment.
  *
  * Loads the course's Ticket with its live sold and in-checkout counts, checks the purchase with
- * the shared Ticket rules, creates the Order and the buyer's enrollment (APPLIED, terms accepted
- * now) and opens a Stripe Checkout from the rules' line items. The Stripe webhook confirms the
+ * the shared Ticket rules, creates the Order, the buyer's enrollment (APPLIED, terms accepted
+ * now) and its add-ons, each with price and VAT at purchase, and opens a Stripe Checkout from the
+ * rules' line items. The Stripe webhook confirms the
  * enrollment and writes the invoice (frontend lib/stripeTicketOrder.ts).
  *
  * Nothing the browser says is trusted beyond the buyer's choice: the course must be on sale and
@@ -29,8 +31,10 @@ import * as config from '../lib/config.js';
  * with the admin secret, so authorization lives here.
  *
  * An open Order holds its places until its checkout ends (Order.expiresAt). Two buyers racing for
- * the last place both create their Order; the recount afterwards gives it to the earlier Order and
- * releases the later one.
+ * the last place of a tier or add-on both create their Order and its rows, then recount every place
+ * taken, their own included, and release their Order if the option is over capacity. Whoever
+ * recounts later always sees the other's rows, so a place is never sold twice; in a close race both
+ * may be refused, and the place is free again at once.
  *
  * Courses without a Ticket keep the Formbricks flow (createEnrollmentWithAddons,
  * createStripeCheckout).
@@ -173,23 +177,25 @@ const UPSERT_TICKET_ENROLLMENT = gql`
   }
 `;
 
-// The same places as ticket_option_sold_count and ticket_option_in_checkout_count, but of open
-// Orders only those up to this one: the earlier Order keeps a contested place.
+// Every place of each option now taken (ticket_option_sold_count and
+// ticket_option_in_checkout_count), read after this Order's own rows are written.
 const COUNT_TAKEN_TICKET_PLACES = gql`
-  query CountTakenTicketPlaces($optionId: Int!, $orderId: Int!, $now: timestamptz!) {
-    CourseEnrollment_aggregate(
-      where: {
-        ticketOptionId: { _eq: $optionId }
-        isTest: { _eq: false }
-        _or: [
-          { Order: { status: { _eq: COMPLETED } }, status: { _nin: [CANCELLED, ABORTED, REJECTED, EXPIRED] } }
-          { Order: { status: { _eq: OPEN }, expiresAt: { _gt: $now }, id: { _lte: $orderId } } }
-        ]
-      }
-    ) {
-      aggregate {
-        count
-      }
+  query CountTakenTicketPlaces($optionIds: [Int!]!) {
+    TicketOption(where: { id: { _in: $optionIds } }) {
+      id
+      capacity
+      soldCount
+      inCheckoutCount
+    }
+  }
+`;
+
+// Add-ons of the buyer's Ticket in this Order. A row of an earlier Order of the same enrollment
+// stays: it no longer counts, because the enrollment now belongs to this Order.
+const INSERT_TICKET_ADDONS = gql`
+  mutation InsertTicketAddons($addons: [CourseEnrollmentTicketAddon_insert_input!]!) {
+    insert_CourseEnrollmentTicketAddon(objects: $addons) {
+      affected_rows
     }
   }
 `;
@@ -296,10 +302,13 @@ async function stripeLineItem(stripe, item, option, courseTitle, taxRateId, logg
  */
 export default async function buyTicket(req, logger, { client: providedClient, stripe: providedStripe, now = () => new Date() } = {}) {
   const buyerId = req.body?.session_variables?.['x-hasura-user-id'];
-  const { courseId, tierId, acceptTerms, returnUrl } = req.body?.input ?? {};
+  const { courseId, tierId, addonIds = [], acceptTerms, returnUrl } = req.body?.input ?? {};
 
   if (!buyerId) return refuse('UNAUTHORIZED', 'Missing authenticated session user');
   if (!Number.isInteger(courseId) || !Number.isInteger(tierId)) return refuse('INVALID_INPUT', 'courseId and tierId are required');
+  if (addonIds !== null && !(Array.isArray(addonIds) && addonIds.every(Number.isInteger))) {
+    return refuse('INVALID_INPUT', 'addonIds must be a list of option ids');
+  }
 
   try {
     const client = providedClient ?? createHasuraClient();
@@ -330,7 +339,7 @@ export default async function buyTicket(req, logger, { client: providedClient, s
     const [enrollment] = course.CourseEnrollments ?? [];
     if (!enrollmentAllowsPurchase(enrollment)) return refuse('ALREADY_ENROLLED', 'Already enrolled in this course');
 
-    const order = buyerOnlyOrder(String(tierId));
+    const order = buyerOnlyOrder(String(tierId), (addonIds ?? []).map(String));
     const [problem] = orderProblems(ticket, order, { selection: false });
     if (problem) return refuse(messageKeyOf(problem.code), `The Order cannot be bought: ${problem.code}`);
 
@@ -338,7 +347,7 @@ export default async function buyTicket(req, logger, { client: providedClient, s
     const orgVatRate = organization?.defaultVatRate != null ? Number(organization.defaultVatRate) : null;
     const items = lineItems(ticket, order, orgVatRate);
     const total = items.reduce((sum, item) => sum + item.price, 0);
-    const [tierItem] = items;
+    const [tierItem, ...addonItems] = items;
 
     const frontendUrl = config.env('FRONTEND_URL')?.replace(/\/+$/, '');
     if (!frontendUrl) return refuse('FRONTEND_URL_NOT_CONFIGURED', 'Frontend URL not configured');
@@ -398,17 +407,29 @@ export default async function buyTicket(req, logger, { client: providedClient, s
         return refuse('ALREADY_ENROLLED', 'Already enrolled in this course');
       }
 
-      const tier = ticket.tiers.find((t) => t.id === tierItem.optionId);
-      if (tier.capacity !== null) {
-        const { CourseEnrollment_aggregate } = await client.request(COUNT_TAKEN_TICKET_PLACES, {
-          optionId: Number(tier.id),
-          orderId,
-          now: startedAt.toISOString(),
+      if (addonItems.length > 0) {
+        await client.request(INSERT_TICKET_ADDONS, {
+          addons: addonItems.map((item) => ({
+            courseEnrollmentId: upserted.insert_CourseEnrollment.returning[0].id,
+            orderId,
+            ticketOptionId: Number(item.optionId),
+            priceAtPurchase: item.price,
+            vatRateAtPurchase: item.vatRate,
+          })),
         });
-        if (CourseEnrollment_aggregate.aggregate.count > tier.capacity) {
-          logger.info('Ticket tier sold out to an earlier concurrent checkout', { orderId, optionId: tier.id });
+      }
+
+      const options = [...ticket.tiers, ...ticket.addons];
+      const limited = items.filter((item) => options.find((o) => o.id === item.optionId)?.capacity != null);
+      if (limited.length > 0) {
+        const { TicketOption: counted } = await client.request(COUNT_TAKEN_TICKET_PLACES, {
+          optionIds: [...new Set(limited.map((item) => Number(item.optionId)))],
+        });
+        const soldOut = counted.find((o) => o.capacity !== null && o.soldCount + o.inCheckoutCount > o.capacity);
+        if (soldOut) {
+          logger.info('Ticket option sold out to a concurrent checkout', { orderId, optionId: soldOut.id });
           await release();
-          return refuse('SOLD_OUT', 'The tier was sold out meanwhile');
+          return refuse('SOLD_OUT', 'An option was sold out meanwhile');
         }
       }
 

@@ -373,14 +373,15 @@ export function lineItems(ticket, order, orgVatRate) {
 }
 
 /**
- * An Order of one Ticket, for the buyer, of the given tier: all there is until Orders hold
- * several people (#2337).
+ * An Order of one Ticket, for the buyer, of the given tier and add-ons: all there is until Orders
+ * hold several people (#2337).
  * @param {string | null} tierId
+ * @param {string[]} [addonIds]
  * @returns {Order}
  */
-export const buyerOnlyOrder = (tierId) => ({
+export const buyerOnlyOrder = (tierId, addonIds = []) => ({
   buyerAttends: true,
-  people: [{ tierId, addonIds: [], answers: {}, name: '', email: '' }],
+  people: [{ tierId, addonIds, answers: {}, name: '', email: '' }],
 });
 
 /**

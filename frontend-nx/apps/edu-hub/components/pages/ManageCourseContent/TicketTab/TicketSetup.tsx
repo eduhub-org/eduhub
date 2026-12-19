@@ -1,7 +1,7 @@
 import { FC, ReactNode, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { MdArrowDownward, MdArrowUpward, MdCheckCircle, MdDelete } from 'react-icons/md';
-import { isPaid, publishProblems, type Problem, type Ticket } from '@opencampus/ticket-rules';
+import { isPaid, publishProblems, tidy, type Problem, type Ticket } from '@opencampus/ticket-rules';
 
 import { Button } from '../../../common/Button';
 import AddButton from '../../../common/AddButton';
@@ -9,18 +9,24 @@ import { useProgramTypeTranslations } from '../../../../hooks/useProgramTypeTran
 import { QuestionConfirmationDialog } from '../../../common/dialogs/QuestionConfirmationDialog';
 import { TicketOptionRow, toRulesTicket } from '../../../../helpers/ticket';
 import { TicketPurchaseForm } from '../../CourseContent/TicketPurchase/TicketPurchaseForm';
+import { OptionCounts, OptionMoreOptions, OptionSettings, takenOf } from './OptionMoreOptions';
 
-/** A tier being edited: the stored row with the price field's text as typed. */
-export interface TierDraft extends TicketOptionRow {
+/** A tier or add-on being edited: the stored row with the price and capacity fields' text as typed. */
+export interface OptionDraft extends TicketOptionRow {
   priceText: string;
   /** The price field holds no valid amount; `price` keeps the last valid one. */
   priceInvalid: boolean;
+  /** Empty = unlimited. */
+  capacityText?: string;
+  /** The capacity field holds no whole number; `capacity` keeps the last valid one. */
+  capacityInvalid?: boolean;
 }
 
+export type OptionKind = 'TIER' | 'ADDON';
+
 export interface TicketSetupProps {
-  tiers: TierDraft[];
-  /** The Ticket's other options (add-ons), not edited here yet but part of its checks. */
-  otherOptions?: TicketOptionRow[];
+  tiers: OptionDraft[];
+  addons?: OptionDraft[];
   maxPerOrder: number;
   published: boolean;
   /** The viewer may publish the course (admins and org admins; instructors may not). */
@@ -30,10 +36,14 @@ export interface TicketSetupProps {
   programType?: string | null;
   onNameChange: (id: number, name: string) => void;
   onPriceChange: (id: number, text: string) => void;
-  /** The field lost focus: save what was typed. */
+  onCapacityChange?: (id: number, text: string) => void;
+  onDescriptionChange?: (id: number, description: string) => void;
+  /** A field lost focus: save what was typed. */
   onCommit: (id: number) => void;
   onFreeConfirmedChange: (id: number, confirmed: boolean) => void;
-  onAdd: () => void;
+  /** VAT, condition or hidden changed: saved at once. */
+  onSettingsChange?: (id: number, change: Partial<OptionSettings>) => void;
+  onAdd: (kind: OptionKind) => void;
   onRemove: (id: number) => void;
   onMove: (id: number, direction: -1 | 1) => void;
   onPublish: () => void;
@@ -43,56 +53,70 @@ const inputClasses =
   'rounded border border-border-primary bg-transparent px-2 py-1 text-sm text-label-primary focus:border-brand focus:outline-none';
 
 /**
- * The Ticket tab's layout A (ADR 0010): the tier editor on the left; beside it, staying in view,
- * the checklist, the publish button and a live preview of what buyers choose from. Every edit
- * shows at once on the right; saving is the caller's job.
+ * The Ticket tab's layout A (ADR 0010): the tier and add-on editor on the left; beside it, staying
+ * in view, the checklist, the publish button and a live preview of what buyers choose from. Every
+ * edit shows at once on the right; saving is the caller's job.
  */
 export const TicketSetup: FC<TicketSetupProps> = (props) => {
   const t = useTranslations('manageCourse.ticket');
-  const ticket = toRulesTicket({
-    maxPerOrder: props.maxPerOrder,
-    TicketOptions: [...props.tiers, ...(props.otherOptions ?? [])],
-  });
+  const addons = props.addons ?? [];
+  const options = [...props.tiers, ...addons];
+  const ticket = toRulesTicket({ maxPerOrder: props.maxPerOrder, TicketOptions: options });
   const problems = publishProblems(ticket);
-  // A price field holding no valid amount is not saved, so it blocks publishing like a problem.
-  const priceInvalid = props.tiers.some((tier) => tier.priceInvalid);
-  const [removing, setRemoving] = useState<TierDraft | null>(null);
+  // A field holding no valid value is not saved, so it blocks publishing like a problem.
+  const fieldInvalid = options.some((o) => o.priceInvalid || o.capacityInvalid);
+  const [removing, setRemoving] = useState<OptionDraft | null>(null);
+  const removingKey = removing?.kind === 'ADDON' ? 'addon' : 'tier';
+
+  const section = (kind: OptionKind, list: OptionDraft[]) => {
+    const key = kind === 'ADDON' ? 'addon' : 'tier';
+    return (
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-xl font-semibold">{t(`${key}s_heading`)}</h2>
+          <p className="text-sm text-label-secondary">{t(`${key}s_hint`)}</p>
+        </div>
+        {list.map((option, index) => (
+          <OptionRow
+            {...props}
+            key={option.id}
+            option={option}
+            index={index}
+            count={list.length}
+            tiers={props.tiers}
+            addons={addons}
+            askFreeConfirmation={
+              kind === 'TIER' && isPaid(ticket) && option.price === 0 && !option.priceInvalid
+            }
+            onRemove={() => setRemoving(option)}
+          />
+        ))}
+        <AddButton title={t(`add_${key}`)} onClick={() => props.onAdd(kind)} />
+      </section>
+    );
+  };
 
   return (
     <div className="grid gap-8 text-label-primary lg:grid-cols-[1fr_24rem]">
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-xl font-semibold">{t('tiers_heading')}</h2>
-          <p className="text-sm text-label-secondary">{t('tiers_hint')}</p>
-        </div>
-        {props.tiers.map((tier, index) => (
-          <TierRow
-            key={tier.id}
-            tier={tier}
-            index={index}
-            count={props.tiers.length}
-            askFreeConfirmation={isPaid(ticket) && tier.price === 0 && !tier.priceInvalid}
-            {...props}
-            onRemove={() => setRemoving(tier)}
-          />
-        ))}
-        <AddButton title={t('add_tier')} onClick={props.onAdd} />
-      </section>
+      <div className="space-y-10">
+        {section('TIER', props.tiers)}
+        {section('ADDON', addons)}
+      </div>
 
       <aside className="space-y-4 lg:sticky lg:top-24 lg:h-fit">
-        <Checklist problems={problems} options={[...props.tiers, ...(props.otherOptions ?? [])]} />
+        <Checklist problems={problems} options={options} />
         <PublishArea
           programType={props.programType}
           published={props.published}
           canPublish={props.canPublish}
-          disabled={problems.length > 0 || priceInvalid || !!props.publishing}
+          disabled={problems.length > 0 || fieldInvalid || !!props.publishing}
           onPublish={props.onPublish}
         />
         <TicketPreview ticket={ticket} />
       </aside>
       <QuestionConfirmationDialog
         open={removing !== null}
-        question={t('delete_tier_question', { name: removing?.name || t('unnamed_tier') })}
+        question={t(`delete_${removingKey}_question`, { name: removing?.name || t('unnamed_tier') })}
         confirmationText={t('delete_tier_confirm')}
         onClose={() => setRemoving(null)}
         onConfirm={() => {
@@ -104,66 +128,100 @@ export const TicketSetup: FC<TicketSetupProps> = (props) => {
   );
 };
 
-interface TierRowProps extends TicketSetupProps {
-  tier: TierDraft;
+interface OptionRowProps extends Omit<TicketSetupProps, 'tiers' | 'addons'> {
+  option: OptionDraft;
   index: number;
   count: number;
+  tiers: OptionDraft[];
+  addons: OptionDraft[];
   askFreeConfirmation: boolean;
 }
 
-const TierRow: FC<TierRowProps> = ({ tier, index, count, askFreeConfirmation, ...on }) => {
+const OptionRow: FC<OptionRowProps> = ({ option, index, count, tiers, addons, askFreeConfirmation, ...on }) => {
   const t = useTranslations('manageCourse.ticket');
+  const key = option.kind === 'ADDON' ? 'addon' : 'tier';
+  const moveKey = option.kind === 'ADDON' ? 'addon_move' : 'move';
   const number = index + 1;
+  const taken = takenOf(option);
   return (
-    <div className="rounded border border-border-primary bg-bg-card p-3">
+    <div className={`rounded border border-border-primary bg-bg-card p-3 ${option.hidden ? 'opacity-70' : ''}`}>
       <div className="flex flex-wrap items-center gap-3">
         <input
           className={`${inputClasses} min-w-[12rem] flex-1`}
-          aria-label={t('tier_name_label', { number })}
-          placeholder={t('tier_name_placeholder')}
-          value={tier.name}
-          onChange={(e) => on.onNameChange(tier.id, e.target.value)}
-          onBlur={() => on.onCommit(tier.id)}
+          aria-label={t(`${key}_name_label`, { number })}
+          placeholder={t(`${key}_name_placeholder`)}
+          value={option.name}
+          onChange={(e) => on.onNameChange(option.id, e.target.value)}
+          onBlur={() => on.onCommit(option.id)}
         />
         <span className="inline-flex items-center rounded border border-border-primary focus-within:border-brand">
           <input
             className="w-24 bg-transparent px-2 py-1 text-right text-sm text-label-primary focus:outline-none"
             inputMode="decimal"
-            aria-label={t('tier_price_label', { number })}
-            aria-invalid={tier.priceInvalid}
-            value={tier.priceText}
-            onChange={(e) => on.onPriceChange(tier.id, e.target.value)}
-            onBlur={() => on.onCommit(tier.id)}
+            aria-label={t(`${key}_price_label`, { number })}
+            aria-invalid={option.priceInvalid}
+            value={option.priceText}
+            onChange={(e) => on.onPriceChange(option.id, e.target.value)}
+            onBlur={() => on.onCommit(option.id)}
           />
           <span className="pr-2 text-sm text-label-secondary">€</span>
         </span>
+        <input
+          className={`${inputClasses} w-24 text-right`}
+          inputMode="numeric"
+          aria-label={t('capacity_label', { name: option.name || t('unnamed_tier') })}
+          aria-invalid={!!option.capacityInvalid}
+          placeholder={t('capacity_placeholder')}
+          title={t('capacity_hint')}
+          value={option.capacityText ?? (option.capacity === null ? '' : String(option.capacity))}
+          onChange={(e) => on.onCapacityChange?.(option.id, e.target.value)}
+          onBlur={() => on.onCommit(option.id)}
+        />
         <div className="flex items-center gap-1">
-          <IconButton label={t('move_up', { number })} disabled={index === 0} onClick={() => on.onMove(tier.id, -1)}>
+          <IconButton
+            label={t(`${moveKey}_up`, { number })}
+            disabled={index === 0}
+            onClick={() => on.onMove(option.id, -1)}
+          >
             <MdArrowUpward />
           </IconButton>
           <IconButton
-            label={t('move_down', { number })}
+            label={t(`${moveKey}_down`, { number })}
             disabled={index === count - 1}
-            onClick={() => on.onMove(tier.id, 1)}
+            onClick={() => on.onMove(option.id, 1)}
           >
             <MdArrowDownward />
           </IconButton>
-          <IconButton label={t('delete_tier', { number })} onClick={() => on.onRemove(tier.id)}>
+          <IconButton
+            label={taken > 0 ? t('delete_bought_hint') : t(`delete_${key}`, { number })}
+            disabled={taken > 0}
+            onClick={() => on.onRemove(option.id)}
+          >
             <MdDelete />
           </IconButton>
         </div>
       </div>
-      {tier.priceInvalid && <p className="mt-1 text-xs text-error">{t('price_invalid')}</p>}
+      {option.priceInvalid && <p className="mt-1 text-xs text-error">{t('price_invalid')}</p>}
+      {option.capacityInvalid && <p className="mt-1 text-xs text-error">{t('capacity_invalid')}</p>}
+      <OptionCounts option={option} />
       {askFreeConfirmation && (
         <label className="mt-2 flex items-center gap-2 text-sm">
           <input
             type="checkbox"
-            checked={tier.freeConfirmed}
-            onChange={(e) => on.onFreeConfirmedChange(tier.id, e.target.checked)}
+            checked={option.freeConfirmed}
+            onChange={(e) => on.onFreeConfirmedChange(option.id, e.target.checked)}
           />
           {t('free_on_purpose')}
         </label>
       )}
+      <OptionMoreOptions
+        option={option}
+        tiers={tiers}
+        addons={addons}
+        onDescriptionChange={(text) => on.onDescriptionChange?.(option.id, text)}
+        onCommit={() => on.onCommit(option.id)}
+        onSettingsChange={(change) => on.onSettingsChange?.(option.id, change)}
+      />
     </div>
   );
 };
@@ -231,13 +289,15 @@ const PublishArea: FC<{
 };
 
 /**
- * The buying page as buyers will see it, live (ADR 0010). A tier can be picked to see the summary;
- * continuing is not possible here.
+ * The buying page as buyers will see it, live (ADR 0010). A tier and add-ons can be picked to see
+ * the summary; continuing is not possible here.
  */
 const TicketPreview: FC<{ ticket: Ticket }> = ({ ticket }) => {
   const t = useTranslations('manageCourse.ticket');
   const [tierId, setTierId] = useState<string | null>(null);
-  const offered = ticket.tiers.some((tier) => !tier.hidden && tier.id === tierId);
+  const [addonIds, setAddonIds] = useState<string[]>([]);
+  // What still fits the Ticket as edited: an option may have been hidden or deleted meanwhile.
+  const choice = tidy(ticket, { tierId, addonIds, answers: {}, name: '', email: '' });
   return (
     <div>
       <p className="mb-2 text-xs uppercase tracking-wide text-label-secondary">{t('preview_heading')}</p>
@@ -245,8 +305,10 @@ const TicketPreview: FC<{ ticket: Ticket }> = ({ ticket }) => {
         {ticket.tiers.some((tier) => !tier.hidden) ? (
           <TicketPurchaseForm
             ticket={ticket}
-            tierId={offered ? tierId : null}
+            tierId={choice.tierId}
             onTierChange={setTierId}
+            addonIds={choice.addonIds}
+            onAddonsChange={setAddonIds}
             account="preview"
             termsAccepted={false}
             layout="stacked"
