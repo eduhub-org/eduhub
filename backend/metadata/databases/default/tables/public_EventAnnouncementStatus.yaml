@@ -1,0 +1,5 @@
+table:
+  name: EventAnnouncementStatus
+  schema: public
+is_enum: true
+# Read by admins only (full access by default).

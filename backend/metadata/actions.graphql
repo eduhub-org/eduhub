@@ -1085,3 +1085,19 @@ type EnrollGuestForCourseResult {
   """The person already held a place; nothing was changed."""
   alreadyEnrolled: Boolean
 }
+
+type Query {
+  previewEventAnnouncement(
+    eventAnnouncementId: Int!
+  ): PreviewEventAnnouncementResult!
+}
+
+type PreviewEventAnnouncementResult {
+  success: Boolean!
+  error: String
+  messageKey: String
+  """Plain-text body of the Event Announcement"""
+  body: String
+  """HTML body of the Event Announcement (Matrix formatted_body)"""
+  formattedBody: String
+}

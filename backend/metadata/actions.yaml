@@ -897,6 +897,17 @@ actions:
     permissions:
       - role: user
     comment: Passages of the Assistant's knowledge index (rules, manual, glossary, locales, released code) closest to a question, ranked docs before code (issue #2195). Organization rules only of the asker's organizations.
+  - name: previewEventAnnouncement
+    definition:
+      kind: ""
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      timeout: 30
+      headers:
+        - name: Function-Name
+          value: previewEventAnnouncement
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+    comment: The full Event Announcement of a draft, rendered from the Event's current data with the posting template, for the News drafts page (issue 2347). Admins only.
 custom_types:
   enums: []
   input_objects:
@@ -979,4 +990,5 @@ custom_types:
     - name: SearchRausgegangenLocationsResult
     - name: RausgegangenLocation
     - name: SyncRausgegangenEventResult
+    - name: PreviewEventAnnouncementResult
   scalars: []
