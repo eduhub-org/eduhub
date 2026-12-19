@@ -87,7 +87,8 @@ frontend together. The shared Node function and deletion actions currently allow
 timeout is configured in `infrastructure/application/06_cloud-functions.tf`.
 Mail delivery requires no additional endpoint configuration.
 Matrix deactivation uses its own token, `MATRIX_SYNAPSE_ADMIN_TOKEN`
-(Terraform `matrix_synapse_admin_token`, secret `matrix-synapse-admin-token`),
+(secret `matrix-synapse-admin-token`, switched on with the setting
+`matrix_synapse_admin_token_enabled`),
 of a dedicated Synapse server-admin user. The room bot
 (`MATRIX_ADMIN_ACCESS_TOKEN`) stays a regular user. While Matrix is configured
 but this token is unset or lacks admin rights, deletion fails at the Matrix

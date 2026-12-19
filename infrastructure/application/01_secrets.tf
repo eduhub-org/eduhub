@@ -10,9 +10,15 @@
 #    - API keys (Zoom, Mailgun)
 #    - Service communication secrets (Cloud Functions, Hasura)
 #
-# 2. Secret versions for each secret
-#    - Each secret has a corresponding version resource that contains the actual data
-#    - Some secrets contain constructed values, others reference variables
+# 2. Secret values (ADR 0013, decision 3)
+#    - Terraform creates the secrets as empty containers and never sees the
+#      values of the secrets only the services read. They are added with
+#      `gcloud secrets versions add`, and every reference reads "latest".
+#    - Exception: the Cloud SQL passwords, which Terraform reads below to set
+#      them on the database users, and hasura_db_url, which it still writes
+#      from the Hasura password and the instance's private IP.
+#    - A "latest" reference to a secret without a version fails the
+#      deployment: set the value first, then the setting that references it.
 #
 # 3. IAM bindings for the default compute engine service account
 #    - All IAM bindings that grant the default compute service account 
@@ -25,8 +31,6 @@
 # organization and to keep service configurations self-contained.
 ###############################################################################
 
-
-
 # ===== NextAuth Secret =====
 resource "google_secret_manager_secret" "nextauth_secret" {
   provider  = google-beta
@@ -34,12 +38,6 @@ resource "google_secret_manager_secret" "nextauth_secret" {
   replication {
     auto {}
   }
-}
-
-resource "google_secret_manager_secret_version" "nextauth_secret" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.nextauth_secret.name
-  secret_data = var.nextauth_secret
 }
 
 # ===== Keycloak Hasura Client Secret =====
@@ -51,12 +49,6 @@ resource "google_secret_manager_secret" "keycloak_hasura_client_secret" {
   }
 }
 
-resource "google_secret_manager_secret_version" "keycloak_hasura_client_secret" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.keycloak_hasura_client_secret.name
-  secret_data = var.keycloak_hasura_client_secret
-}
-
 # ===== Keycloak Admin Password =====
 resource "google_secret_manager_secret" "keycloak_pw" {
   provider  = google-beta
@@ -64,12 +56,6 @@ resource "google_secret_manager_secret" "keycloak_pw" {
   replication {
     auto {}
   }
-}
-
-resource "google_secret_manager_secret_version" "keycloak_pw" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.keycloak_pw.name
-  secret_data = var.keycloak_pw
 }
 
 # ===== Keycloak DB Password =====
@@ -81,10 +67,25 @@ resource "google_secret_manager_secret" "keycloak_db_pw" {
   }
 }
 
-resource "google_secret_manager_secret_version" "keycloak_db_pw" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.keycloak_db_pw.name
-  secret_data = var.keycloak_db_pw
+# bootstrap.sh creates this secret, because its value must exist before the
+# first apply. On a new project the import adopts it instead of failing with
+# "already exists"; where the secret is in the state already, it does nothing.
+import {
+  to = google_secret_manager_secret.keycloak_db_pw
+  id = "projects/${var.project_id}/secrets/keycloak-db-pw"
+}
+
+# ===== Cloud SQL passwords, read to set them on the SQL users (03_databases.tf) =====
+# The Hasura password has no secret of its own here: bootstrap.sh creates
+# hasura-db-pw, and the services read hasura_db_url instead.
+data "google_secret_manager_secret_version" "keycloak_db_pw" {
+  provider = google-beta
+  secret   = google_secret_manager_secret.keycloak_db_pw.secret_id
+}
+
+data "google_secret_manager_secret_version" "hasura_db_pw" {
+  provider = google-beta
+  secret   = "hasura-db-pw"
 }
 
 # ===== Hasura Cloud Function Secret =====
@@ -96,12 +97,6 @@ resource "google_secret_manager_secret" "cloud_function" {
   }
 }
 
-resource "google_secret_manager_secret_version" "cloud_function" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.cloud_function.name
-  secret_data = var.hasura_cloud_function_secret
-}
-
 # ===== Hasura GraphQL Admin Key =====
 resource "google_secret_manager_secret" "hasura_graphql_admin_key" {
   provider  = google-beta
@@ -109,12 +104,6 @@ resource "google_secret_manager_secret" "hasura_graphql_admin_key" {
   replication {
     auto {}
   }
-}
-
-resource "google_secret_manager_secret_version" "hasura_graphql_admin_key" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.hasura_graphql_admin_key.name
-  secret_data = var.hasura_graphql_admin_key
 }
 
 # ===== Hasura DB URL =====
@@ -126,13 +115,21 @@ resource "google_secret_manager_secret" "hasura_db_url" {
   }
 }
 
+# bootstrap.sh creates this secret too, to give the terraform account read
+# access to it: the provider reads the version below back on every plan. See
+# the import of keycloak_db_pw above.
+import {
+  to = google_secret_manager_secret.hasura_db_url
+  id = "projects/${var.project_id}/secrets/hasura-db-url"
+}
+
 # sslmode=require: libpq defaults to "prefer", which silently falls back to
 # plaintext if TLS cannot be negotiated. Cloud SQL accepts TLS on the private IP
 # with its own server certificate, so no client certificate is needed.
 resource "google_secret_manager_secret_version" "hasura_db_url" {
   provider    = google-beta
   secret      = google_secret_manager_secret.hasura_db_url.name
-  secret_data = "postgres://${var.hasura_db_user}:${var.hasura_db_pw}@${google_sql_database_instance.default.private_ip_address}:5432/${google_sql_database.hasura.name}?sslmode=require"
+  secret_data = "postgres://${var.hasura_db_user}:${data.google_secret_manager_secret_version.hasura_db_pw.secret_data}@${google_sql_database_instance.default.private_ip_address}:5432/${google_sql_database.hasura.name}?sslmode=require"
 }
 
 # ===== Cloud Function Secrets =====
@@ -144,12 +141,6 @@ resource "google_secret_manager_secret" "zoom_api_key" {
   }
 }
 
-resource "google_secret_manager_secret_version" "zoom_api_key" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.zoom_api_key.name
-  secret_data = var.zoom_api_key
-}
-
 resource "google_secret_manager_secret" "zoom_api_secret" {
   provider  = google-beta
   secret_id = "zoom-api-secret"
@@ -158,24 +149,12 @@ resource "google_secret_manager_secret" "zoom_api_secret" {
   }
 }
 
-resource "google_secret_manager_secret_version" "zoom_api_secret" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.zoom_api_secret.name
-  secret_data = var.zoom_api_secret
-}
-
 resource "google_secret_manager_secret" "lms_password" {
   provider  = google-beta
   secret_id = "lms-password"
   replication {
     auto {}
   }
-}
-
-resource "google_secret_manager_secret_version" "lms_password" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.lms_password.name
-  secret_data = var.lms_password
 }
 
 # ===== Hasura Mail Password =====
@@ -187,12 +166,6 @@ resource "google_secret_manager_secret" "hasura_mail_pw" {
   }
 }
 
-resource "google_secret_manager_secret_version" "hasura_mail_pw" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.hasura_mail_pw.name
-  secret_data = var.hasura_mail_pw
-}
-
 # ===== Mailgun API Key =====
 resource "google_secret_manager_secret" "mailgun_api_key" {
   provider  = google-beta
@@ -200,12 +173,6 @@ resource "google_secret_manager_secret" "mailgun_api_key" {
   replication {
     auto {}
   }
-}
-
-resource "google_secret_manager_secret_version" "mailgun_api_key" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.mailgun_api_key.name
-  secret_data = var.mailgun_api_key
 }
 
 # ===== Formbricks API Key =====
@@ -217,12 +184,6 @@ resource "google_secret_manager_secret" "formbricks_api_key" {
   }
 }
 
-resource "google_secret_manager_secret_version" "formbricks_api_key" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.formbricks_api_key.name
-  secret_data = var.formbricks_api_key
-}
-
 # ===== Ghost Newsletter Credentials Encryption Key =====
 resource "google_secret_manager_secret" "ghost_newsletter_credentials_encryption_key" {
   provider  = google-beta
@@ -230,12 +191,6 @@ resource "google_secret_manager_secret" "ghost_newsletter_credentials_encryption
   replication {
     auto {}
   }
-}
-
-resource "google_secret_manager_secret_version" "ghost_newsletter_credentials_encryption_key" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.ghost_newsletter_credentials_encryption_key.name
-  secret_data = var.ghost_newsletter_credentials_encryption_key
 }
 
 # ===== Guest Token Secret =====
@@ -249,12 +204,6 @@ resource "google_secret_manager_secret" "guest_token_secret" {
   }
 }
 
-resource "google_secret_manager_secret_version" "guest_token_secret" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.guest_token_secret.name
-  secret_data = var.guest_token_secret
-}
-
 # ===== MCP Proposal Secret =====
 # Signs the Proposed Changes of the EduHub MCP server (pages/api/mcp, ADR 0006)
 # between propose and apply. Rotating it only invalidates proposals not yet applied.
@@ -266,12 +215,6 @@ resource "google_secret_manager_secret" "mcp_proposal_secret" {
   }
 }
 
-resource "google_secret_manager_secret_version" "mcp_proposal_secret" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.mcp_proposal_secret.name
-  secret_data = var.mcp_proposal_secret
-}
-
 # ===== Stripe Secret Key =====
 resource "google_secret_manager_secret" "stripe_secret_key" {
   provider  = google-beta
@@ -279,12 +222,6 @@ resource "google_secret_manager_secret" "stripe_secret_key" {
   replication {
     auto {}
   }
-}
-
-resource "google_secret_manager_secret_version" "stripe_secret_key" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.stripe_secret_key.name
-  secret_data = var.stripe_secret_key
 }
 
 # ===== Stripe Webhook Secret =====
@@ -296,12 +233,6 @@ resource "google_secret_manager_secret" "stripe_webhook_secret" {
   }
 }
 
-resource "google_secret_manager_secret_version" "stripe_webhook_secret" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.stripe_webhook_secret.name
-  secret_data = var.stripe_webhook_secret
-}
-
 # ===== Matrix Admin Access Token =====
 resource "google_secret_manager_secret" "matrix_admin_access_token" {
   provider  = google-beta
@@ -311,12 +242,6 @@ resource "google_secret_manager_secret" "matrix_admin_access_token" {
   }
 }
 
-resource "google_secret_manager_secret_version" "matrix_admin_access_token" {
-  provider    = google-beta
-  secret      = google_secret_manager_secret.matrix_admin_access_token.name
-  secret_data = var.matrix_admin_access_token
-}
-
 # ===== Matrix Synapse Admin Token (account deletion only) =====
 resource "google_secret_manager_secret" "matrix_synapse_admin_token" {
   provider  = google-beta
@@ -324,14 +249,6 @@ resource "google_secret_manager_secret" "matrix_synapse_admin_token" {
   replication {
     auto {}
   }
-}
-
-# Secret Manager rejects empty payloads, so the version only exists once the token is set.
-resource "google_secret_manager_secret_version" "matrix_synapse_admin_token" {
-  count       = var.matrix_synapse_admin_token != "" ? 1 : 0
-  provider    = google-beta
-  secret      = google_secret_manager_secret.matrix_synapse_admin_token.name
-  secret_data = var.matrix_synapse_admin_token
 }
 
 # =========================================================================================

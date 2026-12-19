@@ -171,9 +171,9 @@ The code adds the rest of what §14 UStG requires:
    - Click on your newly created webhook endpoint
    - Copy the **Signing secret** (starts with `whsec_...`)
 
-3. **Configure via Terraform**:
-   - Update Terraform variables with your Stripe test keys and webhook secret
-   - Secrets are stored in Google Secret Manager (see `infrastructure/application/01_secrets.tf`)
+3. **Configure the deployment**:
+   - Store the Stripe test secret key and the webhook secret as versions of the `stripe-secret-key` and `stripe-webhook-secret` secrets in Google Secret Manager, and set `stripe_publishable_key` in the deployment settings (see `infrastructure/README.md`)
+   - Terraform only creates the secrets (see `infrastructure/application/01_secrets.tf`)
    - Cloud functions automatically load secrets from Secret Manager (see `infrastructure/application/06_cloud-functions.tf`)
    - Frontend environment variables are set via Terraform (see `infrastructure/application/07_edu.tf`)
 
@@ -201,10 +201,10 @@ The code adds the rest of what §14 UStG requires:
 3. **Get Live Webhook Signing Secret**:
    - Copy the signing secret from your live webhook endpoint
 
-4. **Configure via Terraform**:
-   - Update Terraform variables with your Stripe live keys (`sk_live_...`, `pk_live_...`) and webhook secret
-   - Secrets are stored in Google Secret Manager
-   - Apply Terraform changes to update the infrastructure
+4. **Configure the deployment**:
+   - Store the live secret key (`sk_live_...`) and the webhook secret as new versions of `stripe-secret-key` and `stripe-webhook-secret` in Google Secret Manager
+   - Set the live publishable key (`pk_live_...`) as `stripe_publishable_key` in the deployment settings and apply
+   - Roll out the edu service and `call-node-function` (commands in `infrastructure/README.md`)
 
 ### 3. Docker Compose Configuration (Local Development Only)
 
@@ -231,7 +231,7 @@ Stripe secrets for staging and production are configured via Terraform:
 
 - **Secret definitions**: `infrastructure/application/01_secrets.tf`
   - Defines Google Secret Manager secrets for `stripe_secret_key` and `stripe_webhook_secret`
-  - Secrets are populated from Terraform variables
+  - The values are added in Secret Manager, not through Terraform (see `infrastructure/README.md`)
   
 - **Cloud function configuration**: `infrastructure/application/06_cloud-functions.tf`
   - Injects Stripe secrets into the `call_node_function` cloud function
@@ -241,10 +241,15 @@ Stripe secrets for staging and production are configured via Terraform:
   - Sets `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` as an environment variable for the frontend service
 
 To configure Stripe for staging/production:
-1. Set Terraform variables for Stripe keys and webhook secrets
-2. Apply Terraform changes: `terraform apply`
-3. Secrets are automatically stored in Google Secret Manager
-4. Services load secrets from Secret Manager at runtime
+1. Store the secret key and the webhook secret as versions of the
+   `stripe-secret-key` and `stripe-webhook-secret` secrets in Secret Manager
+2. Set `stripe_publishable_key` in the deployment settings (the
+   `terraform-tfvars` secret) and apply
+3. Roll out the edu service and `call-node-function`, which read the secrets
+   when an instance starts
+
+The commands are in `infrastructure/README.md` ("Setting and rotating a
+secret", "Deployment settings").
 
 ## Webhook Events
 
@@ -411,4 +416,4 @@ Stripe configuration for staging and production is managed via Terraform:
 - Secrets are stored in Google Secret Manager
 - Configured in `infrastructure/application/01_secrets.tf`
 - Injected into services via `infrastructure/application/06_cloud-functions.tf` and `07_edu.tf`
-- Use Terraform variables to set values, not `.env` files
+- Set the values in Secret Manager (`infrastructure/README.md`), not in `.env` files
