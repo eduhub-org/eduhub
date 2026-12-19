@@ -141,12 +141,13 @@ example `edu-staging`).
 | `zoom-api-key`, `zoom-api-secret`, `lms-password` | `call-python-function` | |
 | `matrix-admin-access-token` | `call-node-function`, `identity` | |
 | `matrix-synapse-admin-token` | `call-node-function`, `identity` | Optional: `matrix_synapse_admin_token_enabled`. |
+| `matrix-news-bot-access-token` | `call-node-function` | Optional: `matrix_news_bot_access_token_enabled`. The News bot's token (Event Announcements); never the room bot's or a server admin's. |
 | `assistant-llm-api-key` | edu, `call-node-function` (weekly summary) | Optional: `assistant_llm_api_key_enabled`, and only with `assistant_llm_provider = "ionos"`. |
 | `github-app-private-key` | edu, `call-node-function` | Optional: `github_reports_enabled`, and only with `github_app_id`, `github_app_installation_id` and `github_issue_repo` set. |
 | `github-app-webhook-secret` | edu | Optional, as the private key. |
 
 The table follows the code; when in doubt, search `application/` for the secret's resource
-name. All secrets except the four optional ones are referenced always, so each needs a
+name. All secrets except the five optional ones are referenced always, so each needs a
 version before the first full apply, also for a feature you don't use (store a placeholder
 such as `unused`).
 
@@ -287,6 +288,7 @@ whether anything references them, so Terraform never looks at a value:
 | Feature | Setting | Secrets that need a value first |
 |---|---|---|
 | Deleting Matrix accounts with a Synapse admin | `matrix_synapse_admin_token_enabled` | `matrix-synapse-admin-token` |
+| Posting Event Announcements as the News bot | `matrix_news_bot_access_token_enabled` | `matrix-news-bot-access-token` |
 | Assistant on IONOS (and its weekly summary) | `assistant_llm_api_key_enabled` | `assistant-llm-api-key` |
 | GitHub sync of Assistant reports | `github_reports_enabled` | `github-app-private-key`, `github-app-webhook-secret` |
 

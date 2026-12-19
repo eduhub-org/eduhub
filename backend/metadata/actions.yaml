@@ -918,7 +918,7 @@ actions:
           value: decideEventAnnouncement
         - name: Hasura-Secret
           value_from_env: HASURA_CLOUD_FUNCTION_SECRET
-    comment: An Approver approves or rejects an Announcement Draft and may edit its intro; the first decision counts (issue 2348). Admins only.
+    comment: An Approver approves or rejects an Announcement Draft and may edit its intro; the first decision counts (issue 2348). An approval after the posting time posts it right away, never within 24 hours of the First Session (issue 2349). Admins only.
 custom_types:
   enums: []
   input_objects:

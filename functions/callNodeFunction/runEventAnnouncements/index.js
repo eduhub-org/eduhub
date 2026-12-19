@@ -6,14 +6,19 @@ import { complete, summaryLlmConfig } from '../lib/summaryLlm.js';
 import * as config from '../lib/config.js';
 import { formatReminderDateTimeRange } from '../sendSessionReminders/index.js';
 import {
+  ANNOUNCEABLE_FIELDS,
   DRAFT_LEAD_DAYS,
+  POSTABLE_STATUSES,
   EVENT_ANNOUNCEMENT_COURSE_FIELDS,
   buildIntroMessages,
+  isAnnounceable,
   isAnnouncementRunHour,
   isDraftDue,
+  isPostingDue,
   isReminderDue,
   sameInstant,
 } from '../lib/eventAnnouncement.js';
+import { postEventAnnouncement } from '../lib/postEventAnnouncement.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const DRAFTED_MAIL_TYPE = 'EVENT_ANNOUNCEMENT_DRAFTED';
@@ -43,12 +48,7 @@ const GET_CANDIDATES = gql`
       }
     ) {
       ${EVENT_ANNOUNCEMENT_COURSE_FIELDS}
-      published
-      Program {
-        published
-        type
-        Organization { announceEvents }
-      }
+      ${ANNOUNCEABLE_FIELDS}
     }
   }
 `;
@@ -60,6 +60,8 @@ const GET_EXISTING = gql`
       courseId
       roomId
       status
+      generatedIntro
+      editedIntro
       firstSessionStart
       reminderSentAt
     }
@@ -104,13 +106,6 @@ const MARK_REMINDED = gql`
     }
   }
 `;
-
-/** A published Event in a published Program of an organization that announces its Events. */
-export const isAnnounceable = (course) =>
-  course.published === true &&
-  course.Program?.published === true &&
-  course.Program?.type === 'EVENTS' &&
-  course.Program?.Organization?.announceEvents === true;
 
 /** The Approver addresses from AppSettings, without blanks. */
 const approverEmails = (settings) =>
@@ -159,9 +154,13 @@ async function notifyApprovers({ templateType, approvers, course, eventAnnouncem
  * - drafts a rejected Event again, and emails the Approvers, once its First
  *   Session has moved; until then a rejected draft stays rejected (#2348);
  * - reminds the Approvers once of a draft still undecided REMINDER_LEAD_DAYS
- *   before the First Session, the day before posting day (#2348).
+ *   before the First Session, the day before posting day (#2348);
+ * - posts an approved announcement once its posting time has passed, as long
+ *   as the First Session is more than POSTING_FLOOR_HOURS away, and tries a
+ *   FAILED one again (#2349).
  * An empty room setting turns the feature off. An Event whose intro could not
- * be written is left for the next run.
+ * be written is left for the next run; without an intro model, drafts wait but
+ * approved announcements are still posted.
  */
 export default async function runEventAnnouncements(req, logger) {
   const now = new Date();
@@ -172,16 +171,15 @@ export default async function runEventAnnouncements(req, logger) {
     return { success: true, skipped: 'Not 09:00 in Berlin' };
   }
 
-  let llm;
+  // Drafts need the intro model; posting approved announcements does not.
+  let llm = null;
   try {
     llm = summaryLlmConfig();
+    if (!llm) logger.warn('Event Announcements: SUMMARY_LLM_PROVIDER is not set, so no drafts are written');
   } catch (error) {
-    logger.error('Event Announcements: the intro model is misconfigured', { error: error.message });
-    return { success: false, error: error.message };
-  }
-  if (!llm) {
-    logger.warn('Event Announcements: SUMMARY_LLM_PROVIDER is not set, so no drafts are written');
-    return { success: true, skipped: 'SUMMARY_LLM_PROVIDER is not set' };
+    logger.error('Event Announcements: the intro model is misconfigured, so no drafts are written', {
+      error: error.message,
+    });
   }
 
   const client = createHasuraClient();
@@ -203,10 +201,13 @@ export default async function runEventAnnouncements(req, logger) {
   let draftsCreated = 0;
   let emailsQueued = 0;
   let remindersSent = 0;
+  let posted = 0;
+  let postFailed = 0;
   let failed = 0;
 
   /** Writes the intro and saves it with `save`; returns the saved row's id, or null. */
   async function draft(course, save) {
+    if (!llm) return null;
     let intro;
     try {
       ({ text: intro } = await complete(llm, buildIntroMessages(course), { fakeText: FAKE_INTRO }));
@@ -298,8 +299,12 @@ export default async function runEventAnnouncements(req, logger) {
       remindersSent++;
       logger.info(`Event Announcements: reminding the Approvers of undecided announcement ${row.id}`);
       emailsQueued += await tellApprovers(REMINDER_MAIL_TYPE, course, row.id);
+    } else if (POSTABLE_STATUSES.includes(row.status) && isPostingDue(firstSessionStart, now)) {
+      const { status } = await postEventAnnouncement({ row, course, client, logger, now });
+      if (status === 'POSTED') posted++;
+      else postFailed++;
     }
   }
 
-  return { success: true, draftsCreated, remindersSent, emailsQueued, failed };
+  return { success: true, draftsCreated, remindersSent, posted, postFailed, emailsQueued, failed };
 }

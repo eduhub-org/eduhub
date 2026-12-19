@@ -18,6 +18,8 @@ export const EVENT_ANNOUNCEMENT_LIST = gql`
       generatedIntro
       editedIntro
       decidedAt
+      postedAt
+      postError
       DecidedByUser {
         id
         firstName
@@ -48,7 +50,9 @@ export const PREVIEW_EVENT_ANNOUNCEMENT = gql`
 /**
  * Approve or reject an Announcement Draft, optionally with an edited intro
  * (#2348). The first decision counts; a decided draft answers with
- * messageKey EVENT_ANNOUNCEMENT_ALREADY_DECIDED.
+ * messageKey EVENT_ANNOUNCEMENT_ALREADY_DECIDED. An approval after the
+ * posting time is posted right away (#2349): `status` is then POSTED, or
+ * FAILED with the `error`.
  */
 export const DECIDE_EVENT_ANNOUNCEMENT = gql`
   mutation DecideEventAnnouncement($eventAnnouncementId: Int!, $decision: String!, $intro: String) {

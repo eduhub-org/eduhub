@@ -4295,6 +4295,11 @@
       "preview_failed": "The preview could not be created.",
       "decided_by": "Decided by {name} on {date}",
       "decided_at": "Decided on {date}",
+      "waiting_for_posting": "Approved. It is posted at 09:00 five days before the first session, or right away if that time has passed, but not later than 24 hours before the first session.",
+      "posted_at": "Posted in the News Channel on {date}",
+      "post_failed": "Posting failed: {error}.",
+      "post_retry": "The daily run tries again at 09:00 until 24 hours before the first session.",
+      "not_posted_too_late": "It is no longer posted because less than 24 hours are left before the first session.",
       "intro_label": "Intro",
       "intro_hint": "Only the intro comes from the language model. Check it for invented details; everything below it comes from the event.",
       "approve": "Approve",
@@ -4302,7 +4307,7 @@
       "confirm": {
         "APPROVED": {
           "title": "Approve draft?",
-          "question": "The announcement for “{title}” will be approved with this intro. The decision can't be changed.",
+          "question": "The announcement for “{title}” will be approved with this intro. If its posting time (09:00, five days before the first session) has passed, it is posted right away. The decision can't be changed.",
           "confirm": "Approve"
         },
         "REJECTED": {

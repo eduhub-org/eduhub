@@ -4280,6 +4280,11 @@
       "preview_failed": "Die Vorschau konnte nicht erstellt werden.",
       "decided_by": "Entschieden von {name} am {date}",
       "decided_at": "Entschieden am {date}",
+      "waiting_for_posting": "Freigegeben. Die Ankündigung wird um 9:00 Uhr fünf Tage vor dem ersten Termin gepostet, oder sofort, wenn dieser Zeitpunkt vorbei ist, aber nicht später als 24 Stunden vor dem ersten Termin.",
+      "posted_at": "Im News Channel gepostet am {date}",
+      "post_failed": "Posten fehlgeschlagen: {error}.",
+      "post_retry": "Der tägliche Lauf versucht es um 9:00 Uhr erneut, bis 24 Stunden vor dem ersten Termin.",
+      "not_posted_too_late": "Die Ankündigung wird nicht mehr gepostet, weil weniger als 24 Stunden bis zum ersten Termin bleiben.",
       "intro_label": "Intro",
       "intro_hint": "Nur das Intro stammt vom Sprachmodell. Prüf es auf erfundene Angaben; alles darunter kommt aus dem Event.",
       "approve": "Freigeben",
@@ -4287,7 +4292,7 @@
       "confirm": {
         "APPROVED": {
           "title": "Entwurf freigeben?",
-          "question": "Die Ankündigung für „{title}“ wird mit diesem Intro freigegeben. Die Entscheidung lässt sich nicht ändern.",
+          "question": "Die Ankündigung für „{title}“ wird mit diesem Intro freigegeben. Ist ihr Zeitpunkt zum Posten (9:00 Uhr, fünf Tage vor dem ersten Termin) schon vorbei, wird sie sofort gepostet. Die Entscheidung lässt sich nicht ändern.",
           "confirm": "Freigeben"
         },
         "REJECTED": {

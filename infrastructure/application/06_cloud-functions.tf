@@ -83,6 +83,7 @@ locals {
     STRIPE_SECRET_KEY                           = google_secret_manager_secret.stripe_secret_key
     MATRIX_ADMIN_ACCESS_TOKEN                   = google_secret_manager_secret.matrix_admin_access_token
     MATRIX_SYNAPSE_ADMIN_TOKEN                  = google_secret_manager_secret.matrix_synapse_admin_token
+    MATRIX_NEWS_BOT_ACCESS_TOKEN                = google_secret_manager_secret.matrix_news_bot_access_token
     GHOST_NEWSLETTER_CREDENTIALS_ENCRYPTION_KEY = google_secret_manager_secret.ghost_newsletter_credentials_encryption_key
     GUEST_TOKEN_SECRET                          = google_secret_manager_secret.guest_token_secret
     HASURA_MAIL_PW                              = google_secret_manager_secret.hasura_mail_pw
@@ -102,6 +103,8 @@ locals {
   # A missing "latest" version would fail the deployment, so the Synapse admin
   # token is referenced only once its setting is on (value first, then setting).
   matrix_synapse_admin_token = var.matrix_synapse_admin_token_enabled ? [local.secret_env.MATRIX_SYNAPSE_ADMIN_TOKEN] : []
+  # The same for the News bot's token (Event Announcements).
+  matrix_news_bot_access_token = var.matrix_news_bot_access_token_enabled ? [local.secret_env.MATRIX_NEWS_BOT_ACCESS_TOKEN] : []
 
   # Plain environment of the units built from callNodeFunction's code.
   matrix_env = {
@@ -170,6 +173,8 @@ locals {
         local.summary_secrets,
         # GitHub report sync's nightly reconcile (12_github_reports.tf); empty while it is off.
         local.github_reports_function_secrets,
+        # Event Announcements (runEventAnnouncements, decideEventAnnouncement); empty while it is off.
+        local.matrix_news_bot_access_token,
       )
       service_account_email = google_service_account.custom_cloud_function_account.email
     }
@@ -584,6 +589,13 @@ resource "google_secret_manager_secret_iam_member" "call_node_function_matrix_sy
   role       = "roles/secretmanager.secretAccessor"
   member     = "serviceAccount:${google_service_account.custom_cloud_function_account.email}"
   depends_on = [google_secret_manager_secret.matrix_synapse_admin_token]
+}
+
+resource "google_secret_manager_secret_iam_member" "call_node_function_matrix_news_bot_access_token" {
+  secret_id  = google_secret_manager_secret.matrix_news_bot_access_token.id
+  role       = "roles/secretmanager.secretAccessor"
+  member     = "serviceAccount:${google_service_account.custom_cloud_function_account.email}"
+  depends_on = [google_secret_manager_secret.matrix_news_bot_access_token]
 }
 
 resource "google_secret_manager_secret_iam_member" "call_node_function_ghost_encryption_key" {

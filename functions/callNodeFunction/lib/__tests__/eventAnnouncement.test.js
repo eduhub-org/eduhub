@@ -1,8 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  announcementFacts,
   buildIntroMessages,
   isAnnouncementRunHour,
   isDraftDue,
+  isPostingDue,
   isReminderDue,
   renderEventAnnouncement,
 } from '../eventAnnouncement.js';
@@ -187,6 +189,75 @@ describe('isReminderDue', () => {
   it('is no longer due once the draft could not be posted (less than 24 hours left)', () => {
     expect(isReminderDue('2027-01-08T08:00:01Z', now)).toBe(true);
     expect(isReminderDue('2027-01-08T07:59:59Z', now)).toBe(false);
+  });
+});
+
+describe('isPostingDue', () => {
+  // 09:00 in Berlin on Thursday, 7 January 2027.
+  const nine = new Date('2027-01-07T08:00:00Z');
+
+  it('is due from 09:00 in Berlin five calendar days before the First Session', () => {
+    // 19:00 in Berlin on the 12th: five calendar days, though more than 5 × 24 hours.
+    expect(isPostingDue('2027-01-12T18:00:00Z', nine)).toBe(true);
+    // 00:30 in Berlin on the 13th: six days.
+    expect(isPostingDue('2027-01-12T23:30:00Z', nine)).toBe(false);
+    expect(isPostingDue(null, nine)).toBe(false);
+  });
+
+  it('is not due on posting day before 09:00 in Berlin', () => {
+    expect(isPostingDue('2027-01-12T18:00:00Z', new Date('2027-01-07T07:59:59Z'))).toBe(false);
+    expect(isPostingDue('2027-01-12T18:00:00Z', new Date('2027-01-07T15:00:00Z'))).toBe(true);
+  });
+
+  it('stays due after posting day, so a missed run or a late approval is caught up', () => {
+    expect(isPostingDue('2027-01-09T18:00:00Z', nine)).toBe(true);
+    // Before 09:00 on a later day, the posting time has passed as well.
+    expect(isPostingDue('2027-01-09T18:00:00Z', new Date('2027-01-07T06:00:00Z'))).toBe(true);
+  });
+
+  it('is never due less than 24 hours before the First Session', () => {
+    expect(isPostingDue('2027-01-08T08:00:01Z', nine)).toBe(true);
+    expect(isPostingDue('2027-01-08T07:59:59Z', nine)).toBe(false);
+  });
+
+  it('counts 09:00 in Berlin summer time too', () => {
+    expect(isPostingDue('2027-07-12T16:00:00Z', new Date('2027-07-07T07:00:00Z'))).toBe(true);
+    expect(isPostingDue('2027-07-12T16:00:00Z', new Date('2027-07-07T06:59:59Z'))).toBe(false);
+  });
+});
+
+describe('announcementFacts', () => {
+  it('records the First Session\'s time and resolved places, without meeting links', () => {
+    const event = buildEvent({
+      Sessions: [
+        session(1, '2027-01-14T17:00:00Z', '2027-01-14T19:00:00Z', {
+          SessionAddresses: [
+            { address: 'Wissenschaftspark, Kiel', locationOption: 'INPERSON' },
+            { locationOption: 'ONLINE', OnlineMeetingLink: { url: 'https://zoom.us/j/123' } },
+          ],
+        }),
+        session(2, '2027-01-21T17:00:00Z', null, {
+          SessionAddresses: [{ address: 'Somewhere else', locationOption: 'INPERSON' }],
+        }),
+      ],
+    });
+
+    const facts = announcementFacts(event);
+
+    expect(facts).toEqual({
+      firstSessionStart: '2027-01-14T17:00:00Z',
+      firstSessionEnd: '2027-01-14T19:00:00Z',
+      places: ['Wissenschaftspark, Kiel', 'Online'],
+    });
+    expect(JSON.stringify(facts)).not.toContain('zoom.us');
+  });
+
+  it('has no places and no end when the First Session has none', () => {
+    expect(announcementFacts(buildEvent({ Sessions: [session(1, '2027-01-14T17:00:00Z', null)] }))).toEqual({
+      firstSessionStart: '2027-01-14T17:00:00Z',
+      firstSessionEnd: null,
+      places: [],
+    });
   });
 });
 

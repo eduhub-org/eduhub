@@ -251,6 +251,15 @@ resource "google_secret_manager_secret" "matrix_synapse_admin_token" {
   }
 }
 
+# ===== Matrix News bot token (Event Announcements) =====
+resource "google_secret_manager_secret" "matrix_news_bot_access_token" {
+  provider  = google-beta
+  secret_id = "matrix-news-bot-access-token"
+  replication {
+    auto {}
+  }
+}
+
 # =========================================================================================
 # IAM bindings for default compute engine service account
 #
