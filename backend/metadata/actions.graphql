@@ -1089,6 +1089,8 @@ type EnrollGuestForCourseResult {
 type Query {
   previewEventAnnouncement(
     eventAnnouncementId: Int!
+    """Intro to render instead of the stored one, e.g. while an Approver edits it"""
+    intro: String
   ): PreviewEventAnnouncementResult!
 }
 
@@ -1100,4 +1102,22 @@ type PreviewEventAnnouncementResult {
   body: String
   """HTML body of the Event Announcement (Matrix formatted_body)"""
   formattedBody: String
+}
+
+type Mutation {
+  decideEventAnnouncement(
+    eventAnnouncementId: Int!
+    """APPROVED or REJECTED"""
+    decision: String!
+    """The edited intro; omitted, the generated intro is kept"""
+    intro: String
+  ): DecideEventAnnouncementResult!
+}
+
+type DecideEventAnnouncementResult {
+  success: Boolean!
+  error: String
+  messageKey: String
+  """The status after the decision"""
+  status: String
 }

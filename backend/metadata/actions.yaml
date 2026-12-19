@@ -908,6 +908,17 @@ actions:
         - name: Hasura-Secret
           value_from_env: HASURA_CLOUD_FUNCTION_SECRET
     comment: The full Event Announcement of a draft, rendered from the Event's current data with the posting template, for the News drafts page (issue 2347). Admins only.
+  - name: decideEventAnnouncement
+    definition:
+      kind: synchronous
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      timeout: 30
+      headers:
+        - name: Function-Name
+          value: decideEventAnnouncement
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+    comment: An Approver approves or rejects an Announcement Draft and may edit its intro; the first decision counts (issue 2348). Admins only.
 custom_types:
   enums: []
   input_objects:
@@ -991,4 +1002,5 @@ custom_types:
     - name: RausgegangenLocation
     - name: SyncRausgegangenEventResult
     - name: PreviewEventAnnouncementResult
+    - name: DecideEventAnnouncementResult
   scalars: []
