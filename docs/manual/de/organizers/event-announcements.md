@@ -4,7 +4,7 @@ slug: organizers/event-announcements
 audience: [admin]
 order: 70
 language: de
-summary: Wie Admins den News Channel und die Approver für Event-Ankündigungen festlegen, pro Organisation bestimmen, ob ihre Events angekündigt werden, und die Entwürfe auf der Seite News-Entwürfe finden.
+summary: Wie Admins den News Channel und die Approver für Event-Ankündigungen festlegen, pro Organisation bestimmen, ob ihre Events angekündigt werden, und die Entwürfe auf der Seite News-Entwürfe freigeben oder ablehnen.
 ---
 
 Eine **Event-Ankündigung** stellt ein öffentliches Event ein paar Tage vor seinem ersten Termin im **News Channel** vor, einem Raum auf dem opencampus.sh-Chatserver. Die Fakten (wann, wo, wer spricht, was Du mitnimmst, der Link) kommen immer aus dem Event selbst; nur eine kurze Einleitung wird generiert. Gepostet wird erst, wenn ein **Approver** den Entwurf freigegeben hat. Die Einstellungen dafür nehmen Admins an zwei Stellen vor; die Entwürfe stehen auf der Seite **News-Entwürfe**.
@@ -37,7 +37,7 @@ Die Einleitung schreibt ein Sprachmodell, und zwar nur aus der **Kurzbeschreibun
 
 ## News-Entwürfe
 
-Die Seite **News-Entwürfe** findest Du im Menü unter **Verwaltung**. Jeder Eintrag zeigt das Event, seinen ersten Termin, den Status und eine Vorschau der vollständigen Ankündigung, so wie sie gepostet würde:
+Die Seite **News-Entwürfe** findest Du im Menü unter **Verwaltung**. Jeder Eintrag zeigt das Event, seinen ersten Termin, den Status, wer wann entschieden hat, und eine Vorschau der vollständigen Ankündigung, so wie sie gepostet würde:
 
 - Titel und Einleitung
 - 📅 alle Termine, bei mehr als vier Terminen „ab <Datum>, N Termine“
@@ -48,4 +48,18 @@ Die Seite **News-Entwürfe** findest Du im Menü unter **Verwaltung**. Jeder Ein
 
 Eine Zeile, für die das Event keine Angaben hat, fehlt. Termine, Ort und Referent:innen kommen immer aktuell aus dem Event: Änderst Du sie dort, ändert sich auch die Vorschau.
 
-Freigeben, Bearbeiten und Ablehnen ist auf dieser Seite noch nicht möglich, und gepostet wird noch nichts.
+## Freigeben oder ablehnen
+
+Solange über einen Entwurf noch niemand entschieden hat, steht über der Vorschau seine **Intro**:
+
+- Du kannst das Intro bearbeiten. Die Vorschau zeigt Deine Änderung kurz nachdem Du aufhörst zu tippen. Nur das Intro stammt vom Sprachmodell; prüf es auf Angaben, die nicht im Event stehen.
+- **Freigeben** gibt den Entwurf mit dem Intro frei, so wie es gerade im Feld steht.
+- **Ablehnen** lehnt ihn ab; das Event wird dann nicht angekündigt.
+
+Beides fragt vorher nach und lässt sich danach nicht mehr ändern. Die erste Entscheidung zählt: Hat schon jemand anderes entschieden, wird Deine Entscheidung nicht gespeichert und die Seite zeigt die getroffene. Danach stehen beim Eintrag der Status und **Entschieden von <Name> am <Datum>**.
+
+Ein abgelehnter Entwurf bleibt abgelehnt, auch wenn Du das Event änderst. Nur wenn sich sein erster Termin verschiebt, entsteht ein neuer Entwurf, sobald der neue erste Termin höchstens sieben Tage entfernt ist, und die Approver bekommen wieder eine E-Mail.
+
+Hat sechs Tage vor dem ersten Termin, am Tag vor dem Posten, noch niemand entschieden, bekommen alle Approver einmal eine Erinnerung per E-Mail. Ohne Freigabe wird nichts gepostet.
+
+Freigegebene Ankündigungen werden noch nicht im News Channel gepostet; das kommt in einem nächsten Schritt.
