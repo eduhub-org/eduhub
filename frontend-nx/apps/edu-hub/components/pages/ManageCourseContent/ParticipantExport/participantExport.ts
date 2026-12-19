@@ -13,10 +13,15 @@ export interface ExportParticipant {
   email: string;
   status: string;
   userId?: string;
+  /** Who bought the Ticket, when it was someone else (#2337); empty otherwise. */
+  buyerName: string;
+  buyerEmail: string;
 }
 
 interface EnrollmentLike {
   status: string;
+  buyerName?: string | null;
+  buyerEmail?: string | null;
   User: {
     id?: string;
     firstName: string | null;
@@ -29,13 +34,15 @@ interface EnrollmentLike {
 
 /** A linked Organization wins; the free text (e.g. from guests) is the fallback. */
 export const toExportParticipants = (enrollments: EnrollmentLike[]): ExportParticipant[] =>
-  enrollments.map(({ status, User }) => ({
+  enrollments.map(({ status, User, buyerName, buyerEmail }) => ({
     firstName: User.firstName ?? '',
     lastName: User.lastName ?? '',
     organization: User.Organization?.name || User.organizationName || '',
     email: User.email ?? '',
     status,
     userId: User.id,
+    buyerName: buyerName ?? '',
+    buyerEmail: buyerEmail ?? '',
   }));
 
 /* -------------------------------------------------------------------- CSV */

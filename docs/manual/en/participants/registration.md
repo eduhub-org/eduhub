@@ -4,7 +4,7 @@ slug: participants/registration
 audience: [participant]
 order: 10
 language: en
-summary: How to register for a course or apply for one, what happens next, paid courses, buying a Ticket, and registering without an account.
+summary: How to register for a course or apply for one, what happens next, paid courses, buying a Ticket for yourself and others, and registering without an account.
 ---
 
 ## Logging in
@@ -48,6 +48,17 @@ Some courses sell **Tickets**: the course page lists ticket types such as "Stude
 2. If you are not logged in yet, click **Log in to continue**. Your choice is kept while you log in, and you come back to the buying page.
 3. Under **Your order** you see what you chose and the **Total**. Accept the terms and conditions; this also confirms that you have taken note of the privacy policy. **Still missing** lists what you have to do before you can continue.
 4. Click **Continue to payment** and pay by card or SEPA direct debit. A free ticket type reads **Register** instead and confirms you at once, without payment.
+
+### Tickets for other people
+
+On courses where everyone who registers gets a place, you can buy Tickets for other people in the same order, for example for colleagues or your children:
+
+- **Add a person** adds a block with its own ticket type, **Name** and **Email**. The bin removes a person again. The course decides how many people one order may hold.
+- **I'm taking part myself** is ticked: you get a place too. Untick it to pay without taking a place, for example as an employer or a parent.
+- Places that earlier people in your order chose count for the next person: a ticket type whose last places you already chose reads **None left**.
+- **Your order** lists every person's ticket and the total. You pay once for everyone and get one invoice.
+
+Each other person is registered under their name and email: with their account if they have one, otherwise as a guest without an account. Once the order is paid, they get an email saying that you registered them, with the date and place. If one of them is already registered, checking out tells you who.
 
 Once the payment is completed your place is confirmed, and your invoice comes by email. With a direct debit your place is confirmed straight away and the invoice is marked paid once the money has been collected. No place is held for you while you choose: only after **Continue to payment** is it kept for you, for about 30 minutes. If you cancel the payment or don't finish it in time, the place goes back on sale and you can buy again from the course page.
 

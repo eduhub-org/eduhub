@@ -67,6 +67,7 @@ const ManageEmailTemplateEditor: FC<ManageEmailTemplateEditorProps> = ({ templat
         '\\[Course:DateTime\\]': '26.11.2026, 18:00–20:00',
         '\\[Course:LocationList\\]': '<ul><li>Kiel – ZBW (Düsternbrooker Weg 120, 24105 Kiel)</li><li>Online</li></ul>',
         '\\[Enrollment:CreatedAt\\]': '10. Januar 2024',
+        '\\[Order:BuyerName\\]': 'Bea Buyer',
         '\\[Enrollment:ExpirationDate\\]': '25. Januar 2024',
         '\\[Enrollment:CourseLink\\]': 'https://edu.opencampus.sh/course/123',
         '\\[Session:Title\\]': 'Introduction Session',

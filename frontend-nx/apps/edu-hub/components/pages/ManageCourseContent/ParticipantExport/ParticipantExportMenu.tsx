@@ -100,10 +100,28 @@ export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId
         if (kind === 'csv') {
           const statusLabel = (status: string) =>
             ['REGISTERED', 'CONFIRMED', 'COMPLETED'].includes(status) ? t(`statuses.${status}`) : status;
+          // The buyer columns only when someone's Ticket was bought by someone else (#2337).
+          const withBuyer = participants.some((p) => p.buyerName || p.buyerEmail);
+          const buyerColumns = (p: { buyerName: string; buyerEmail: string }) =>
+            withBuyer ? [p.buyerName, p.buyerEmail] : [];
           const csv = buildCsv(
             [
-              [t('last_name'), t('first_name'), t('organization'), t('email'), t('status')],
-              ...participants.map((p) => [p.lastName, p.firstName, p.organization, p.email, statusLabel(p.status)]),
+              [
+                t('last_name'),
+                t('first_name'),
+                t('organization'),
+                t('email'),
+                t('status'),
+                ...(withBuyer ? [t('buyer'), t('buyer_email')] : []),
+              ],
+              ...participants.map((p) => [
+                p.lastName,
+                p.firstName,
+                p.organization,
+                p.email,
+                statusLabel(p.status),
+                ...buyerColumns(p),
+              ]),
             ],
             locale === 'de' ? ';' : ','
           );

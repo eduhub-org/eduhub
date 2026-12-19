@@ -69,9 +69,26 @@ const course = (fields = {}) => ({
  * A Hasura stand-in that answers by operation name. `takenAfterInsert` is what the recount after
  * creating the Order sees (places taken up to and including this Order).
  */
-function createClient({ courseRow = course(), takenAfterInsert = 1, upsertedRows = 1, openTicketCheckouts = 0 } = {}) {
-  const request = jest.fn(async (document) => {
+function createClient({
+  courseRow = course(),
+  takenAfterInsert = 1,
+  upsertedRows = 1,
+  openTicketCheckouts = 0,
+  usersByEmail = {},
+  peopleEnrollments = [],
+} = {}) {
+  let guestCount = 0;
+  const request = jest.fn(async (document, variables) => {
     switch (operationName(document)) {
+      case 'FindGuestUsersByEmail': {
+        const email = variables.email.replace(/\\(.)/g, '$1');
+        return { User: usersByEmail[email] ?? [] };
+      }
+      case 'InsertTicketGuestUser':
+        guestCount += 1;
+        return { insert_User_one: { id: `guest-${guestCount}` } };
+      case 'GetTicketPeopleEnrollments':
+        return { CourseEnrollment: peopleEnrollments };
       case 'GetTicketPurchase':
         return {
           Course_by_pk: courseRow && { ...courseRow, openTicketCheckouts: { aggregate: { count: openTicketCheckouts } } },
@@ -458,5 +475,272 @@ describe('buyTicket: return address', () => {
 
     expect(result.success).toBe(true);
     expect(variablesOf(client, 'InsertTicketOrder')[0].returnUrl).toBeNull();
+  });
+});
+
+describe('buyTicket: several Tickets in one Order', () => {
+  const person = (fields = {}) => ({ tierId: '1', addonIds: [], answers: {}, name: '', email: '', ...fields });
+  const orderOf = (people, buyerAttends = true) => ({ buyerAttends, people });
+
+  it('creates a guest for a new email and an existing user for a known one, all in the Order', async () => {
+    const client = createClient({
+      usersByEmail: {
+        'ken@example.org': [{ id: 'user-ken', status: 'ACTIVE', firstName: 'Ken', lastName: 'Known' }],
+      },
+    });
+    const stripe = createStripe();
+
+    const result = await buy(
+      {
+        tierId: undefined,
+        order: orderOf([
+          person(),
+          person({ tierId: '2', name: 'Anna Maria Neu', email: ' Anna@Example.org ' }),
+          person({ name: 'Ken Known', email: 'ken@example.org' }),
+        ]),
+      },
+      { client, stripe }
+    );
+
+    expect(result).toMatchObject({ success: true, orderId: ORDER_ID });
+    expect(variablesOf(client, 'InsertTicketGuestUser')).toEqual([
+      { firstName: 'Anna Maria', lastName: 'Neu', email: 'anna@example.org' },
+    ]);
+    expect(variablesOf(client, 'UpsertTicketEnrollment')).toEqual([
+      expect.objectContaining({ userId: BUYER_ID, orderId: ORDER_ID, ticketOptionId: 1, priceAtPurchase: 4900 }),
+      expect.objectContaining({ userId: 'guest-1', orderId: ORDER_ID, ticketOptionId: 2, priceAtPurchase: 2900 }),
+      expect.objectContaining({ userId: 'user-ken', orderId: ORDER_ID, ticketOptionId: 1, priceAtPurchase: 4900 }),
+    ]);
+    expect(variablesOf(client, 'InsertTicketOrder')).toEqual([expect.objectContaining({ userId: BUYER_ID })]);
+    const [config] = stripe.checkout.sessions.create.mock.calls[0];
+    expect(config.line_items.map((item) => item.price_data.unit_amount)).toEqual([4900, 2900, 4900]);
+  });
+
+  it('reuses an existing guest record for its email', async () => {
+    const client = createClient({
+      usersByEmail: { 'gus@example.org': [{ id: 'guest-gus', status: 'GUEST', firstName: 'Gus', lastName: 'Guest' }] },
+    });
+
+    const result = await buy(
+      { order: orderOf([person(), person({ name: 'Gus Guest', email: 'gus@example.org' })]) },
+      { client }
+    );
+
+    expect(result.success).toBe(true);
+    expect(operations(client)).not.toContain('InsertTicketGuestUser');
+    expect(variablesOf(client, 'UpsertTicketEnrollment').map((v) => v.userId)).toEqual([BUYER_ID, 'guest-gus']);
+  });
+
+  it('lets the buyer pay without taking a place', async () => {
+    const client = createClient({
+      courseRow: course({ CourseEnrollments: [{ id: 1, status: 'CONFIRMED', Order: null }] }),
+    });
+
+    const result = await buy(
+      { order: orderOf([person({ name: 'Kim Kind', email: 'kim@example.org' })], false) },
+      { client }
+    );
+
+    expect(result.success).toBe(true);
+    expect(variablesOf(client, 'UpsertTicketEnrollment').map((v) => v.userId)).toEqual(['guest-1']);
+    expect(variablesOf(client, 'InsertTicketOrder')[0].userId).toBe(BUYER_ID);
+  });
+
+  it('refuses more Tickets than the course allows in one Order', async () => {
+    const client = createClient({
+      courseRow: course({ Ticket: { id: 5, maxPerOrder: 2, TicketOptions: [tier(1)] } }),
+    });
+
+    const result = await buy(
+      {
+        order: orderOf([
+          person(),
+          person({ name: 'A B', email: 'a@example.org' }),
+          person({ name: 'C D', email: 'c@example.org' }),
+        ]),
+      },
+      { client }
+    );
+
+    expect(result).toMatchObject({ success: false, messageKey: 'TOO_MANY_TICKETS' });
+    expect(operations(client)).not.toContain('InsertTicketOrder');
+    expect(operations(client)).not.toContain('InsertTicketGuestUser');
+  });
+
+  it('counts the places chosen earlier in the Order against the capacity', async () => {
+    const client = createClient({
+      courseRow: course({ Ticket: { id: 5, maxPerOrder: 10, TicketOptions: [tier(1, { capacity: 1 }), tier(2)] } }),
+    });
+
+    const result = await buy(
+      { order: orderOf([person(), person({ name: 'A B', email: 'a@example.org' })]) },
+      { client }
+    );
+
+    expect(result).toMatchObject({ success: false, messageKey: 'SOLD_OUT', personIndex: 1 });
+  });
+
+  it('refuses when the course has fewer places left than people in the Order', async () => {
+    const client = createClient({ courseRow: course({ maxParticipants: 3, activeParticipantCount: 2 }) });
+
+    const result = await buy(
+      { order: orderOf([person(), person({ name: 'A B', email: 'a@example.org' })]) },
+      { client }
+    );
+
+    expect(result).toMatchObject({ success: false, messageKey: 'COURSE_FULL' });
+  });
+
+  it.each([
+    ['a missing name', person({ email: 'a@example.org' }), 'NAME_MISSING'],
+    ['an invalid email', person({ name: 'A B', email: 'a@example' }), 'EMAIL_INVALID'],
+  ])('refuses %s with the person it concerns', async (_label, other, messageKey) => {
+    const client = createClient();
+
+    const result = await buy({ order: orderOf([person(), other]) }, { client });
+
+    expect(result).toMatchObject({ success: false, messageKey, personIndex: 1 });
+    expect(operations(client)).not.toContain('InsertTicketOrder');
+  });
+
+  it("refuses the buyer's own email for another person when the buyer takes part", async () => {
+    const client = createClient({
+      usersByEmail: { 'buyer@example.org': [{ id: BUYER_ID, status: 'ACTIVE', firstName: 'Bea', lastName: 'Buyer' }] },
+    });
+
+    const result = await buy(
+      { order: orderOf([person(), person({ name: 'Bea Buyer', email: 'buyer@example.org' })]) },
+      { client }
+    );
+
+    expect(result).toMatchObject({ success: false, messageKey: 'DUPLICATE_EMAIL', personIndex: 1 });
+  });
+
+  it('refuses a person who already has a place in the course', async () => {
+    const client = createClient({
+      usersByEmail: { 'ken@example.org': [{ id: 'user-ken', status: 'ACTIVE', firstName: 'Ken', lastName: 'K' }] },
+      peopleEnrollments: [{ id: 5, userId: 'user-ken', status: 'CONFIRMED', Order: null }],
+    });
+
+    const result = await buy(
+      { order: orderOf([person(), person({ name: 'Ken K', email: 'ken@example.org' })]) },
+      { client }
+    );
+
+    expect(result).toMatchObject({ success: false, messageKey: 'ALREADY_ENROLLED', personIndex: 1 });
+    expect(operations(client)).not.toContain('InsertTicketOrder');
+  });
+
+  it('creates no guest when another person of the Order is refused', async () => {
+    const client = createClient({
+      usersByEmail: { 'ken@example.org': [{ id: 'user-ken', status: 'ACTIVE', firstName: 'Ken', lastName: 'K' }] },
+      peopleEnrollments: [{ id: 5, userId: 'user-ken', status: 'CONFIRMED', Order: null }],
+    });
+
+    const result = await buy(
+      {
+        order: orderOf([
+          person(),
+          person({ name: 'Nina Neu', email: 'nina@example.org' }),
+          person({ name: 'Ken K', email: 'ken@example.org' }),
+        ]),
+      },
+      { client }
+    );
+
+    expect(result).toMatchObject({ success: false, messageKey: 'ALREADY_ENROLLED', personIndex: 2 });
+    expect(operations(client)).not.toContain('InsertTicketGuestUser');
+  });
+
+  it("refuses a person held by someone else's open checkout", async () => {
+    const client = createClient({
+      usersByEmail: { 'ken@example.org': [{ id: 'user-ken', status: 'ACTIVE', firstName: 'Ken', lastName: 'K' }] },
+      peopleEnrollments: [
+        {
+          id: 5,
+          userId: 'user-ken',
+          status: 'APPLIED',
+          Order: { id: 4, status: 'OPEN', userId: 'someone-else', expiresAt: '2026-12-19T11:00:00Z', stripeCheckoutSessionId: 'cs_4' },
+        },
+      ],
+    });
+
+    const result = await buy(
+      { order: orderOf([person(), person({ name: 'Ken K', email: 'ken@example.org' })]) },
+      { client }
+    );
+
+    expect(result).toMatchObject({ success: false, messageKey: 'ALREADY_ENROLLED', personIndex: 1 });
+  });
+
+  it("ends the buyer's own earlier checkout that holds another person", async () => {
+    const client = createClient({
+      usersByEmail: { 'ken@example.org': [{ id: 'user-ken', status: 'ACTIVE', firstName: 'Ken', lastName: 'K' }] },
+      peopleEnrollments: [
+        {
+          id: 5,
+          userId: 'user-ken',
+          status: 'APPLIED',
+          Order: { id: 4, status: 'OPEN', userId: BUYER_ID, expiresAt: '2026-12-19T11:00:00Z', stripeCheckoutSessionId: 'cs_4' },
+        },
+      ],
+    });
+    const stripe = createStripe();
+
+    const result = await buy(
+      { order: orderOf([person({ name: 'Ken K', email: 'ken@example.org' })], false) },
+      { client, stripe }
+    );
+
+    expect(result.success).toBe(true);
+    expect(stripe.checkout.sessions.expire).toHaveBeenCalledWith('cs_4');
+    expect(variablesOf(client, 'SetTicketOrderStatus')).toContainEqual({ id: 4, status: 'EXPIRED' });
+  });
+
+  it("takes over a person whose earlier checkout by someone else has run out, without touching it", async () => {
+    const client = createClient({
+      usersByEmail: { 'ken@example.org': [{ id: 'user-ken', status: 'ACTIVE', firstName: 'Ken', lastName: 'K' }] },
+      peopleEnrollments: [
+        {
+          id: 5,
+          userId: 'user-ken',
+          status: 'APPLIED',
+          Order: { id: 4, status: 'OPEN', userId: 'someone-else', expiresAt: '2026-12-19T09:00:00Z', stripeCheckoutSessionId: 'cs_4' },
+        },
+      ],
+    });
+    const stripe = createStripe();
+
+    const result = await buy(
+      { order: orderOf([person(), person({ name: 'Ken K', email: 'ken@example.org' })]) },
+      { client, stripe }
+    );
+
+    expect(result.success).toBe(true);
+    expect(stripe.checkout.sessions.expire).not.toHaveBeenCalled();
+    expect(variablesOf(client, 'SetTicketOrderStatus')).toEqual([]);
+  });
+
+  it('checks the place of a buyer who names themself instead of taking part', async () => {
+    const client = createClient({
+      courseRow: course({ CourseEnrollments: [{ id: 1, status: 'CONFIRMED', Order: null }] }),
+      usersByEmail: { 'buyer@example.org': [{ id: BUYER_ID, status: 'ACTIVE', firstName: 'Bea', lastName: 'Buyer' }] },
+    });
+
+    const result = await buy(
+      { order: orderOf([person({ name: 'Bea Buyer', email: 'buyer@example.org' })], false) },
+      { client }
+    );
+
+    expect(result).toMatchObject({ success: false, messageKey: 'ALREADY_ENROLLED', personIndex: 0 });
+  });
+
+  it('refuses an Order that is not one', async () => {
+    const client = createClient();
+
+    const result = await buy({ tierId: undefined, order: { people: 'everyone' } }, { client });
+
+    expect(result).toMatchObject({ success: false, messageKey: 'INVALID_INPUT' });
+    expect(client.request).not.toHaveBeenCalled();
   });
 });

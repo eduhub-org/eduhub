@@ -1,19 +1,53 @@
 import { FC } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { buyerOnlyOrder, orderProblems, orderTotal, placesLeftFor, type Ticket } from '@opencampus/ticket-rules';
+import {
+  buyerOnlyOrder,
+  lineItems,
+  orderProblems,
+  orderTotal,
+  placesLeftFor,
+  type Order,
+  type Person,
+  type Ticket,
+} from '@opencampus/ticket-rules';
 
 import { InfoTip } from '../../../common/InfoTip';
 import { Button } from '../../../common/Button';
+import AddButton from '../../../common/AddButton';
 import { formatCents } from '../../../../helpers/ticket';
+import { OrderPersonFields } from './OrderPersonFields';
+
+const emptyPerson = (): Person => ({ tierId: null, addonIds: [], answers: {}, name: '', email: '' });
+
+/**
+ * "I'm taking part myself" (#2337): unticked, the buyer's own block goes when others are in the
+ * Order (alone, it becomes the person they buy for); ticked again, the buyer gets a block of their
+ * own in front, unless the first block is still unnamed and can be theirs.
+ */
+const withBuyerAttending = (order: Order, attends: boolean): Order => {
+  if (attends === order.buyerAttends) return order;
+  if (!attends) {
+    return { buyerAttends: false, people: order.people.length > 1 ? order.people.slice(1) : order.people };
+  }
+  const [first] = order.people;
+  const firstIsBlank = !!first && first.name.trim() === '' && first.email.trim() === '';
+  return { buyerAttends: true, people: firstIsBlank ? order.people : [emptyPerson(), ...order.people] };
+};
 
 /** Below this many places an option says "Only N left". */
 const FEW_PLACES_LEFT = 5;
 
 export interface TicketPurchaseFormProps {
   ticket: Ticket;
+  /** The buyer's tier when the form holds only the buyer (no `order`), e.g. the Ticket tab's preview. */
   tierId: string | null;
   onTierChange?: (tierId: string) => void;
+  /** The whole Order (#2337): who the Tickets are for and what each chose. Wins over `tierId`. */
+  order?: Order;
+  onOrderChange?: (order: Order) => void;
+  /** "+ Add a person" and "I'm taking part myself": courses without selection. */
+  allowOthers?: boolean;
   /** A visitor logs in first; `preview` is the Ticket tab's view, which cannot be submitted. */
   account: 'loggedOut' | 'loggedIn' | 'preview';
   termsAccepted: boolean;
@@ -22,6 +56,8 @@ export interface TicketPurchaseFormProps {
   busy?: boolean;
   /** Why buyTicket refused (its messageKey). */
   errorKey?: string | null;
+  /** Which person of the Order the refusal concerns, if one. */
+  errorPersonIndex?: number | null;
   /** `stacked` puts the summary under the tiers at every width, e.g. in the Ticket tab's narrow preview. */
   layout?: 'wide' | 'stacked';
 }
@@ -35,38 +71,88 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
   ticket,
   tierId,
   onTierChange,
+  order: givenOrder,
+  onOrderChange,
+  allowOthers = false,
   account,
   termsAccepted,
   onTermsChange,
   onContinue,
   busy = false,
   errorKey,
+  errorPersonIndex = null,
   layout = 'wide',
 }) => {
   const t = useTranslations('ticketPurchase');
   const tCourse = useTranslations('course');
   const locale = useLocale();
-  const order = buyerOnlyOrder(tierId);
+  const order = givenOrder ?? buyerOnlyOrder(tierId);
   const tiers = ticket.tiers.filter((tier) => !tier.hidden);
-  const chosen = tiers.find((tier) => tier.id === tierId) ?? null;
+  const everyoneHasTier = order.people.length > 0 && order.people.every((p) => tiers.some((tier) => tier.id === p.tierId));
   const total = orderTotal(ticket, order);
+  const items = lineItems(ticket, order, 0);
   const price = (cents: number) => (cents === 0 ? t('free') : formatCents(cents, locale));
 
-  const missing: string[] = orderProblems(ticket, order, { selection: false })
-    .map((problem) => problem.code)
-    .filter((code): code is 'tierMissing' | 'soldOut' => code === 'tierMissing' || code === 'soldOut')
-    .map((code) => t(`missing.${code}`));
+  // Who a block is for: the buyer, or the people they add, numbered.
+  const isBuyer = (index: number) => order.buyerAttends && index === 0;
+  const showPeople = allowOthers && (order.people.length > 1 || !order.buyerAttends);
+  const personLabel = (index: number) => (isBuyer(index) ? t('person_you') : t('person_number', { number: index + 1 }));
+  const changePerson = (index: number, change: Partial<Person>) =>
+    onOrderChange?.({ ...order, people: order.people.map((p, i) => (i === index ? { ...p, ...change } : p)) });
+  const chooseTier = (index: number, id: string) => (onOrderChange ? changePerson(index, { tierId: id }) : onTierChange?.(id));
+
+  const missing: string[] = orderProblems(ticket, order, { selection: !allowOthers })
+    .filter((problem) => t.has(`missing.${problem.code}`))
+    .map((problem) => {
+      const text = t(`missing.${problem.code}`);
+      return showPeople && problem.personIndex !== undefined ? `${personLabel(problem.personIndex)}: ${text}` : text;
+    })
+    .filter((text, index, all) => all.indexOf(text) === index);
+  const orderReady = missing.length === 0;
   if (account !== 'loggedOut' && !termsAccepted) missing.push(t('missing.terms'));
-  const canContinue = account !== 'preview' && !busy && (account === 'loggedOut' ? !!chosen : missing.length === 0);
+  const canContinue = account !== 'preview' && !busy && (account === 'loggedOut' ? everyoneHasTier && orderReady : missing.length === 0);
 
   return (
     <div className={`grid gap-6 text-label-primary ${layout === 'wide' ? 'md:grid-cols-[1fr_18rem]' : ''}`}>
       <section>
         <h3 className="mb-2 text-lg font-semibold">{t('section_ticket')}</h3>
+        {allowOthers && onOrderChange && (
+          <label className="mb-3 flex cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={order.buyerAttends}
+              onChange={(e) => onOrderChange(withBuyerAttending(order, e.target.checked))}
+              className="h-4 w-4 flex-shrink-0"
+            />
+            {t('buyer_attends')}
+          </label>
+        )}
+        {order.people.map((person, personIndex) => (
+        <div
+          key={personIndex}
+          role={showPeople ? 'group' : undefined}
+          aria-label={showPeople ? personLabel(personIndex) : undefined}
+          className={showPeople ? 'mb-4 rounded-lg border border-border-primary p-3' : undefined}
+        >
+        {showPeople && (
+          <OrderPersonFields
+            label={personLabel(personIndex)}
+            person={person}
+            askContact={!isBuyer(personIndex)}
+            onChange={(change) => changePerson(personIndex, change)}
+            onRemove={
+              order.people.length > 1 && !isBuyer(personIndex)
+                ? () => onOrderChange?.({ ...order, people: order.people.filter((_, i) => i !== personIndex) })
+                : undefined
+            }
+          />
+        )}
         <div role="radiogroup" aria-label={t('section_ticket')}>
           {tiers.map((tier) => {
-            const left = placesLeftFor(ticket, order, tier.id, 0);
-            const soldOut = left === 0 && tier.id !== tierId;
+            const left = placesLeftFor(ticket, order, tier.id, personIndex);
+            const soldOut = left === 0 && tier.id !== person.tierId;
+            // Gone for everyone, or taken by earlier people of this Order ("None left").
+            const goneForAll = placesLeftFor(ticket, { ...order, people: [] }, tier.id, 0) === 0;
             return (
               <label
                 key={tier.id}
@@ -76,18 +162,20 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
               >
                 <input
                   type="radio"
-                  name="ticket-tier"
+                  name={`ticket-tier-${personIndex}`}
                   value={tier.id}
-                  checked={tier.id === tierId}
-                  disabled={soldOut || !onTierChange}
-                  onChange={() => onTierChange?.(tier.id)}
+                  checked={tier.id === person.tierId}
+                  disabled={soldOut || !(onOrderChange ?? onTierChange)}
+                  onChange={() => chooseTier(personIndex, tier.id)}
                   className="h-4 w-4 flex-shrink-0 accent-current"
                 />
                 <span className="flex-1">
                   <span className="font-medium">{tier.name}</span>
                   <InfoTip text={tier.description} label={t('more_info', { name: tier.name })} />{' '}
                   {left === 0 ? (
-                    <span className="rounded bg-fill-disabled px-2 py-0.5 text-xs text-label-secondary">{t('sold_out')}</span>
+                    <span className="rounded bg-fill-disabled px-2 py-0.5 text-xs text-label-secondary">
+                      {goneForAll ? t('sold_out') : t('none_left')}
+                    </span>
                   ) : left !== null && left <= FEW_PLACES_LEFT ? (
                     <span className="text-xs font-semibold">{t('only_left', { count: left })}</span>
                   ) : null}
@@ -97,15 +185,38 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
             );
           })}
         </div>
+        </div>
+        ))}
+        {allowOthers && onOrderChange && (
+          order.people.length < ticket.maxPerOrder ? (
+            <AddButton
+              title={t('add_person')}
+              size="small"
+              onClick={() =>
+                onOrderChange({
+                  ...order,
+                  people: [...order.people, emptyPerson()],
+                })
+              }
+            />
+          ) : (
+            <p className="text-sm text-label-secondary">{t('max_per_order', { count: ticket.maxPerOrder })}</p>
+          )
+        )}
       </section>
 
       <aside className={`h-fit rounded-lg bg-bg-secondary p-4 ${layout === 'wide' ? 'md:sticky md:top-4' : ''}`}>
         <h3 className="mb-3 font-semibold">{t('summary_heading')}</h3>
-        {chosen ? (
-          <p className="flex justify-between gap-3 text-sm">
-            <span>{chosen.name}</span>
-            <span>{price(chosen.price)}</span>
-          </p>
+        {items.length > 0 ? (
+          items.map((item, i) => (
+            <p key={i} className="flex justify-between gap-3 text-sm">
+              <span>
+                {showPeople && <span className="text-label-secondary">{personLabel(item.personIndex)}: </span>}
+                {item.name}
+              </span>
+              <span>{price(item.price)}</span>
+            </p>
+          ))
         ) : (
           <p className="text-sm text-label-secondary">{t('nothing_chosen')}</p>
         )}
@@ -153,6 +264,7 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
 
         {errorKey && (
           <p role="alert" className="mt-3 text-sm text-error">
+            {showPeople && errorPersonIndex !== null && `${personLabel(errorPersonIndex)}: `}
             {t.has(`errors.${errorKey}`) ? t(`errors.${errorKey}`) : t('errors.default')}
           </p>
         )}
@@ -164,14 +276,14 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
           onClick={onContinue}
           className="mt-4 w-full font-semibold disabled:cursor-not-allowed"
         >
-          {account === 'loggedOut' ? t('login_to_continue') : total === 0 && chosen ? t('register_free') : t('continue_to_payment')}
+          {account === 'loggedOut' ? t('login_to_continue') : total === 0 && everyoneHasTier ? t('register_free') : t('continue_to_payment')}
         </Button>
         <p className="mt-2 text-xs text-label-secondary">
           {account === 'preview'
             ? t('preview_note')
             : account === 'loggedOut'
             ? t('login_hint')
-            : total > 0 || !chosen
+            : total > 0 || !everyoneHasTier
             ? t('payment_hint')
             : null}
         </p>

@@ -57,6 +57,14 @@ export interface ManagedCourseParticipantExport_Course_by_pk_CourseEnrollments {
    */
   status: CourseEnrollmentStatus_enum;
   /**
+   * A computed field, executes function "course_enrollment_buyer_name"
+   */
+  buyerName: string | null;
+  /**
+   * A computed field, executes function "course_enrollment_buyer_email"
+   */
+  buyerEmail: string | null;
+  /**
    * An object relationship
    */
   User: ManagedCourseParticipantExport_Course_by_pk_CourseEnrollments_User;

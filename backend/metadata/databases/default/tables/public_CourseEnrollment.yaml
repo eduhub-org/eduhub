@@ -66,6 +66,20 @@ array_relationships:
 # course_enrollment_guard_participant_changes trigger (migration 1790709784475), since a Hasura
 # check sees only the new row and never the transition. `motivationLetter` is an update column so
 # re-registering after a cancellation can submit a new letter; the trigger allows that only then.
+computed_fields:
+  # Who bought the Ticket in their Order, when it is someone else (#2337).
+  - name: buyerName
+    definition:
+      function:
+        name: course_enrollment_buyer_name
+        schema: public
+    comment: Name of whoever bought this Ticket, when it is not the participant
+  - name: buyerEmail
+    definition:
+      function:
+        name: course_enrollment_buyer_email
+        schema: public
+    comment: Email of whoever bought this Ticket, when it is not the participant
 insert_permissions:
   - role: user_access
     permission:
@@ -201,6 +215,9 @@ select_permissions:
         - cancellationRequestedAt
         - cancellationRequestReason
         - questionnaireResponse
+      computed_fields:
+        - buyerName
+        - buyerEmail
       filter: {}
       allow_aggregations: true
   - role: user_access
@@ -274,6 +291,9 @@ select_permissions:
         - cancellationRequestedAt
         - cancellationRequestReason
         - questionnaireResponse
+      computed_fields:
+        - buyerName
+        - buyerEmail
       filter:
         _or:
           - Course:

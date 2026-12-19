@@ -243,17 +243,69 @@ describe('guest enrolled by an organizer', () => {
   });
 });
 
+// Several Tickets in one Order (#2337): the other people hear from the buyer's purchase once it is
+// paid, not before.
+describe('Ticket bought by someone else', () => {
+  afterEach(() => jest.restoreAllMocks());
+  const BOUGHT_BY_OTHER = { userId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', User: { firstName: 'Bea', lastName: 'Buyer' } };
+
+  it.each(['GUEST', 'ACTIVE'])('a paid Ticket of a %s queues TICKET_BOUGHT_FOR_YOU naming the buyer', async (userStatus) => {
+    const mail = await checkMail({
+      status: 'CONFIRMED', userStatus, registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT',
+      templateType: 'TICKET_BOUGHT_FOR_YOU', oldStatus: 'APPLIED', order: BOUGHT_BY_OTHER,
+      content: '<html><body>Hello [User:FirstName], [Order:BuyerName] registered you</body></html>',
+      sessions: [SESSION],
+    });
+    expect(mail.content).toContain('Bea Buyer registered you');
+    expect(mail.attachments).toHaveLength(1);
+  });
+
+  it("keeps the buyer's own Ticket on the ordinary confirmation", async () => {
+    await checkMail({
+      status: 'CONFIRMED', userStatus: 'ACTIVE', registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT',
+      templateType: 'REGISTRATION_CONFIRMED', oldStatus: 'APPLIED',
+      order: { userId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', User: { firstName: 'Test', lastName: 'T' } },
+    });
+  });
+
+  it('sends nothing while the Ticket is not paid yet', async () => {
+    const request = jest.spyOn(GraphQLClient.prototype, 'request');
+    request.mockResolvedValueOnce({
+      CourseEnrollment_by_pk: {
+        id: 1, status: 'APPLIED',
+        User: { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', firstName: 'Gus', email: 'gus@example.com', status: 'GUEST' },
+        Course: { id: 101, title: 'Test event', registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', Sessions: [] },
+        Invoices: [],
+        CourseEnrollmentAddons: [],
+        Order: BOUGHT_BY_OTHER,
+      },
+    });
+
+    const { default: sendEnrollmentEmail } = await import('../index.js');
+    const result = await sendEnrollmentEmail(
+      { body: { event: { op: 'INSERT', data: { new: { id: 1, status: 'APPLIED' }, old: null } } } },
+      mockLogger
+    );
+
+    expect(result).toMatchObject({ success: true, messageKey: 'NO_ACTION_NEEDED' });
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+});
+
 const SESSION = {
   id: 5, title: 'Kickoff', startDateTime: '2026-12-01T17:00:00+00:00', endDateTime: '2026-12-01T19:00:00+00:00',
   SessionAddresses: [],
 };
 
-async function checkMail({ status, userStatus, registrationType, templateType, paid, fallback, oldStatus, sessions = [] }) {
+async function checkMail({
+  status, userStatus, registrationType, templateType, paid, fallback, oldStatus, sessions = [], order = null,
+  content = '<html><body>Hello [User:FirstName]</body></html>',
+}) {
   process.env.GUEST_TOKEN_SECRET = 'test-guest-token-secret';
   const request = jest.spyOn(GraphQLClient.prototype, 'request');
   const template = {
     subject: 'Confirmed: [Enrollment:CourseId--Course:Name]',
-    content: '<html><body>Hello [User:FirstName]</body></html>',
+    content,
     from: 'events@example.com', cc: null, bcc: null,
   };
   request.mockResolvedValueOnce({
@@ -263,6 +315,7 @@ async function checkMail({ status, userStatus, registrationType, templateType, p
       Course: { id: 101, title: 'Test event', registrationType, Sessions: sessions },
       Invoices: paid ? [{ status: 'PAID' }] : [],
       CourseEnrollmentAddons: [],
+      Order: order,
     },
   });
   request.mockResolvedValueOnce({ MailTemplate: fallback ? [] : [template] });

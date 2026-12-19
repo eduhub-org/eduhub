@@ -242,6 +242,14 @@ export interface ManagedCourseApplications_Course_by_pk_CourseEnrollments {
    */
   questionnaireResponse: any | null;
   /**
+   * A computed field, executes function "course_enrollment_buyer_name"
+   */
+  buyerName: string | null;
+  /**
+   * A computed field, executes function "course_enrollment_buyer_email"
+   */
+  buyerEmail: string | null;
+  /**
    * An object relationship
    */
   User: ManagedCourseApplications_Course_by_pk_CourseEnrollments_User;

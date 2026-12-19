@@ -14,6 +14,7 @@ const CALENDAR_TEMPLATE_TYPES = [
   'APPLICATION_CONFIRMED',
   'WAITLIST_CONFIRMED',
   'GUEST_ENROLLED_BY_ORGANIZER',
+  'TICKET_BOUGHT_FOR_YOU',
 ];
 
 /**
@@ -114,6 +115,14 @@ export default async function sendEnrollmentEmail(req, logger) {
               }
             }
           }
+          # The Ticket's Order (ADR 0010): its buyer may be someone else (#2337).
+          Order {
+            userId
+            User {
+              firstName
+              lastName
+            }
+          }
           CourseEnrollmentAddons {
             id
             priceAtPurchase
@@ -141,6 +150,18 @@ export default async function sendEnrollmentEmail(req, logger) {
     }
 
     const enrollmentDetails = enrollmentData.CourseEnrollment_by_pk;
+
+    // A Ticket someone else bought for this person (#2337) is theirs only once it is paid: until
+    // then (APPLIED) they hear nothing, and the mail that it is paid names the buyer.
+    const boughtByOther =
+      !!enrollmentDetails.Order && enrollmentDetails.Order.userId !== enrollmentDetails.User?.id;
+    if (boughtByOther && enrollment.status === 'APPLIED') {
+      return {
+        success: true,
+        messageKey: 'NO_ACTION_NEEDED',
+        message: 'Ticket bought by someone else is not paid yet - no mail sent'
+      };
+    }
 
     // Get appropriate email template based on status
     // First try course-specific template, then fall back to default template
@@ -206,6 +227,10 @@ export default async function sendEnrollmentEmail(req, logger) {
         baseTemplateType = 'WAITLIST_PROMOTED';
       } else if (fromWaitlist && enrollment.status === 'CONFIRMED') {
         baseTemplateType = 'WAITLIST_CONFIRMED';
+      } else if (boughtByOther && enrollment.status === 'CONFIRMED' && oldEnrollment?.status === 'APPLIED') {
+        // The Order was paid (or was free): the person learns who registered them, like a guest
+        // enrolled by an organizer, but naming the buyer.
+        baseTemplateType = 'TICKET_BOUGHT_FOR_YOU';
       } else if (op === 'INSERT' && enrollment.status === 'CONFIRMED' && enrollmentDetails.User?.status === 'GUEST') {
         // A guest who registers themself is REGISTERED, and the account search
         // lists active accounts only, so a new CONFIRMED guest enrollment comes

@@ -24,6 +24,17 @@ describe('toExportParticipants', () => {
   });
 });
 
+describe('toExportParticipants: buyer', () => {
+  it('names who bought the Ticket when it was someone else (#2337)', () => {
+    const [boughtByOther, own] = toExportParticipants([
+      { ...enrollment({}), buyerName: 'Bea Buyer', buyerEmail: 'bea@example.com' },
+      enrollment({}),
+    ]);
+    expect(boughtByOther).toMatchObject({ buyerName: 'Bea Buyer', buyerEmail: 'bea@example.com' });
+    expect(own).toMatchObject({ buyerName: '', buyerEmail: '' });
+  });
+});
+
 describe('buildCsv', () => {
   it('starts with a BOM and uses CRLF line endings', () => {
     expect(buildCsv([['a', 'b'], ['c', 'd']], ',')).toBe('﻿a,b\r\nc,d\r\n');

@@ -121,6 +121,7 @@ const EMAIL_PLACEHOLDERS: EditorVariable[] = [
   { text: '[#if:Online][/if:Online]', label: 'Block: takes place online', categories: ['enrollment'] },
   { text: '[#if:Calendar][/if:Calendar]', label: 'Block: calendar attached', categories: ['enrollment'] },
   { text: '[Enrollment:CreatedAt]', label: 'Application Date', categories: ['enrollment'] },
+  { text: '[Order:BuyerName]', label: 'Ticket Buyer', categories: ['enrollment'] },
   { text: '[Enrollment:ExpirationDate]', label: 'Expiration Date', categories: ['enrollment'] },
   { text: '[Enrollment:CourseLink]', label: 'Course Link', categories: ['enrollment', 'session', 'organizer'] },
   { text: '[Session:Title]', label: 'Session Title', categories: ['session'] },
