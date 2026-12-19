@@ -54,6 +54,7 @@
       "faq": "FAQ",
       "user": "User",
       "reports": "Reports",
+      "news_drafts": "News drafts",
       "admin_users": "Admin Users",
       "experts": "Experts",
       "courses": "Courses",
@@ -4276,6 +4277,26 @@
     "org_rules_link": "Go to the rules and FAQ",
     "version_release": "Manual as of release <release></release>, commit <commit></commit>",
     "version_commit": "Manual as of commit <commit></commit> (not released yet)"
+  },
+  "manageNewsDrafts": {
+    "NewsDrafts": {
+      "title": "News drafts",
+      "intro": "Seven days before the first session of an announced event, a draft of its announcement in the News Channel appears here. The preview shows the announcement as it would be posted; date, place and speakers always come up to date from the event.",
+      "none": "No drafts yet.",
+      "load_failed": "The drafts could not be loaded."
+    },
+    "DraftCard": {
+      "first_session": "Draft for the first session on {date}",
+      "preview": "Preview of the announcement",
+      "preview_failed": "The preview could not be created.",
+      "status": {
+        "DRAFTED": "Draft",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected",
+        "POSTED": "Posted",
+        "FAILED": "Failed"
+      }
+    }
   },
   "manageReports": {
     "headline": "Reports",

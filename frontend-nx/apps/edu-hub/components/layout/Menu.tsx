@@ -225,6 +225,17 @@ export const Menu: FC<IProps> = ({ anchorElement, isVisible, setVisible }) => {
         </MenuItem>
       )}
 
+      {isAdmin && (
+        <MenuItem
+          component={Link}
+          href="/manage/news-drafts"
+          onClick={closeMenu}
+          selected={isActiveRoute('/manage/news-drafts')}
+        >
+          {t('menu.news_drafts')}
+        </MenuItem>
+      )}
+
       {canViewExpertsMenu && (
         <MenuItem
           component={Link}
