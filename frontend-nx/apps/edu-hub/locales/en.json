@@ -4300,6 +4300,9 @@
       "post_failed": "Posting failed: {error}.",
       "post_retry": "The daily run tries again at 09:00 until 24 hours before the first session.",
       "not_posted_too_late": "It is no longer posted because less than 24 hours are left before the first session.",
+      "unpublished_after_posting": "The event is no longer published, but it has already been announced. Nothing about this was posted in the News Channel.",
+      "post_cancellation_notice": "Post a cancellation notice in the thread",
+      "cancellation_notice_posted_at": "Cancellation notice posted in the thread on {date}",
       "intro_label": "Intro",
       "intro_hint": "Only the intro comes from the language model. Check it for invented details; everything below it comes from the event.",
       "approve": "Approve",
@@ -4314,12 +4317,20 @@
           "title": "Reject draft?",
           "question": "“{title}” will not be announced. A new draft only comes if its first session moves. The decision can't be changed.",
           "confirm": "Reject"
+        },
+        "CANCELLATION": {
+          "title": "Post a cancellation notice?",
+          "question": "The News bot replies in the thread of the announcement of “{title}”: “⚠️ Cancelled: this event will not take place as announced.” (in the event's language). This works only once and cannot be undone.",
+          "confirm": "Post"
         }
       },
       "errors": {
         "EVENT_ANNOUNCEMENT_ALREADY_DECIDED": "Someone else has already decided on this draft. The list now shows their decision.",
         "EVENT_ANNOUNCEMENT_INTRO_EMPTY": "The intro must not be empty.",
-        "DECISION_FAILED": "The decision could not be saved. Please try again."
+        "DECISION_FAILED": "The decision could not be saved. Please try again.",
+        "EVENT_ANNOUNCEMENT_NOTICE_ALREADY_POSTED": "The cancellation notice has already been posted.",
+        "EVENT_ANNOUNCEMENT_EVENT_PUBLISHED": "The event is published again, so no cancellation notice is posted.",
+        "EVENT_ANNOUNCEMENT_NOTICE_FAILED": "The cancellation notice could not be posted, for example because the News bot is not in the room. Please try again later."
       },
       "status": {
         "DRAFTED": "Draft",

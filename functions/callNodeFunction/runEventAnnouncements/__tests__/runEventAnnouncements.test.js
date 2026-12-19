@@ -6,6 +6,7 @@ const mockComplete = jest.fn();
 const mockLlmConfig = jest.fn();
 const mockNewsBotConfig = jest.fn();
 const mockSendNewsMessage = jest.fn();
+const mockSendNewsThreadReply = jest.fn();
 
 const mockLogger = { info: jest.fn(), debug: jest.fn(), error: jest.fn(), warn: jest.fn() };
 
@@ -27,7 +28,7 @@ jest.unstable_mockModule('../../lib/summaryLlm.js', () => ({
 jest.unstable_mockModule('../../lib/matrixNewsBot.js', () => ({
   newsBotConfig: mockNewsBotConfig,
   sendNewsMessage: mockSendNewsMessage,
-  sendNewsThreadReply: jest.fn(),
+  sendNewsThreadReply: mockSendNewsThreadReply,
 }));
 
 const { default: runEventAnnouncements } = await import('../index.js');
@@ -47,11 +48,14 @@ const buildEvent = ({
   programPublished = true,
   programType = 'EVENTS',
   announceEvents = true,
+  language = 'DE',
+  addresses = [],
+  endInHours = null,
 } = {}) => ({
   id,
   title: `Event ${id}`,
   tagline: 'Ein Abend über KI',
-  language: 'DE',
+  language,
   learningGoals: null,
   headingDescriptionField1: null,
   contentDescriptionField1: 'Worum es geht',
@@ -63,8 +67,9 @@ const buildEvent = ({
     {
       id: id * 10,
       startDateTime: inDays(firstSessionInDays),
-      endDateTime: null,
-      SessionAddresses: [],
+      endDateTime:
+        endInHours == null ? null : new Date(Date.parse(inDays(firstSessionInDays)) + endInHours * 3600000).toISOString(),
+      SessionAddresses: addresses.map((address) => ({ address, locationOption: 'INPERSON' })),
       SessionSpeakers: [],
     },
   ],
@@ -73,7 +78,13 @@ const buildEvent = ({
 let inserted;
 
 /** Answers the handler's queries by operation name, like Hasura would. */
-const respondWith = ({ room = ROOM, approvers = ['a@example.com', 'b@example.com'], events = [], existing = [] } = {}) => {
+const respondWith = ({
+  room = ROOM,
+  approvers = ['a@example.com', 'b@example.com'],
+  events = [],
+  existing = [],
+  courses = [],
+} = {}) => {
   inserted = [];
   mockGraphqlRequest.mockImplementation((query, variables) => {
     if (query.includes('EventAnnouncementSettings')) {
@@ -82,6 +93,34 @@ const respondWith = ({ room = ROOM, approvers = ['a@example.com', 'b@example.com
       });
     }
     if (query.includes('EventAnnouncementCandidates')) return Promise.resolve({ Course: events });
+    // Posted announcements of Events that still have a Session ahead, with
+    // their current Event, whether it is published or not.
+    if (query.includes('PostedEventAnnouncements')) {
+      const courseOf = (row) => [...courses, ...events].find((course) => course.id === row.courseId);
+      return Promise.resolve({
+        EventAnnouncement: existing
+          .filter((row) => row.status === 'POSTED' && row.cancellationNoticeMatrixEventId == null)
+          .filter((row) => courseOf(row)?.Sessions.some((s) => s.startDateTime > variables.now))
+          .map((row) => ({ ...row, Course: courseOf(row) })),
+      });
+    }
+    if (query.includes('RecordEventAnnouncementCorrection')) {
+      const matching = existing.filter((row) => row.id === variables.id && row.status === 'POSTED');
+      matching.forEach((row) => Object.assign(row, { postedFacts: variables.postedFacts }));
+      return Promise.resolve({ update_EventAnnouncement: { affected_rows: matching.length } });
+    }
+    if (query.includes('ClearEventAnnouncementUnpublishedNotified')) {
+      const matching = existing.filter((row) => row.id === variables.id);
+      matching.forEach((row) => Object.assign(row, { unpublishedNotifiedAt: null }));
+      return Promise.resolve({ update_EventAnnouncement: { affected_rows: matching.length } });
+    }
+    if (query.includes('MarkEventAnnouncementUnpublishedNotified')) {
+      const matching = existing.filter(
+        (row) => row.id === variables.id && row.status === 'POSTED' && row.unpublishedNotifiedAt == null
+      );
+      matching.forEach((row) => Object.assign(row, { unpublishedNotifiedAt: variables.now }));
+      return Promise.resolve({ update_EventAnnouncement: { affected_rows: matching.length } });
+    }
     if (query.includes('ExistingEventAnnouncements')) {
       return Promise.resolve({
         EventAnnouncement: existing
@@ -137,6 +176,7 @@ describe('runEventAnnouncements', () => {
     mockLlmConfig.mockReturnValue({ provider: 'fake', model: 'test-model' });
     mockNewsBotConfig.mockReturnValue(BOT);
     mockSendNewsMessage.mockResolvedValue('$announcement');
+    mockSendNewsThreadReply.mockResolvedValue('$correction');
   });
 
   afterEach(() => jest.useRealTimers());
@@ -522,6 +562,242 @@ describe('runEventAnnouncements', () => {
       expect(result).toMatchObject({ posted: 1, draftsCreated: 0 });
       expect(row.status).toBe('POSTED');
       expect(mockComplete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a posted announcement', () => {
+    /** A POSTED row of `event`, with the facts as they were when it was posted. */
+    const posted = (event, overrides = {}) => ({
+      id: 80 + event.id,
+      courseId: event.id,
+      roomId: ROOM,
+      status: 'POSTED',
+      generatedIntro: 'Generiert.',
+      editedIntro: null,
+      decidedAt: inDays(-3),
+      firstSessionStart: event.Sessions[0].startDateTime,
+      matrixEventId: '$announcement',
+      postedAt: inDays(-1),
+      postedFacts: {
+        firstSessionStart: event.Sessions[0].startDateTime,
+        firstSessionEnd: event.Sessions[0].endDateTime,
+        places: event.Sessions[0].SessionAddresses.map((sa) => sa.address),
+      },
+      postError: null,
+      unpublishedNotifiedAt: null,
+      cancellationNoticeMatrixEventId: null,
+      ...overrides,
+    });
+
+    describe('Announcement Corrections', () => {
+      it('replies in the thread with the new time when the First Session moved', async () => {
+        const before = buildEvent({ firstSessionInDays: 3, endInHours: 2, addresses: ['Kiel'] });
+        const row = posted(before);
+        // Now 3.25 days ahead (an hour later on the same day), still two hours long.
+        const after = buildEvent({ firstSessionInDays: 3 + 1 / 24, endInHours: 2, addresses: ['Kiel'] });
+        respondWith({ events: [after], existing: [row] });
+
+        const result = await run();
+
+        expect(result).toMatchObject({ success: true, corrections: 1 });
+        expect(mockSendNewsMessage).not.toHaveBeenCalled();
+        expect(mockSendNewsThreadReply).toHaveBeenCalledTimes(1);
+        const [bot, reply] = mockSendNewsThreadReply.mock.calls[0];
+        expect(bot).toEqual(BOT);
+        expect(reply).toMatchObject({ roomId: ROOM, threadRootId: '$announcement' });
+        // 2027-01-10 at 09:00 + 1 h UTC is Sunday 10:00–12:00 in Berlin.
+        expect(reply.body).toBe('⚠️ Neue Uhrzeit: So., 10.01.2027, 10:00–12:00');
+        expect(reply.formattedBody).toContain('⚠️ Neue Uhrzeit: So., 10.01.2027, 10:00–12:00');
+        expect(reply.body).not.toContain('Ort');
+        expect(reply.txnId).toMatch(/^eduhub-event-announcement-81-correction-/);
+        expect(reply.signal).toBeInstanceOf(AbortSignal);
+      });
+
+      it('replies with the new place when the First Session moved elsewhere, in the Event\'s language', async () => {
+        const before = buildEvent({ firstSessionInDays: 3, language: 'EN', addresses: ['Kiel'] });
+        const row = posted(before);
+        const after = buildEvent({ firstSessionInDays: 3, language: 'EN', addresses: ['Heide', 'Kiel'] });
+        respondWith({ events: [after], existing: [row] });
+
+        expect((await run()).corrections).toBe(1);
+        const [, reply] = mockSendNewsThreadReply.mock.calls[0];
+        expect(reply.body).toBe('⚠️ New place: Heide · Kiel');
+      });
+
+      it('names both in one reply when time and place changed', async () => {
+        const row = posted(buildEvent({ firstSessionInDays: 3, addresses: ['Kiel'] }));
+        respondWith({ events: [buildEvent({ firstSessionInDays: 4, addresses: ['Heide'] })], existing: [row] });
+
+        await run();
+
+        const [, reply] = mockSendNewsThreadReply.mock.calls[0];
+        expect(reply.body.split('\n')).toEqual([
+          expect.stringMatching(/^⚠️ Neue Uhrzeit: /),
+          '⚠️ Neuer Ort: Heide',
+        ]);
+      });
+
+      it('posts nothing while the facts are unchanged', async () => {
+        const event = buildEvent({ firstSessionInDays: 3, endInHours: 2, addresses: ['Kiel', 'Online'] });
+        // Places in another order, timestamps in another notation: the same facts.
+        const row = posted(event, {
+          postedFacts: {
+            firstSessionStart: event.Sessions[0].startDateTime.replace('Z', '+00:00'),
+            firstSessionEnd: event.Sessions[0].endDateTime,
+            places: ['Online', 'Kiel'],
+          },
+        });
+        respondWith({ events: [event], existing: [row] });
+
+        const result = await run();
+
+        expect(result.corrections).toBe(0);
+        expect(mockSendNewsThreadReply).not.toHaveBeenCalled();
+        expect(mockQueueEmail).not.toHaveBeenCalled();
+      });
+
+      it('updates the snapshot, so the same change is corrected only once', async () => {
+        const row = posted(buildEvent({ firstSessionInDays: 3, addresses: ['Kiel'] }));
+        const after = buildEvent({ firstSessionInDays: 3, addresses: ['Heide'] });
+        respondWith({ events: [after], existing: [row] });
+
+        await run();
+        expect(row.postedFacts).toEqual({
+          firstSessionStart: after.Sessions[0].startDateTime,
+          firstSessionEnd: null,
+          places: ['Heide'],
+        });
+        expect(row).toMatchObject({ status: 'POSTED', matrixEventId: '$announcement' });
+
+        await run();
+        expect(mockSendNewsThreadReply).toHaveBeenCalledTimes(1);
+      });
+
+      it('emails every Approver what was posted', async () => {
+        const row = posted(buildEvent({ firstSessionInDays: 3, addresses: ['Kiel'] }));
+        respondWith({ events: [buildEvent({ firstSessionInDays: 3, addresses: ['Heide & Co'] })], existing: [row] });
+
+        const result = await run();
+
+        expect(result.emailsQueued).toBe(2);
+        expect(mockQueueEmail.mock.calls.map(([args]) => args.recipientEmail)).toEqual([
+          'a@example.com',
+          'b@example.com',
+        ]);
+        const [first] = mockQueueEmail.mock.calls[0];
+        expect(first).toMatchObject({
+          templateType: 'EVENT_ANNOUNCEMENT_CORRECTED',
+          metadata: { type: 'EVENT_ANNOUNCEMENT_CORRECTED', eventAnnouncementId: 81, recipient: 'a@example.com' },
+        });
+        expect(first.variableReplacer('[EventAnnouncement:CorrectionText]')).toBe(
+          '⚠️ Neuer Ort: Heide &amp; Co'
+        );
+        expect(first.variableReplacer('[EventAnnouncement:CorrectionText]', { html: false })).toBe(
+          '⚠️ Neuer Ort: Heide & Co'
+        );
+        expect(first.variableReplacer('[EventAnnouncement:DraftsLink]')).toBe(
+          'https://edu.opencampus.sh/manage/news-drafts'
+        );
+      });
+
+      it('keeps the snapshot and emails nobody when the reply fails, so the next run tries again', async () => {
+        mockSendNewsThreadReply.mockRejectedValueOnce(new Error('M_FORBIDDEN: not in room'));
+        const row = posted(buildEvent({ firstSessionInDays: 3, addresses: ['Kiel'] }));
+        respondWith({ events: [buildEvent({ firstSessionInDays: 3, addresses: ['Heide'] })], existing: [row] });
+
+        const result = await run();
+
+        expect(result).toMatchObject({ success: true, corrections: 0, failed: 1 });
+        expect(row.postedFacts.places).toEqual(['Kiel']);
+        expect(row.status).toBe('POSTED');
+        expect(mockQueueEmail).not.toHaveBeenCalled();
+        expect(mockLogger.error).toHaveBeenCalledWith(
+          expect.stringContaining('correction'),
+          expect.objectContaining({ error: 'M_FORBIDDEN: not in room' })
+        );
+      });
+
+      it('watches Events whose First Session moved beyond the drafting window', async () => {
+        const row = posted(buildEvent({ firstSessionInDays: 3 }));
+        respondWith({ courses: [buildEvent({ firstSessionInDays: 14 })], existing: [row] });
+
+        expect((await run()).corrections).toBe(1);
+      });
+
+      it('leaves Events alone whose First Session has started', async () => {
+        const row = posted(buildEvent({ firstSessionInDays: 3 }));
+        respondWith({ courses: [buildEvent({ firstSessionInDays: -0.1 })], existing: [row] });
+
+        expect((await run()).corrections).toBe(0);
+        expect(mockSendNewsThreadReply).not.toHaveBeenCalled();
+      });
+
+      it('corrects nothing once a cancellation notice was posted', async () => {
+        const row = posted(buildEvent({ firstSessionInDays: 3 }), { cancellationNoticeMatrixEventId: '$cancelled' });
+        respondWith({ events: [buildEvent({ firstSessionInDays: 4 })], existing: [row] });
+
+        expect((await run()).corrections).toBe(0);
+        expect(mockSendNewsThreadReply).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('an Event unpublished after posting', () => {
+      it.each([
+        ['the Course', { coursePublished: false }],
+        ['its Program', { programPublished: false }],
+      ])('emails the Approvers once when %s is unpublished, and posts nothing', async (_label, options) => {
+        const event = buildEvent({ firstSessionInDays: 3, ...options });
+        const row = posted(buildEvent({ firstSessionInDays: 3 }));
+        respondWith({ courses: [event], existing: [row] });
+
+        const first = await run();
+
+        expect(first).toMatchObject({ success: true, unpublishedNotices: 1, emailsQueued: 2 });
+        expect(mockQueueEmail.mock.calls.map(([args]) => args.templateType)).toEqual([
+          'EVENT_ANNOUNCEMENT_UNPUBLISHED',
+          'EVENT_ANNOUNCEMENT_UNPUBLISHED',
+        ]);
+        expect(mockQueueEmail.mock.calls[0][0].variableReplacer('[Enrollment:CourseId--Course:Name]')).toBe('Event 1');
+        expect(row.unpublishedNotifiedAt).toBe(NOW.toISOString());
+        expect(row.status).toBe('POSTED');
+
+        const second = await run();
+
+        expect(second.unpublishedNotices).toBe(0);
+        expect(mockQueueEmail).toHaveBeenCalledTimes(2);
+        expect(mockSendNewsMessage).not.toHaveBeenCalled();
+        expect(mockSendNewsThreadReply).not.toHaveBeenCalled();
+      });
+
+      it('tells the Approvers again when the Event is unpublished again after being published again', async () => {
+        const row = posted(buildEvent({ firstSessionInDays: 3 }), { unpublishedNotifiedAt: inDays(-2) });
+        respondWith({ courses: [buildEvent({ firstSessionInDays: 3 })], existing: [row] });
+
+        await run();
+        expect(row.unpublishedNotifiedAt).toBeNull();
+
+        respondWith({ courses: [buildEvent({ firstSessionInDays: 3, coursePublished: false })], existing: [row] });
+        expect((await run()).unpublishedNotices).toBe(1);
+      });
+
+      it('posts no correction for an unpublished Event, even when its facts changed', async () => {
+        const row = posted(buildEvent({ firstSessionInDays: 3 }), { unpublishedNotifiedAt: inDays(-1) });
+        respondWith({ courses: [buildEvent({ firstSessionInDays: 4, coursePublished: false })], existing: [row] });
+
+        const result = await run();
+
+        expect(result).toMatchObject({ corrections: 0, unpublishedNotices: 0 });
+        expect(mockSendNewsThreadReply).not.toHaveBeenCalled();
+        expect(mockQueueEmail).not.toHaveBeenCalled();
+      });
+
+      it('does not tell the Approvers about an Event whose organization merely stopped announcing', async () => {
+        const row = posted(buildEvent({ firstSessionInDays: 3 }));
+        respondWith({ courses: [buildEvent({ firstSessionInDays: 3, announceEvents: false })], existing: [row] });
+
+        expect((await run()).unpublishedNotices).toBe(0);
+        expect(mockQueueEmail).not.toHaveBeenCalled();
+      });
     });
   });
 

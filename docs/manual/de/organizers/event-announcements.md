@@ -4,7 +4,7 @@ slug: organizers/event-announcements
 audience: [admin]
 order: 70
 language: de
-summary: Wie Admins den News Channel und die Approver für Event-Ankündigungen festlegen, pro Organisation bestimmen, ob ihre Events angekündigt werden, die Entwürfe auf der Seite News-Entwürfe freigeben oder ablehnen, und wann freigegebene Ankündigungen gepostet werden.
+summary: Wie Admins den News Channel und die Approver für Event-Ankündigungen festlegen, pro Organisation bestimmen, ob ihre Events angekündigt werden, die Entwürfe auf der Seite News-Entwürfe freigeben oder ablehnen, wann freigegebene Ankündigungen gepostet werden, und wie Korrekturen und Absage-Hinweise im Thread erscheinen.
 ---
 
 Eine **Event-Ankündigung** stellt ein öffentliches Event ein paar Tage vor seinem ersten Termin im **News Channel** vor, einem Raum auf dem opencampus.sh-Chatserver. Die Fakten (wann, wo, wer spricht, was Du mitnimmst, der Link) kommen immer aus dem Event selbst; nur eine kurze Einleitung wird generiert. Gepostet wird erst, wenn ein **Approver** den Entwurf freigegeben hat. Die Einstellungen dafür nehmen Admins an zwei Stellen vor; die Entwürfe stehen auf der Seite **News-Entwürfe**.
@@ -73,3 +73,16 @@ Eine freigegebene Ankündigung postet der **News-Bot**, ein eigenes Chat-Konto, 
 Die Fakten werden beim Posten aus dem Event übernommen; Änderungen bis dahin sind also enthalten. Danach steht beim Eintrag **Im News Channel gepostet am <Datum>**.
 
 Schlägt das Posten fehl, etwa weil der News-Bot nicht im Raum ist oder sein Zugangstoken fehlt, zeigt der Eintrag den Status **Fehlgeschlagen** und den Grund. Behebe die Ursache; am nächsten Morgen um 9:00 Uhr versucht EduHub es erneut, solange der erste Termin mehr als 24 Stunden entfernt ist.
+
+## Korrekturen und Absagen
+
+Nach dem Posten prüft EduHub jeden Morgen um 9:00 Uhr die angekündigten Events, solange ihr erster Termin noch bevorsteht.
+
+**Korrekturen:** Ändern sich Uhrzeit oder Ort des ersten Termins, antwortet der News-Bot im Thread der Ankündigung, zum Beispiel mit
+
+- „⚠️ Neue Uhrzeit: Do., 14.01.2027, 18:00–20:00“ oder
+- „⚠️ Neuer Ort: Wissenschaftspark, Kiel“,
+
+bei englischen Events auf Englisch. Eine Korrektur braucht keine Freigabe, weil sie keinen generierten Text enthält. Alle Approver bekommen eine E-Mail mit dem geposteten Text. Dieselbe Änderung wird nur einmal korrigiert. Weil EduHub nur einmal am Tag prüft, kann eine Korrektur bis zu einem Tag später erscheinen. Andere Änderungen, etwa an Referent:innen oder weiteren Terminen, lösen keine Korrektur aus.
+
+**Absagen:** Wird ein angekündigtes Event oder sein Programm nicht mehr veröffentlicht, postet EduHub nichts von selbst. Alle Approver bekommen einmal eine E-Mail, und der Eintrag auf der Seite **News-Entwürfe** zeigt, dass das Event nicht mehr veröffentlicht ist. Fällt das Event aus, klickst Du dort auf **Absage-Hinweis im Thread posten**. Nach einer Rückfrage antwortet der News-Bot im Thread der Ankündigung mit „⚠️ Abgesagt: Dieses Event findet nicht wie angekündigt statt.“ (bei englischen Events auf Englisch). Das geht nur einmal; danach steht beim Eintrag **Absage-Hinweis im Thread gepostet am <Datum>**, und es werden keine Korrekturen mehr gepostet. Schlägt das Posten fehl, etwa weil der News-Bot nicht im Raum ist, sagt EduHub das, und Du kannst es noch einmal versuchen.

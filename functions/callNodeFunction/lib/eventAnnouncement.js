@@ -72,6 +72,9 @@ const COPY = {
     takeAway: 'Das nimmst Du mit',
     link: 'Infos und Anmeldung',
     path: '',
+    newTime: 'Neue Uhrzeit',
+    newPlace: 'Neuer Ort',
+    cancellation: 'Abgesagt: Dieses Event findet nicht wie angekündigt statt.',
   },
   en: {
     locale: 'en-GB',
@@ -80,6 +83,9 @@ const COPY = {
     takeAway: 'What you take away',
     link: 'More info and registration',
     path: '/en',
+    newTime: 'New time',
+    newPlace: 'New place',
+    cancellation: 'Cancelled: this event will not take place as announced.',
   },
 };
 
@@ -155,6 +161,60 @@ export function announcementFacts(event) {
     places: first ? places([first]) : [],
   };
 }
+
+/** The same places, whatever their order. */
+const samePlaces = (a = [], b = []) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+
+/** A fixed-template thread reply: one line per notice, each starting with ⚠️. */
+const noticeMessage = (lines) => ({
+  body: lines.map((line) => `⚠️ ${line}`).join('\n'),
+  formattedBody: `<p>${lines.map((line) => `⚠️ ${escapeHtml(line)}`).join('<br>')}</p>`,
+});
+
+/**
+ * The Announcement Correction (#2350) for a posted announcement whose First
+ * Session's time or place no longer matches `postedFacts`: "⚠️ Neue Uhrzeit:
+ * …" and/or "⚠️ Neuer Ort: …" in the Event's language. A fixed template, so
+ * it needs no approval. Returns null when nothing a reader relies on changed;
+ * like the announcement, a line without data (no First Session, no place) is
+ * left out.
+ *
+ * @param {object} event Course with EVENT_ANNOUNCEMENT_COURSE_FIELDS
+ * @param {{ firstSessionStart: string | null, firstSessionEnd: string | null, places: string[] } | null} postedFacts
+ * @returns {{ body: string, formattedBody: string, facts: object } | null} the reply and the facts it reports
+ */
+export function announcementCorrection(event, postedFacts) {
+  if (!postedFacts) return null;
+  const copy = COPY[languageOf(event)];
+  const facts = announcementFacts(event);
+  const lines = [];
+  const timeChanged =
+    !sameInstant(facts.firstSessionStart, postedFacts.firstSessionStart) ||
+    !sameInstant(facts.firstSessionEnd, postedFacts.firstSessionEnd);
+  if (facts.firstSessionStart && timeChanged) {
+    lines.push(
+      `${copy.newTime}: ${formatSession(copy, { startDateTime: facts.firstSessionStart, endDateTime: facts.firstSessionEnd })}`
+    );
+  }
+  if (facts.places.length && !samePlaces(facts.places, postedFacts.places)) {
+    lines.push(`${copy.newPlace}: ${facts.places.join(' · ')}`);
+  }
+  return lines.length ? { ...noticeMessage(lines), facts } : null;
+}
+
+/**
+ * The cancellation notice an Approver posts in the thread of an Event
+ * Announcement whose Event was unpublished (#2350). A fixed template in the
+ * Event's language.
+ * @returns {{ body: string, formattedBody: string }}
+ */
+export const renderCancellationNotice = (event) => noticeMessage([COPY[languageOf(event)].cancellation]);
+
+/**
+ * Whether an Event was taken offline: the Course or its Program is no longer
+ * published. An organization that stops announcing its Events does not count.
+ */
+export const isUnpublished = (course) => course?.published !== true || course.Program?.published !== true;
 
 /** The Course fields isAnnounceable reads. */
 export const ANNOUNCEABLE_FIELDS = `
@@ -283,8 +343,9 @@ export function isPostingDue(firstSessionStart, now) {
   return days < POSTING_LEAD_DAYS || (days === POSTING_LEAD_DAYS && Number(hourFormat.format(now)) >= RUN_HOUR_BERLIN);
 }
 
-/** Whether two timestamps name the same instant, whatever their notation. */
-export const sameInstant = (a, b) => new Date(a).getTime() === new Date(b).getTime();
+/** Whether two timestamps name the same instant, whatever their notation; two missing ones count as the same. */
+export const sameInstant = (a, b) =>
+  a == null || b == null ? (a ?? null) === (b ?? null) : new Date(a).getTime() === new Date(b).getTime();
 
 /** Whether `now` falls in the hour that is 09:00 in Berlin, summer or winter time. */
 export const isAnnouncementRunHour = (now) => Number(hourFormat.format(now)) === RUN_HOUR_BERLIN;

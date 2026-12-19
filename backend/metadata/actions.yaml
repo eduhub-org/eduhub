@@ -919,6 +919,17 @@ actions:
         - name: Hasura-Secret
           value_from_env: HASURA_CLOUD_FUNCTION_SECRET
     comment: An Approver approves or rejects an Announcement Draft and may edit its intro; the first decision counts (issue 2348). An approval after the posting time posts it right away, never within 24 hours of the First Session (issue 2349). Admins only.
+  - name: postEventAnnouncementCancellation
+    definition:
+      kind: synchronous
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      timeout: 30
+      headers:
+        - name: Function-Name
+          value: postEventAnnouncementCancellation
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+    comment: Posts the fixed-template cancellation notice in the thread of a posted Event Announcement whose Event was unpublished, once (issue 2350). Admins only.
 custom_types:
   enums: []
   input_objects:
@@ -1003,4 +1014,5 @@ custom_types:
     - name: SyncRausgegangenEventResult
     - name: PreviewEventAnnouncementResult
     - name: DecideEventAnnouncementResult
+    - name: PostEventAnnouncementCancellationResult
   scalars: []

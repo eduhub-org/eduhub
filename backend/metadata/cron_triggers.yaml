@@ -349,4 +349,4 @@
       value: runEventAnnouncements
     - name: Hasura-Secret
       value_from_env: HASURA_CLOUD_FUNCTION_SECRET
-  comment: Daily Event Announcement run at 09:00 Berlin time; generates Announcement Drafts and emails the Approvers (issue 2347), reminds them (issue 2348) and posts approved announcements as the News bot (issue 2349)
+  comment: Daily Event Announcement run at 09:00 Berlin time; generates Announcement Drafts and emails the Approvers (issue 2347), reminds them (issue 2348), posts approved announcements as the News bot (issue 2349), and posts Announcement Corrections and tells the Approvers about unpublished Events (issue 2350)

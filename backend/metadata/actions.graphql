@@ -1121,3 +1121,13 @@ type DecideEventAnnouncementResult {
   """The status after the decision"""
   status: String
 }
+
+type Mutation {
+  postEventAnnouncementCancellation(eventAnnouncementId: Int!): PostEventAnnouncementCancellationResult!
+}
+
+type PostEventAnnouncementCancellationResult {
+  success: Boolean!
+  error: String
+  messageKey: String
+}

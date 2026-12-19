@@ -4285,6 +4285,9 @@
       "post_failed": "Posten fehlgeschlagen: {error}.",
       "post_retry": "Der tägliche Lauf versucht es um 9:00 Uhr erneut, bis 24 Stunden vor dem ersten Termin.",
       "not_posted_too_late": "Die Ankündigung wird nicht mehr gepostet, weil weniger als 24 Stunden bis zum ersten Termin bleiben.",
+      "unpublished_after_posting": "Das Event ist nicht mehr veröffentlicht, wurde aber schon angekündigt. Im News Channel wurde dazu nichts gepostet.",
+      "post_cancellation_notice": "Absage-Hinweis im Thread posten",
+      "cancellation_notice_posted_at": "Absage-Hinweis im Thread gepostet am {date}",
       "intro_label": "Intro",
       "intro_hint": "Nur das Intro stammt vom Sprachmodell. Prüf es auf erfundene Angaben; alles darunter kommt aus dem Event.",
       "approve": "Freigeben",
@@ -4299,12 +4302,20 @@
           "title": "Entwurf ablehnen?",
           "question": "„{title}“ wird nicht angekündigt. Einen neuen Entwurf gibt es nur, wenn sich der erste Termin verschiebt. Die Entscheidung lässt sich nicht ändern.",
           "confirm": "Ablehnen"
+        },
+        "CANCELLATION": {
+          "title": "Absage-Hinweis posten?",
+          "question": "Der News-Bot antwortet im Thread der Ankündigung von „{title}“ in der Sprache des Events: „⚠️ Abgesagt: Dieses Event findet nicht wie angekündigt statt.“ Das geht nur einmal und lässt sich nicht zurücknehmen.",
+          "confirm": "Posten"
         }
       },
       "errors": {
         "EVENT_ANNOUNCEMENT_ALREADY_DECIDED": "Jemand anderes hat über diesen Entwurf schon entschieden. Die Liste zeigt jetzt die getroffene Entscheidung.",
         "EVENT_ANNOUNCEMENT_INTRO_EMPTY": "Das Intro darf nicht leer sein.",
-        "DECISION_FAILED": "Die Entscheidung konnte nicht gespeichert werden. Versuch es bitte noch einmal."
+        "DECISION_FAILED": "Die Entscheidung konnte nicht gespeichert werden. Versuch es bitte noch einmal.",
+        "EVENT_ANNOUNCEMENT_NOTICE_ALREADY_POSTED": "Der Absage-Hinweis wurde schon gepostet.",
+        "EVENT_ANNOUNCEMENT_EVENT_PUBLISHED": "Das Event ist wieder veröffentlicht, deshalb wird kein Absage-Hinweis gepostet.",
+        "EVENT_ANNOUNCEMENT_NOTICE_FAILED": "Der Absage-Hinweis konnte nicht gepostet werden, zum Beispiel weil der News-Bot nicht im Raum ist. Versuch es später noch einmal."
       },
       "status": {
         "DRAFTED": "Entwurf",

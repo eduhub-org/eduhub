@@ -22,6 +22,15 @@ export interface EventAnnouncementList_EventAnnouncement_DecidedByUser {
   lastName: string;
 }
 
+export interface EventAnnouncementList_EventAnnouncement_Course_Program {
+  __typename: "Program";
+  id: number;
+  /**
+   * Decides whether the courses of this program can be published or not. (Courses are ony published if the filed publised in the Course table is also set to true.)
+   */
+  published: boolean;
+}
+
 export interface EventAnnouncementList_EventAnnouncement_Course {
   __typename: "Course";
   id: number;
@@ -29,6 +38,14 @@ export interface EventAnnouncementList_EventAnnouncement_Course {
    * The title of the course (only editable by an admin user)
    */
   title: string;
+  /**
+   * Decides whether the course is published for all users or not.
+   */
+  published: boolean;
+  /**
+   * An object relationship
+   */
+  Program: EventAnnouncementList_EventAnnouncement_Course_Program;
 }
 
 export interface EventAnnouncementList_EventAnnouncement {
@@ -59,6 +76,10 @@ export interface EventAnnouncementList_EventAnnouncement {
    * Why the last posting attempt failed (status FAILED); cleared once it is posted.
    */
   postError: string | null;
+  /**
+   * When the cancellation notice was posted.
+   */
+  cancellationNoticePostedAt: any | null;
   /**
    * An object relationship
    */

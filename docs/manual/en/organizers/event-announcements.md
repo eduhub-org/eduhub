@@ -4,7 +4,7 @@ slug: organizers/event-announcements
 audience: [admin]
 order: 70
 language: en
-summary: How admins set the News Channel and the Approvers for Event Announcements, decide per organization whether its Events are announced, approve or reject the drafts on the News drafts page, and when approved announcements are posted.
+summary: How admins set the News Channel and the Approvers for Event Announcements, decide per organization whether its Events are announced, approve or reject the drafts on the News drafts page, when approved announcements are posted, and how corrections and cancellation notices appear in the thread.
 ---
 
 An **Event Announcement** presents a public Event in the **News Channel**, a room on the opencampus.sh chat server, a few days before its first session. Its facts (when, where, who speaks, what you take away, the link) always come from the Event itself; only a short intro is generated. Nothing is posted until an **Approver** has approved the draft. Admins set this up in two places; the drafts are on the **News drafts** page.
@@ -73,3 +73,16 @@ An approved announcement is posted in the News Channel by the **News bot**, a se
 The facts are filled in from the Event at the moment of posting, so changes you make up to then are included. After that, the entry shows **Posted in the News Channel on <date>**.
 
 If posting fails, for example because the News bot is not a member of the room or its access token is missing, the entry shows the status **Failed** and the reason. Fix the cause; the next morning at 9:00 EduHub tries again, as long as the first session is more than 24 hours away.
+
+## Corrections and cancellations
+
+After posting, EduHub checks the announced Events every morning at 9:00, as long as their first session is still ahead.
+
+**Corrections:** if the time or place of the first session changes, the News bot replies in the announcement's thread, for example with
+
+- "⚠️ Neue Uhrzeit: Do., 14.01.2027, 18:00–20:00" or
+- "⚠️ Neuer Ort: Wissenschaftspark, Kiel",
+
+and in English ("⚠️ New time: …", "⚠️ New place: …") for English Events. A correction needs no approval because it contains no generated text. All Approvers get an email with the posted text. The same change is corrected only once. Because EduHub checks only once a day, a correction can appear up to a day later. Other changes, for example to speakers or further sessions, do not trigger a correction.
+
+**Cancellations:** if an announced Event or its program is no longer published, EduHub posts nothing on its own. All Approvers get one email, and the entry on the **News drafts** page shows that the Event is no longer published. If the Event is cancelled, click **Post a cancellation notice in the thread** there. After you confirm, the News bot replies in the announcement's thread with "⚠️ Cancelled: this event will not take place as announced." (in German for German Events). This works only once; afterwards the entry shows **Cancellation notice posted in the thread on <date>**, and no more corrections are posted. If posting fails, for example because the News bot is not in the room, EduHub tells you and you can try again.

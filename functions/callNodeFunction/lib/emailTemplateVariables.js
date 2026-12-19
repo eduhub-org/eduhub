@@ -317,7 +317,8 @@ export const EMAIL_VARIABLES = {
   // Event is [Enrollment:CourseId--Course:Name], its First Session
   // [Session:DateTimeRange].
   EVENT_ANNOUNCEMENT: {
-    '[EventAnnouncement:DraftsLink]': { description: 'Link to the News drafts admin page', example: 'https://edu.opencampus.sh/manage/news-drafts', categories: ['announcement'] }
+    '[EventAnnouncement:DraftsLink]': { description: 'Link to the News drafts admin page', example: 'https://edu.opencampus.sh/manage/news-drafts', categories: ['announcement'] },
+    '[EventAnnouncement:CorrectionText]': { description: 'The Announcement Correction the News bot posted (EVENT_ANNOUNCEMENT_CORRECTED only)', example: '⚠️ Neuer Ort: Wissenschaftspark, Kiel', categories: ['announcement'] }
   },
 
   // Cancellation request of a paid enrollment (sendCancellationRequestEmail).
@@ -574,6 +575,12 @@ export function createVariableReplacer(data, formatDate) {
 
     // Event Announcement variables
     result = result.replaceAll('[EventAnnouncement:DraftsLink]', data.eventAnnouncement?.draftsLink || '');
+    // Built from Event data (places), so escaped; one line per change.
+    const correctionText = data.eventAnnouncement?.correctionText || '';
+    result = result.replaceAll(
+      '[EventAnnouncement:CorrectionText]',
+      isHtml ? escapeHtml(correctionText).replaceAll('\n', '<br>') : correctionText.replace(/\s*\n\s*/g, ' ')
+    );
 
     // Cancellation request variables. The reason is participant-authored text,
     // so it is substituted last - never rescanned for the placeholders above -
