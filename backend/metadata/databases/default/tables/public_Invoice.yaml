@@ -17,6 +17,9 @@ object_relationships:
   - name: JobPosting
     using:
       foreign_key_constraint_on: jobPostingId
+  - name: Order
+    using:
+      foreign_key_constraint_on: orderId
 select_permissions:
   - role: user_access
     permission:
@@ -30,6 +33,7 @@ select_permissions:
         - invoiceNumber
         - jobPostingId
         - netTotal
+        - orderId
         - organizationId
         - status
         - stripeHostedInvoiceUrl

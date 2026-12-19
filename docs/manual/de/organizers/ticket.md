@@ -4,7 +4,7 @@ slug: organizers/ticket
 audience: [organizer, admin]
 order: 25
 language: de
-summary: Der Ticket-Reiter eines Kurses mit direkter Anmeldung, Ticketarten mit ihren Preisen, kostenfreie Ticketarten, die Checkliste vor dem Veröffentlichen und der Preis auf der Kursseite.
+summary: Der Ticket-Reiter eines Kurses mit direkter Anmeldung, Ticketarten mit ihren Preisen, kostenfreie Ticketarten, die Checkliste vor dem Veröffentlichen, der Verkauf und der Preis auf der Kursseite.
 ---
 
 Ein **Ticket** ist das, was eine Person bei der Anmeldung zu einem Kurs wählt. Vorerst besteht es aus **Ticketarten** (Ticket Tiers), zum Beispiel „Studierende“, „Regulär“ und „Förderticket“, jede mit eigenem Preis. Wer sich anmeldet, wählt genau eine; ihr Preis ist das, was für die Teilnahme gezahlt wird.
@@ -28,6 +28,10 @@ Eine Ticketart darf 0 € kosten, zum Beispiel für kostenfreie Plätze neben be
 Die Checkliste nennt alles, was noch zu klären ist, zum Beispiel **Lege mindestens eine Ticketart an.** oder eine Ticketart ohne Namen. Solange sie etwas nennt, bleibt **Kurs veröffentlichen** gesperrt. Zeigt sie **Bereit zur Veröffentlichung**, können Admins und Org-Admins den Kurs direkt dort veröffentlichen. Kursleitungen sehen die Checkliste auch; für sie veröffentlichen Admins und Org-Admins den Kurs.
 
 **Ausgewählte veröffentlichen** unter **Kurse verwalten** prüft dasselbe: Ein Kurs, dessen Ticket noch offene Punkte hat, wird nicht veröffentlicht, und die Meldung nennt ihn. Kurse ohne Ticket werden wie bisher veröffentlicht.
+
+## Verkauf
+
+Sobald der Kurs veröffentlicht ist, öffnet **Jetzt registrieren** auf der Kursseite die Kaufseite mit diesen Ticketarten: siehe [Ein Ticket kaufen](../participants/registration.md#ein-ticket-kaufen). Die Vorschau im Ticket-Reiter ist genau diese Seite; Du kannst dort probehalber auswählen, aber nicht weitergehen. EduHub prüft das Ticket beim Kauf noch einmal, sodass ein Kurs, dessen Ticket noch offene Punkte hat, nichts verkauft, auch wenn er veröffentlicht ist. Eine Ticketart, die schon gekauft wurde, lässt sich nicht mehr löschen. Wer ein Ticket gekauft hat, steht in der Teilnehmendenliste wie alle anderen, die sich direkt registriert haben. Die Produkte und Preise der Ticketarten in Stripe werden automatisch aktuell gehalten.
 
 ## Der Preis auf der Kursseite
 

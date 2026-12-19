@@ -1,0 +1,45 @@
+table:
+  name: Order
+  schema: public
+# A buyer's checkout for a course (ADR 0010). Written only by buyTicket and the Stripe webhook
+# (admin secret); buyers read their own Orders, e.g. for the return address after checkout.
+object_relationships:
+  # The buyer.
+  - name: User
+    using:
+      foreign_key_constraint_on: userId
+  - name: Course
+    using:
+      foreign_key_constraint_on: courseId
+  - name: OrderStatus
+    using:
+      foreign_key_constraint_on: status
+array_relationships:
+  - name: CourseEnrollments
+    using:
+      foreign_key_constraint_on:
+        column: orderId
+        table:
+          name: CourseEnrollment
+          schema: public
+  - name: Invoices
+    using:
+      foreign_key_constraint_on:
+        column: orderId
+        table:
+          name: Invoice
+          schema: public
+select_permissions:
+  - role: user_access
+    permission:
+      columns:
+        - id
+        - courseId
+        - status
+        - returnUrl
+        - expiresAt
+        - created_at
+        - updated_at
+      filter:
+        userId:
+          _eq: X-Hasura-User-Id

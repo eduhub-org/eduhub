@@ -16,6 +16,8 @@ export const TICKET_OPTION_FRAGMENT = gql`
     freeConfirmed
     onlyWith
     sortOrder
+    soldCount
+    inCheckoutCount
   }
 `;
 
@@ -92,6 +94,59 @@ export const REORDER_TICKET_OPTIONS = gql`
   mutation ReorderTicketOptions($updates: [TicketOption_updates!]!) {
     update_TicketOption_many(updates: $updates) {
       affected_rows
+    }
+  }
+`;
+
+// What the buying page shows (ADR 0010, #2334): the options still offered, with the places taken
+// by paid purchases and open checkouts. Readable without logging in, so no organizer-only columns.
+export const TICKET_PURCHASE = gql`
+  query TicketPurchase($courseId: Int!) {
+    Course_by_pk(id: $courseId) {
+      id
+      title
+      registrationType
+    }
+    Ticket(where: { courseId: { _eq: $courseId } }) {
+      id
+      maxPerOrder
+      TicketOptions(where: { hidden: { _eq: false } }, order_by: [{ sortOrder: asc }, { id: asc }]) {
+        id
+        kind
+        name
+        description
+        price
+        capacity
+        vat
+        hidden
+        onlyWith
+        sortOrder
+        soldCount
+        inCheckoutCount
+      }
+    }
+  }
+`;
+
+// Called once when the buyer continues to payment; answers with the Stripe checkout to go to.
+export const BUY_TICKET = gql`
+  mutation BuyTicket($courseId: Int!, $tierId: Int!, $acceptTerms: Boolean!, $returnUrl: String) {
+    buyTicket(courseId: $courseId, tierId: $tierId, acceptTerms: $acceptTerms, returnUrl: $returnUrl) {
+      success
+      checkoutUrl
+      orderId
+      messageKey
+    }
+  }
+`;
+
+// The buyer's Order after checkout, for the way back to the site they came from.
+export const TICKET_ORDER = gql`
+  query TicketOrder($orderId: Int!) {
+    Order_by_pk(id: $orderId) {
+      id
+      status
+      returnUrl
     }
   }
 `;

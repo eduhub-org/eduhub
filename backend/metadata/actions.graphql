@@ -99,6 +99,15 @@ type Mutation {
 }
 
 type Mutation {
+  buyTicket(
+    courseId: Int!
+    tierId: Int!
+    acceptTerms: Boolean!
+    returnUrl: String
+  ): BuyTicketResult!
+}
+
+type Mutation {
   createUser(
     firstName: String!
     lastName: String!
@@ -738,6 +747,14 @@ type CreateEnrollmentWithAddonsResult {
   success: Boolean!
   enrollmentId: Int
   selectedAddons: [SelectedAddon!]
+  error: String
+  messageKey: String
+}
+
+type BuyTicketResult {
+  success: Boolean!
+  checkoutUrl: String
+  orderId: Int
   error: String
   messageKey: String
 }

@@ -4,7 +4,7 @@ slug: participants/registration
 audience: [participant]
 order: 10
 language: en
-summary: How to register for a course or apply for one, what happens next, paid courses, and registering without an account.
+summary: How to register for a course or apply for one, what happens next, paid courses, buying a Ticket, and registering without an account.
 ---
 
 ## Logging in
@@ -39,6 +39,17 @@ On a paid course the button reads **Register Now** and opens a summary of the pr
 - Your invoice is sent to you by email. With a direct debit the money is collected a few days later, and the invoice follows once it has been collected.
 - If a payment was not completed, the course page shows **Retry Payment**.
 - If a direct debit fails later, your registration is cancelled.
+
+## Buying a Ticket
+
+Some courses sell **Tickets**: the course page lists ticket types such as "Student" or "Regular", each with its price. On these courses **Register Now** opens the buying page (the same page is also at `/course/{id}/ticket`).
+
+1. Under **Ticket**, choose one ticket type. A small (i) next to a name explains it; tap it on a phone. A ticket type marked **Sold out** can't be chosen any more, and **Only 3 left** tells you when few places remain.
+2. If you are not logged in yet, click **Log in to continue**. Your choice is kept while you log in, and you come back to the buying page.
+3. Under **Your order** you see what you chose and the **Total**. Accept the terms and conditions; this also confirms that you have taken note of the privacy policy. **Still missing** lists what you have to do before you can continue.
+4. Click **Continue to payment** and pay by card or SEPA direct debit. A free ticket type reads **Register** instead and confirms you at once, without payment.
+
+Once the payment is completed your place is confirmed, and your invoice comes by email. With a direct debit your place is confirmed straight away and the invoice is marked paid once the money has been collected. No place is held for you while you choose: only after **Continue to payment** is it kept for you, for about 30 minutes. If you cancel the payment or don't finish it in time, the place goes back on sale and you can buy again from the course page.
 
 ## When the course is full
 

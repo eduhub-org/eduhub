@@ -8,6 +8,7 @@ jest.mock('next-intl', () => ({
   useTranslations: () => {
     const t = (key: string, values?: Record<string, unknown>) => (values ? `${key}:${JSON.stringify(values)}` : key);
     t.has = () => false;
+    t.rich = t;
     return t;
   },
   useLocale: () => 'de',

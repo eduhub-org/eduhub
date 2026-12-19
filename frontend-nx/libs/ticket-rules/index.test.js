@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  buyerOnlyOrder,
   isPaid,
   lineItems,
   orderProblems,
@@ -440,4 +441,15 @@ describe('lineItems and orderTotal', () => {
   for (const [name, o, expected] of totalCases) {
     it(`orderTotal: ${name}`, () => assert.equal(orderTotal(t, o), expected));
   }
+});
+
+describe('buyerOnlyOrder', () => {
+  it('is one Ticket for the buyer, checked like any Order', () => {
+    const ticket = { tiers: [option('t')], addons: [], questions: [], maxPerOrder: 10 };
+    assert.deepEqual(orderProblems(ticket, buyerOnlyOrder('t'), { selection: true }), []);
+    assert.deepEqual(
+      orderProblems(ticket, buyerOnlyOrder(null), { selection: false }).map((p) => p.code),
+      ['tierMissing']
+    );
+  });
 });

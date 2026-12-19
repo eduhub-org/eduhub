@@ -3,6 +3,7 @@ import { coursePath } from '../../../helpers/coursePath';
 import { useTranslations } from 'next-intl';
 import { Box, Typography, Button } from '@mui/material';
 import { Cancel } from '@mui/icons-material';
+import { TicketReturnLink } from '../../../components/pages/CourseContent/TicketPurchase/TicketReturnLink';
 
 /**
  * Payment cancelled page that allows users to retry payment.
@@ -58,6 +59,7 @@ export default function PaymentCancelledPage() {
         >
           {t('payment.back_to_home')}
         </Button>
+        <TicketReturnLink />
       </Box>
     </Box>
   );

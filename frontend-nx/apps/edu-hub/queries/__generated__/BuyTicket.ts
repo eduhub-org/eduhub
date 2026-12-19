@@ -1,0 +1,30 @@
+/* tslint:disable */
+/* eslint-disable */
+// @generated
+// This file was automatically generated and should not be edited.
+
+// ====================================================
+// GraphQL mutation operation: BuyTicket
+// ====================================================
+
+export interface BuyTicket_buyTicket {
+  __typename: "BuyTicketResult";
+  success: boolean;
+  checkoutUrl: string | null;
+  orderId: number | null;
+  messageKey: string | null;
+}
+
+export interface BuyTicket {
+  /**
+   * Buys one Ticket of a course (ADR 0010) and opens its Stripe checkout
+   */
+  buyTicket: BuyTicket_buyTicket;
+}
+
+export interface BuyTicketVariables {
+  courseId: number;
+  tierId: number;
+  acceptTerms: boolean;
+  returnUrl?: string | null;
+}

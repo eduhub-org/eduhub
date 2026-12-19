@@ -2582,6 +2582,7 @@
       "delete_tier": "Delete ticket type {number}",
       "delete_tier_question": "Delete ticket type “{name}”?",
       "delete_tier_confirm": "Delete",
+      "delete_tier_bought": "This ticket type has already been bought, so it can't be deleted any more.",
       "ready_to_publish": "Ready to publish",
       "problems_heading": "{count, plural, one {One thing} other {# things}} to fix before publishing",
       "problems": {
@@ -2617,10 +2618,8 @@
         "events": "An event needs at least one organizer before it can be published."
       },
       "preview_heading": "What buyers see",
-      "preview_section_ticket": "Ticket",
       "preview_empty": "No ticket type yet.",
       "unnamed_tier": "(unnamed)",
-      "free": "Free",
       "save_failed": "The change could not be saved. Please try again.",
       "load_failed": "The Ticket could not be loaded."
     }
@@ -4501,5 +4500,43 @@
     "not_found": "There is no chat for this course for you here. Choose a course from the list.",
     "not_found_none": "There is no chat for this course for you here. You are not in a course with a course chat yet.",
     "load_failed": "Your chats could not be loaded right now. Please try again in a moment."
+  },
+  "ticketPurchase": {
+    "title": "Get your ticket",
+    "section_ticket": "Ticket",
+    "free": "Free",
+    "more_info": "More about {name}",
+    "sold_out": "Sold out",
+    "only_left": "Only {count} left",
+    "summary_heading": "Your order",
+    "nothing_chosen": "No ticket chosen yet.",
+    "total": "Total",
+    "missing_heading": "Still missing:",
+    "missing": {
+      "tierMissing": "Choose a ticket type.",
+      "soldOut": "This ticket type is sold out. Choose another one.",
+      "terms": "Accept the terms and conditions."
+    },
+    "login_to_continue": "Log in to continue",
+    "login_hint": "Your choice is kept while you log in.",
+    "continue_to_payment": "Continue to payment",
+    "register_free": "Register",
+    "payment_hint": "On the next page you pay by card or SEPA direct debit (Stripe).",
+    "loading": "Loading tickets…",
+    "load_failed": "The tickets could not be loaded. Please try again.",
+    "not_on_sale": "Tickets for this offering are not on sale.",
+    "preview_note": "Preview: buyers continue to payment from here.",
+    "errors": {
+      "NOT_ON_SALE": "Tickets for this offering are not on sale.",
+      "TICKET_NOT_READY": "Tickets for this offering are not on sale yet.",
+      "REGISTRATION_CLOSED": "The registration period has ended.",
+      "COURSE_FULL": "All places are taken.",
+      "TERMS_NOT_ACCEPTED": "Accept the terms and conditions first.",
+      "ALREADY_ENROLLED": "You are already registered.",
+      "SOLD_OUT": "This ticket type was sold out just now. Choose another one.",
+      "TIER_MISSING": "This ticket type is no longer offered. Choose another one.",
+      "default": "Something went wrong. Please try again."
+    },
+    "back_to_site": "Back to {site}"
   }
 }

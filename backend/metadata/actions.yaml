@@ -177,6 +177,18 @@ actions:
     permissions:
       - role: user_access
     comment: Creates a Stripe Checkout Session for course enrollment with add-ons
+  - name: buyTicket
+    definition:
+      kind: synchronous
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      headers:
+        - name: secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+        - name: name
+          value: buyTicket
+    permissions:
+      - role: user_access
+    comment: Buys one Ticket of a course (ADR 0010) and opens its Stripe checkout
   - name: archiveJobPosting
     definition:
       kind: synchronous
@@ -962,6 +974,7 @@ custom_types:
     - name: CreateStripeBasePriceResult
     - name: CreateMatrixRoomResult
     - name: SyncProgramInstructorMatrixRoomResult
+    - name: BuyTicketResult
     - name: CreateStripeCheckoutResult
     - name: CourseAddonMapping
     - name: GetFormbricksAddonSelectionsResult

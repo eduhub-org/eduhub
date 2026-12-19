@@ -9,6 +9,7 @@ import { useAuthedQuery } from '../../../hooks/authedQuery';
 import { COURSE } from '../../../queries/course';
 import { Course, CourseVariables } from '../../../queries/__generated__/Course';
 import { ProgramType } from '../../../types/enums';
+import { TicketReturnLink } from '../../../components/pages/CourseContent/TicketPurchase/TicketReturnLink';
 
 /**
  * Payment success page that polls for webhook completion.
@@ -31,7 +32,13 @@ export default function PaymentSuccessPage() {
   );
 
   useEffect(() => {
-    if (!session_id || !courseId) return;
+    if (!router.isReady) return;
+    // A free Ticket is confirmed without a checkout: nothing to wait for.
+    if (!session_id) {
+      setPolling(false);
+      return;
+    }
+    if (!courseId) return;
 
     let attempts = 0;
 
@@ -73,7 +80,7 @@ export default function PaymentSuccessPage() {
       clearInterval(pollInterval);
       clearTimeout(timeoutId);
     };
-  }, [session_id, courseId]);
+  }, [router.isReady, session_id, courseId]);
 
   const course = courseData?.Course_by_pk;
   const isEvent = course?.Program?.type === ProgramType.EVENTS;
@@ -165,6 +172,7 @@ export default function PaymentSuccessPage() {
         >
           {t('modal.payment.my_courses')}
         </Button>
+        <TicketReturnLink />
       </Box>
     </Box>
   );

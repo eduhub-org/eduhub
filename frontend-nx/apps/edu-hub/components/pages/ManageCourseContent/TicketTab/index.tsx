@@ -199,7 +199,13 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
       saved.current.delete(id);
       setTiers((current) => current?.filter((tier) => tier.id !== id) ?? current);
     } catch (e) {
-      fail(e);
+      // A ticket type someone has bought (or started to buy) stays: the database refuses.
+      if (String((e as Error)?.message ?? '').includes('CourseEnrollment_ticketOptionId_fkey')) {
+        console.error('Ticket save failed', e);
+        setErrorMessage(t('delete_tier_bought'));
+      } else {
+        fail(e);
+      }
     } finally {
       setBusy(false);
     }

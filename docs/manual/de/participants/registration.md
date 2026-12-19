@@ -4,7 +4,7 @@ slug: participants/registration
 audience: [participant]
 order: 10
 language: de
-summary: Wie Du Dich für einen Kurs registrierst oder bewirbst, wie es danach weitergeht, kostenpflichtige Kurse und Anmeldung ohne Konto.
+summary: Wie Du Dich für einen Kurs registrierst oder bewirbst, wie es danach weitergeht, kostenpflichtige Kurse, ein Ticket kaufen und Anmeldung ohne Konto.
 ---
 
 ## Anmelden
@@ -39,6 +39,17 @@ Bei einem kostenpflichtigen Kurs heißt der Button **Jetzt Registrieren** und ö
 - Deine Rechnung bekommst Du per E-Mail. Bei einer Lastschrift wird das Geld einige Tage später eingezogen, und die Rechnung kommt, sobald es eingezogen ist.
 - Wurde eine Zahlung nicht abgeschlossen, zeigt die Kursseite **Zahlung erneut versuchen**.
 - Scheitert eine Lastschrift später, wird Deine Anmeldung storniert.
+
+## Ein Ticket kaufen
+
+Manche Kurse verkaufen **Tickets**: Die Kursseite nennt Ticketarten wie „Studierende“ oder „Regulär“, jede mit ihrem Preis. Bei diesen Kursen öffnet **Jetzt registrieren** die Kaufseite (dieselbe Seite gibt es auch unter `/course/{id}/ticket`).
+
+1. Wähle unter **Ticket** eine Ticketart. Ein kleines (i) neben dem Namen erklärt sie; auf dem Handy tippst Du darauf. Eine Ticketart mit **Ausverkauft** kannst Du nicht mehr wählen, und **Nur noch 3** zeigt Dir, wenn nur noch wenige Plätze frei sind.
+2. Bist Du noch nicht angemeldet, klicke auf **Anmelden und weiter**. Deine Auswahl bleibt erhalten, während Du Dich anmeldest, und Du kommst zurück auf die Kaufseite.
+3. Unter **Deine Bestellung** siehst Du, was Du gewählt hast, und den Betrag unter **Gesamt**. Akzeptiere die AGB; damit bestätigst Du auch, dass Du die Datenschutzerklärung zur Kenntnis genommen hast. Unter **Es fehlt noch** steht, was Du noch tun musst, bevor es weitergeht.
+4. Klicke auf **Weiter zur Bezahlung** und bezahle per Karte oder SEPA-Lastschrift. Bei einer kostenfreien Ticketart heißt der Button stattdessen **Anmelden** und bestätigt Dich sofort, ohne Zahlung.
+
+Sobald die Zahlung abgeschlossen ist, ist Dein Platz bestätigt, und Deine Rechnung kommt per E-Mail. Bei einer Lastschrift ist Dein Platz sofort bestätigt, und die Rechnung gilt als bezahlt, sobald das Geld eingezogen ist. Während Du auswählst, wird kein Platz für Dich reserviert: Erst nach **Weiter zur Bezahlung** wird er für Dich freigehalten, etwa 30 Minuten lang. Brichst Du die Zahlung ab oder schließt sie nicht rechtzeitig ab, geht der Platz zurück in den Verkauf, und Du kannst auf der Kursseite erneut kaufen.
 
 ## Wenn der Kurs voll ist
 

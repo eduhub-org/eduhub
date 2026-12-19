@@ -23,6 +23,15 @@ EduHub integrates with [Stripe](https://stripe.com) to handle course enrollment 
 - Handles base course pricing and selected add-ons
 - Returns checkout URL for redirect
 
+**`buyTicket/index.js`** (courses with a Ticket, ADR 0010)
+- Hasura action called once when a buyer continues on the buying page
+- Checks the course is on sale and its Ticket passes `publishProblems`, then the Order with the shared Ticket rules (capacity counts paid purchases and open checkouts)
+- Creates an `Order` (OPEN until `expiresAt`, the session's expiry) and the buyer's `CourseEnrollment` (APPLIED, tier with price and VAT at purchase, `termsAcceptedAt`), then the Checkout session from the rules' `lineItems`; metadata carries `orderId`, not `enrollmentId`
+- Courses without a Ticket keep `createEnrollmentWithAddons` + `createStripeCheckout`
+
+**`syncStripeTicketPrice/index.js`**
+- Event trigger on `TicketOption`: keeps one Stripe product and current price per tier or add-on (ids assigned by Stripe, stored on the row), archives replaced and hidden or deleted ones
+
 **`createStripeAddonPrices/index.js`**
 - Creates Stripe products and prices for validated add-ons
 - Manages product/price lifecycle
@@ -33,6 +42,9 @@ EduHub integrates with [Stripe](https://stripe.com) to handle course enrollment 
 - Next.js API route for receiving Stripe webhooks
 - Verifies webhook signatures
 - Updates enrollment records via GraphQL mutations
+
+**`lib/stripeTicketOrder.ts`**
+- The webhook's handlers for Ticket Orders (`metadata.orderId`): completed → Order COMPLETED, enrollments CONFIRMED, one Invoice with `orderId`; expired → Order EXPIRED (places released, enrollment stays APPLIED so the buyer can buy again); SEPA as for other courses (ISSUED → PAID, or ABORTED + CANCELLED on failure). Every status write names the status it leaves, so repeated events change nothing.
 
 **`components/pages/CourseContent/Registration/hooks/useRegistrationHandler.ts`**
 - Handles registration flow including Stripe checkout

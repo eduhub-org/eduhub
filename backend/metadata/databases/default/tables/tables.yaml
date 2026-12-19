@@ -79,6 +79,8 @@
 - "!include public_MotivationRating.yaml"
 - "!include public_OnboardingText.yaml"
 - "!include public_OnlineMeetingLink.yaml"
+- "!include public_Order.yaml"
+- "!include public_OrderStatus.yaml"
 - "!include public_Organization.yaml"
 - "!include public_OrganizationAdmin.yaml"
 - "!include public_OrganizationAdminClaimVerification.yaml"

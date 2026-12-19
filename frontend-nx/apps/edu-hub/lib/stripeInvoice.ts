@@ -115,7 +115,7 @@ const LINK_STRIPE_INVOICE = gql`
  * collected, days after the session completed, so the row was written without
  * a stripeInvoiceId and invoice.finalized cannot find it by id. The document
  * is matched instead on the invoice_creation metadata the checkout set
- * (jobPostingId or enrollmentId) and on its amount; of several candidates the
+ * (jobPostingId, orderId or enrollmentId) and on its amount; of several candidates the
  * oldest wins, since Stripe raises the invoices in the order it collects.
  * A cancelled row is a failed debit and never gets the document. Losing the
  * conditional update to a concurrent delivery moves on to the next candidate,
@@ -129,10 +129,13 @@ export async function linkCheckoutInvoice(
 ): Promise<boolean> {
   if (!invoiceDoc.id) return false;
   const jobPostingId = Number.parseInt(invoiceDoc.metadata?.jobPostingId ?? '', 10);
+  const orderId = Number.parseInt(invoiceDoc.metadata?.orderId ?? '', 10);
   const enrollmentId = Number.parseInt(invoiceDoc.metadata?.enrollmentId ?? '', 10);
   let owner: Record<string, { _eq: number }>;
   if (Number.isInteger(jobPostingId)) {
     owner = { jobPostingId: { _eq: jobPostingId } };
+  } else if (Number.isInteger(orderId)) {
+    owner = { orderId: { _eq: orderId } };
   } else if (Number.isInteger(enrollmentId)) {
     owner = { courseEnrollmentId: { _eq: enrollmentId } };
   } else {

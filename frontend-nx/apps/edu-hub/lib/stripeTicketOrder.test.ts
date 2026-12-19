@@ -1,0 +1,238 @@
+/**
+ * @jest-environment node
+ */
+import type { GraphQLClient } from 'graphql-request';
+import type Stripe from 'stripe';
+
+import {
+  handleTicketOrderAsyncPaymentFailed,
+  handleTicketOrderAsyncPaymentSucceeded,
+  handleTicketOrderCompleted,
+  handleTicketOrderExpired,
+  parseOrderId,
+} from './stripeTicketOrder';
+import { linkCheckoutInvoice } from './stripeInvoice';
+
+const BUYER_ID = '11111111-1111-4111-8111-111111111111';
+const ORDER_ID = 7;
+
+type Call = { operation: string; variables: Record<string, unknown> };
+
+/**
+ * A Hasura stand-in that answers by operation name and remembers what was written, so repeated
+ * deliveries see the state the first one left.
+ */
+const makeClient = ({ orderStatus = 'OPEN', enrollmentStatus = 'APPLIED' } = {}) => {
+  const calls: Call[] = [];
+  const state = { orderStatus, enrollmentStatus, invoices: [] as Array<Record<string, unknown>> };
+  const request = jest.fn(async (query: unknown, variables: Record<string, unknown> = {}) => {
+    const text = String((query as { loc?: { source: { body: string } } })?.loc?.source.body ?? query);
+    const operation = text.match(/\b(?:query|mutation)\s+(\w+)/)?.[1] ?? '';
+    calls.push({ operation, variables });
+    switch (operation) {
+      case 'GetTicketOrderForWebhook':
+        return {
+          Order_by_pk: {
+            id: ORDER_ID,
+            status: state.orderStatus,
+            userId: BUYER_ID,
+            Course: { Program: { organizationId: 3, Organization: { invoiceNumberPrefix: 'OC' } } },
+            CourseEnrollments: [{ id: 99, userId: BUYER_ID, status: state.enrollmentStatus }],
+          },
+          Invoice: state.invoices.filter((i) => i.stripeCheckoutSessionId === variables.sessionId),
+        };
+      case 'CompleteTicketOrder':
+        if (state.orderStatus === 'FAILED') throw new Error('CompleteTicketOrder on a FAILED Order');
+        state.orderStatus = 'COMPLETED';
+        if (state.enrollmentStatus === 'APPLIED') state.enrollmentStatus = 'CONFIRMED';
+        return { update_Order_by_pk: { id: ORDER_ID }, update_CourseEnrollment: { affected_rows: 1 } };
+      case 'InsertTicketOrderInvoice':
+        state.invoices.push(variables);
+        return { insert_Invoice_one: { id: 1 } };
+      case 'ExpireTicketOrder':
+        if (state.orderStatus === 'OPEN') state.orderStatus = 'EXPIRED';
+        return { update_Order: { affected_rows: 1 } };
+      case 'SetTicketOrderInvoiceStatus':
+        state.invoices.forEach((i) => (i.status = variables.status));
+        return { update_Invoice: { affected_rows: state.invoices.length } };
+      case 'FailTicketOrder':
+        state.orderStatus = 'FAILED';
+        if (state.enrollmentStatus === 'CONFIRMED') state.enrollmentStatus = 'ABORTED';
+        state.invoices.forEach((i) => (i.status = 'CANCELLED'));
+        return { update_Order_by_pk: { id: ORDER_ID } };
+      default:
+        throw new Error(`Unexpected operation ${operation}`);
+    }
+  });
+  return { client: { request } as unknown as GraphQLClient, calls, state };
+};
+
+const stripe = {
+  invoices: {
+    retrieve: jest.fn(async () => ({
+      id: 'in_1',
+      number: 'OC-0001',
+      hosted_invoice_url: 'https://invoice.stripe.com/i/1',
+      invoice_pdf: 'https://pay.stripe.com/invoice/1/pdf',
+      status: 'paid',
+    })),
+  },
+} as unknown as Stripe;
+
+const session = (fields: Partial<Stripe.Checkout.Session> = {}) =>
+  ({
+    id: 'cs_test_1',
+    amount_total: 4900,
+    total_details: { amount_tax: 782 },
+    currency: 'eur',
+    payment_status: 'paid',
+    payment_intent: 'pi_1',
+    invoice: 'in_1',
+    metadata: { orderId: String(ORDER_ID), courseId: '42' },
+    ...fields,
+  } as unknown as Stripe.Checkout.Session);
+
+describe('parseOrderId', () => {
+  it.each([
+    ['7', 7],
+    [undefined, null],
+    ['', null],
+    ['0', null],
+    ['7abc', null],
+  ])('reads %p as %p', (value, expected) => {
+    expect(parseOrderId(value)).toBe(expected);
+  });
+});
+
+describe('handleTicketOrderCompleted', () => {
+  it("confirms the Order's enrollment and writes one paid invoice", async () => {
+    const { client, calls, state } = makeClient();
+
+    await handleTicketOrderCompleted(client, stripe, session(), ORDER_ID);
+
+    expect(state.orderStatus).toBe('COMPLETED');
+    expect(state.enrollmentStatus).toBe('CONFIRMED');
+    expect(state.invoices).toHaveLength(1);
+    expect(state.invoices[0]).toMatchObject({
+      orderId: ORDER_ID,
+      courseEnrollmentId: 99,
+      userId: BUYER_ID,
+      organizationId: 3,
+      invoiceNumber: 'OC-cs_test_1',
+      status: 'PAID',
+      grossTotal: 4900,
+      vatTotal: 782,
+      netTotal: 4118,
+      currency: 'EUR',
+      stripeCheckoutSessionId: 'cs_test_1',
+      stripePaymentIntentId: 'pi_1',
+      stripeInvoiceId: 'in_1',
+      stripeInvoiceNumber: 'OC-0001',
+    });
+    expect(calls.map((c) => c.operation)).toEqual([
+      'GetTicketOrderForWebhook',
+      'CompleteTicketOrder',
+      'InsertTicketOrderInvoice',
+    ]);
+  });
+
+  it('changes nothing when the same event arrives again', async () => {
+    const { client, state } = makeClient();
+
+    await handleTicketOrderCompleted(client, stripe, session(), ORDER_ID);
+    await handleTicketOrderCompleted(client, stripe, session(), ORDER_ID);
+
+    expect(state.invoices).toHaveLength(1);
+    expect(state.enrollmentStatus).toBe('CONFIRMED');
+  });
+
+  it('grants the place for a direct debit at once, with the invoice issued until the money arrives', async () => {
+    const { client, state } = makeClient();
+
+    await handleTicketOrderCompleted(client, stripe, session({ payment_status: 'unpaid', invoice: null }), ORDER_ID);
+
+    expect(state.enrollmentStatus).toBe('CONFIRMED');
+    expect(state.invoices[0]).toMatchObject({ status: 'ISSUED', stripeInvoiceId: null });
+  });
+
+  it('does not revive an Order that was released, and confirms nobody', async () => {
+    const { client, state, calls } = makeClient({ orderStatus: 'FAILED' });
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await handleTicketOrderCompleted(client, stripe, session(), ORDER_ID);
+
+    expect(state.orderStatus).toBe('FAILED');
+    expect(state.enrollmentStatus).toBe('APPLIED');
+    expect(state.invoices).toHaveLength(0);
+    expect(calls.map((c) => c.operation)).toEqual(['GetTicketOrderForWebhook']);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('paid'), expect.anything());
+    error.mockRestore();
+  });
+
+  it('fails loudly for an unknown Order so Stripe retries', async () => {
+    const { client } = makeClient();
+    (client.request as jest.Mock).mockResolvedValueOnce({ Order_by_pk: null, Invoice: [] });
+
+    await expect(handleTicketOrderCompleted(client, stripe, session(), ORDER_ID)).rejects.toThrow(/Order 7/);
+  });
+});
+
+describe('direct debit settling later', () => {
+  it('marks the invoice paid when the money arrives', async () => {
+    const { client, state } = makeClient();
+    await handleTicketOrderCompleted(client, stripe, session({ payment_status: 'unpaid' }), ORDER_ID);
+
+    await handleTicketOrderAsyncPaymentSucceeded(client, session());
+
+    expect(state.invoices[0].status).toBe('PAID');
+  });
+
+  it('takes the place back and cancels the invoice when the debit fails', async () => {
+    const { client, state, calls } = makeClient();
+    await handleTicketOrderCompleted(client, stripe, session({ payment_status: 'unpaid' }), ORDER_ID);
+
+    await handleTicketOrderAsyncPaymentFailed(client, session(), ORDER_ID);
+
+    expect(state.orderStatus).toBe('FAILED');
+    expect(state.enrollmentStatus).toBe('ABORTED');
+    expect(state.invoices[0].status).toBe('CANCELLED');
+    expect(calls.at(-1)?.variables).toMatchObject({ orderId: ORDER_ID, sessionId: 'cs_test_1' });
+  });
+});
+
+describe('handleTicketOrderExpired', () => {
+  it('releases the places of an open Order and writes no invoice', async () => {
+    const { client, state, calls } = makeClient();
+
+    await handleTicketOrderExpired(client, ORDER_ID);
+
+    expect(state.orderStatus).toBe('EXPIRED');
+    expect(state.enrollmentStatus).toBe('APPLIED');
+    expect(state.invoices).toHaveLength(0);
+    expect(calls).toEqual([{ operation: 'ExpireTicketOrder', variables: { orderId: ORDER_ID } }]);
+  });
+
+  it('leaves a completed Order alone', async () => {
+    const { client, state } = makeClient({ orderStatus: 'COMPLETED', enrollmentStatus: 'CONFIRMED' });
+
+    await handleTicketOrderExpired(client, ORDER_ID);
+
+    expect(state.orderStatus).toBe('COMPLETED');
+  });
+});
+
+describe('linking the invoice of a direct debit later', () => {
+  it("finds the Order's invoice row by the orderId in the invoice metadata", async () => {
+    const request = jest.fn<Promise<unknown>, [unknown, Record<string, unknown>?]>(async (query) => {
+      const text = String((query as { loc?: { source: { body: string } } })?.loc?.source.body ?? query);
+      if (text.includes('GetUnlinkedCheckoutInvoice')) return { Invoice: [{ id: 5 }], linked: [] };
+      return { update_Invoice: { affected_rows: 1 } };
+    });
+    const invoiceDoc = { id: 'in_2', total: 4900, metadata: { orderId: String(ORDER_ID), courseId: '42' } };
+
+    const linked = await linkCheckoutInvoice({ request } as unknown as GraphQLClient, invoiceDoc as unknown as Stripe.Invoice);
+
+    expect(linked).toBe(true);
+    expect(request.mock.calls[0][1]).toMatchObject({ where: { orderId: { _eq: ORDER_ID }, grossTotal: { _eq: 4900 } } });
+  });
+});

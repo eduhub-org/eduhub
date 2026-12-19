@@ -2141,6 +2141,13 @@ export enum OrganizationNewsletterSubscription_update_column {
   userId = "userId",
 }
 
+export enum OrderStatus_enum {
+  COMPLETED = "COMPLETED",
+  EXPIRED = "EXPIRED",
+  FAILED = "FAILED",
+  OPEN = "OPEN",
+}
+
 /**
  * unique or primary key constraints on table "OrganizationType"
  */

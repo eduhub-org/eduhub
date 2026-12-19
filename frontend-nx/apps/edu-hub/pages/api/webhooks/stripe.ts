@@ -13,6 +13,13 @@ import {
   handleJobPostingInvoiceStatusEvent,
 } from '../../../lib/stripeJobPosting';
 import { generateInvoiceNumber, resolveStripeInvoice } from '../../../lib/stripeInvoice';
+import {
+  handleTicketOrderAsyncPaymentFailed,
+  handleTicketOrderAsyncPaymentSucceeded,
+  handleTicketOrderCompleted,
+  handleTicketOrderExpired,
+  parseOrderId,
+} from '../../../lib/stripeTicketOrder';
 
 // Disable body parsing - we need raw body for signature verification
 export const config = {
@@ -384,6 +391,13 @@ const handleStripeWebhook = async (
           return res.status(200).json({ received: true });
         }
 
+        // Ticket Order checkout (metadata set by buyTicket)
+        const orderId = parseOrderId(session.metadata?.orderId);
+        if (orderId !== null) {
+          await handleTicketOrderCompleted(client, stripe, session, orderId);
+          return res.status(200).json({ received: true });
+        }
+
         if (!enrollmentId) {
           console.error('Missing enrollmentId in session metadata');
           return res.status(400).json({ error: 'Missing enrollmentId' });
@@ -447,6 +461,11 @@ const handleStripeWebhook = async (
           await recordCollectedInvoice(session);
           return res.status(200).json({ received: true });
         }
+        if (parseOrderId(session.metadata?.orderId) !== null) {
+          await handleTicketOrderAsyncPaymentSucceeded(client, session);
+          await recordCollectedInvoice(session);
+          return res.status(200).json({ received: true });
+        }
         // Course enrollment: delayed payment settled, invoice ISSUED -> PAID
         if (session.metadata?.enrollmentId) {
           await client.request(UPDATE_INVOICE_STATUS_BY_SESSION, {
@@ -463,6 +482,11 @@ const handleStripeWebhook = async (
         const failedJobPostingId = parseJobPostingId(session.metadata?.jobPostingId);
         if (failedJobPostingId !== null) {
           await handleJobPostingAsyncPaymentFailed(client, session, failedJobPostingId);
+          return res.status(200).json({ received: true });
+        }
+        const failedOrderId = parseOrderId(session.metadata?.orderId);
+        if (failedOrderId !== null) {
+          await handleTicketOrderAsyncPaymentFailed(client, session, failedOrderId);
           return res.status(200).json({ received: true });
         }
         // Course enrollment: delayed payment failed after the enrollment
@@ -489,6 +513,13 @@ const handleStripeWebhook = async (
         const expiredJobPostingId = parseJobPostingId(session.metadata?.jobPostingId);
         if (expiredJobPostingId !== null) {
           await handleJobPostingCheckoutExpired(client, expiredJobPostingId);
+          return res.status(200).json({ received: true });
+        }
+
+        // Ticket Order: an unpaid checkout releases its places
+        const expiredOrderId = parseOrderId(session.metadata?.orderId);
+        if (expiredOrderId !== null) {
+          await handleTicketOrderExpired(client, expiredOrderId);
           return res.status(200).json({ received: true });
         }
 

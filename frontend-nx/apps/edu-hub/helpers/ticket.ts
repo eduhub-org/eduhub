@@ -1,4 +1,4 @@
-import { publishProblems, type Option, type Ticket, type Vat } from '@opencampus/ticket-rules';
+import { publishProblems, ticketFromRow, type Ticket } from '@opencampus/ticket-rules';
 
 /**
  * Glue between a course's Ticket as stored (tables `Ticket`, `TicketOption`) and the shared
@@ -20,6 +20,9 @@ export interface TicketOptionRow {
   /** jsonb: ids of options this one is limited to. */
   onlyWith: unknown;
   sortOrder: number;
+  /** Computed fields; documents that do not select them count as nothing sold. */
+  soldCount?: number | null;
+  inCheckoutCount?: number | null;
 }
 
 export interface TicketRow {
@@ -34,36 +37,13 @@ export interface TicketRow {
 export const sellsTickets = (registrationType: string | null | undefined): boolean =>
   !!registrationType?.startsWith('DIRECT');
 
-/** Most Tickets in one Order when the course sets nothing else (column default of `Ticket`). */
-export const DEFAULT_MAX_PER_ORDER = 10;
+export { DEFAULT_MAX_PER_ORDER } from '@opencampus/ticket-rules';
 
-const bySortOrder = (a: TicketOptionRow, b: TicketOptionRow) => a.sortOrder - b.sortOrder || a.id - b.id;
-
-const toOption = (row: TicketOptionRow): Option => ({
-  id: String(row.id),
-  name: row.name,
-  description: row.description,
-  price: row.price,
-  capacity: row.capacity,
-  // Orders do not exist yet (#2334); until then nothing is sold or in checkout.
-  sold: 0,
-  inCheckout: 0,
-  hidden: row.hidden,
-  vat: row.vat as Vat,
-  freeConfirmed: row.freeConfirmed,
-  onlyWith: Array.isArray(row.onlyWith) ? row.onlyWith.map(String) : [],
-});
-
-/** The stored Ticket in the shape the rules module reads. A course without one has an empty Ticket. */
-export const toRulesTicket = (ticket: TicketRow | null | undefined): Ticket => {
-  const options = [...(ticket?.TicketOptions ?? [])].sort(bySortOrder);
-  return {
-    tiers: options.filter((o) => o.kind === 'TIER').map(toOption),
-    addons: options.filter((o) => o.kind === 'ADDON').map(toOption),
-    questions: [],
-    maxPerOrder: ticket?.maxPerOrder ?? DEFAULT_MAX_PER_ORDER,
-  };
-};
+/**
+ * The stored Ticket in the shape the rules module reads, with the sold and in-checkout counts when
+ * the row selects them. A course without one has an empty Ticket.
+ */
+export const toRulesTicket = (ticket: TicketRow | null | undefined): Ticket => ticketFromRow(ticket);
 
 /**
  * The courses whose Ticket still has problems, so they may not be published. A course without a

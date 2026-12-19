@@ -1,5 +1,5 @@
 import { FC, ReactNode, useState } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { MdArrowDownward, MdArrowUpward, MdCheckCircle, MdDelete } from 'react-icons/md';
 import { isPaid, publishProblems, type Problem, type Ticket } from '@opencampus/ticket-rules';
 
@@ -7,7 +7,8 @@ import { Button } from '../../../common/Button';
 import AddButton from '../../../common/AddButton';
 import { useProgramTypeTranslations } from '../../../../hooks/useProgramTypeTranslations';
 import { QuestionConfirmationDialog } from '../../../common/dialogs/QuestionConfirmationDialog';
-import { TicketOptionRow, formatCents, toRulesTicket } from '../../../../helpers/ticket';
+import { TicketOptionRow, toRulesTicket } from '../../../../helpers/ticket';
+import { TicketPurchaseForm } from '../../CourseContent/TicketPurchase/TicketPurchaseForm';
 
 /** A tier being edited: the stored row with the price field's text as typed. */
 export interface TierDraft extends TicketOptionRow {
@@ -230,32 +231,28 @@ const PublishArea: FC<{
 };
 
 /**
- * What buyers choose from, live. A stand-in until the buying page (#2334) exists; then the preview
- * shows that page instead.
+ * The buying page as buyers will see it, live (ADR 0010). A tier can be picked to see the summary;
+ * continuing is not possible here.
  */
 const TicketPreview: FC<{ ticket: Ticket }> = ({ ticket }) => {
   const t = useTranslations('manageCourse.ticket');
-  const locale = useLocale();
-  const tiers = ticket.tiers.filter((tier) => !tier.hidden);
+  const [tierId, setTierId] = useState<string | null>(null);
+  const offered = ticket.tiers.some((tier) => !tier.hidden && tier.id === tierId);
   return (
     <div>
       <p className="mb-2 text-xs uppercase tracking-wide text-label-secondary">{t('preview_heading')}</p>
       <div className="rounded-lg border border-dashed border-border-primary p-3" data-testid="ticket-preview">
-        <h3 className="mb-2 font-semibold">{t('preview_section_ticket')}</h3>
-        {tiers.length === 0 ? (
-          <p className="text-sm text-label-secondary">{t('preview_empty')}</p>
+        {ticket.tiers.some((tier) => !tier.hidden) ? (
+          <TicketPurchaseForm
+            ticket={ticket}
+            tierId={offered ? tierId : null}
+            onTierChange={setTierId}
+            account="preview"
+            termsAccepted={false}
+            layout="stacked"
+          />
         ) : (
-          <ul className="space-y-1">
-            {tiers.map((tier) => (
-              <li key={tier.id} className="flex items-center justify-between gap-3 text-sm">
-                <span className="flex items-center gap-2">
-                  <input type="radio" name="ticket-preview-tier" aria-label={tier.name} />
-                  {tier.name || t('unnamed_tier')}
-                </span>
-                <span>{tier.price === 0 ? t('free') : formatCents(tier.price, locale)}</span>
-              </li>
-            ))}
-          </ul>
+          <p className="text-sm text-label-secondary">{t('preview_empty')}</p>
         )}
       </div>
     </div>

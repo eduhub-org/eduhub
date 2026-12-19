@@ -22,6 +22,14 @@ export interface CourseTicket_Ticket_TicketOptions {
   freeConfirmed: boolean;
   onlyWith: any;
   sortOrder: number;
+  /**
+   * Tickets of this option in completed Orders that still hold their place
+   */
+  soldCount: number | null;
+  /**
+   * Tickets of this option in Orders whose checkout is still open
+   */
+  inCheckoutCount: number | null;
 }
 
 export interface CourseTicket_Ticket {

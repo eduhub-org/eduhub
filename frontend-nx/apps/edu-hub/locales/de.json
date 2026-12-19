@@ -2567,6 +2567,7 @@
       "delete_tier": "Ticketart {number} löschen",
       "delete_tier_question": "Ticketart „{name}“ löschen?",
       "delete_tier_confirm": "Löschen",
+      "delete_tier_bought": "Diese Ticketart wurde schon gekauft und lässt sich deshalb nicht mehr löschen.",
       "ready_to_publish": "Bereit zur Veröffentlichung",
       "problems_heading": "{count, plural, one {Eine Sache} other {# Dinge}} vor der Veröffentlichung zu klären",
       "problems": {
@@ -2602,10 +2603,8 @@
         "events": "Ein Event braucht zum Veröffentlichen mindestens eine:n Organisator:in."
       },
       "preview_heading": "So sieht es beim Kauf aus",
-      "preview_section_ticket": "Ticket",
       "preview_empty": "Noch keine Ticketart.",
       "unnamed_tier": "(ohne Namen)",
-      "free": "Kostenfrei",
       "save_failed": "Die Änderung konnte nicht gespeichert werden. Bitte versuche es noch einmal.",
       "load_failed": "Das Ticket konnte nicht geladen werden."
     }
@@ -4486,5 +4485,43 @@
     "not_found": "Den Chat zu diesem Kurs gibt es für Dich hier nicht. Wähle einen Kurs aus der Liste.",
     "not_found_none": "Den Chat zu diesem Kurs gibt es für Dich hier nicht. Du bist noch in keinem Kurs mit Kurs-Chat.",
     "load_failed": "Deine Chats konnten gerade nicht geladen werden. Versuch es gleich noch einmal."
+  },
+  "ticketPurchase": {
+    "title": "Dein Ticket",
+    "section_ticket": "Ticket",
+    "free": "Kostenfrei",
+    "more_info": "Mehr zu {name}",
+    "sold_out": "Ausverkauft",
+    "only_left": "Nur noch {count}",
+    "summary_heading": "Deine Bestellung",
+    "nothing_chosen": "Noch kein Ticket gewählt.",
+    "total": "Gesamt",
+    "missing_heading": "Es fehlt noch:",
+    "missing": {
+      "tierMissing": "Wähle eine Ticketart.",
+      "soldOut": "Diese Ticketart ist ausverkauft. Wähle eine andere.",
+      "terms": "Akzeptiere die AGB."
+    },
+    "login_to_continue": "Anmelden und weiter",
+    "login_hint": "Deine Auswahl bleibt erhalten, während Du Dich anmeldest.",
+    "continue_to_payment": "Weiter zur Bezahlung",
+    "register_free": "Anmelden",
+    "payment_hint": "Auf der nächsten Seite bezahlst Du per Karte oder SEPA-Lastschrift (Stripe).",
+    "loading": "Tickets werden geladen …",
+    "load_failed": "Die Tickets konnten nicht geladen werden. Bitte versuche es noch einmal.",
+    "not_on_sale": "Für dieses Angebot gibt es keine Tickets zu kaufen.",
+    "preview_note": "Vorschau: Von hier geht es beim Kauf weiter zur Bezahlung.",
+    "errors": {
+      "NOT_ON_SALE": "Für dieses Angebot gibt es keine Tickets zu kaufen.",
+      "TICKET_NOT_READY": "Die Tickets für dieses Angebot sind noch nicht im Verkauf.",
+      "REGISTRATION_CLOSED": "Der Anmeldezeitraum ist vorbei.",
+      "COURSE_FULL": "Alle Plätze sind vergeben.",
+      "TERMS_NOT_ACCEPTED": "Akzeptiere zuerst die AGB.",
+      "ALREADY_ENROLLED": "Du bist schon angemeldet.",
+      "SOLD_OUT": "Diese Ticketart ist gerade ausverkauft. Wähle eine andere.",
+      "TIER_MISSING": "Diese Ticketart wird nicht mehr angeboten. Wähle eine andere.",
+      "default": "Etwas ist schiefgegangen. Bitte versuche es noch einmal."
+    },
+    "back_to_site": "Zurück zu {site}"
   }
 }

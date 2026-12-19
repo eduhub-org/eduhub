@@ -373,9 +373,22 @@ export function lineItems(ticket, order, orgVatRate) {
 }
 
 /**
+ * An Order of one Ticket, for the buyer, of the given tier: all there is until Orders hold
+ * several people (#2337).
+ * @param {string | null} tierId
+ * @returns {Order}
+ */
+export const buyerOnlyOrder = (tierId) => ({
+  buyerAttends: true,
+  people: [{ tierId, addonIds: [], answers: {}, name: '', email: '' }],
+});
+
+/**
  * What the whole Order costs, in cents, gross.
  * @param {Ticket} ticket
  * @param {Order} order
  * @returns {number}
  */
 export const orderTotal = (ticket, order) => lineItems(ticket, order, 0).reduce((sum, i) => sum + i.price, 0);
+
+export { ticketFromRow, DEFAULT_MAX_PER_ORDER } from './rows.js';

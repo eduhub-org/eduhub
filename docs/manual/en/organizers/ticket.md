@@ -4,7 +4,7 @@ slug: organizers/ticket
 audience: [organizer, admin]
 order: 25
 language: en
-summary: The Ticket tab of a course with direct registration, ticket types with their prices, free ticket types, the checklist before publishing and the price shown on the course page.
+summary: The Ticket tab of a course with direct registration, ticket types with their prices, free ticket types, the checklist before publishing, selling and the price shown on the course page.
 ---
 
 A **Ticket** is what one person chooses when registering for a course. For now it consists of **ticket types** (Ticket Tiers), for example "Student", "Regular" and "Supporter", each with its own price. Buyers pick exactly one; its price is what they pay for taking part.
@@ -28,6 +28,10 @@ A ticket type may cost 0 €, for example free places next to paid ones. If at l
 The checklist names everything that still has to be fixed, for example **Add at least one ticket type.** or a ticket type without a name. As long as it names anything, **Publish course** stays disabled. Once it shows **Ready to publish**, Admins and Org Admins can publish the course right there. Instructors see the checklist too; Admins and Org Admins publish the course for them.
 
 **Publish Selected** under **Manage Courses** checks the same: a course whose Ticket still has open points is not published, and the message names it. Courses without a Ticket are published as before.
+
+## Selling
+
+As soon as the course is published, **Register Now** on the course page opens the buying page with these ticket types: see [Buying a Ticket](../participants/registration.md#buying-a-ticket). The preview on the Ticket tab is that page; you can try choosing there, but not continue. EduHub checks the Ticket again when someone buys, so a course whose Ticket has open points sells nothing even if it was published. A ticket type that has been bought can't be deleted any more. Participants who bought a Ticket appear in the participant list like everyone else who registered directly. The Stripe products and prices for the ticket types are kept up to date automatically.
 
 ## The price on the course page
 

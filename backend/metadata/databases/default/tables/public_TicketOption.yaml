@@ -9,6 +9,20 @@ object_relationships:
   - name: TicketOptionKind
     using:
       foreign_key_constraint_on: kind
+# Places that count against an option's capacity: paid purchases and open checkouts (ADR 0010).
+computed_fields:
+  - name: soldCount
+    definition:
+      function:
+        name: ticket_option_sold_count
+        schema: public
+    comment: Tickets of this option in completed Orders that still hold their place
+  - name: inCheckoutCount
+    definition:
+      function:
+        name: ticket_option_in_checkout_count
+        schema: public
+    comment: Tickets of this option in Orders whose checkout is still open
 select_permissions:
   - role: anonymous
     permission:
@@ -24,6 +38,9 @@ select_permissions:
         - hidden
         - onlyWith
         - sortOrder
+      computed_fields:
+        - soldCount
+        - inCheckoutCount
       filter:
         _and:
           - Ticket:
@@ -53,6 +70,9 @@ select_permissions:
         - sortOrder
         - created_at
         - updated_at
+      computed_fields:
+        - soldCount
+        - inCheckoutCount
       filter:
         Ticket:
           Course:
@@ -77,6 +97,9 @@ select_permissions:
         - sortOrder
         - created_at
         - updated_at
+      computed_fields:
+        - soldCount
+        - inCheckoutCount
       filter:
         Ticket:
           Course:
@@ -379,3 +402,29 @@ delete_permissions:
                             _eq: X-Hasura-User-Id
                         - canManageSettings:
                             _eq: true
+# Keeps a Stripe product and price per option (syncStripeTicketPrice), archiving the old price when
+# the price changes and both when the option is hidden or deleted. Its own writes (stripeProductId,
+# stripePriceId) are not among the columns, so it does not fire itself again.
+event_triggers:
+  - name: ticket_option_stripe_price
+    definition:
+      enable_manual: true
+      insert:
+        columns: '*'
+      update:
+        columns:
+          - name
+          - price
+          - hidden
+      delete:
+        columns: '*'
+    retry_conf:
+      interval_sec: 60
+      num_retries: 5
+      timeout_sec: 60
+    webhook_from_env: CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION
+    headers:
+      - name: name
+        value: syncStripeTicketPrice
+      - name: secret
+        value_from_env: HASURA_CLOUD_FUNCTION_SECRET

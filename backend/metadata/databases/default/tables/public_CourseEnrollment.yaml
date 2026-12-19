@@ -17,6 +17,12 @@ object_relationships:
   - name: MotivationRating
     using:
       foreign_key_constraint_on: motivationRating
+  - name: Order
+    using:
+      foreign_key_constraint_on: orderId
+  - name: TicketOption
+    using:
+      foreign_key_constraint_on: ticketOptionId
   - name: User
     using:
       foreign_key_constraint_on: userId
@@ -220,6 +226,10 @@ select_permissions:
         - isTest
         - cancellationRequestedAt
         - cancellationRequestReason
+        - orderId
+        - ticketOptionId
+        - priceAtPurchase
+        - vatRateAtPurchase
       filter:
         _and:
           - userId:
