@@ -215,6 +215,14 @@ _Avoid_: Org Admin as Approver by default, editor, moderator
 A reply to an Event Announcement saying that the Event's time or place changed. It is posted without approval because it holds no generated text.
 _Avoid_: Session Change Notification (the email organizers send by hand)
 
+**Cancellation Notice**:
+A reply to an Event Announcement saying that the Event will not take place as announced. When an announced Event is unpublished, nothing is posted on its own: the Approvers are told, and one of them may post the Cancellation Notice, once, because unpublishing does not always mean the Event is cancelled.
+_Avoid_: Announcement Correction (a changed time or place, posted without anyone deciding); cancelling, which a Participant does to a Registration
+
+**News bot**:
+The chat account that posts Event Announcements, Announcement Corrections and Cancellation Notices. Each environment has its own, and it can post only in the News Channels it was invited to; it is never the chat server's admin account, which creates Course Chats.
+_Avoid_: Matrix admin, bot user, Assistant (which is not a chat account)
+
 ### Chat
 
 **Chat Account**:
