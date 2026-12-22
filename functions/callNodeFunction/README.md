@@ -26,7 +26,7 @@ Automatically sends emails when course enrollment status changes. Triggered by H
 ### sendApplicationReceivedEmail
 Mails an applicant on a course with application and payment once their Order is
 `COMPLETED` (event trigger on `Order.status`): APPLICATION_RECEIVED_PAID with
-the Ticket's total, or APPLICATION_RECEIVED for a free tier. Once per Order.
+the Ticket's total, or APPLICATION_RECEIVED when it costs nothing. Once per Order.
 
 ### sendSessionReminders
 Sends automated session reminder emails for the **first session only** of each course.

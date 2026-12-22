@@ -42,7 +42,7 @@ Weitere Einstellungen ändern Org-Admins und Admins in der aufgeklappten Zeile d
 - **Preiseinstellungen** für kostenpflichtige Kurse, mit dem **Grundpreis (in Cent)**.
 - **Teilnehmenden-Chat**: ob der Kurs einen Kurs-Chat hat.
 - **Freie Plätze auf der Seite des Angebots anzeigen**.
-- **E-Mail-Vorlagen**, darunter, wann die Terminerinnerung verschickt wird: aus, oder 2 Stunden bis 1 Woche vor dem ersten Termin. Bei Kursen mit Bewerbung und Zahlung gibt es zwei E-Mails für eine eingegangene Bewerbung: **Bewerbung erhalten (kostenpflichtig)** mit dem Gesamtbetrag und **Bewerbung erhalten** für kostenfreie Ticketarten.
+- **E-Mail-Vorlagen**, darunter, wann die Terminerinnerung verschickt wird: aus, oder 2 Stunden bis 1 Woche vor dem ersten Termin. Bei Kursen mit Bewerbung und Zahlung gibt es zwei E-Mails für eine eingegangene Bewerbung: **Bewerbung erhalten (kostenpflichtig)** mit dem Gesamtbetrag und **Bewerbung erhalten**, wenn es nichts zu bezahlen gab.
 - **Bescheinigungen vergeben**: welche Zertifikate der Kurs vergeben kann (Teilnahmenachweis, Leistungszertifikat), die ECTS-Punkte und die **Maximal verpassten Sitzungen**.
 
 ## Veröffentlichen

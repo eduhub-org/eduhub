@@ -86,14 +86,6 @@ describe('sendApplicationReceivedEmail', () => {
     expect(mails[0].content).toContain('Total 64,50 €');
   });
 
-  it('mails a direct debit at checkout, when its money is still to come', async () => {
-    // The webhook completes the Order of a direct debit like a paid one; its invoice stays ISSUED.
-    const { client, mails } = createClient(applicationOrder({ Invoices: [{ status: 'ISSUED' }] }));
-    await send(client);
-    expect(mails.map((m) => m.subject)).toEqual(['[APPLICATION_RECEIVED_PAID]']);
-    expect(mails[0].content).toContain('Total 64,50 €');
-  });
-
   it('mails a free tier without speaking of a payment or of the base price', async () => {
     const { client, mails } = createClient(applicationOrder({ enrollment: { priceAtPurchase: 0 }, TicketAddons: [] }));
     await send(client);

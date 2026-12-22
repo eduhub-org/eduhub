@@ -13,13 +13,14 @@ import { APPLICATION_WITH_PAYMENT } from '../lib/registrationTypes.js';
  * enrollment changes then, so the mail hangs on the Order; sendEnrollmentEmail stays silent.
  *
  * The amounts are the ones stored with the Ticket at purchase, not the course's base price and not
- * the invoice, which the webhook writes only after it has completed the Order. A free Ticket gets
- * APPLICATION_RECEIVED, which speaks of no payment.
+ * the invoice, which the webhook writes only after it has completed the Order. A Ticket that
+ * costs nothing in all gets APPLICATION_RECEIVED, which speaks of no payment.
  *
  * An applicant decided about, or whose debit bounced, before this event arrives gets that mail only.
  *
  * Every mail carries its Order in MailLog.metadata, so an event delivered again mails nobody twice;
- * that makes it safe to have Hasura try a failed one again (`retryable`).
+ * for two deliveries at the same moment the unique index MailLog_application_received_order_unique
+ * decides. That makes it safe to have Hasura try a failed one again (`retryable`).
  */
 
 const GET_APPLICATION_ORDER = gql`
@@ -96,7 +97,8 @@ export default async function sendApplicationReceivedEmail(req, logger, { client
   try {
     const client = providedClient ?? createHasuraClient();
     const { Order_by_pk: order } = await client.request(GET_APPLICATION_ORDER, { orderId });
-    if (order?.Course?.registrationType !== APPLICATION_WITH_PAYMENT) return noAction('Not an application with payment');
+    if (!order) return { success: false, messageKey: 'ORDER_NOT_FOUND', error: `Order ${orderId} not found` };
+    if (order.Course?.registrationType !== APPLICATION_WITH_PAYMENT) return noAction('Not an application with payment');
     // An application is for one person, the buyer.
     const [enrollment] = order.CourseEnrollments;
     if (!enrollment?.User?.email || enrollment.User.status === 'DELETED') return noAction('No undecided applicant to mail');

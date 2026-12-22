@@ -163,8 +163,8 @@ export default async function sendEnrollmentEmail(req, logger) {
 
     const enrollmentDetails = enrollmentData.CourseEnrollment_by_pk;
 
-    // An unpaid Ticket (APPLIED) says nothing yet. One that someone else bought (#2337) is announced
-    // when it is paid, by the mail that names the buyer. On a course with application and payment
+    // Two kinds of APPLIED Tickets send nothing here. One that someone else bought (#2337) is
+    // announced when it is paid, by the mail that names the buyer. On a course with application and payment
     // (#2362) the completed Order sends the application-received mail (sendApplicationReceivedEmail).
     const boughtByOther =
       !!enrollmentDetails.Order && enrollmentDetails.Order.userId !== enrollmentDetails.User?.id;

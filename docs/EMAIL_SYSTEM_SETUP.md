@@ -28,7 +28,7 @@ The email system consists of:
 - **When**: the checkout is paid, a direct debit is confirmed at checkout (its invoice is still `ISSUED`), or a free tier is chosen. Never for a checkout that is open, abandoned or released, nor for an applicant decided about before the event arrives
 - **Templates**: `APPLICATION_RECEIVED_PAID` when the Ticket costs something, otherwise `APPLICATION_RECEIVED`
 - **Amounts**: the prices stored with the Ticket at purchase. `[Course:BasePrice]` is the tier's price, `[Enrollment:Addons]` its add-ons, `[Enrollment:TotalCost]` their sum. `[Enrollment:CreatedAt]` is the date of the Order
-- **Once per Order**: `MailLog.metadata` holds `{ "type": "APPLICATION_RECEIVED", "orderId": 700 }`; an event delivered again finds it. If the mail can't be queued, Hasura tries again every minute, up to 10 times
+- **Once per Order**: `MailLog.metadata` holds `{ "type": "APPLICATION_RECEIVED", "orderId": 700 }`; an event delivered again finds it, and the unique index `MailLog_application_received_order_unique` stops two deliveries at the same moment. If the mail can't be queued, Hasura tries again every minute, up to 10 times
 
 ### Session Reminder Emails
 - **Trigger**: Hasura scheduled event (every 15 minutes) or manual Hasura action
@@ -64,7 +64,7 @@ User opens the checkout (APPLIED, Order OPEN)
 ├── No email, also when the checkout is left unpaid
 │
 └── Order COMPLETED (paid, direct debit confirmed, or free tier)
-    └── ✅ Automatic: APPLICATION_RECEIVED_PAID or, for a free tier, APPLICATION_RECEIVED
+    └── ✅ Automatic: APPLICATION_RECEIVED_PAID or, when the Ticket costs nothing, APPLICATION_RECEIVED
 
 Course Registration Type: DIRECT_WITH_INPUT / DIRECT_CONFIRMATION (Direct Registration)
 User registers (REGISTERED)
@@ -80,7 +80,7 @@ User registers (REGISTERED)
 The system includes the following email templates:
 
 ### Registration Templates
-- **`APPLICATION_RECEIVED`**: Sent when a user applies for a course (status: `APPLIED`), or with a free tier on a course with application and payment
+- **`APPLICATION_RECEIVED`**: Sent when a user applies for a course (status: `APPLIED`), or with a Ticket that costs nothing on a course with application and payment
 - **`APPLICATION_RECEIVED_PAID`**: Sent when a user has applied with a paid Ticket, with the Ticket's total
 - **`APPLICATION_CONFIRMED`**: Sent when a user's participation is confirmed (status: `CONFIRMED`)
 - **`INVITE`**: Sent when admin invites users (status: `INVITED`)

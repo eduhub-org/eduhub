@@ -32,7 +32,7 @@ The Organizers then decide. When they accept you, you get an **invitation** that
 
 On some courses you apply and pay in one step. **Apply now** opens the buying page: you choose a Ticket, answer the questions and pay, as described under [Buying a Ticket](#buying-a-ticket), but only for yourself. The button there reads **Apply and pay**, or **Apply** for a free ticket type.
 
-- You have applied once you have paid. You get an email that your application was received, with your ticket, any extras and the total. With direct debit it comes as soon as you have finished the checkout, although the money is collected later; with a free ticket type it names no payment.
+- You have applied once you have paid. You get an email that your application was received, with any extras and the total. With direct debit it comes as soon as you have finished the checkout, although the money is collected later; if there was nothing to pay, it names no amount.
 - The course page then says **Your application is under review**, and the Organizers decide whether you get a place.
 - If you are not accepted, you get the full amount back.
 - **You didn't finish the payment**: then you have not applied yet and get no email. The course page says so, and **Continue application** takes you back to the buying page until the application deadline.
