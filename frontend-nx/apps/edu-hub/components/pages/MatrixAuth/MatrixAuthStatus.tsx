@@ -13,11 +13,29 @@ interface MatrixAuthStatusProps {
   retryHref?: string;
   /** The page the user came from (a same-site path); replaces "start page" when set. */
   backHref?: string | null;
+  /** In the login popup: offer to close the window instead of navigating back. */
+  inPopup?: boolean;
+  /** The login is finished: shows the message without a spinner. */
+  done?: boolean;
 }
 
 /** Full-page status for the chat login redirect and callback pages. */
-const MatrixAuthStatus: FC<MatrixAuthStatusProps> = ({ message, error, retryHref, backHref }) => {
+const MatrixAuthStatus: FC<MatrixAuthStatusProps> = ({ message, error, retryHref, backHref, inPopup, done }) => {
   const t = useTranslations('matrixChat');
+  const closeButton = <Button onClick={() => window.close()}>{t('close_window')}</Button>;
+  let backButton = (
+    <Button as="a" href="/">
+      {t('back_home')}
+    </Button>
+  );
+  if (inPopup) backButton = closeButton;
+  else if (backHref && backHref !== '/') {
+    backButton = (
+      <Button as="a" href={backHref}>
+        {t('back_to_course')}
+      </Button>
+    );
+  }
 
   return (
     <div className="flex flex-col justify-center items-center gap-6 min-h-[100vh] px-4 text-center">
@@ -30,16 +48,13 @@ const MatrixAuthStatus: FC<MatrixAuthStatusProps> = ({ message, error, retryHref
                 {t('try_again')}
               </Button>
             )}
-            {backHref && backHref !== '/' ? (
-              <Button as="a" href={backHref}>
-                {t('back_to_course')}
-              </Button>
-            ) : (
-              <Button as="a" href="/">
-                {t('back_home')}
-              </Button>
-            )}
+            {backButton}
           </div>
+        </>
+      ) : done ? (
+        <>
+          <p className="text-lg max-w-md">{message}</p>
+          {inPopup && closeButton}
         </>
       ) : (
         <>

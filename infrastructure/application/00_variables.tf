@@ -62,10 +62,6 @@ locals {
 ######
 # Cloud Variables
 ###
-/* variable "GOOGLE_CREDENTIALS" {
-  description = "JSON key of the service account 'terraform created' created for the given project"
-}
- */
 # main
 variable "project_id" {
   description = "The id of the Google Cloud project that is created"
@@ -79,12 +75,8 @@ variable "zone" {
   description = "The zone for resources associated with the Google Cloud project"
   type        = string
 }
-variable "cloudflare_email" {
-  description = "Email for the user to access Cloudflare"
-  type        = string
-}
-variable "cloudflare_api_key" {
-  description = "API key for the user to access Cloudflare"
+variable "state_encryption_key" {
+  description = "Full resource name of the Cloud KMS key that encrypts the state (projects/<project>/locations/<region>/keyRings/terraform-state/cryptoKeys/state, created by bootstrap.sh). Needed already at init; CI sets it as TF_VAR_state_encryption_key."
   type        = string
 }
 variable "commit_sha" {
@@ -173,20 +165,11 @@ variable "keycloak_db_user" {
   type        = string
   default     = "admin"
 }
-variable "keycloak_db_pw" {
-  description = "Password for the user of the Keycloak database"
-  type        = string
-}
 variable "hasura_db_user" {
   description = "Name for the user of the Hasura database"
   type        = string
   default     = "admin"
 }
-variable "hasura_db_pw" {
-  description = "Password for the user of the Hasura database"
-  type        = string
-}
-
 variable "enable_db_backup" {
   description = "Enable or disable database backup"
   type        = bool
@@ -203,29 +186,11 @@ variable "keycloak_user" {
   description = "User for the Keycloak console"
   type        = string
 }
-variable "keycloak_pw" {
-  description = "Password for the Keycloak console"
-  type        = string
-}
-
-
 # hasura
 variable "hasura_sha" {
   description = "SHA of the current hasura folder"
   type        = string
   default     = ""
-}
-variable "hasura_graphql_admin_key" {
-  description = "Admin key for the Hasura GraphQL API"
-  type        = string
-}
-variable "hasura_cloud_function_secret" {
-  description = "Hasura secret for cloud functions"
-  type        = string
-}
-variable "hasura_mail_pw" {
-  description = "Hasura secret for cloud functions"
-  type        = string
 }
 variable "hasura_mail_user" {
   description = "Hasura secret for cloud functions"
@@ -257,8 +222,8 @@ variable "hasura_memory_limit" {
   # HTTP 400 "For 1.0 CPU, memory must be between 128Mi and 4Gi inclusive"
   # (staging apply, 2026-07-24), even though gcloud/the v2 API accepts it.
   #
-  # This default is the production value. Staging overrides it to "1Gi" via its
-  # Terraform Cloud workspace variable: its dataset is a fraction of prod's, so
+  # This default is the production value. Staging overrides it to "1Gi" in its
+  # deployment settings (terraform-tfvars): its dataset is a fraction of prod's, so
   # the boot peak stays well under the limit and it saves ~$6/mo on the
   # always-on instance. Consequence: staging cannot reproduce a prod boot OOM.
   default = "2Gi"
@@ -269,14 +234,6 @@ variable "frontend_sha" {
   description = "SHA of the current frontend-nx folder"
   type        = string
   default     = ""
-}
-variable "nextauth_secret" {
-  description = "Used to encrypt the NextAuth.js JWT, and to hash email verification tokens. This is the default value for the secret option in NextAuth and Middleware."
-  type        = string
-}
-variable "keycloak_hasura_client_secret" {
-  description = "Used to authenticate login requests from the edu client."
-  type        = string
 }
 variable "help_docs_url" {
   description = "Stores the URL to a GitBook or other documentation resources that serve as the FAQ and user help guide for the application. The URL is utilized within the app to include the resourec via an iframe"
@@ -321,23 +278,12 @@ variable "matrix_admin_user_id" {
   type        = string
 }
 
-variable "matrix_admin_access_token" {
-  description = "Long-lived Matrix admin access token for room and space management"
-  type        = string
-  sensitive   = true
+variable "matrix_synapse_admin_token_enabled" {
+  description = "Give callNodeFunction the matrix-synapse-admin-token secret: the access token of a dedicated Synapse server-admin user, used only to deactivate Matrix accounts on account deletion. Keep the room bot (matrix-admin-access-token) a non-admin. Add the secret's value before turning this on. While off, account deletion fails at the Matrix step."
+  type        = bool
+  default     = false
 }
 
-variable "matrix_synapse_admin_token" {
-  description = "Access token of a dedicated Synapse server-admin user, used only to deactivate Matrix accounts on account deletion. Keep the room bot (matrix_admin_access_token) a non-admin. While empty, account deletion fails at the Matrix step."
-  type        = string
-  sensitive   = true
-  default     = ""
-}
-
-variable "mailgun_api_key" {
-  description = "API key for the Mailgun API"
-  type        = string
-}
 variable "mailgun_domain" {
   description = "Domain for the Mailgun API"
   type        = string
@@ -372,14 +318,6 @@ variable "zoom_account_id" {
   description = "Account ID of the registered access the Zoom API"
   type        = string
 }
-variable "zoom_api_key" {
-  description = "Client ID of the registered access the Zoom API"
-  type        = string
-}
-variable "zoom_api_secret" {
-  description = "Secret to the the Zoom API access with the given key identifier"
-  type        = string
-}
 variable "zoom_attendance_pre_buffer_min" {
   description = "Minutes before Session.startDateTime a Zoom instance may have started and still run into the session (only time inside the session counts)."
   type        = number
@@ -398,10 +336,6 @@ variable "lms_user" {
   description = "User that is used to access the API"
   type        = string
 }
-variable "lms_password" {
-  description = "Password for the API user"
-  type        = string
-}
 variable "lms_attendance_survey_id" {
   description = "ID of the survey which is used to collect the attendance data"
   type        = string
@@ -414,56 +348,10 @@ variable "formbricks_api_url" {
   default     = "https://app.formbricks.com"
 }
 
-variable "formbricks_api_key" {
-  description = "API key for accessing the Formbricks Management API"
-  type        = string
-  sensitive   = true
-}
-
 # Stripe Integration
-variable "stripe_secret_key" {
-  description = "Stripe secret API key for payment processing"
-  type        = string
-  sensitive   = true
-}
-
-variable "stripe_webhook_secret" {
-  description = "Stripe webhook signing secret for verifying webhook events"
-  type        = string
-  sensitive   = true
-}
-
 variable "stripe_publishable_key" {
   description = "Stripe publishable API key (safe for frontend)"
   type        = string
-}
-
-variable "ghost_newsletter_credentials_encryption_key" {
-  description = "AES-256 key used to encrypt/decrypt Ghost newsletter API credentials at rest"
-  type        = string
-  sensitive   = true
-}
-
-variable "mcp_proposal_secret" {
-  description = "HMAC key signing the EduHub MCP server's Proposed Changes between propose and apply"
-  type        = string
-  sensitive   = true
-
-  validation {
-    condition     = length(var.mcp_proposal_secret) >= 32
-    error_message = "mcp_proposal_secret must contain at least 32 characters."
-  }
-}
-
-variable "guest_token_secret" {
-  description = "HMAC key signing guest self-service (manage) links; rotating it invalidates all links already sent"
-  type        = string
-  sensitive   = true
-
-  validation {
-    condition     = length(var.guest_token_secret) >= 32
-    error_message = "guest_token_secret must contain at least 32 characters."
-  }
 }
 
 ######
@@ -557,7 +445,7 @@ variable "embedding_location" {
   default     = ""
 }
 variable "assistant_llm_provider" {
-  description = "LLM provider of the Assistant: ionos (IONOS AI Model Hub, Germany; needs assistant_llm_api_key), vertex (Gemini on Vertex AI in the EU), or empty to turn the Assistant off (ADR 0005, ADR 0008)"
+  description = "LLM provider of the Assistant: ionos (IONOS AI Model Hub, Germany; needs assistant_llm_api_key_enabled), vertex (Gemini on Vertex AI in the EU), or empty to turn the Assistant off (ADR 0005, ADR 0008)"
   type        = string
   default     = ""
 
@@ -566,11 +454,10 @@ variable "assistant_llm_provider" {
     error_message = "assistant_llm_provider must be \"ionos\", \"vertex\" or empty."
   }
 }
-variable "assistant_llm_api_key" {
-  description = "API key of the Assistant's provider when it isn't Vertex AI: for ionos the token value of an IONOS AI Model Hub token. Kept in Secret Manager; while empty, an ionos Assistant stays off."
-  type        = string
-  default     = ""
-  sensitive   = true
+variable "assistant_llm_api_key_enabled" {
+  description = "Give an ionos Assistant (and the weekly summary on ionos) the assistant-llm-api-key secret: the token value of an IONOS AI Model Hub token. Add the secret's value before turning this on. While off, an ionos Assistant stays off."
+  type        = bool
+  default     = false
 }
 variable "assistant_llm_location" {
   description = "Vertex AI location of the Assistant's model (provider vertex only): the eu multi-region or an EU region. Never global: it gives no control over where requests are processed (ADR 0005)."
@@ -608,7 +495,7 @@ variable "assistant_llm_price_output_eur_per_mtok" {
   default     = null
 }
 variable "summary_llm_provider" {
-  description = "LLM provider of the weekly issue report summary (issue #2234), run by callNodeFunction: ionos (IONOS AI Model Hub, with assistant_llm_api_key), vertex (Gemini on Vertex AI in the EU, with the function's service account), off, or empty to follow the Assistant: ionos when the Assistant runs on ionos with a key, otherwise off"
+  description = "LLM provider of the weekly issue report summary (issue #2234), run by callNodeFunction: ionos (IONOS AI Model Hub, with the Assistant's API key), vertex (Gemini on Vertex AI in the EU, with the function's service account), off, or empty to follow the Assistant: ionos when the Assistant runs on ionos with a key, otherwise off"
   type        = string
   default     = ""
 
@@ -666,17 +553,10 @@ variable "github_app_installation_id" {
   type        = string
   default     = ""
 }
-variable "github_app_private_key" {
-  description = "Private key (PEM) of the EduHub Reports GitHub App. Kept in Secret Manager."
-  type        = string
-  default     = ""
-  sensitive   = true
-}
-variable "github_app_webhook_secret" {
-  description = "Webhook secret of the EduHub Reports GitHub App; /api/webhooks/github refuses deliveries not signed with it. Kept in Secret Manager."
-  type        = string
-  default     = ""
-  sensitive   = true
+variable "github_reports_enabled" {
+  description = "Turn on the GitHub sync of Assistant reports (12_github_reports.tf). Needs github_app_id, github_app_installation_id and github_issue_repo, and values in the github-app-private-key and github-app-webhook-secret secrets; add those before turning this on."
+  type        = bool
+  default     = false
 }
 variable "github_issue_repo" {
   description = "Repository (owner/name) the report issues are created in: eduhub-org/eduhub in production, empty or a private sandbox repo on staging"

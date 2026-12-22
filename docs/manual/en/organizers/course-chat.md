@@ -17,7 +17,7 @@ Org Admins and admins decide whether a course has a course chat in the course's 
 
 As an instructor, **Pin** and **Delete** appear when you move the mouse over a message; on a phone, press and hold the message. Your messages show **Instructor** next to your name.
 
-- **Pin** keeps a message at the top under **Pinned** for everyone, for example a note about the next session. **Unpin** removes it from there.
+- **Pin** keeps a message at the top of the chat for everyone, for example a note about the next session. Pinned messages are folded into one line; after clicking it, **Unpin** removes a message from there.
 - **Delete** removes a message for everyone. This cannot be undone.
 
 Participants can only delete their own messages.

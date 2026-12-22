@@ -4,51 +4,66 @@
 # frontend-nx/apps/edu-hub/lib/mcp/proposals.ts and ADR 0006).
 #
 # Usage:
-#   scripts/generate-mcp-proposal-secret.sh              # print a new key
-#   scripts/generate-mcp-proposal-secret.sh --env        # write it to ./.env
-#   scripts/generate-mcp-proposal-secret.sh --tfc        # set it in Terraform Cloud
-#   scripts/generate-mcp-proposal-secret.sh --tfc --rotate
+#   scripts/generate-mcp-proposal-secret.sh                        # print a new key
+#   scripts/generate-mcp-proposal-secret.sh --env                  # write it to ./.env
+#   scripts/generate-mcp-proposal-secret.sh --project <project-id> # add it to Secret Manager
+#   scripts/generate-mcp-proposal-secret.sh --project <project-id> --rotate
 #
-# --tfc sets the sensitive Terraform variable `mcp_proposal_secret` in the
-# variable set `eduhub-application`, which staging and production share. The
-# next infrastructure apply of each moves it into Secret Manager
-# (`mcp-proposal-secret`) and Cloud Run. A workspace variable of the same name
-# would override the set, so the script refuses to run while one exists. The
-# key is never printed or put on a command line in that mode. The Terraform
-# Cloud token is read from ~/.terraform.d/credentials.tfrc.json (`terraform
-# login`) or TFE_TOKEN.
+# --project adds the key as a new version of the `mcp-proposal-secret` secret
+# in that Google Cloud project (ADR 0013: secret values exist only in Secret
+# Manager). The application root creates the secret; run this once per
+# environment, each gets its own key. The key is never printed or put on a
+# command line in that mode, and it is stored without a trailing newline.
+# Needs gcloud, logged in as a user who may list the secret's versions and add
+# one (for example roles/secretmanager.admin). It never reads a value.
+#
+# The edu service reads the `latest` version when an instance starts: running
+# instances keep the old key until a new revision replaces them. The script
+# prints the command; see "Setting and rotating a secret" in
+# infrastructure/README.md.
 #
 # An existing value is only replaced with --rotate. Rotating is cheap: it only
 # invalidates Proposed Changes not yet applied (they live at most 24 hours).
 set -euo pipefail
 
-TFC_HOST="app.terraform.io"
-TFC_ORG="opencampus"
-VARSET_NAME="eduhub-application"
-VAR_KEY="mcp_proposal_secret"
+SECRET_ID="mcp-proposal-secret"
 ENV_KEY="MCP_PROPOSAL_SECRET"
+# The application reads the key as is; the Terraform variable that used to
+# check this length is gone (ADR 0013), so the check lives here.
+MIN_LENGTH=32
 
 mode="print"
 rotate=false
+project=""
 
-usage() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --env) mode="env" ;;
-    --tfc) mode="tfc" ;;
+    --env)
+      [[ "$mode" == "print" ]] || { echo "Use either --env or --project" >&2; exit 1; }
+      mode="env"
+      ;;
+    --project)
+      [[ "$mode" == "print" ]] || { echo "Use either --env or --project, and --project once" >&2; exit 1; }
+      [[ $# -ge 2 && -n "$2" && "$2" != -* ]] || { echo "--project needs a project id" >&2; exit 1; }
+      mode="secret-manager"
+      project="$2"
+      shift
+      ;;
     --rotate) rotate=true ;;
     -h | --help) usage 0 ;;
-    *) echo "Unknown argument: $1" >&2; usage 1 ;;
+    *) echo "Unknown argument: $1" >&2; usage 1 >&2 ;;
   esac
   shift
 done
 
 # 32 random bytes = 256-bit key for HMAC-SHA256, hex so it is 64 characters
-# (Terraform requires >= 32) and safe in .env files and JSON.
+# and safe in .env files and JSON. $(...) strips openssl's newline.
 command -v openssl >/dev/null || { echo "openssl is required" >&2; exit 1; }
 secret="$(openssl rand -hex 32)"
-[[ ${#secret} -eq 64 ]] || { echo "Key generation failed" >&2; exit 1; }
+[[ "$secret" =~ ^[0-9a-f]+$ && ${#secret} -ge $MIN_LENGTH ]] ||
+  { echo "Key generation failed: need at least ${MIN_LENGTH} hex characters" >&2; exit 1; }
 
 case "$mode" in
   print)
@@ -70,59 +85,38 @@ case "$mode" in
     echo "  docker compose up -d frontend-nx"
     ;;
 
-  tfc)
-    command -v jq >/dev/null || { echo "jq is required" >&2; exit 1; }
-    command -v curl >/dev/null || { echo "curl is required" >&2; exit 1; }
+  secret-manager)
+    command -v gcloud >/dev/null || { echo "gcloud is required" >&2; exit 1; }
 
-    token="${TFE_TOKEN:-}"
-    if [[ -z "$token" && -f "$HOME/.terraform.d/credentials.tfrc.json" ]]; then
-      token="$(jq -r --arg h "$TFC_HOST" '.credentials[$h].token // empty' \
-        "$HOME/.terraform.d/credentials.tfrc.json")"
+    # The application root creates the secret; a missing one means a typo in
+    # the project id, no access, or an environment not deployed yet.
+    if ! gcloud secrets describe "$SECRET_ID" --project "$project" \
+      --format='value(name)' >/dev/null; then
+      echo "Can't read the secret ${SECRET_ID} in ${project} (see gcloud's message above)." >&2
+      echo "infrastructure/application creates it (on a new environment: the targeted apply)." >&2
+      exit 1
     fi
-    [[ -n "$token" ]] || { echo "No Terraform Cloud token: run 'terraform login' or set TFE_TOKEN." >&2; exit 1; }
 
-    # Token and key go through stdin / process substitution, never argv.
-    api() { # api METHOD PATH [curl args, e.g. --data-binary @-]
-      local method="$1" path="$2"
-      shift 2
-      curl -sS --fail-with-body -X "$method" \
-        -H @<(printf 'Authorization: Bearer %s\nContent-Type: application/vnd.api+json\n' "$token") \
-        "https://${TFC_HOST}/api/v2${path}" "$@"
-    }
+    enabled="$(gcloud secrets versions list "$SECRET_ID" --project "$project" \
+      --filter='state=ENABLED' --limit=1 --format='value(name.basename())')"
+    if [[ -n "$enabled" ]] && ! $rotate; then
+      echo "${SECRET_ID} already has a value in ${project}; pass --rotate to replace it." >&2
+      exit 1
+    fi
 
-    varset="$(api GET "/organizations/${TFC_ORG}/varsets?q=${VARSET_NAME}&page%5Bsize%5D=100" |
-      jq -c --arg n "$VARSET_NAME" '.data[] | select(.attributes.name == $n)')"
-    varset_id="$(jq -r '.id // empty' <<<"$varset")"
-    [[ "$varset_id" == varset-* ]] || { echo "Variable set ${VARSET_NAME} not found" >&2; exit 1; }
+    # printf is a shell builtin, so the key goes through the pipe and never
+    # through a process's arguments; %s adds no trailing newline.
+    printf '%s' "$secret" |
+      gcloud secrets versions add "$SECRET_ID" --project "$project" --data-file=- >/dev/null
 
-    # A workspace variable wins over the set, so the set's value would be ignored.
-    for ws_id in $(jq -r '.relationships.workspaces.data[].id' <<<"$varset"); do
-      if api GET "/workspaces/${ws_id}/vars?page%5Bsize%5D=100" |
-        jq -e --arg k "$VAR_KEY" 'any(.data[]; .attributes.key == $k and .attributes.category == "terraform")' >/dev/null; then
-        echo "Workspace ${ws_id} has its own ${VAR_KEY}, which overrides ${VARSET_NAME}; delete it first." >&2
-        exit 1
-      fi
-    done
-
-    var_id="$(api GET "/varsets/${varset_id}/relationships/vars?page%5Bsize%5D=100" |
-      jq -r --arg k "$VAR_KEY" '.data[] | select(.attributes.key == $k and .attributes.category == "terraform") | .id')"
-
-    if [[ -n "$var_id" ]]; then
-      if ! $rotate; then
-        echo "${VAR_KEY} already exists in ${VARSET_NAME}; pass --rotate to replace it." >&2
-        exit 1
-      fi
-      jq -n --arg id "$var_id" --arg v "$secret" \
-        '{data: {type: "vars", id: $id, attributes: {value: $v, sensitive: true}}}' |
-        api PATCH "/varsets/${varset_id}/relationships/vars/${var_id}" --data-binary @- >/dev/null
-      echo "Rotated ${VAR_KEY} in ${VARSET_NAME}."
+    if [[ -n "$enabled" ]]; then
+      echo "Added a new version of ${SECRET_ID} in ${project} (replaces version ${enabled})."
     else
-      jq -n --arg k "$VAR_KEY" --arg v "$secret" \
-        '{data: {type: "vars", attributes: {key: $k, value: $v, category: "terraform", hcl: false, sensitive: true,
-          description: "HMAC key signing the EduHub MCP server'"'"'s Proposed Changes between propose and apply"}}}' |
-        api POST "/varsets/${varset_id}/relationships/vars" --data-binary @- >/dev/null
-      echo "Created sensitive ${VAR_KEY} in ${VARSET_NAME} (${#secret} characters)."
+      echo "Added the first version of ${SECRET_ID} in ${project} (${#secret} characters)."
     fi
-    echo "It takes effect with the next staging and production infrastructure apply."
+    echo "Running instances of the edu service keep the old key. Roll out a new revision now:"
+    echo "  gcloud run services update <edu-service> --project ${project} --region <region> \\"
+    echo "    --update-env-vars \"SECRETS_ROLLED_AT=\$(date -u +%Y%m%dT%H%M%SZ)\""
+    echo "On a first deployment the full apply does that; nothing more to do."
     ;;
 esac

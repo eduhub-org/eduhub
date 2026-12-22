@@ -12,7 +12,7 @@
 import type { MatrixClient } from 'matrix-js-sdk';
 
 import { createMatrixClientFromSession } from './oauth';
-import { clearMatrixSessionIfCurrent, loadMatrixSession } from './session';
+import { clearMatrixSessionIfCurrent, isMatrixSessionKey, loadMatrixSession } from './session';
 
 export type MatrixClientStatus =
   | { state: 'connecting' }
@@ -132,6 +132,22 @@ const start = (s: Shared) => {
     return undefined;
   });
 };
+
+/**
+ * A login finished in another window (the login popup, or another tab) saved
+ * a session while this tab waits for one: start the client with it, so the
+ * chat connects in place without a reload.
+ */
+const onStorage = (event: StorageEvent) => {
+  const s = shared;
+  if (!s || s.status.state !== 'needs-login' || !isMatrixSessionKey(event.key, s.eduHubUserId)) return;
+  if (!loadMatrixSession(s.eduHubUserId)) return;
+  stop(s);
+  s.stopped = false;
+  setStatus(s, { state: 'connecting' });
+  start(s);
+};
+if (typeof window !== 'undefined') window.addEventListener('storage', onStorage);
 
 /**
  * Subscribes to the shared client of this EduHub user, starting it if needed.

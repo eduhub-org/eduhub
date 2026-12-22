@@ -7,12 +7,14 @@ import MatrixAuthStatus from '../../components/pages/MatrixAuth/MatrixAuthStatus
 import { useAppSettings } from '../../contexts/AppSettingsContext';
 import { useSignedInUserId } from '../../hooks/authentication';
 import { safeReturnTo } from '../../lib/matrix/config';
+import { markMatrixLoginPopup, takeMatrixLoginPopup } from '../../lib/matrix/session';
 import { MatrixLoginError, startMatrixLogin } from '../../lib/matrix/oauth';
 
 /**
  * Starts the chat login: /matrix/login?returnTo=/course/123
  * Requires an EduHub login first, then sends the browser to the homeserver's
- * OAuth 2.0 server, which comes back to /matrix/callback.
+ * OAuth 2.0 server, which comes back to /matrix/callback. With popup=1 it runs
+ * in the login popup (lib/matrix/loginPopup.ts), which the callback closes.
  */
 const MatrixLoginPage = () => {
   const router = useRouter();
@@ -25,6 +27,10 @@ const MatrixLoginPage = () => {
 
   useEffect(() => {
     if (!router.isReady || status === 'loading' || settingsLoading || started.current) return;
+    // Write the mark either way: a popup login abandoned earlier in this tab
+    // must not make this same-tab login close the window at the end.
+    if (router.query.popup === '1') markMatrixLoginPopup();
+    else takeMatrixLoginPopup();
 
     // Feature flag (Settings → Course chat): no chat, no chat login.
     if (!matrixChatEnabled) {
@@ -46,7 +52,12 @@ const MatrixLoginPage = () => {
       returnTo: safeReturnTo(router.query.returnTo),
       origin: window.location.origin,
     })
-      .then((url) => window.location.assign(url))
+      .then((url) => {
+        // The popup goes on to the auth server's pages: cut its tie to the
+        // course tab, so nothing loaded there can steer that tab.
+        if (router.query.popup === '1') window.opener = null;
+        window.location.assign(url);
+      })
       .catch((loginError) => {
         console.error('Could not start the Matrix login', loginError);
         setError(
@@ -55,7 +66,7 @@ const MatrixLoginPage = () => {
             : t('login_failed')
         );
       });
-  }, [router.isReady, router.query.returnTo, status, eduHubUserId, settingsLoading, matrixChatEnabled, t]);
+  }, [router.isReady, router.query.returnTo, router.query.popup, status, eduHubUserId, settingsLoading, matrixChatEnabled, t]);
 
   return (
     <MatrixAuthStatus
@@ -63,6 +74,7 @@ const MatrixLoginPage = () => {
       error={error}
       retryHref={router.asPath}
       backHref={safeReturnTo(router.query.returnTo)}
+      inPopup={router.query.popup === '1'}
     />
   );
 };

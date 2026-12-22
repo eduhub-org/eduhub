@@ -17,7 +17,7 @@ Ob ein Kurs einen Kurs-Chat hat, legen Org-Admins und Admins in der aufgeklappte
 
 Als Kursleitung erscheinen **Anheften** und **Löschen**, wenn Du mit der Maus über eine Nachricht fährst; auf dem Handy hältst Du die Nachricht gedrückt. In Deinen Nachrichten steht neben Deinem Namen **Kursleitung**.
 
-- **Anheften** hält eine Nachricht für alle oben unter **Angeheftet** fest, zum Beispiel einen Hinweis zum nächsten Termin. **Lösen** nimmt sie dort wieder heraus.
+- **Anheften** hält eine Nachricht für alle oben im Chat fest, zum Beispiel einen Hinweis zum nächsten Termin. Angeheftete Nachrichten stehen eingeklappt in einer Zeile; nach einem Klick darauf nimmt **Lösen** eine Nachricht wieder heraus.
 - **Löschen** entfernt eine Nachricht für alle. Das lässt sich nicht rückgängig machen.
 
 Teilnehmende können nur ihre eigenen Nachrichten löschen.

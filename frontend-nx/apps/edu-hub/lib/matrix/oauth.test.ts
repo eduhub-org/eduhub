@@ -9,7 +9,14 @@ import {
   parseMatrixCallback,
   startMatrixLogin,
 } from './oauth';
-import { clearMatrixSessionIfCurrent, loadMatrixSession, saveMatrixSession, takePendingMatrixLogin } from './session';
+import {
+  clearMatrixSessionIfCurrent,
+  loadMatrixSession,
+  markMatrixLoginPopup,
+  saveMatrixSession,
+  takeMatrixLoginPopup,
+  takePendingMatrixLogin,
+} from './session';
 
 const metadata = { issuer: 'https://auth.test/', authorization_endpoint: 'https://auth.test/authorize' };
 const registerClient = jest.fn(async () => 'client-1');
@@ -385,5 +392,14 @@ describe('stored session from two tabs', () => {
     expect(loadMatrixSession('eduhub-1')).not.toBeNull();
     expect(clearMatrixSessionIfCurrent('eduhub-1', 'other-tab-access')).toBe(true);
     expect(loadMatrixSession('eduhub-1')).toBeNull();
+  });
+});
+
+describe('login popup mark', () => {
+  it('is read once, so a later login in the same tab is a normal one', () => {
+    expect(takeMatrixLoginPopup()).toBe(false);
+    markMatrixLoginPopup();
+    expect(takeMatrixLoginPopup()).toBe(true);
+    expect(takeMatrixLoginPopup()).toBe(false);
   });
 });
