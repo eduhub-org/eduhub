@@ -7,7 +7,7 @@ language: de
 summary: Kurse, bei denen man sich mit einem Ticket bewirbt und im selben Schritt bezahlt - die Anmeldeart, das Ticket und seine Fragen, das Veröffentlichen, wie Bewerben abläuft, Plätze und Grenzen, nicht abgeschlossene Zahlungen, Bewerbungen annehmen und ablehnen, nach Bewertung entscheiden, automatische Erstattungen und der Reiter Bewerbungen.
 ---
 
-Bei einem Kurs mit Bewerbung und Zahlung wählen die Leute ein [Ticket](ticket.md), beantworten dessen Fragen und bezahlen gleich bei der Bewerbung; danach entscheiden die Organisator:innen, wer teilnimmt. Du nimmst Bewerbungen einzeln, mehrere auf einmal oder nach Bewertung an oder lehnst sie ab. Wen Du ablehnst, bekommt das Geld vollständig zurück.
+Bei einem Kurs mit Bewerbung und Zahlung wählen die Leute ein [Ticket](ticket.md), beantworten dessen Fragen und bezahlen gleich bei der Bewerbung; danach entscheiden die Organisator:innen, wer teilnimmt. Du nimmst Bewerbungen einzeln, mehrere auf einmal oder nach Bewertung an oder lehnst sie ab. Wer abgelehnt wird, bekommt das Geld vollständig zurück.
 
 ## Die Anmeldeart einstellen
 

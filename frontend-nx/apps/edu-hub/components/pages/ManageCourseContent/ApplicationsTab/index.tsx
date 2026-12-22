@@ -896,7 +896,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
   const reportDecisions = useCallback(
     async (result: DeclineResult, before: string[] = []) => {
       const problems: string[] = [];
-      if (result.error != null) problems.push(t('bulk_actions.decline_error', { error: result.error }));
+      if (result.stopped) problems.push(t('bulk_actions.decline_error'));
       if (result.failedRefundCount > 0) {
         problems.push(t('bulk_actions.decline_refund_failed', { count: result.failedRefundCount }));
       }
@@ -937,7 +937,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     async (result: DeclineResult) => {
       setDeclineEnrollmentIds(null);
       // Kept selected when something is left to try again.
-      const isDone = result.error == null && result.failedRefundCount === 0;
+      const isDone = !result.stopped && result.failedRefundCount === 0;
       if (isDone && (result.declined > 0 || result.refundedCount > 0)) dialogBulkAction.succeed();
       else dialogBulkAction.fail();
       await reportDecisions(result);

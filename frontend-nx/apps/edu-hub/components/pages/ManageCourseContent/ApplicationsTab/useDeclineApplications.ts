@@ -22,8 +22,8 @@ export interface DeclineResult {
   /** Cents. */
   refundTotal: number;
   failedRefundCount: number;
-  /** Why it stopped before everyone was declined. */
-  error: string | null;
+  /** A request failed, so whoever came after it is still undecided. */
+  stopped: boolean;
 }
 
 export const NOBODY_DECLINED: DeclineResult = {
@@ -32,7 +32,7 @@ export const NOBODY_DECLINED: DeclineResult = {
   refundedCount: 0,
   refundTotal: 0,
   failedRefundCount: 0,
-  error: null,
+  stopped: false,
 };
 
 /** What declining these applications would refund; null `enrollmentIds` asks nothing. */
@@ -66,7 +66,7 @@ export const useDeclineApplications = (courseId: number) => {
   const decline = async (enrollmentIds: number[], retryIds: number[] = []): Promise<DeclineResult> => {
     const result = { ...NOBODY_DECLINED };
     const all = [...enrollmentIds, ...retryIds];
-    const isRetry = new Set(retryIds);
+    const retries = new Set(retryIds);
     setProcessed(0);
     for (let start = 0; start < all.length; start += DECLINES_PER_REQUEST) {
       const chunk = all.slice(start, start + DECLINES_PER_REQUEST);
@@ -84,13 +84,13 @@ export const useDeclineApplications = (courseId: number) => {
         if (!outcome?.success) throw new Error(outcome?.error ?? outcome?.messageKey ?? 'No answer');
         const changed = outcome.changedCount ?? 0;
         result.declined += changed;
-        result.leftAlone += chunk.filter((id) => !isRetry.has(id)).length - changed;
+        result.leftAlone += chunk.filter((id) => !retries.has(id)).length - changed;
         result.refundedCount += outcome.refundedCount ?? 0;
         result.refundTotal += outcome.refundTotal ?? 0;
         result.failedRefundCount += outcome.failedRefundCount ?? 0;
       } catch (error) {
         console.error('Declining applications failed', error);
-        return { ...result, error: error instanceof Error ? error.message : String(error) };
+        return { ...result, stopped: true };
       }
       setProcessed(start + chunk.length);
     }

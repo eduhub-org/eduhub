@@ -42,10 +42,10 @@ export const DeclineApplicationsDialog: FC<{
   const hasError = !!found.error || preview.error != null;
   const isReady = !isLoading && !hasError;
 
-  const isRefundable = new Set(preview.refunds.filter((r) => r.refundable).map((r) => r.enrollmentId));
+  const refundableIds = new Set(preview.refunds.filter((r) => r.refundable).map((r) => r.enrollmentId));
   const undecided = applications.filter(({ status }) => status !== 'REJECTED');
   const toDecline = undecided.filter(({ id }) => !preview.notCollectedIds.has(id));
-  const toRetry = applications.filter(({ id, status }) => status === 'REJECTED' && isRefundable.has(id));
+  const toRetry = applications.filter(({ id, status }) => status === 'REJECTED' && refundableIds.has(id));
   const included = new Set([...toDecline, ...toRetry].map(({ id }) => id));
   const notCollectedCount = undecided.length - toDecline.length;
 

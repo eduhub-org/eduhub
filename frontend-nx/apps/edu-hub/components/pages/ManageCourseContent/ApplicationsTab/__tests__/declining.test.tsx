@@ -114,7 +114,7 @@ describe('DeclineApplicationsDialog', () => {
         refundedCount: 2,
         refundTotal: 10800,
         failedRefundCount: 0,
-        error: null,
+        stopped: false,
       })
     );
     expect(mockSent).toEqual([
@@ -163,7 +163,7 @@ describe('DeclineApplicationsDialog', () => {
     const { onDeclined } = renderDialog(ids);
     fireEvent.click(confirmButton());
     await waitFor(() =>
-      expect(onDeclined).toHaveBeenCalledWith(expect.objectContaining({ declined: 10, leftAlone: 0, error: 'timed out' }))
+      expect(onDeclined).toHaveBeenCalledWith(expect.objectContaining({ declined: 10, leftAlone: 0, stopped: true }))
     );
     expect(mockSent.map(({ variables }) => variables.enrollmentIds.length)).toEqual([10, 10]);
   });

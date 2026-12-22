@@ -354,6 +354,54 @@ describe('applications with payment (#2364)', () => {
     expect(calls(client, 'RecordFailedRefund')).toEqual([{ id: 502, failureMessage: 'charge_disputed' }]);
   });
 
+  it.each(['UpsertTicketRefund', 'MarkTicketInvoiceRefunded'])('goes on with the others when Hasura fails at %s', async (operation) => {
+    const client = createClient({ rows: [applicant(201), applicant(202)] });
+    const answer = client.request.getMockImplementation();
+    let failures = 0;
+    client.request.mockImplementation(async (document, variables, headers) => {
+      if (operationName(document) === operation && failures++ === 0) throw new Error('timeout');
+      return answer(document, variables, headers);
+    });
+    const stripe = createStripe();
+
+    const result = await cancelEnrollments(request({ enrollmentIds: [201, 202], status: 'REJECTED' }), logger, { client, stripe });
+
+    // Without its row a refund is not made, and told as failed; the invoice mark only follows the money.
+    const failed = operation === 'UpsertTicketRefund' ? 1 : 0;
+    expect(result).toEqual(
+      expect.objectContaining({ success: true, changedCount: 2, refundedCount: 2 - failed, failedRefundCount: failed })
+    );
+    expect(stripe.refunds.create).toHaveBeenCalledTimes(2 - failed);
+  });
+
+  it('still owes the full amount when the refund of a cancelled application failed', async () => {
+    const failed = applicationOrder(1, { Refunds: [{ id: 501, courseEnrollmentId: 201, amount: 4900, status: 'FAILED' }] });
+    const rows = [applicant(201, { status: 'CANCELLED', Order: failed })];
+
+    const lowered = await cancelEnrollments(
+      request({ enrollmentIds: [201], refundAmounts: [{ enrollmentId: 201, amount: 2000 }] }),
+      logger,
+      { client: createClient({ rows }), stripe: createStripe() }
+    );
+    expect(lowered.messageKey).toBe('UNDECIDED_REFUNDS_IN_FULL');
+
+    const retried = await cancelEnrollments(request({ enrollmentIds: [201], refund: false }), logger, {
+      client: createClient({ rows }),
+      stripe: createStripe(),
+    });
+    expect(retried).toEqual(expect.objectContaining({ changedCount: 0, refundedCount: 1, refundTotal: 4900 }));
+  });
+
+  it('leaves an unfinished checkout alone after payment was switched off for the course', async () => {
+    const Course = { title: 'Design Thinking', registrationType: 'APPROVAL_WITH_INPUT' };
+    const client = createClient({ rows: [applicant(201, { Order: applicationOrder(1, { status: 'OPEN', Invoices: [], Course }) })] });
+    const result = await cancelEnrollments(request({ enrollmentIds: [201], status: 'REJECTED' }), logger, {
+      client,
+      stripe: createStripe(),
+    });
+    expect(result.changedCount).toBe(0);
+  });
+
   it('declines a free tier, and someone who applied before payment was switched on, without a refund call', async () => {
     const free = applicant(201, { priceAtPurchase: 0, Order: applicationOrder(1, { Invoices: [] }) });
     const beforePayment = applicant(202, { priceAtPurchase: null, Order: null });

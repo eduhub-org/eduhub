@@ -4,7 +4,6 @@ import { ORG_ADMIN_ROLES, isOrgAdminOfCourse } from './orgAdminScope.js';
 import { getOrCreateTaxRate } from './stripeTax.js';
 import { createRefundVariableReplacer } from './emailTemplateVariables.js';
 import { queueEmail } from './queueEmail.js';
-import { APPLICATION_WITH_PAYMENT } from './registrationTypes.js';
 
 /**
  * Refunding one Ticket (issue #2338). An organizer cancels or declines a registration; when it is
@@ -249,12 +248,18 @@ export function refundByVatRate(parts, amount) {
 }
 
 /**
+ * Whether the Order pays for an application. By any approval type, as the computed field does it:
+ * the course may have been switched to applications without payment since.
+ */
+const isApplicationOrder = (order) => (order?.Course?.registrationType ?? '').startsWith('APPROVAL');
+
+/**
  * Whether this is the unfinished checkout of an application with payment (as the computed field
  * isUnpaidApplication): no application yet, and it can still be paid. Declining it would leave a
  * payment that arrives later without a refund.
  */
 export const isUnpaidApplication = ({ status, Order: order }) =>
-  status === 'APPLIED' && order?.Course?.registrationType === APPLICATION_WITH_PAYMENT && order.status !== 'COMPLETED';
+  status === 'APPLIED' && isApplicationOrder(order) && order.status !== 'COMPLETED';
 
 /** Undecided or declined: until the organizers accept someone there is no contract to keep a fee from. */
 const REFUNDED_IN_FULL = [...DECLINE_FROM, 'REJECTED'];
@@ -268,7 +273,12 @@ const REFUNDED_IN_FULL = [...DECLINE_FROM, 'REJECTED'];
 export function refundPlanOf(enrollment) {
   const order = enrollment.Order;
   const amount = ticketAmount(enrollment);
-  const fullRefundOnly = REFUNDED_IN_FULL.includes(enrollment.status);
+  // Cancelled with its full refund, which then failed: that amount is still owed.
+  const owesFullRefund =
+    isApplicationOrder(order) &&
+    (order.Refunds ?? []).some((r) => r.courseEnrollmentId === enrollment.id && r.status === 'FAILED' && r.amount >= amount);
+  const fullRefundOnly =
+    REFUNDED_IN_FULL.includes(enrollment.status) || (enrollment.status === 'CANCELLED' && owesFullRefund);
   const plan = (refundable, reason) => ({ enrollmentId: enrollment.id, amount, refundable, reason, fullRefundOnly });
   // A free Ticket, a registration without a Ticket (its refund is issued in Stripe by hand, as
   // before), or a checkout never paid.
@@ -307,8 +317,8 @@ async function paymentIntentOf(stripe, order) {
  * plan is refundable; `amounts` the cents to refund per enrollment id (above 0, at most its
  * ticketAmount), the full amount for one not in it.
  *
- * Never throws for one refund: a refund Stripe does not accept is recorded FAILED and counted, and
- * the others go ahead.
+ * Never throws for one refund: a refund Stripe does not accept is recorded FAILED and counted, one
+ * that cannot be recorded is not made and counted too, and the others go ahead.
  *
  * @returns {Promise<{ refundedCount: number, refundTotal: number, failedRefundCount: number }>}
  */
@@ -338,14 +348,26 @@ export async function refundTickets({ client, stripe, logger, enrollments, creat
     let heldTotal = (order.Refunds ?? []).filter((r) => REFUND_PAYING_BACK.includes(r.status)).reduce((sum, r) => sum + r.amount, 0);
     for (const enrollment of tickets) {
       const amount = amounts.get(enrollment.id) ?? ticketAmount(enrollment);
-      const { insert_Refund } = await client.request(UPSERT_REFUND, {
-        orderId,
-        courseEnrollmentId: enrollment.id,
-        invoiceId: invoice?.id ?? null,
-        amount,
-        createdById: createdById ?? null,
-      });
-      const refundId = insert_Refund?.returning?.[0]?.id;
+      let refundId;
+      try {
+        const { insert_Refund } = await client.request(UPSERT_REFUND, {
+          orderId,
+          courseEnrollmentId: enrollment.id,
+          invoiceId: invoice?.id ?? null,
+          amount,
+          createdById: createdById ?? null,
+        });
+        refundId = insert_Refund?.returning?.[0]?.id;
+      } catch (error) {
+        result.failedRefundCount += 1;
+        logger.error('Could not record a Ticket refund, so it was not made', {
+          orderId,
+          enrollmentId: enrollment.id,
+          amount,
+          error: error.message,
+        });
+        continue;
+      }
       // Someone else's request paid it back in the meantime.
       if (!refundId) continue;
 
@@ -390,7 +412,9 @@ export async function refundTickets({ client, stripe, logger, enrollments, creat
     }
 
     if (invoice && heldTotal >= invoice.grossTotal) {
-      await client.request(MARK_INVOICE_REFUNDED, { id: invoice.id });
+      await client
+        .request(MARK_INVOICE_REFUNDED, { id: invoice.id })
+        .catch((error) => logger.error('Could not mark a refunded invoice', { orderId, invoiceId: invoice.id, error: error.message }));
     }
   }
   return result;

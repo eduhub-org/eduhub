@@ -10,8 +10,9 @@
 -- variable, as Hasura takes theirs from the login token. EduHub's own code (the
 -- Stripe webhook, erasing a person) writes without a user id and is let through.
 --
--- An open checkout of an application with payment counts as paid: the payment
--- can still arrive after the status was written.
+-- An open checkout of an application counts as paid: the payment can still
+-- arrive after the status was written, also once the course was switched to
+-- applications without payment.
 CREATE FUNCTION "public"."course_enrollment_guard_paid_application"()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -42,7 +43,7 @@ BEGIN
     WHERE o."id" = OLD."orderId"
       AND (
         o."status" = 'COMPLETED'
-        OR (o."status" = 'OPEN' AND c."registrationType" = 'APPROVAL_WITH_INPUT_AND_PAYMENT')
+        OR (o."status" = 'OPEN' AND c."registrationType" LIKE 'APPROVAL%')
       )
       -- What the Ticket cost: its tier and the add-ons of the same Order.
       AND (
