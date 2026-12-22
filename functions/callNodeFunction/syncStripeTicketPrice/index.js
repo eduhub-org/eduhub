@@ -19,6 +19,7 @@ const GET_TICKET_OPTION_COURSE = gql`
   query GetTicketOptionCourse($id: Int!) {
     TicketOption_by_pk(id: $id) {
       Ticket {
+        programId
         Course {
           id
           title
@@ -125,6 +126,8 @@ export default async function syncStripeTicketPrice(req, logger, { client: provi
   }
 
   const { TicketOption_by_pk: option } = await client.request(GET_TICKET_OPTION_COURSE, { id: after.id });
+  // A Program's Ticket Template (#2340) sells nothing; its copies in courses get their own products.
+  if (option?.Ticket?.programId) return { success: true, messageKey: 'TEMPLATE' };
   const course = option?.Ticket?.Course;
   const metadata = { ticketOptionId: String(after.id), courseId: String(course?.id ?? ''), source: 'eduhub' };
   const productId = await ensureProduct(stripe, after.stripeProductId ?? null, `${course?.title ?? 'Ticket'}: ${after.name}`, metadata);

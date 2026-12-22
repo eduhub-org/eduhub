@@ -367,3 +367,25 @@ describe('TicketSetup questions', () => {
     expect(screen.getByRole('textbox', { name: 'City' })).toBeInTheDocument();
   });
 });
+
+describe('TicketSetup as a Program\'s Ticket Template (#2340)', () => {
+  it('shows the copying note instead of publishing', () => {
+    setup({ template: true });
+
+    expect(screen.queryByRole('button', { name: 'publish' })).not.toBeInTheDocument();
+    expect(screen.getByText('template_note')).toBeInTheDocument();
+    expect(screen.getByText('template_ready')).toBeInTheDocument();
+  });
+
+  it('still lists what is missing', () => {
+    setup({ template: true, tiers: [] });
+
+    expect(screen.getByText('problems.noTier:{"number":0,"name":""}')).toBeInTheDocument();
+  });
+
+  it('shows no sold or in-checkout counts, since a template sells nothing', () => {
+    setup({ template: true, tiers: [tier({ capacity: 20, capacityText: '20' })] });
+
+    expect(screen.queryByText(/count_sold/)).not.toBeInTheDocument();
+  });
+});

@@ -33,6 +33,8 @@ export interface TicketSetupProps {
   questions?: QuestionDraft[];
   questionActions?: QuestionActions;
   maxPerOrder: number;
+  /** A Program's Ticket Template (#2340): no counts and no publishing, a note on copying instead. */
+  template?: boolean;
   published: boolean;
   /** The viewer may publish the course (admins and org admins; instructors may not). */
   canPublish: boolean;
@@ -127,14 +129,23 @@ export const TicketSetup: FC<TicketSetupProps> = (props) => {
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-24 lg:h-fit">
-        <Checklist problems={problems} options={options} questions={props.questions ?? []} />
-        <PublishArea
-          programType={props.programType}
-          published={props.published}
-          canPublish={props.canPublish}
-          disabled={problems.length > 0 || fieldInvalid || !!props.publishing}
-          onPublish={props.onPublish}
+        <Checklist
+          problems={problems}
+          options={options}
+          questions={props.questions ?? []}
+          readyText={t(props.template ? 'template_ready' : 'ready_to_publish')}
         />
+        {props.template ? (
+          <p className="text-sm text-label-secondary">{t('template_note')}</p>
+        ) : (
+          <PublishArea
+            programType={props.programType}
+            published={props.published}
+            canPublish={props.canPublish}
+            disabled={problems.length > 0 || fieldInvalid || !!props.publishing}
+            onPublish={props.onPublish}
+          />
+        )}
         <TicketPreview ticket={ticket} />
       </aside>
       <QuestionConfirmationDialog
@@ -226,7 +237,7 @@ const OptionRow: FC<OptionRowProps> = ({ option, index, count, tiers, addons, as
       </div>
       {option.priceInvalid && <p className="mt-1 text-xs text-error">{t('price_invalid')}</p>}
       {option.capacityInvalid && <p className="mt-1 text-xs text-error">{t('capacity_invalid')}</p>}
-      <OptionCounts option={option} />
+      {!on.template && <OptionCounts option={option} />}
       {askFreeConfirmation && (
         <label className="mt-2 flex items-center gap-2 text-sm">
           <input
@@ -289,16 +300,17 @@ const OrderOptions: FC<{ maxPerOrder: number; onChange: (value: number) => void;
  * The problems as sentences. Options and questions are named by name, or by position while they
  * have none.
  */
-const Checklist: FC<{ problems: Problem[]; options: TicketOptionRow[]; questions: QuestionDraft[] }> = ({
-  problems,
-  options,
-  questions,
-}) => {
+const Checklist: FC<{
+  problems: Problem[];
+  options: TicketOptionRow[];
+  questions: QuestionDraft[];
+  readyText: string;
+}> = ({ problems, options, questions, readyText }) => {
   const t = useTranslations('manageCourse.ticket');
   if (problems.length === 0) {
     return (
       <p className="flex items-center gap-2 rounded border border-brand p-3 text-sm">
-        <MdCheckCircle className="text-brand" /> {t('ready_to_publish')}
+        <MdCheckCircle className="text-brand" /> {readyText}
       </p>
     );
   }

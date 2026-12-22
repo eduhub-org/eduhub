@@ -2646,6 +2646,8 @@
       "delete_tier_confirm": "Löschen",
       "delete_tier_bought": "Diese Ticketart wurde schon gekauft und lässt sich deshalb nicht mehr löschen.",
       "ready_to_publish": "Bereit zur Veröffentlichung",
+      "template_ready": "Die Vorlage ist vollständig",
+      "template_note": "Kurse und Events dieses Programms bekommen einmal eine Kopie dieser Vorlage, sobald sie auf direkte Anmeldung gestellt werden und noch kein Ticket haben. Änderungen hier ändern keine Tickets, die schon kopiert wurden.",
       "problems_heading": "{count, plural, one {Eine Sache} other {# Dinge}} vor der Veröffentlichung zu klären",
       "problems": {
         "noTier": "Lege mindestens eine Ticketart an.",
@@ -2806,6 +2808,10 @@
     "participation_data": {
       "generate": "Teilnehmer:innen Daten generieren (CSV)",
       "download": "Teilnehmer:innen Daten herunterladen (CSV)"
+    },
+    "ticket_template": {
+      "title": "Ticket-Vorlage",
+      "help_text": "Ticketarten, Extras und Fragen, mit denen neue Kurse und Events dieses Programms starten. Bearbeite das Ticket danach im Ticket-Tab des Kurses."
     },
     "add_program_button": "Programm hinzufügen",
     "bulk_action": {
