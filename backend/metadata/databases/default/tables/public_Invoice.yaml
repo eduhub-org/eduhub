@@ -20,6 +20,14 @@ object_relationships:
   - name: Order
     using:
       foreign_key_constraint_on: orderId
+array_relationships:
+  - name: Refunds
+    using:
+      foreign_key_constraint_on:
+        column: invoiceId
+        table:
+          name: Refund
+          schema: public
 select_permissions:
   - role: user_access
     permission:

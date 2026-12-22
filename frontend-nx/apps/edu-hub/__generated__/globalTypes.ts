@@ -1081,6 +1081,14 @@ export enum Course_update_column {
 }
 
 /**
+ * How an organizer ends a registration: cancelled, or declined (REJECTED).
+ */
+export enum EnrollmentCancellationStatus {
+  CANCELLED = "CANCELLED",
+  REJECTED = "REJECTED",
+}
+
+/**
  * unique or primary key constraints on table "ExpertNote"
  */
 export enum ExpertNote_constraint {
@@ -3020,6 +3028,12 @@ export enum RausgegangenListing_update_column {
   syncStatus = "syncStatus",
   tags = "tags",
   updated_at = "updated_at",
+}
+
+export enum RefundBlockReason {
+  ALREADY_REFUNDED = "ALREADY_REFUNDED",
+  NOTHING_PAID = "NOTHING_PAID",
+  NOT_COLLECTED = "NOT_COLLECTED",
 }
 
 /**

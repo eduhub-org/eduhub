@@ -18,6 +18,11 @@ import { generateInvoiceNumber, resolveStripeInvoice } from './stripeInvoice';
  * - async_payment_failed: the debit bounced; the Order FAILED, its enrollments ABORTED and its
  *   invoice CANCELLED, as for registrations without a Ticket.
  *
+ * - a checkout paid after buyTicket released its Order (issue #2338): the Order stays FAILED, its
+ *   places may be sold again, so the whole payment is refunded. A direct debit is refunded once
+ *   it is collected (async_payment_succeeded).
+ * - refund.updated: a Ticket refund (lib/ticketRefunds.js in the node functions) finished or failed.
+ *
  * Every handler can run twice for one event: Stripe retries deliveries.
  */
 
@@ -145,6 +150,89 @@ const FAIL_TICKET_ORDER = gql`
   }
 `;
 
+const GET_TICKET_ORDER_STATUS = gql`
+  query GetTicketOrderStatus($orderId: Int!) {
+    Order_by_pk(id: $orderId) {
+      id
+      status
+    }
+  }
+`;
+
+// The released-Order refund's row, written by whichever comes first: the handler that made the
+// refund or its refund.updated. Moves the status only forward.
+const RECORD_RELEASED_ORDER_REFUND = gql`
+  mutation RecordReleasedOrderRefund(
+    $orderId: Int!
+    $amount: Int!
+    $currency: String!
+    $status: RefundStatus_enum!
+    $from: [RefundStatus_enum!]!
+    $stripeRefundId: String!
+    $failureMessage: String
+  ) {
+    insert_Refund_one(
+      object: {
+        orderId: $orderId
+        amount: $amount
+        currency: $currency
+        status: $status
+        stripeRefundId: $stripeRefundId
+        failureMessage: $failureMessage
+      }
+      on_conflict: {
+        constraint: Refund_stripeRefundId_key
+        update_columns: [status, failureMessage]
+        where: { status: { _in: $from } }
+      }
+    ) {
+      id
+    }
+  }
+`;
+
+type RefundStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED';
+
+/** Which recorded statuses a refund may move on from: never back. */
+const REFUND_STATUS_FROM: Record<RefundStatus, string[]> = {
+  PENDING: ['REQUESTED'],
+  SUCCEEDED: ['REQUESTED', 'PENDING'],
+  FAILED: ['REQUESTED', 'PENDING', 'SUCCEEDED'],
+};
+
+// Found by its Stripe id, or - when this event beats the action that made the refund to writing
+// that id - by the row id the action put into the refund's metadata.
+const UPDATE_REFUND_STATUS = gql`
+  mutation UpdateRefundStatus(
+    $stripeRefundId: String!
+    $refundId: Int!
+    $status: RefundStatus_enum!
+    $from: [RefundStatus_enum!]!
+    $failureMessage: String
+  ) {
+    update_Refund(
+      where: {
+        _or: [{ stripeRefundId: { _eq: $stripeRefundId } }, { id: { _eq: $refundId }, stripeRefundId: { _is_null: true } }]
+        status: { _in: $from }
+      }
+      _set: { status: $status, failureMessage: $failureMessage, stripeRefundId: $stripeRefundId }
+    ) {
+      affected_rows
+      returning {
+        id
+        orderId
+        courseEnrollmentId
+      }
+    }
+  }
+`;
+
+const refundStatusOf = (refund: Stripe.Refund): RefundStatus => {
+  if (refund.status === 'succeeded') return 'SUCCEEDED';
+  if (refund.status === 'failed' || refund.status === 'canceled') return 'FAILED';
+  return 'PENDING';
+};
+
 /** The Order id buyTicket put into a checkout's metadata, or null when there is none. */
 export function parseOrderId(value: string | undefined | null): number | null {
   if (!value || !/^\d+$/.test(value)) return null;
@@ -173,9 +261,10 @@ export async function handleTicketOrderCompleted(
   const organizationId = order.Course?.Program?.organizationId;
   if (organizationId == null) throw new Error(`Order ${orderId} has no organization (Program.organizationId is null)`);
   // buyTicket released this Order (its places may be sold again) but its checkout was paid all
-  // the same. Confirming it could overbook, so it is left to a person to sort out with a refund.
+  // the same. Confirming it could overbook, so the payment goes back.
   if (order.status === 'FAILED') {
-    console.error('A released Ticket Order was paid; refund or confirm it by hand', { orderId, sessionId: session.id });
+    if (session.payment_status === 'paid') await refundReleasedOrderPayment(client, stripe, session, orderId);
+    else console.warn('A released Ticket Order is paid by direct debit; refunded once collected', { orderId, sessionId: session.id });
     return;
   }
 
@@ -231,4 +320,83 @@ export async function handleTicketOrderAsyncPaymentFailed(
 /** An Order's checkout expired unpaid: its places go back. */
 export async function handleTicketOrderExpired(client: GraphQLClient, orderId: number): Promise<void> {
   await client.request(EXPIRE_TICKET_ORDER, { orderId });
+}
+
+/**
+ * Refunds the whole payment of a checkout whose Order buyTicket released. Stripe's idempotency key
+ * lasts a day; a delivery retried later finds the refund by its metadata instead.
+ */
+async function refundReleasedOrderPayment(
+  client: GraphQLClient,
+  stripe: Stripe,
+  session: Stripe.Checkout.Session,
+  orderId: number
+): Promise<void> {
+  const paymentIntent = paymentIntentIdOf(session);
+  if (!paymentIntent) throw new Error(`Paid checkout ${session.id} of released Order ${orderId} has no payment intent`);
+  const earlier = await stripe.refunds.list({ payment_intent: paymentIntent, limit: 100 });
+  const refund =
+    earlier.data.find((r) => r.metadata?.releasedOrderId === String(orderId)) ??
+    (await stripe.refunds.create(
+      { payment_intent: paymentIntent, metadata: { releasedOrderId: String(orderId) } },
+      { idempotencyKey: `eduhub-released-order-${orderId}-${paymentIntent}` }
+    ));
+  await recordReleasedOrderRefund(client, refund, orderId);
+  console.warn('A released Ticket Order was paid; the payment was refunded', { orderId, sessionId: session.id, refundId: refund.id });
+}
+
+function recordReleasedOrderRefund(client: GraphQLClient, refund: Stripe.Refund, orderId: number) {
+  const status = refundStatusOf(refund);
+  return client.request(RECORD_RELEASED_ORDER_REFUND, {
+    orderId,
+    amount: refund.amount,
+    currency: (refund.currency || 'eur').toUpperCase(),
+    status,
+    from: REFUND_STATUS_FROM[status],
+    stripeRefundId: refund.id,
+    failureMessage: status === 'FAILED' ? refund.failure_reason ?? 'failed' : null,
+  });
+}
+
+/** A direct debit was collected: when its Order had been released meanwhile, it goes back. */
+export async function refundReleasedTicketOrder(
+  client: GraphQLClient,
+  stripe: Stripe,
+  session: Stripe.Checkout.Session,
+  orderId: number
+): Promise<void> {
+  const { Order_by_pk: order } = await client.request<{ Order_by_pk: { id: number; status: string } | null }>(
+    GET_TICKET_ORDER_STATUS,
+    { orderId }
+  );
+  if (order?.status === 'FAILED' && session.payment_status === 'paid') {
+    await refundReleasedOrderPayment(client, stripe, session, orderId);
+  }
+}
+
+/**
+ * refund.updated: records where a refund EduHub issued now stands. Refunds made by hand in Stripe
+ * have no row and change nothing.
+ */
+export async function handleRefundUpdated(client: GraphQLClient, refund: Stripe.Refund): Promise<void> {
+  const status = refundStatusOf(refund);
+  const releasedOrderId = parseOrderId(refund.metadata?.releasedOrderId);
+  if (releasedOrderId !== null) {
+    await recordReleasedOrderRefund(client, refund, releasedOrderId);
+    if (status === 'FAILED') console.error('The refund of a released Ticket Order failed in Stripe', { refundId: refund.id });
+    return;
+  }
+  const { update_Refund } = await client.request<{
+    update_Refund: { affected_rows: number; returning: Array<{ id: number; orderId: number; courseEnrollmentId: number | null }> };
+  }>(UPDATE_REFUND_STATUS, {
+    stripeRefundId: refund.id,
+    refundId: parseOrderId(refund.metadata?.refundId) ?? 0,
+    status,
+    from: REFUND_STATUS_FROM[status],
+    failureMessage: status === 'FAILED' ? refund.failure_reason ?? 'failed' : null,
+  });
+  if (status === 'FAILED' && update_Refund.affected_rows > 0) {
+    // The money did not go back: a person has to settle it with the buyer.
+    console.error('A Ticket refund failed in Stripe', { refundId: refund.id, failureReason: refund.failure_reason, rows: update_Refund.returning });
+  }
 }

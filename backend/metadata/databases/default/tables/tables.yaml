@@ -112,6 +112,8 @@
 - "!include public_ProjectType.yaml"
 - "!include public_RausgegangenEventCategory.yaml"
 - "!include public_RausgegangenListing.yaml"
+- "!include public_Refund.yaml"
+- "!include public_RefundStatus.yaml"
 - "!include public_SavedJobPosting.yaml"
 - "!include public_Session.yaml"
 - "!include public_SessionAddress.yaml"

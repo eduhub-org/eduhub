@@ -1,0 +1,127 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import '@testing-library/jest-dom';
+
+import { CancelRegistrationsDialog } from '../CancelRegistrationsDialog';
+
+const mockCancel = jest.fn();
+let mockPreview: { data?: unknown; loading: boolean; error?: Error };
+
+jest.mock('next-intl', () => ({
+  useTranslations: () => (key: string, values?: Record<string, unknown>) =>
+    values ? `${key} ${JSON.stringify(values)}` : key,
+  useLocale: () => 'de',
+}));
+
+jest.mock('../../../../../hooks/authedQuery', () => ({
+  useRoleQuery: () => mockPreview,
+}));
+
+jest.mock('../../../../../hooks/authedMutation', () => ({
+  useRoleMutation: () => [mockCancel, { loading: false }],
+}));
+
+const refund = (enrollmentId: number, amount: number, refundable: boolean, reason: string | null = null) => ({
+  __typename: 'EnrollmentRefund',
+  enrollmentId,
+  amount,
+  refundable,
+  reason,
+});
+
+const previewOf = (refunds: ReturnType<typeof refund>[]) => ({
+  loading: false,
+  data: { enrollmentRefunds: { __typename: 'EnrollmentRefundsResult', success: true, error: null, messageKey: null, refunds } },
+});
+
+const outcome = (fields: Record<string, unknown> = {}) => ({
+  data: {
+    cancelEnrollments: {
+      __typename: 'CancelEnrollmentsResult',
+      success: true,
+      changedCount: 1,
+      refundedCount: 1,
+      refundTotal: 2900,
+      failedRefundCount: 0,
+      error: null,
+      messageKey: null,
+      ...fields,
+    },
+  },
+});
+
+const renderDialog = (props: Partial<React.ComponentProps<typeof CancelRegistrationsDialog>> = {}) => {
+  const handlers = { onClose: jest.fn(), onCancelled: jest.fn(), onError: jest.fn() };
+  render(<CancelRegistrationsDialog courseId={42} enrollmentIds={[102]} {...handlers} {...props} />);
+  return handlers;
+};
+
+const confirmButton = () => screen.getByRole('button', { name: 'bulk_actions.cancel_registrations_confirm' });
+
+describe('CancelRegistrationsDialog', () => {
+  beforeEach(() => {
+    mockCancel.mockReset().mockResolvedValue(outcome());
+    mockPreview = previewOf([refund(102, 2900, true)]);
+  });
+
+  it('offers to refund a paid Ticket with its amount and refunds it by default', async () => {
+    const { onCancelled } = renderDialog();
+
+    expect(screen.getByText(/bulk_actions\.refund_tickets .*"count":1/)).toHaveTextContent('29,00');
+    fireEvent.click(confirmButton());
+
+    await waitFor(() => expect(onCancelled).toHaveBeenCalledWith(outcome().data.cancelEnrollments));
+    expect(mockCancel).toHaveBeenCalledWith({
+      variables: { courseId: 42, enrollmentIds: [102], status: 'CANCELLED', refund: true },
+    });
+  });
+
+  it('cancels without a refund when the organizer unticks it', async () => {
+    renderDialog();
+
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(confirmButton());
+
+    await waitFor(() => expect(mockCancel).toHaveBeenCalled());
+    expect(mockCancel.mock.calls[0][0].variables.refund).toBe(false);
+  });
+
+  it('asks nothing about refunds for free Tickets', async () => {
+    mockPreview = previewOf([refund(102, 0, false, 'NOTHING_PAID')]);
+    renderDialog();
+
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    fireEvent.click(confirmButton());
+
+    await waitFor(() => expect(mockCancel).toHaveBeenCalled());
+    expect(mockCancel.mock.calls[0][0].variables.refund).toBe(false);
+  });
+
+  it('holds a refund back while a direct debit is not collected', () => {
+    mockPreview = previewOf([refund(102, 2900, false, 'NOT_COLLECTED')]);
+    renderDialog();
+
+    expect(screen.getByText(/bulk_actions\.refund_not_collected/)).toBeInTheDocument();
+    expect(confirmButton()).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(confirmButton()).toBeEnabled();
+  });
+
+  it('does not cancel while it cannot tell what would be refunded', () => {
+    mockPreview = { loading: false, error: new Error('network down') };
+    renderDialog();
+
+    expect(screen.getByText(/bulk_actions\.refund_preview_error/)).toBeInTheDocument();
+    expect(confirmButton()).toBeDisabled();
+  });
+
+  it('reports a refused cancellation', async () => {
+    mockCancel.mockResolvedValue(outcome({ success: false, messageKey: 'UNAUTHORIZED', error: 'Only organizers' }));
+    const { onError, onCancelled } = renderDialog();
+
+    fireEvent.click(confirmButton());
+
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(expect.stringContaining('cancel_registrations_error')));
+    expect(onCancelled).not.toHaveBeenCalled();
+  });
+});

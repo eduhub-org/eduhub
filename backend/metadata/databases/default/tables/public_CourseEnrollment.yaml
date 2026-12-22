@@ -67,6 +67,12 @@ array_relationships:
         column: courseEnrollmentId
         table:
           name: CourseEnrollmentTicketAddon
+  - name: Refunds
+    using:
+      foreign_key_constraint_on:
+        column: courseEnrollmentId
+        table:
+          name: Refund
           schema: public
 # user_access keeps `check: {}` and a writable `userId`/`status` because the instructor "add
 # participants" flow inserts for other users through it. What a participant may actually do with

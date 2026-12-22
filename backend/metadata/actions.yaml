@@ -189,6 +189,36 @@ actions:
     permissions:
       - role: user_access
     comment: Buys the Tickets of one Order of a course (ADR 0010) and opens its Stripe checkout
+  - name: cancelEnrollments
+    definition:
+      kind: synchronous
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      headers:
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+        - name: Function-Name
+          value: cancelEnrollments
+    permissions:
+      - role: instructor_access
+      # Listed as org_admin itself: the inherited role does not pick up an
+      # org_admin_access action permission.
+      - role: org_admin
+    comment: An organizer cancels or declines registrations (issue 2338). Paid Tickets are refunded through Stripe as a partial refund of their Order's payment and recorded on the Order's invoice. Authorization is in the handler (admins, the course's instructors, org admins whose grant covers the program type), because it queries with the admin secret.
+  - name: enrollmentRefunds
+    definition:
+      kind: ""
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      headers:
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+        - name: Function-Name
+          value: enrollmentRefunds
+    permissions:
+      - role: instructor_access
+      # Listed as org_admin itself: the inherited role does not pick up an
+      # org_admin_access action permission.
+      - role: org_admin
+    comment: What cancelling or declining registrations would refund (issue 2338), for the confirmation dialog. Authorization as cancelEnrollments.
   - name: archiveJobPosting
     definition:
       kind: synchronous
@@ -910,7 +940,9 @@ actions:
       - role: user
     comment: Passages of the Assistant's knowledge index (rules, manual, glossary, locales, released code) closest to a question, ranked docs before code (issue #2195). Organization rules only of the asker's organizations.
 custom_types:
-  enums: []
+  enums:
+    - name: EnrollmentCancellationStatus
+    - name: RefundBlockReason
   input_objects:
     - name: AddonMappingInput
     - name: CourseInput
@@ -975,6 +1007,9 @@ custom_types:
     - name: CreateMatrixRoomResult
     - name: SyncProgramInstructorMatrixRoomResult
     - name: BuyTicketResult
+    - name: CancelEnrollmentsResult
+    - name: EnrollmentRefundsResult
+    - name: EnrollmentRefund
     - name: CreateStripeCheckoutResult
     - name: CourseAddonMapping
     - name: GetFormbricksAddonSelectionsResult

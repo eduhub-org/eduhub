@@ -30,6 +30,11 @@ EduHub integrates with [Stripe](https://stripe.com) to handle course enrollment 
 - Several Tickets in one Order (#2337): the browser posts the rules' `Order`; every other person becomes the `User` with their email (account, guest record or new `GUEST`) with an enrollment in the same Order, the buyer may take no place, and one checkout and one invoice cover all. The other people get `TICKET_BOUGHT_FOR_YOU` from `sendEnrollmentEmail` once the Order is CONFIRMED, nothing while it is APPLIED
 - Courses without a Ticket keep `createEnrollmentWithAddons` + `createStripeCheckout`
 
+**`cancelEnrollments/index.js`** and **`enrollmentRefunds/index.js`** (issue #2338, core in `lib/ticketRefunds.js`)
+- Organizers cancel or decline registrations; a paid Ticket is refunded as a partial refund of its Order's payment (`priceAtPurchase`, plus add-ons once #2335 lands), recorded as a `Refund` row with `invoiceId`. A decline always refunds; a cancellation when the organizer ticks it. `enrollmentRefunds` is the preview for the dialog.
+- Each `Refund` row is written before Stripe is called; its id is the idempotency key (`eduhub-refund-<id>`) and goes into `metadata.refundId`, so a retry adopts the refund it already made. One row per Ticket and Order (`Refund_courseEnrollmentId_orderId_key`)
+- An uncollected direct debit cannot be refunded (`NOT_COLLECTED`); the Order's invoice becomes REFUNDED once its refunds cover `grossTotal`
+
 **`syncStripeTicketPrice/index.js`**
 - Event trigger on `TicketOption`: keeps one Stripe product and current price per tier or add-on (ids assigned by Stripe, stored on the row), archives replaced and hidden or deleted ones
 
@@ -45,7 +50,7 @@ EduHub integrates with [Stripe](https://stripe.com) to handle course enrollment 
 - Updates enrollment records via GraphQL mutations
 
 **`lib/stripeTicketOrder.ts`**
-- The webhook's handlers for Ticket Orders (`metadata.orderId`): completed → Order COMPLETED, enrollments CONFIRMED, one Invoice with `orderId`; expired → Order EXPIRED (places released, enrollment stays APPLIED so the buyer can buy again); SEPA as for other courses (ISSUED → PAID, or ABORTED + CANCELLED on failure). Every status write names the status it leaves, so repeated events change nothing.
+- The webhook's handlers for Ticket Orders (`metadata.orderId`): completed → Order COMPLETED, enrollments CONFIRMED, one Invoice with `orderId`; expired → Order EXPIRED (places released, enrollment stays APPLIED so the buyer can buy again); SEPA as for other courses (ISSUED → PAID, or ABORTED + CANCELLED on failure). Every status write names the status it leaves, so repeated events change nothing. A checkout paid after `buyTicket` released its Order (Order FAILED) is refunded in full (card at completed, direct debit at async_payment_succeeded) and recorded as a `Refund` without enrollment. `refund.updated` moves `Refund.status` forward (PENDING → SUCCEEDED/FAILED); a failed refund is logged as an error for a person to settle.
 
 **`components/pages/CourseContent/Registration/hooks/useRegistrationHandler.ts`**
 - Handles registration flow including Stripe checkout
@@ -159,6 +164,7 @@ The code adds the rest of what §14 UStG requires:
      - `invoice.paid`
      - `invoice.overdue`
      - `invoice.voided`
+     - `refund.updated`
    - Click **Add endpoint**
 
    > **`invoice.finalized` is required for StuJo job postings.** Their
@@ -179,6 +185,11 @@ The code adds the rest of what §14 UStG requires:
    > **Settings → Payment methods → Bank transfers** to be activated on the
    > account (sandbox and live); otherwise issuing the invoice fails with
    > `INVOICE_PAYMENT_FAILED`.
+
+   > **`refund.updated` records how Ticket refunds end.** Card refunds usually
+   > succeed at once; SEPA refunds stay `PENDING` until Stripe reports them.
+   > Without the event those rows stay `PENDING`, and a refund that fails later
+   > goes unnoticed in EduHub.
 
 2. **Get Webhook Signing Secret**:
    - Click on your newly created webhook endpoint
@@ -209,6 +220,7 @@ The code adds the rest of what §14 UStG requires:
      - `invoice.paid`
      - `invoice.overdue`
      - `invoice.voided`
+     - `refund.updated`
    - Click **Add endpoint**
 
 3. **Get Live Webhook Signing Secret**:

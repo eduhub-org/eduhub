@@ -32,16 +32,12 @@ import {
   UpdateEnrollmentRatingVariables,
 } from '../../../../queries/__generated__/UpdateEnrollmentRating';
 import {
-  CANCEL_ENROLLMENTS_BY_ORGANIZER,
   CONFIRM_WAITLIST_ENROLLMENT,
   UPDATE_ENROLLMENT_STATUS_FOR_INVITE,
   UPDATE_ENROLLMENT_STATUS_BY_RATING,
   UPDATE_ENROLLMENT_RATING,
 } from '../../../../queries/insertEnrollment';
-import {
-  CancelEnrollmentsByOrganizer,
-  CancelEnrollmentsByOrganizerVariables,
-} from '../../../../queries/__generated__/CancelEnrollmentsByOrganizer';
+import { CancelEnrollments_cancelEnrollments } from '../../../../queries/__generated__/CancelEnrollments';
 import {
   ConfirmWaitlistEnrollment,
   ConfirmWaitlistEnrollmentVariables,
@@ -92,6 +88,8 @@ import { ApolloError } from '@apollo/client';
 import { ErrorMessageDialog } from '../../../common/dialogs/ErrorMessageDialog';
 import { QuestionConfirmationDialog } from '../../../common/dialogs/QuestionConfirmationDialog';
 import { ApplicationDetails, RATING_OPTIONS } from './ApplicationDetails';
+import { CancelRegistrationsDialog } from './CancelRegistrationsDialog';
+import { formatCents } from '../../../../helpers/ticket';
 import { getRegistrationFeatures } from './registrationConfig';
 import { defaultInvitationDeadline } from './invitationDeadline';
 import NotificationSnackbar from '../../../common/dialogs/NotificationSnackbar';
@@ -503,11 +501,6 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     UpdateEnrollmentStatusForInviteVariables
   >(UPDATE_ENROLLMENT_STATUS_FOR_INVITE);
 
-  const [cancelEnrollmentsByOrganizer] = useRoleMutation<
-    CancelEnrollmentsByOrganizer,
-    CancelEnrollmentsByOrganizerVariables
-  >(CANCEL_ENROLLMENTS_BY_ORGANIZER);
-
   const [confirmWaitlistEnrollment] = useRoleMutation<ConfirmWaitlistEnrollment, ConfirmWaitlistEnrollmentVariables>(
     CONFIRM_WAITLIST_ENROLLMENT
   );
@@ -832,66 +825,67 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
 
   // Cancelling registrations: the ids waiting for confirmation, null while no dialog is open.
   const [cancelEnrollmentIds, setCancelEnrollmentIds] = useState<number[] | null>(null);
-  const [isCancellingEnrollments, setIsCancellingEnrollments] = useState(false);
+  // How many of them are not cancelled yet and get the cancellation mail.
+  const [cancelMailCount, setCancelMailCount] = useState(0);
   const [cancelError, setCancelError] = useState<string | null>(null);
 
   const handleCloseCancelDialog = useCallback(() => {
-    if (isCancellingEnrollments) return;
     setCancelEnrollmentIds(null);
     // Not confirmed: the rows stay selected.
     dialogBulkAction.fail();
-  }, [dialogBulkAction, isCancellingEnrollments]);
+  }, [dialogBulkAction]);
 
-  const handleConfirmCancelEnrollments = useCallback(async () => {
-    if (!cancelEnrollmentIds || isCancellingEnrollments) return;
-    let cancelledCount = 0;
-    setIsCancellingEnrollments(true);
-    try {
-      const result = await cancelEnrollmentsByOrganizer({
-        variables: { enrollmentIds: cancelEnrollmentIds, courseId: course.id },
-      });
-      cancelledCount = result.data?.update_CourseEnrollment?.affected_rows ?? 0;
-    } catch (error) {
+  const handleCancelRegistrationsError = useCallback(
+    (message: string) => {
       // A failed request is not "nothing eligible": say what went wrong, keep the rows selected.
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      setCancelError(t('bulk_actions.cancel_registrations_error', { error: errorMessage }));
+      setCancelError(message);
       setCancelEnrollmentIds(null);
       dialogBulkAction.fail();
-      return;
-    } finally {
-      setIsCancellingEnrollments(false);
-    }
-    setCancelEnrollmentIds(null);
-    if (cancelledCount === 0) {
-      showBulkNotice(t('bulk_actions.no_eligible_cancellations'));
-      dialogBulkAction.fail();
-      return;
-    }
-    showBulkNotice(
-      `${t('bulk_actions.registrations_cancelled', { count: cancelledCount })} ${tCommon('status_email.sent', {
-        count: cancelledCount,
-        template: templateLabel(MailTemplateType_enum.ENROLLMENT_CANCELLED),
-      })}`,
-      5000
-    );
-    dialogBulkAction.succeed();
-    try {
-      await qResult.refetch();
-    } catch (refetchError) {
-      console.error('ApplicationsTab: refetch after cancelling registrations failed', refetchError);
-    }
-  }, [
-    cancelEnrollmentIds,
-    isCancellingEnrollments,
-    cancelEnrollmentsByOrganizer,
-    course.id,
-    showBulkNotice,
-    t,
-    tCommon,
-    templateLabel,
-    dialogBulkAction,
-    qResult,
-  ]);
+    },
+    [dialogBulkAction]
+  );
+
+  const handleRegistrationsCancelled = useCallback(
+    async (result: CancelEnrollments_cancelEnrollments) => {
+      setCancelEnrollmentIds(null);
+      const cancelledCount = result.changedCount ?? 0;
+      const refundedCount = result.refundedCount ?? 0;
+      if (result.failedRefundCount) {
+        setCancelError(t('bulk_actions.refund_failed', { count: result.failedRefundCount }));
+      }
+      if (cancelledCount === 0 && refundedCount === 0) {
+        if (!result.failedRefundCount) showBulkNotice(t('bulk_actions.no_eligible_cancellations'));
+        dialogBulkAction.fail();
+        return;
+      }
+      const notices: string[] = [];
+      if (cancelledCount > 0) {
+        notices.push(
+          t('bulk_actions.registrations_cancelled', { count: cancelledCount }),
+          tCommon('status_email.sent', {
+            count: cancelledCount,
+            template: templateLabel(MailTemplateType_enum.ENROLLMENT_CANCELLED),
+          })
+        );
+      }
+      if (refundedCount > 0) {
+        notices.push(
+          t('bulk_actions.tickets_refunded', {
+            count: refundedCount,
+            amount: formatCents(result.refundTotal ?? 0, locale),
+          })
+        );
+      }
+      showBulkNotice(notices.join(' '), 5000);
+      dialogBulkAction.succeed();
+      try {
+        await qResult.refetch();
+      } catch (refetchError) {
+        console.error('ApplicationsTab: refetch after cancelling registrations failed', refetchError);
+      }
+    },
+    [showBulkNotice, t, tCommon, templateLabel, dialogBulkAction, qResult, locale]
+  );
 
   // Moving one person up from the waitlist on a direct-registration course: confirmed straight away.
   const [waitlistConfirmCandidate, setWaitlistConfirmCandidate] = useState<ApplicationEnrollment | null>(null);
@@ -1039,15 +1033,17 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
           setIsNoSelectionDialogOpen(true);
           return false;
         }
-        const enrollmentIds = selectedRows
-          .filter((e) => CANCELLATION_REQUEST_OPEN_STATUSES.includes(e.status))
-          .map((e) => e.id);
-        if (enrollmentIds.length === 0) {
+        const toCancel = selectedRows.filter((e) => CANCELLATION_REQUEST_OPEN_STATUSES.includes(e.status));
+        // Already cancelled: cancelling again only refunds a paid Ticket that has no refund yet (one
+        // that failed, or a direct debit collected since).
+        const cancelled = selectedRows.filter((e) => e.status === CourseEnrollmentStatus_enum.CANCELLED);
+        if (toCancel.length === 0 && cancelled.length === 0) {
           showBulkNotice(t('bulk_actions.no_eligible_cancellations'));
           return false;
         }
-        setCancelEnrollmentIds(enrollmentIds);
-        // handleConfirmCancelEnrollments settles the action once the dialog is confirmed.
+        setCancelMailCount(toCancel.length);
+        setCancelEnrollmentIds([...toCancel, ...cancelled].map((e) => e.id));
+        // CancelRegistrationsDialog settles the action once the dialog is confirmed.
         return dialogBulkAction.start();
       }
 
@@ -1880,24 +1876,23 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         </div>
       </Dialog>
 
-      <QuestionConfirmationDialog
-        open={cancelEnrollmentIds != null}
+      <CancelRegistrationsDialog
+        courseId={course.id}
+        enrollmentIds={cancelEnrollmentIds}
         onClose={handleCloseCancelDialog}
-        onConfirm={handleConfirmCancelEnrollments}
-        confirmDisabled={isCancellingEnrollments}
-        confirmationText={t('bulk_actions.cancel_registrations_confirm')}
-        question={t('bulk_actions.cancel_registrations_question', { count: cancelEnrollmentIds?.length ?? 0 })}
+        onCancelled={handleRegistrationsCancelled}
+        onError={handleCancelRegistrationsError}
       >
         <StatusChangeEmailNotice
           courseId={course.id}
           emails={[
             {
               template: enrollmentStatusMailTemplate({ oldStatus: 'CONFIRMED', newStatus: 'CANCELLED' }),
-              count: cancelEnrollmentIds?.length ?? 0,
+              count: cancelMailCount,
             },
           ]}
         />
-      </QuestionConfirmationDialog>
+      </CancelRegistrationsDialog>
 
       <QuestionConfirmationDialog
         open={waitlistConfirmCandidate != null}

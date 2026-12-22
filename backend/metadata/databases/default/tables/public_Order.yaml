@@ -35,6 +35,12 @@ array_relationships:
         column: orderId
         table:
           name: CourseEnrollmentTicketAddon
+  - name: Refunds
+    using:
+      foreign_key_constraint_on:
+        column: orderId
+        table:
+          name: Refund
           schema: public
 select_permissions:
   - role: user_access

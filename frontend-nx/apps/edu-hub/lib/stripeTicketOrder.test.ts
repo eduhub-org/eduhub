@@ -9,7 +9,9 @@ import {
   handleTicketOrderAsyncPaymentSucceeded,
   handleTicketOrderCompleted,
   handleTicketOrderExpired,
+  handleRefundUpdated,
   parseOrderId,
+  refundReleasedTicketOrder,
 } from './stripeTicketOrder';
 import { linkCheckoutInvoice } from './stripeInvoice';
 
@@ -24,7 +26,12 @@ type Call = { operation: string; variables: Record<string, unknown> };
  */
 const makeClient = ({ orderStatus = 'OPEN', enrollmentStatus = 'APPLIED' } = {}) => {
   const calls: Call[] = [];
-  const state = { orderStatus, enrollmentStatus, invoices: [] as Array<Record<string, unknown>> };
+  const state = {
+    orderStatus,
+    enrollmentStatus,
+    invoices: [] as Array<Record<string, unknown>>,
+    refunds: [] as Array<Record<string, unknown>>,
+  };
   const request = jest.fn(async (query: unknown, variables: Record<string, unknown> = {}) => {
     const text = String((query as { loc?: { source: { body: string } } })?.loc?.source.body ?? query);
     const operation = text.match(/\b(?:query|mutation)\s+(\w+)/)?.[1] ?? '';
@@ -55,6 +62,13 @@ const makeClient = ({ orderStatus = 'OPEN', enrollmentStatus = 'APPLIED' } = {})
       case 'SetTicketOrderInvoiceStatus':
         state.invoices.forEach((i) => (i.status = variables.status));
         return { update_Invoice: { affected_rows: state.invoices.length } };
+      case 'GetTicketOrderStatus':
+        return { Order_by_pk: { id: ORDER_ID, status: state.orderStatus } };
+      case 'RecordReleasedOrderRefund':
+        if (!state.refunds.some((r) => r.stripeRefundId === variables.stripeRefundId)) state.refunds.push(variables);
+        return { insert_Refund_one: null };
+      case 'UpdateRefundStatus':
+        return { update_Refund: { affected_rows: 1, returning: [{ id: 1, orderId: ORDER_ID, courseEnrollmentId: 99 }] } };
       case 'FailTicketOrder':
         state.orderStatus = 'FAILED';
         if (state.enrollmentStatus === 'CONFIRMED') state.enrollmentStatus = 'ABORTED';
@@ -78,6 +92,26 @@ const stripe = {
     })),
   },
 } as unknown as Stripe;
+
+/** A Stripe double that remembers its refunds, so a repeated delivery finds the earlier one. */
+const makeRefundingStripe = () => {
+  const made: Stripe.Refund[] = [];
+  const refunds = {
+    list: jest.fn(async () => ({ data: made })),
+    create: jest.fn(async (params: Stripe.RefundCreateParams) => {
+      const refund = {
+        id: `re_${made.length + 1}`,
+        amount: 4900,
+        currency: 'eur',
+        status: 'succeeded',
+        metadata: params.metadata,
+      } as unknown as Stripe.Refund;
+      made.push(refund);
+      return refund;
+    }),
+  };
+  return Object.assign(Object.create(stripe), { refunds }) as Stripe & { refunds: typeof refunds };
+};
 
 const session = (fields: Partial<Stripe.Checkout.Session> = {}) =>
   ({
@@ -155,18 +189,61 @@ describe('handleTicketOrderCompleted', () => {
     expect(state.invoices[0]).toMatchObject({ status: 'ISSUED', stripeInvoiceId: null });
   });
 
-  it('does not revive an Order that was released, and confirms nobody', async () => {
+  it('does not revive an Order that was released, confirms nobody and refunds the payment', async () => {
     const { client, state, calls } = makeClient({ orderStatus: 'FAILED' });
-    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const refundingStripe = makeRefundingStripe();
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-    await handleTicketOrderCompleted(client, stripe, session(), ORDER_ID);
+    await handleTicketOrderCompleted(client, refundingStripe, session(), ORDER_ID);
 
     expect(state.orderStatus).toBe('FAILED');
     expect(state.enrollmentStatus).toBe('APPLIED');
     expect(state.invoices).toHaveLength(0);
-    expect(calls.map((c) => c.operation)).toEqual(['GetTicketOrderForWebhook']);
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('paid'), expect.anything());
-    error.mockRestore();
+    expect(refundingStripe.refunds.create).toHaveBeenCalledWith(
+      { payment_intent: 'pi_1', metadata: { releasedOrderId: String(ORDER_ID) } },
+      { idempotencyKey: 'eduhub-released-order-7-pi_1' }
+    );
+    expect(state.refunds).toEqual([
+      expect.objectContaining({ orderId: ORDER_ID, amount: 4900, currency: 'EUR', status: 'SUCCEEDED', stripeRefundId: 're_1' }),
+    ]);
+    expect(calls.map((c) => c.operation)).toEqual(['GetTicketOrderForWebhook', 'RecordReleasedOrderRefund']);
+    warn.mockRestore();
+  });
+
+  it('refunds a released Order only once when the event is delivered again', async () => {
+    const { client, state } = makeClient({ orderStatus: 'FAILED' });
+    const refundingStripe = makeRefundingStripe();
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await handleTicketOrderCompleted(client, refundingStripe, session(), ORDER_ID);
+    await handleTicketOrderCompleted(client, refundingStripe, session(), ORDER_ID);
+
+    expect(refundingStripe.refunds.create).toHaveBeenCalledTimes(1);
+    expect(state.refunds).toHaveLength(1);
+    jest.restoreAllMocks();
+  });
+
+  it('refunds a released Order paid by direct debit only once the debit is collected', async () => {
+    const { client, state } = makeClient({ orderStatus: 'FAILED' });
+    const refundingStripe = makeRefundingStripe();
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await handleTicketOrderCompleted(client, refundingStripe, session({ payment_status: 'unpaid' }), ORDER_ID);
+    expect(refundingStripe.refunds.create).not.toHaveBeenCalled();
+
+    await refundReleasedTicketOrder(client, refundingStripe, session(), ORDER_ID);
+    expect(refundingStripe.refunds.create).toHaveBeenCalledTimes(1);
+    expect(state.refunds).toHaveLength(1);
+    jest.restoreAllMocks();
+  });
+
+  it('refunds nothing when a debit is collected for an Order that holds its places', async () => {
+    const { client } = makeClient({ orderStatus: 'COMPLETED' });
+    const refundingStripe = makeRefundingStripe();
+
+    await refundReleasedTicketOrder(client, refundingStripe, session(), ORDER_ID);
+
+    expect(refundingStripe.refunds.create).not.toHaveBeenCalled();
   });
 
   it('fails loudly for an unknown Order so Stripe retries', async () => {
@@ -300,5 +377,55 @@ describe('handleTicketOrderCompleted: an Order for several people', () => {
 
     expect(enrollments[0].status).toBe('CONFIRMED');
     expect(invoices).toEqual([expect.objectContaining({ userId: BUYER_ID, courseEnrollmentId: null })]);
+  });
+});
+
+describe('handleRefundUpdated', () => {
+  it('records a finished refund, moving only forward', async () => {
+    const { client, calls } = makeClient();
+
+    await handleRefundUpdated(client, { id: 're_9', status: 'succeeded' } as Stripe.Refund);
+
+    expect(calls[0]).toEqual({
+      operation: 'UpdateRefundStatus',
+      variables: { stripeRefundId: 're_9', refundId: 0, status: 'SUCCEEDED', from: ['REQUESTED', 'PENDING'], failureMessage: null },
+    });
+  });
+
+  it('finds the row by its id when the event beats the action to the Stripe id', async () => {
+    const { client, calls } = makeClient();
+
+    await handleRefundUpdated(client, { id: 're_9', status: 'pending', metadata: { refundId: '501' } } as unknown as Stripe.Refund);
+
+    expect(calls[0].variables).toMatchObject({ stripeRefundId: 're_9', refundId: 501, status: 'PENDING' });
+  });
+
+  it('writes the row of a released Order refund if the event comes first', async () => {
+    const { client, state } = makeClient();
+
+    await handleRefundUpdated(client, {
+      id: 're_7',
+      status: 'succeeded',
+      amount: 4900,
+      currency: 'eur',
+      metadata: { releasedOrderId: '7' },
+    } as unknown as Stripe.Refund);
+
+    expect(state.refunds).toEqual([expect.objectContaining({ orderId: 7, stripeRefundId: 're_7', status: 'SUCCEEDED' })]);
+  });
+
+  it('records a failed refund with its reason and tells a person', async () => {
+    const { client, calls } = makeClient();
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await handleRefundUpdated(client, { id: 're_9', status: 'failed', failure_reason: 'expired_or_canceled_card' } as Stripe.Refund);
+
+    expect(calls[0].variables).toMatchObject({
+      status: 'FAILED',
+      from: ['REQUESTED', 'PENDING', 'SUCCEEDED'],
+      failureMessage: 'expired_or_canceled_card',
+    });
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
   });
 });

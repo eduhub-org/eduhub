@@ -1,0 +1,36 @@
+table:
+  name: Refund
+  schema: public
+# Money paid back from an Order's payment (issue #2338). Written only by the
+# cancelEnrollments action and the Stripe webhook (admin secret); buyers read
+# the refunds of their own Orders.
+object_relationships:
+  - name: Order
+    using:
+      foreign_key_constraint_on: orderId
+  - name: CourseEnrollment
+    using:
+      foreign_key_constraint_on: courseEnrollmentId
+  - name: Invoice
+    using:
+      foreign_key_constraint_on: invoiceId
+  - name: RefundStatus
+    using:
+      foreign_key_constraint_on: status
+select_permissions:
+  - role: user_access
+    permission:
+      columns:
+        - id
+        - orderId
+        - courseEnrollmentId
+        - invoiceId
+        - amount
+        - currency
+        - status
+        - created_at
+        - updated_at
+      filter:
+        Order:
+          userId:
+            _eq: X-Hasura-User-Id

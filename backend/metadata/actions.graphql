@@ -111,6 +111,23 @@ type Mutation {
 }
 
 type Mutation {
+  cancelEnrollments(
+    courseId: Int!
+    enrollmentIds: [Int!]!
+    status: EnrollmentCancellationStatus!
+    """Refund paid Tickets. A decline always refunds."""
+    refund: Boolean!
+  ): CancelEnrollmentsResult!
+}
+
+type Query {
+  enrollmentRefunds(
+    courseId: Int!
+    enrollmentIds: [Int!]!
+  ): EnrollmentRefundsResult!
+}
+
+type Mutation {
   createUser(
     firstName: String!
     lastName: String!
@@ -761,6 +778,50 @@ type BuyTicketResult {
   error: String
   messageKey: String
   personIndex: Int
+}
+
+type CancelEnrollmentsResult {
+  success: Boolean!
+  """Registrations whose status changed."""
+  changedCount: Int
+  """Tickets refunded now, and their gross total in cents."""
+  refundedCount: Int
+  refundTotal: Int
+  """Tickets cancelled whose refund Stripe did not accept."""
+  failedRefundCount: Int
+  error: String
+  messageKey: String
+}
+
+type EnrollmentRefundsResult {
+  success: Boolean!
+  refunds: [EnrollmentRefund!]
+  error: String
+  messageKey: String
+}
+
+"""What cancelling or declining one registration would pay back."""
+type EnrollmentRefund {
+  enrollmentId: Int!
+  """The Ticket's amount in cents, 0 when nothing was paid."""
+  amount: Int!
+  refundable: Boolean!
+  """Why not, when it is not refundable."""
+  reason: RefundBlockReason
+}
+
+"""How an organizer ends a registration: cancelled, or declined (REJECTED)."""
+enum EnrollmentCancellationStatus {
+  CANCELLED
+  REJECTED
+}
+
+enum RefundBlockReason {
+  """A free Ticket, no Ticket, or a checkout never paid."""
+  NOTHING_PAID
+  """A direct debit not collected yet."""
+  NOT_COLLECTED
+  ALREADY_REFUNDED
 }
 
 type CreateStripeCheckoutResult {

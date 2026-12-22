@@ -18,7 +18,9 @@ import {
   handleTicketOrderAsyncPaymentSucceeded,
   handleTicketOrderCompleted,
   handleTicketOrderExpired,
+  handleRefundUpdated,
   parseOrderId,
+  refundReleasedTicketOrder,
 } from '../../../lib/stripeTicketOrder';
 
 // Disable body parsing - we need raw body for signature verification
@@ -461,8 +463,10 @@ const handleStripeWebhook = async (
           await recordCollectedInvoice(session);
           return res.status(200).json({ received: true });
         }
-        if (parseOrderId(session.metadata?.orderId) !== null) {
+        const paidOrderId = parseOrderId(session.metadata?.orderId);
+        if (paidOrderId !== null) {
           await handleTicketOrderAsyncPaymentSucceeded(client, session);
+          await refundReleasedTicketOrder(client, stripe, session, paidOrderId);
           await recordCollectedInvoice(session);
           return res.status(200).json({ received: true });
         }
@@ -569,6 +573,14 @@ const handleStripeWebhook = async (
           event.type,
           event.data.object as Stripe.Invoice
         );
+        return res.status(200).json({ received: true });
+      }
+
+      // A Ticket refund finished or failed (issue #2338). NOTE: this event must
+      // be enabled on the endpoint in the Stripe Dashboard (sandbox and live)
+      // -- see docs/STRIPE_INTEGRATION.md.
+      case 'refund.updated': {
+        await handleRefundUpdated(client, event.data.object as Stripe.Refund);
         return res.status(200).json({ received: true });
       }
 
