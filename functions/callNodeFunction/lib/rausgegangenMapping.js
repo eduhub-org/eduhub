@@ -1,6 +1,7 @@
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 import { escapeHtml } from './html.js';
+import { APPLICATION_WITH_PAYMENT } from './registrationTypes.js';
 
 /**
  * Maps an EduHub event (a Course in an EVENTS program) to Rausgegangen API
@@ -208,8 +209,12 @@ export const normalizeTags = (tags) =>
     MAX_TAGS
   );
 
-/** "12.50", "0.00" when free; null when only a free-text price is known. */
+/**
+ * "12.50", "0.00" when free; null when only a free-text price is known, or when the prices are
+ * those of the Ticket (application with payment).
+ */
 export const formatPrice = (course) => {
+  if (course.registrationType === APPLICATION_WITH_PAYMENT) return null;
   if (course.basePrice !== null && course.basePrice !== undefined && course.basePrice !== '') {
     const value = Number(course.basePrice);
     if (Number.isFinite(value) && value >= 0) return value.toFixed(2);

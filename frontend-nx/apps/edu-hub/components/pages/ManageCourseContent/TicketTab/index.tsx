@@ -58,6 +58,8 @@ interface Props {
   published: boolean;
   /** Admins and org admins publish courses; instructors may not. */
   canPublish: boolean;
+  /** One order may hold Tickets for several people; an application is for oneself only. */
+  allowOthers: boolean;
   /** Reloads the course after it was published. */
   onPublished: () => void;
 }
@@ -101,7 +103,7 @@ export const TicketTab: FC<Props> = ({ courseId, ...props }) => <TicketEditor ow
 
 /**
  * A Program's Ticket Template (#2340), with the Ticket tab's editor. Nothing is published or sold
- * here: each course of the program gets a copy once, when it first gets a direct registration type.
+ * here: each course of the program gets a copy once, when it first gets a type that sells Tickets.
  */
 export const TicketTemplateEditor: FC<{ programId: number; programType: string }> = ({ programId, programType }) => (
   <TicketEditor
@@ -109,6 +111,7 @@ export const TicketTemplateEditor: FC<{ programId: number; programType: string }
     programType={programType}
     published={false}
     canPublish={false}
+    allowOthers
     onPublished={() => undefined}
   />
 );
@@ -118,6 +121,7 @@ const TicketEditor: FC<Omit<Props, 'courseId'> & { owner: Owner }> = ({
   programType,
   published,
   canPublish,
+  allowOthers,
   onPublished,
 }) => {
   const t = useProgramTypeTranslations('manageCourse.ticket', programType);
@@ -386,7 +390,7 @@ const TicketEditor: FC<Omit<Props, 'courseId'> & { owner: Owner }> = ({
         onRemove={handleRemove}
         onMove={handleMove}
         onPublish={handlePublish}
-        onMaxPerOrderChange={ticketId !== null ? setMaxPerOrder : undefined}
+        onMaxPerOrderChange={allowOthers && ticketId !== null ? setMaxPerOrder : undefined}
         onMaxPerOrderCommit={commitMaxPerOrder}
       />
       {errorMessage && <ErrorMessageDialog errorMessage={errorMessage} open onClose={() => setErrorMessage(null)} />}

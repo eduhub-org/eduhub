@@ -28,6 +28,10 @@ Deine Bewerbung wird jetzt geprüft. Auf der Kursseite steht **Deine Bewerbung i
 
 Dann entscheiden die Organisator:innen. Nehmen sie Dich an, bekommst Du eine **Einladung**, die Du bis zu einer Frist bestätigen musst. Siehe [Einladungen und Warteliste](invitations-and-waitlist.md). Wirst Du nicht angenommen, steht auf der Kursseite **Leider wurde deine Bewerbung abgelehnt**, und Du bekommst eine E-Mail.
 
+## Bewerben mit Zahlung
+
+Manche Kurse nehmen Bewerbungen zusammen mit der Zahlung an: Du wählst dann ein Ticket und bezahlst gleich bei der Bewerbung. Das ist noch nicht möglich. Die Kursseite zeigt die Preise und den Hinweis **Bewerbungen für dieses Angebot sind noch nicht möglich.**
+
 ## Nach der direkten Registrierung
 
 Deine Anmeldung ist sofort bestätigt, und Du bekommst eine Bestätigungs-E-Mail. Sobald der Kurs beginnt, zeigt die Kursseite die Buttons zum Kurs-Chat und zum Online-Meeting, falls der Kurs welche hat.

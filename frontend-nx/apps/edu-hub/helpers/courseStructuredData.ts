@@ -11,6 +11,7 @@
  * put the result in the initial HTML, where every crawler sees it.
  */
 
+import { CourseRegistrationType_enum } from '../__generated__/globalTypes';
 import { getPublicImageUrl } from './filehandling';
 import { courseUrl } from './coursePath';
 import { firstSessionStart, lastSessionEnd, ScheduleSession } from './sessionSchedule';
@@ -31,7 +32,10 @@ export type StructuredDataCourse = {
   coverImage?: string | null;
   language?: string | null;
   applicationEnd?: any;
+  registrationType?: string | null;
   basePrice?: number | null;
+  /** The ticket types buyers can choose, with prices in cents. */
+  Ticket?: { TicketOptions: { price: number }[] } | null;
   currency?: string | null;
   maxParticipants?: number | null;
   requiredEcts?: any;
@@ -127,11 +131,18 @@ const locations = (course: StructuredDataCourse, siteUrl: string) =>
     .filter(Boolean);
 
 /**
- * Every course has an offer: a paid one carries its price, everything else is
- * explicitly free, which is what search results want to show.
+ * A paid course's offer carries its price, everything else is explicitly free,
+ * which is what search results want to show. An application with payment costs
+ * what its Ticket says, from the cheapest ticket type; without one it has no
+ * offer yet.
  */
 const offers = (course: StructuredDataCourse, siteUrl: string) => {
-  const priceInCents = course.basePrice ?? 0;
+  let priceInCents = course.basePrice ?? 0;
+  if (course.registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT) {
+    const prices = (course.Ticket?.TicketOptions ?? []).map(({ price }) => price);
+    if (prices.length === 0) return undefined;
+    priceInCents = Math.min(...prices);
+  }
   return compact({
     '@type': 'Offer',
     price: (priceInCents / 100).toFixed(2),

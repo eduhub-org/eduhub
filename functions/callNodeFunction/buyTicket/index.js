@@ -512,6 +512,7 @@ export default async function buyTicket(req, logger, { client: providedClient, s
     });
 
     if (!course) return refuse('COURSE_NOT_FOUND', 'Course not found');
+    // Direct registration only: application with payment is refused until #2361.
     const onSale =
       course.published &&
       course.Program?.published &&

@@ -6,8 +6,14 @@ import { isDeclinedByParticipant, notifyOrganizersOfDecline } from './invitation
 import { buildCourseCalendar } from '../lib/courseCalendar.js';
 import { createHasuraClient } from '../lib/hasura.js';
 import { personName } from '../lib/ticketRefunds.js';
+import { APPLICATION_WITH_PAYMENT } from '../lib/registrationTypes.js';
 
-const PAID_REGISTRATION_TYPES = ['DIRECT_CONFIRMATION_AND_PAYMENT', 'DIRECT_WITH_INPUT_AND_PAYMENT'];
+const PAID_REGISTRATION_TYPES = [
+  'DIRECT_CONFIRMATION_AND_PAYMENT',
+  'DIRECT_WITH_INPUT_AND_PAYMENT',
+  // Nobody is invited on this type; only for invitations from before a course was switched to it.
+  APPLICATION_WITH_PAYMENT,
+];
 
 // Mails that tell someone they have a place: these carry the course's sessions
 // as an .ics file, so the dates can go straight into their calendar.

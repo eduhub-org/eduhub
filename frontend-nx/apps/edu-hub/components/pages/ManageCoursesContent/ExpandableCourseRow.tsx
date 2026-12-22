@@ -609,7 +609,11 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
           <div className="space-y-4 w-full min-w-0">
             {/* Registration: switches plus the fields each of them needs */}
             <Card className="space-y-4">
-              <RegistrationTypeSwitches courseId={course.id} registrationType={course.registrationType} />
+              <RegistrationTypeSwitches
+                courseId={course.id}
+                registrationType={course.registrationType}
+                hasTicketTab={!isDegreeCourse}
+              />
 
               {isExternalRegistration && (
                 <div>

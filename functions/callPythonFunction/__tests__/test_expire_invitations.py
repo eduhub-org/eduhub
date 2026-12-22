@@ -140,8 +140,9 @@ def test_expires_only_invitations_lapsed_within_the_grace_window(run):
     assert expire["variables"] == {"today": "2026-09-24", "graceStart": "2026-09-21"}
 
 
-def test_asks_for_payment_in_reminders_of_paid_courses(run_at, monkeypatch):
-    monkeypatch.setitem(ENROLLMENT, "Course", {"id": 7, "title": "Course 7", "registrationType": "DIRECT_CONFIRMATION_AND_PAYMENT"})
+@pytest.mark.parametrize("registration_type", ["DIRECT_CONFIRMATION_AND_PAYMENT", "APPROVAL_WITH_INPUT_AND_PAYMENT"])
+def test_asks_for_payment_in_reminders_of_paid_courses(run_at, monkeypatch, registration_type):
+    monkeypatch.setitem(ENROLLMENT, "Course", {"id": 7, "title": "Course 7", "registrationType": registration_type})
     _, queued = run_at(NOON_BERLIN)
 
     assert [mail["metadata"]["type"] for mail in queued] == ["INVITATION_EXPIRING_SOON_PAYMENT"]

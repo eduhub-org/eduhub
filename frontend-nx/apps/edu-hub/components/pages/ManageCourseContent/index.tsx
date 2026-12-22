@@ -28,7 +28,8 @@ import { ApplicationsTab } from './ApplicationsTab';
 import { CourseParticipationsTab } from './CourseParticipationsTab';
 import { DegreeParticipationsTab } from './DegreeParticipationsTab';
 import { TicketTab } from './TicketTab';
-import { sellsTickets } from '../../../helpers/ticket';
+import { CourseRegistrationType_enum } from '../../../__generated__/globalTypes';
+import { canOrderForOthers, sellsTickets } from '../../../helpers/ticket';
 import { ParticipantPreviewButton } from './ParticipantPreviewButton';
 import { PublicEventNotice } from './PublicEventNotice';
 import { RausgegangenEventSection } from './RausgegangenEventSection';
@@ -215,18 +216,23 @@ const CourseManagement: FC<CourseManagementProps> = ({
   }, [courseId]);
 
   const isDegreeCourse = course?.Program.type === ProgramType.DEGREES;
-  const hasTicket = !isDegreeCourse && !course?.externalRegistrationLink && sellsTickets(course?.registrationType);
+  // A link kept from an earlier external registration hides the tabs, except on an application with
+  // payment: it can only be published with a Ticket, so its Ticket tab has to stay reachable.
+  const isExternal =
+    !!course?.externalRegistrationLink &&
+    course.registrationType !== CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT;
+  const hasTicket = !isDegreeCourse && !isExternal && sellsTickets(course?.registrationType);
   const visibleTabIndices = useMemo(() => {
     if (course == null) return [0];
     return [
       0,
       ...(isDegreeCourse ? [] : [1]),
       ...(hasTicket ? [TICKET_TAB_INDEX] : []),
-      ...(course.externalRegistrationLink ? [] : [2]),
-      ...(course.externalRegistrationLink || isDegreeCourse ? [] : [3]),
+      ...(isExternal ? [] : [2]),
+      ...(isExternal || isDegreeCourse ? [] : [3]),
       ...(isDegreeCourse ? [4] : []),
     ];
-  }, [course, isDegreeCourse, hasTicket]);
+  }, [course, isDegreeCourse, isExternal, hasTicket]);
 
   // A tab that is no longer shown (e.g. after an external registration link was set) never stays open.
   const isVisibleTab = (tabIndex: number | null): tabIndex is number =>
@@ -365,6 +371,7 @@ const CourseManagement: FC<CourseManagementProps> = ({
           programType={course.Program.type}
           published={course.published}
           canPublish={isAdmin || manageAsOrgAdmin}
+          allowOthers={canOrderForOthers(course.registrationType)}
           onPublished={() => qResult.refetch()}
         />
       )}

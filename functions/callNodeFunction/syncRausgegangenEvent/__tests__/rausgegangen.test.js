@@ -207,6 +207,8 @@ describe('mapping', () => {
     expect(formatPrice({ basePrice: 12.5 })).toBe('12.50');
     expect(formatPrice({ basePrice: null, cost: null })).toBe('0.00');
     expect(formatPrice({ basePrice: null, cost: 'Spende erbeten' })).toBeNull();
+    // Its Ticket has the prices, so it must not be listed as free.
+    expect(formatPrice({ registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT', basePrice: null, cost: null })).toBeNull();
   });
 
   it('caps and normalizes tags', () => {

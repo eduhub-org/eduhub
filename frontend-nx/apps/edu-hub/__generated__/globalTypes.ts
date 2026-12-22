@@ -611,6 +611,42 @@ export enum CourseEnrollmentStatus_update_column {
 }
 
 /**
+ * unique or primary key constraints on table "CourseEnrollmentTicketAddon"
+ */
+export enum CourseEnrollmentTicketAddon_constraint {
+  CourseEnrollmentTicketAddon_pkey = "CourseEnrollmentTicketAddon_pkey",
+  CourseEnrollmentTicketAddon_unique = "CourseEnrollmentTicketAddon_unique",
+}
+
+/**
+ * select columns of table "CourseEnrollmentTicketAddon"
+ */
+export enum CourseEnrollmentTicketAddon_select_column {
+  courseEnrollmentId = "courseEnrollmentId",
+  created_at = "created_at",
+  id = "id",
+  orderId = "orderId",
+  priceAtPurchase = "priceAtPurchase",
+  ticketOptionId = "ticketOptionId",
+  updated_at = "updated_at",
+  vatRateAtPurchase = "vatRateAtPurchase",
+}
+
+/**
+ * update columns of table "CourseEnrollmentTicketAddon"
+ */
+export enum CourseEnrollmentTicketAddon_update_column {
+  courseEnrollmentId = "courseEnrollmentId",
+  created_at = "created_at",
+  id = "id",
+  orderId = "orderId",
+  priceAtPurchase = "priceAtPurchase",
+  ticketOptionId = "ticketOptionId",
+  updated_at = "updated_at",
+  vatRateAtPurchase = "vatRateAtPurchase",
+}
+
+/**
  * unique or primary key constraints on table "CourseEnrollment"
  */
 export enum CourseEnrollment_constraint {
@@ -639,11 +675,16 @@ export enum CourseEnrollment_select_column {
   location = "location",
   motivationLetter = "motivationLetter",
   motivationRating = "motivationRating",
+  orderId = "orderId",
+  priceAtPurchase = "priceAtPurchase",
   questionnaireResponse = "questionnaireResponse",
   status = "status",
   termsAcceptedAt = "termsAcceptedAt",
+  ticketAnswers = "ticketAnswers",
+  ticketOptionId = "ticketOptionId",
   updated_at = "updated_at",
   userId = "userId",
+  vatRateAtPurchase = "vatRateAtPurchase",
 }
 
 /**
@@ -681,11 +722,16 @@ export enum CourseEnrollment_update_column {
   location = "location",
   motivationLetter = "motivationLetter",
   motivationRating = "motivationRating",
+  orderId = "orderId",
+  priceAtPurchase = "priceAtPurchase",
   questionnaireResponse = "questionnaireResponse",
   status = "status",
   termsAcceptedAt = "termsAcceptedAt",
+  ticketAnswers = "ticketAnswers",
+  ticketOptionId = "ticketOptionId",
   updated_at = "updated_at",
   userId = "userId",
+  vatRateAtPurchase = "vatRateAtPurchase",
 }
 
 /**
@@ -884,6 +930,7 @@ export enum CourseRegistrationType_constraint {
 
 export enum CourseRegistrationType_enum {
   APPROVAL_WITH_INPUT = "APPROVAL_WITH_INPUT",
+  APPROVAL_WITH_INPUT_AND_PAYMENT = "APPROVAL_WITH_INPUT_AND_PAYMENT",
   DIRECT_CONFIRMATION = "DIRECT_CONFIRMATION",
   DIRECT_CONFIRMATION_AND_PAYMENT = "DIRECT_CONFIRMATION_AND_PAYMENT",
   DIRECT_WITH_INPUT = "DIRECT_WITH_INPUT",
@@ -1080,9 +1127,6 @@ export enum Course_update_column {
   weekDay = "weekDay",
 }
 
-/**
- * How an organizer ends a registration: cancelled, or declined (REJECTED).
- */
 export enum EnrollmentCancellationStatus {
   CANCELLED = "CANCELLED",
   REJECTED = "REJECTED",
@@ -1168,6 +1212,7 @@ export enum Invoice_select_column {
   jobPostingId = "jobPostingId",
   netTotal = "netTotal",
   notes = "notes",
+  orderId = "orderId",
   organizationId = "organizationId",
   status = "status",
   stripeCheckoutSessionId = "stripeCheckoutSessionId",
@@ -1195,6 +1240,7 @@ export enum Invoice_update_column {
   jobPostingId = "jobPostingId",
   netTotal = "netTotal",
   notes = "notes",
+  orderId = "orderId",
   organizationId = "organizationId",
   status = "status",
   stripeCheckoutSessionId = "stripeCheckoutSessionId",
@@ -1208,9 +1254,6 @@ export enum Invoice_update_column {
   vatTotal = "vatTotal",
 }
 
-/**
- * unique or primary key constraints on table "JobOccupation"
- */
 export enum IssueReportPriority_enum {
   HIGH = "HIGH",
   LOW = "LOW",
@@ -1231,6 +1274,9 @@ export enum IssueReportType_enum {
   FEATURE = "FEATURE",
 }
 
+/**
+ * select columns of table "IssueReportVote"
+ */
 export enum IssueReportVote_select_column {
   created_at = "created_at",
   id = "id",
@@ -1240,14 +1286,23 @@ export enum IssueReportVote_select_column {
   userId = "userId",
 }
 
+/**
+ * select "IssueReportVote_aggregate_bool_exp_bool_and_arguments_columns" columns of table "IssueReportVote"
+ */
 export enum IssueReportVote_select_column_IssueReportVote_aggregate_bool_exp_bool_and_arguments_columns {
   isReporter = "isReporter",
 }
 
+/**
+ * select "IssueReportVote_aggregate_bool_exp_bool_or_arguments_columns" columns of table "IssueReportVote"
+ */
 export enum IssueReportVote_select_column_IssueReportVote_aggregate_bool_exp_bool_or_arguments_columns {
   isReporter = "isReporter",
 }
 
+/**
+ * select columns of table "IssueReport"
+ */
 export enum IssueReport_select_column {
   closedAt = "closedAt",
   created_at = "created_at",
@@ -1267,6 +1322,9 @@ export enum IssueReport_select_column {
   userId = "userId",
 }
 
+/**
+ * unique or primary key constraints on table "JobOccupation"
+ */
 export enum JobOccupation_constraint {
   JobOccupation_pkey = "JobOccupation_pkey",
 }
@@ -2001,6 +2059,51 @@ export enum OnlineMeetingLink_update_column {
 }
 
 /**
+ * unique or primary key constraints on table "OrderStatus"
+ */
+export enum OrderStatus_constraint {
+  OrderStatus_pkey = "OrderStatus_pkey",
+}
+
+export enum OrderStatus_enum {
+  COMPLETED = "COMPLETED",
+  EXPIRED = "EXPIRED",
+  FAILED = "FAILED",
+  OPEN = "OPEN",
+}
+
+/**
+ * update columns of table "OrderStatus"
+ */
+export enum OrderStatus_update_column {
+  comment = "comment",
+  value = "value",
+}
+
+/**
+ * unique or primary key constraints on table "Order"
+ */
+export enum Order_constraint {
+  Order_pkey = "Order_pkey",
+  Order_stripeCheckoutSessionId_key = "Order_stripeCheckoutSessionId_key",
+}
+
+/**
+ * update columns of table "Order"
+ */
+export enum Order_update_column {
+  courseId = "courseId",
+  created_at = "created_at",
+  expiresAt = "expiresAt",
+  id = "id",
+  returnUrl = "returnUrl",
+  status = "status",
+  stripeCheckoutSessionId = "stripeCheckoutSessionId",
+  updated_at = "updated_at",
+  userId = "userId",
+}
+
+/**
  * unique or primary key constraints on table "OrganizationAdminClaimVerification"
  */
 export enum OrganizationAdminClaimVerification_constraint {
@@ -2154,13 +2257,6 @@ export enum OrganizationNewsletterSubscription_update_column {
   status = "status",
   updated_at = "updated_at",
   userId = "userId",
-}
-
-export enum OrderStatus_enum {
-  COMPLETED = "COMPLETED",
-  EXPIRED = "EXPIRED",
-  FAILED = "FAILED",
-  OPEN = "OPEN",
 }
 
 /**
@@ -2360,6 +2456,7 @@ export enum Program_constraint {
 export enum Program_select_column {
   achievementCertificateTemplateURL = "achievementCertificateTemplateURL",
   achievementRecordUploadDeadline = "achievementRecordUploadDeadline",
+  allowedReturnOrigins = "allowedReturnOrigins",
   applicationStart = "applicationStart",
   attendanceCertificateTemplateId = "attendanceCertificateTemplateId",
   attendanceCertificateTemplateURL = "attendanceCertificateTemplateURL",
@@ -2414,6 +2511,7 @@ export enum Program_select_column_Program_aggregate_bool_exp_bool_or_arguments_c
 export enum Program_update_column {
   achievementCertificateTemplateURL = "achievementCertificateTemplateURL",
   achievementRecordUploadDeadline = "achievementRecordUploadDeadline",
+  allowedReturnOrigins = "allowedReturnOrigins",
   applicationStart = "applicationStart",
   attendanceCertificateTemplateId = "attendanceCertificateTemplateId",
   attendanceCertificateTemplateURL = "attendanceCertificateTemplateURL",
@@ -3043,6 +3141,80 @@ export enum RefundBlockReason {
 }
 
 /**
+ * unique or primary key constraints on table "RefundStatus"
+ */
+export enum RefundStatus_constraint {
+  RefundStatus_pkey = "RefundStatus_pkey",
+}
+
+export enum RefundStatus_enum {
+  FAILED = "FAILED",
+  PENDING = "PENDING",
+  REQUESTED = "REQUESTED",
+  SUCCEEDED = "SUCCEEDED",
+}
+
+/**
+ * update columns of table "RefundStatus"
+ */
+export enum RefundStatus_update_column {
+  comment = "comment",
+  value = "value",
+}
+
+/**
+ * unique or primary key constraints on table "Refund"
+ */
+export enum Refund_constraint {
+  Refund_courseEnrollmentId_orderId_key = "Refund_courseEnrollmentId_orderId_key",
+  Refund_pkey = "Refund_pkey",
+  Refund_stripeCreditNoteId_key = "Refund_stripeCreditNoteId_key",
+  Refund_stripeRefundId_key = "Refund_stripeRefundId_key",
+}
+
+/**
+ * select columns of table "Refund"
+ */
+export enum Refund_select_column {
+  amount = "amount",
+  courseEnrollmentId = "courseEnrollmentId",
+  createdById = "createdById",
+  created_at = "created_at",
+  creditNoteNumber = "creditNoteNumber",
+  creditNotePdfUrl = "creditNotePdfUrl",
+  currency = "currency",
+  failureMessage = "failureMessage",
+  id = "id",
+  invoiceId = "invoiceId",
+  orderId = "orderId",
+  status = "status",
+  stripeCreditNoteId = "stripeCreditNoteId",
+  stripeRefundId = "stripeRefundId",
+  updated_at = "updated_at",
+}
+
+/**
+ * update columns of table "Refund"
+ */
+export enum Refund_update_column {
+  amount = "amount",
+  courseEnrollmentId = "courseEnrollmentId",
+  createdById = "createdById",
+  created_at = "created_at",
+  creditNoteNumber = "creditNoteNumber",
+  creditNotePdfUrl = "creditNotePdfUrl",
+  currency = "currency",
+  failureMessage = "failureMessage",
+  id = "id",
+  invoiceId = "invoiceId",
+  orderId = "orderId",
+  status = "status",
+  stripeCreditNoteId = "stripeCreditNoteId",
+  stripeRefundId = "stripeRefundId",
+  updated_at = "updated_at",
+}
+
+/**
  * unique or primary key constraints on table "SavedJobPosting"
  */
 export enum SavedJobPosting_constraint {
@@ -3196,27 +3368,6 @@ export enum Session_update_column {
 }
 
 /**
- * unique or primary key constraints on table "UserOccupation"
- */
-export enum UserOccupation_constraint {
-  UserOccupation_pkey = "UserOccupation_pkey",
-}
-
-export enum UserOccupation_enum {
-  EDUCATOR = "EDUCATOR",
-  EMPLOYED_FULL_TIME = "EMPLOYED_FULL_TIME",
-  EMPLOYED_PART_TIME = "EMPLOYED_PART_TIME",
-  HIGH_SCHOOL_STUDENT = "HIGH_SCHOOL_STUDENT",
-  HOMEMAKER = "HOMEMAKER",
-  OTHER = "OTHER",
-  RESEARCHER = "RESEARCHER",
-  RETIRED = "RETIRED",
-  SELF_EMPLOYED = "SELF_EMPLOYED",
-  UNEMPLOYED = "UNEMPLOYED",
-  UNIVERSITY_STUDENT = "UNIVERSITY_STUDENT",
-}
-
-/**
  * unique or primary key constraints on table "TicketOptionKind"
  */
 export enum TicketOptionKind_constraint {
@@ -3226,14 +3377,6 @@ export enum TicketOptionKind_constraint {
 export enum TicketOptionKind_enum {
   ADDON = "ADDON",
   TIER = "TIER",
-}
-
-export enum TicketQuestionType_enum {
-  CHECKBOX = "CHECKBOX",
-  LONG = "LONG",
-  MULTI = "MULTI",
-  SHORT = "SHORT",
-  SINGLE = "SINGLE",
 }
 
 /**
@@ -3266,6 +3409,8 @@ export enum TicketOption_select_column {
   onlyWith = "onlyWith",
   price = "price",
   sortOrder = "sortOrder",
+  stripePriceId = "stripePriceId",
+  stripeProductId = "stripeProductId",
   ticketId = "ticketId",
   updated_at = "updated_at",
   vat = "vat",
@@ -3302,9 +3447,87 @@ export enum TicketOption_update_column {
   onlyWith = "onlyWith",
   price = "price",
   sortOrder = "sortOrder",
+  stripePriceId = "stripePriceId",
+  stripeProductId = "stripeProductId",
   ticketId = "ticketId",
   updated_at = "updated_at",
   vat = "vat",
+}
+
+/**
+ * unique or primary key constraints on table "TicketQuestionType"
+ */
+export enum TicketQuestionType_constraint {
+  TicketQuestionType_pkey = "TicketQuestionType_pkey",
+}
+
+export enum TicketQuestionType_enum {
+  CHECKBOX = "CHECKBOX",
+  LONG = "LONG",
+  MULTI = "MULTI",
+  SHORT = "SHORT",
+  SINGLE = "SINGLE",
+}
+
+/**
+ * update columns of table "TicketQuestionType"
+ */
+export enum TicketQuestionType_update_column {
+  comment = "comment",
+  value = "value",
+}
+
+/**
+ * unique or primary key constraints on table "TicketQuestion"
+ */
+export enum TicketQuestion_constraint {
+  TicketQuestion_pkey = "TicketQuestion_pkey",
+}
+
+/**
+ * select columns of table "TicketQuestion"
+ */
+export enum TicketQuestion_select_column {
+  choices = "choices",
+  created_at = "created_at",
+  id = "id",
+  label = "label",
+  onlyWith = "onlyWith",
+  required = "required",
+  sortOrder = "sortOrder",
+  ticketId = "ticketId",
+  type = "type",
+  updated_at = "updated_at",
+}
+
+/**
+ * select "TicketQuestion_aggregate_bool_exp_bool_and_arguments_columns" columns of table "TicketQuestion"
+ */
+export enum TicketQuestion_select_column_TicketQuestion_aggregate_bool_exp_bool_and_arguments_columns {
+  required = "required",
+}
+
+/**
+ * select "TicketQuestion_aggregate_bool_exp_bool_or_arguments_columns" columns of table "TicketQuestion"
+ */
+export enum TicketQuestion_select_column_TicketQuestion_aggregate_bool_exp_bool_or_arguments_columns {
+  required = "required",
+}
+
+/**
+ * update columns of table "TicketQuestion"
+ */
+export enum TicketQuestion_update_column {
+  choices = "choices",
+  created_at = "created_at",
+  id = "id",
+  label = "label",
+  onlyWith = "onlyWith",
+  required = "required",
+  sortOrder = "sortOrder",
+  ticketId = "ticketId",
+  type = "type",
+  updated_at = "updated_at",
 }
 
 /**
@@ -3313,6 +3536,7 @@ export enum TicketOption_update_column {
 export enum Ticket_constraint {
   Ticket_courseId_key = "Ticket_courseId_key",
   Ticket_pkey = "Ticket_pkey",
+  Ticket_programId_key = "Ticket_programId_key",
 }
 
 /**
@@ -3323,7 +3547,29 @@ export enum Ticket_update_column {
   created_at = "created_at",
   id = "id",
   maxPerOrder = "maxPerOrder",
+  programId = "programId",
   updated_at = "updated_at",
+}
+
+/**
+ * unique or primary key constraints on table "UserOccupation"
+ */
+export enum UserOccupation_constraint {
+  UserOccupation_pkey = "UserOccupation_pkey",
+}
+
+export enum UserOccupation_enum {
+  EDUCATOR = "EDUCATOR",
+  EMPLOYED_FULL_TIME = "EMPLOYED_FULL_TIME",
+  EMPLOYED_PART_TIME = "EMPLOYED_PART_TIME",
+  HIGH_SCHOOL_STUDENT = "HIGH_SCHOOL_STUDENT",
+  HOMEMAKER = "HOMEMAKER",
+  OTHER = "OTHER",
+  RESEARCHER = "RESEARCHER",
+  RETIRED = "RETIRED",
+  SELF_EMPLOYED = "SELF_EMPLOYED",
+  UNEMPLOYED = "UNEMPLOYED",
+  UNIVERSITY_STUDENT = "UNIVERSITY_STUDENT",
 }
 
 /**
@@ -5776,6 +6022,212 @@ export interface CourseEnrollmentStatus_order_by {
   value?: order_by | null;
 }
 
+export interface CourseEnrollmentTicketAddon_aggregate_bool_exp {
+  count?: CourseEnrollmentTicketAddon_aggregate_bool_exp_count | null;
+}
+
+export interface CourseEnrollmentTicketAddon_aggregate_bool_exp_count {
+  arguments?: CourseEnrollmentTicketAddon_select_column[] | null;
+  distinct?: boolean | null;
+  filter?: CourseEnrollmentTicketAddon_bool_exp | null;
+  predicate: Int_comparison_exp;
+}
+
+/**
+ * order by aggregate values of table "CourseEnrollmentTicketAddon"
+ */
+export interface CourseEnrollmentTicketAddon_aggregate_order_by {
+  avg?: CourseEnrollmentTicketAddon_avg_order_by | null;
+  count?: order_by | null;
+  max?: CourseEnrollmentTicketAddon_max_order_by | null;
+  min?: CourseEnrollmentTicketAddon_min_order_by | null;
+  stddev?: CourseEnrollmentTicketAddon_stddev_order_by | null;
+  stddev_pop?: CourseEnrollmentTicketAddon_stddev_pop_order_by | null;
+  stddev_samp?: CourseEnrollmentTicketAddon_stddev_samp_order_by | null;
+  sum?: CourseEnrollmentTicketAddon_sum_order_by | null;
+  var_pop?: CourseEnrollmentTicketAddon_var_pop_order_by | null;
+  var_samp?: CourseEnrollmentTicketAddon_var_samp_order_by | null;
+  variance?: CourseEnrollmentTicketAddon_variance_order_by | null;
+}
+
+/**
+ * input type for inserting array relation for remote table "CourseEnrollmentTicketAddon"
+ */
+export interface CourseEnrollmentTicketAddon_arr_rel_insert_input {
+  data: CourseEnrollmentTicketAddon_insert_input[];
+  on_conflict?: CourseEnrollmentTicketAddon_on_conflict | null;
+}
+
+/**
+ * order by avg() on columns of table "CourseEnrollmentTicketAddon"
+ */
+export interface CourseEnrollmentTicketAddon_avg_order_by {
+  courseEnrollmentId?: order_by | null;
+  id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
+}
+
+/**
+ * Boolean expression to filter rows from the table "CourseEnrollmentTicketAddon". All fields are combined with a logical 'AND'.
+ */
+export interface CourseEnrollmentTicketAddon_bool_exp {
+  CourseEnrollment?: CourseEnrollment_bool_exp | null;
+  Order?: Order_bool_exp | null;
+  TicketOption?: TicketOption_bool_exp | null;
+  _and?: CourseEnrollmentTicketAddon_bool_exp[] | null;
+  _not?: CourseEnrollmentTicketAddon_bool_exp | null;
+  _or?: CourseEnrollmentTicketAddon_bool_exp[] | null;
+  courseEnrollmentId?: Int_comparison_exp | null;
+  created_at?: timestamptz_comparison_exp | null;
+  id?: Int_comparison_exp | null;
+  orderId?: Int_comparison_exp | null;
+  priceAtPurchase?: Int_comparison_exp | null;
+  ticketOptionId?: Int_comparison_exp | null;
+  updated_at?: timestamptz_comparison_exp | null;
+  vatRateAtPurchase?: numeric_comparison_exp | null;
+}
+
+/**
+ * input type for inserting data into table "CourseEnrollmentTicketAddon"
+ */
+export interface CourseEnrollmentTicketAddon_insert_input {
+  CourseEnrollment?: CourseEnrollment_obj_rel_insert_input | null;
+  Order?: Order_obj_rel_insert_input | null;
+  TicketOption?: TicketOption_obj_rel_insert_input | null;
+  courseEnrollmentId?: number | null;
+  created_at?: any | null;
+  id?: number | null;
+  orderId?: number | null;
+  priceAtPurchase?: number | null;
+  ticketOptionId?: number | null;
+  updated_at?: any | null;
+  vatRateAtPurchase?: any | null;
+}
+
+/**
+ * order by max() on columns of table "CourseEnrollmentTicketAddon"
+ */
+export interface CourseEnrollmentTicketAddon_max_order_by {
+  courseEnrollmentId?: order_by | null;
+  created_at?: order_by | null;
+  id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  updated_at?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
+}
+
+/**
+ * order by min() on columns of table "CourseEnrollmentTicketAddon"
+ */
+export interface CourseEnrollmentTicketAddon_min_order_by {
+  courseEnrollmentId?: order_by | null;
+  created_at?: order_by | null;
+  id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  updated_at?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
+}
+
+/**
+ * on_conflict condition type for table "CourseEnrollmentTicketAddon"
+ */
+export interface CourseEnrollmentTicketAddon_on_conflict {
+  constraint: CourseEnrollmentTicketAddon_constraint;
+  update_columns: CourseEnrollmentTicketAddon_update_column[];
+  where?: CourseEnrollmentTicketAddon_bool_exp | null;
+}
+
+/**
+ * order by stddev() on columns of table "CourseEnrollmentTicketAddon"
+ */
+export interface CourseEnrollmentTicketAddon_stddev_order_by {
+  courseEnrollmentId?: order_by | null;
+  id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
+}
+
+/**
+ * order by stddev_pop() on columns of table "CourseEnrollmentTicketAddon"
+ */
+export interface CourseEnrollmentTicketAddon_stddev_pop_order_by {
+  courseEnrollmentId?: order_by | null;
+  id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
+}
+
+/**
+ * order by stddev_samp() on columns of table "CourseEnrollmentTicketAddon"
+ */
+export interface CourseEnrollmentTicketAddon_stddev_samp_order_by {
+  courseEnrollmentId?: order_by | null;
+  id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
+}
+
+/**
+ * order by sum() on columns of table "CourseEnrollmentTicketAddon"
+ */
+export interface CourseEnrollmentTicketAddon_sum_order_by {
+  courseEnrollmentId?: order_by | null;
+  id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
+}
+
+/**
+ * order by var_pop() on columns of table "CourseEnrollmentTicketAddon"
+ */
+export interface CourseEnrollmentTicketAddon_var_pop_order_by {
+  courseEnrollmentId?: order_by | null;
+  id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
+}
+
+/**
+ * order by var_samp() on columns of table "CourseEnrollmentTicketAddon"
+ */
+export interface CourseEnrollmentTicketAddon_var_samp_order_by {
+  courseEnrollmentId?: order_by | null;
+  id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
+}
+
+/**
+ * order by variance() on columns of table "CourseEnrollmentTicketAddon"
+ */
+export interface CourseEnrollmentTicketAddon_variance_order_by {
+  courseEnrollmentId?: order_by | null;
+  id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
+}
+
 export interface CourseEnrollment_aggregate_bool_exp {
   bool_and?: CourseEnrollment_aggregate_bool_exp_bool_and | null;
   bool_or?: CourseEnrollment_aggregate_bool_exp_bool_or | null;
@@ -5835,6 +6287,10 @@ export interface CourseEnrollment_avg_order_by {
   billingOrganizationId?: order_by | null;
   courseId?: order_by | null;
   id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
 }
 
 /**
@@ -5852,6 +6308,12 @@ export interface CourseEnrollment_bool_exp {
   Invoices_aggregate?: Invoice_aggregate_bool_exp | null;
   LocationOption?: LocationOption_bool_exp | null;
   MotivationRating?: MotivationRating_bool_exp | null;
+  Order?: Order_bool_exp | null;
+  Refunds?: Refund_bool_exp | null;
+  Refunds_aggregate?: Refund_aggregate_bool_exp | null;
+  TicketAddons?: CourseEnrollmentTicketAddon_bool_exp | null;
+  TicketAddons_aggregate?: CourseEnrollmentTicketAddon_aggregate_bool_exp | null;
+  TicketOption?: TicketOption_bool_exp | null;
   User?: User_bool_exp | null;
   _and?: CourseEnrollment_bool_exp[] | null;
   _not?: CourseEnrollment_bool_exp | null;
@@ -5863,22 +6325,29 @@ export interface CourseEnrollment_bool_exp {
   attendanceCertificateURL?: String_comparison_exp | null;
   attendanceCertificateWithdrawnAt?: timestamptz_comparison_exp | null;
   billingOrganizationId?: Int_comparison_exp | null;
+  buyerEmail?: String_comparison_exp | null;
+  buyerName?: String_comparison_exp | null;
   cancellationRequestReason?: String_comparison_exp | null;
   cancellationRequestedAt?: timestamptz_comparison_exp | null;
   courseId?: Int_comparison_exp | null;
   created_at?: timestamptz_comparison_exp | null;
   id?: Int_comparison_exp | null;
   invitationExpirationDate?: date_comparison_exp | null;
+  isPaid?: Boolean_comparison_exp | null;
   isTest?: Boolean_comparison_exp | null;
   location?: LocationOption_enum_comparison_exp | null;
   motivationLetter?: String_comparison_exp | null;
   motivationRating?: MotivationRating_enum_comparison_exp | null;
+  orderId?: Int_comparison_exp | null;
+  priceAtPurchase?: Int_comparison_exp | null;
   questionnaireResponse?: jsonb_comparison_exp | null;
   status?: CourseEnrollmentStatus_enum_comparison_exp | null;
   termsAcceptedAt?: timestamptz_comparison_exp | null;
   ticketAnswers?: jsonb_comparison_exp | null;
+  ticketOptionId?: Int_comparison_exp | null;
   updated_at?: timestamptz_comparison_exp | null;
   userId?: uuid_comparison_exp | null;
+  vatRateAtPurchase?: numeric_comparison_exp | null;
 }
 
 /**
@@ -5894,6 +6363,10 @@ export interface CourseEnrollment_insert_input {
   Invoices?: Invoice_arr_rel_insert_input | null;
   LocationOption?: LocationOption_obj_rel_insert_input | null;
   MotivationRating?: MotivationRating_obj_rel_insert_input | null;
+  Order?: Order_obj_rel_insert_input | null;
+  Refunds?: Refund_arr_rel_insert_input | null;
+  TicketAddons?: CourseEnrollmentTicketAddon_arr_rel_insert_input | null;
+  TicketOption?: TicketOption_obj_rel_insert_input | null;
   User?: User_obj_rel_insert_input | null;
   achievementCertificateIssuedAt?: any | null;
   achievementCertificateURL?: string | null;
@@ -5912,11 +6385,16 @@ export interface CourseEnrollment_insert_input {
   location?: LocationOption_enum | null;
   motivationLetter?: string | null;
   motivationRating?: MotivationRating_enum | null;
+  orderId?: number | null;
+  priceAtPurchase?: number | null;
   questionnaireResponse?: any | null;
   status?: CourseEnrollmentStatus_enum | null;
   termsAcceptedAt?: any | null;
+  ticketAnswers?: any | null;
+  ticketOptionId?: number | null;
   updated_at?: any | null;
   userId?: any | null;
+  vatRateAtPurchase?: any | null;
 }
 
 /**
@@ -5937,9 +6415,13 @@ export interface CourseEnrollment_max_order_by {
   id?: order_by | null;
   invitationExpirationDate?: order_by | null;
   motivationLetter?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
   termsAcceptedAt?: order_by | null;
+  ticketOptionId?: order_by | null;
   updated_at?: order_by | null;
   userId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
 }
 
 /**
@@ -5960,9 +6442,13 @@ export interface CourseEnrollment_min_order_by {
   id?: order_by | null;
   invitationExpirationDate?: order_by | null;
   motivationLetter?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
   termsAcceptedAt?: order_by | null;
+  ticketOptionId?: order_by | null;
   updated_at?: order_by | null;
   userId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
 }
 
 /**
@@ -5995,6 +6481,10 @@ export interface CourseEnrollment_order_by {
   Invoices_aggregate?: Invoice_aggregate_order_by | null;
   LocationOption?: LocationOption_order_by | null;
   MotivationRating?: MotivationRating_order_by | null;
+  Order?: Order_order_by | null;
+  Refunds_aggregate?: Refund_aggregate_order_by | null;
+  TicketAddons_aggregate?: CourseEnrollmentTicketAddon_aggregate_order_by | null;
+  TicketOption?: TicketOption_order_by | null;
   User?: User_order_by | null;
   achievementCertificateIssuedAt?: order_by | null;
   achievementCertificateURL?: order_by | null;
@@ -6003,21 +6493,29 @@ export interface CourseEnrollment_order_by {
   attendanceCertificateURL?: order_by | null;
   attendanceCertificateWithdrawnAt?: order_by | null;
   billingOrganizationId?: order_by | null;
+  buyerEmail?: order_by | null;
+  buyerName?: order_by | null;
   cancellationRequestReason?: order_by | null;
   cancellationRequestedAt?: order_by | null;
   courseId?: order_by | null;
   created_at?: order_by | null;
   id?: order_by | null;
   invitationExpirationDate?: order_by | null;
+  isPaid?: order_by | null;
   isTest?: order_by | null;
   location?: order_by | null;
   motivationLetter?: order_by | null;
   motivationRating?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
   questionnaireResponse?: order_by | null;
   status?: order_by | null;
   termsAcceptedAt?: order_by | null;
+  ticketAnswers?: order_by | null;
+  ticketOptionId?: order_by | null;
   updated_at?: order_by | null;
   userId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
 }
 
 /**
@@ -6027,6 +6525,10 @@ export interface CourseEnrollment_stddev_order_by {
   billingOrganizationId?: order_by | null;
   courseId?: order_by | null;
   id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
 }
 
 /**
@@ -6036,6 +6538,10 @@ export interface CourseEnrollment_stddev_pop_order_by {
   billingOrganizationId?: order_by | null;
   courseId?: order_by | null;
   id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
 }
 
 /**
@@ -6045,6 +6551,10 @@ export interface CourseEnrollment_stddev_samp_order_by {
   billingOrganizationId?: order_by | null;
   courseId?: order_by | null;
   id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
 }
 
 /**
@@ -6054,6 +6564,10 @@ export interface CourseEnrollment_sum_order_by {
   billingOrganizationId?: order_by | null;
   courseId?: order_by | null;
   id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
 }
 
 /**
@@ -6063,6 +6577,10 @@ export interface CourseEnrollment_var_pop_order_by {
   billingOrganizationId?: order_by | null;
   courseId?: order_by | null;
   id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
 }
 
 /**
@@ -6072,6 +6590,10 @@ export interface CourseEnrollment_var_samp_order_by {
   billingOrganizationId?: order_by | null;
   courseId?: order_by | null;
   id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
 }
 
 /**
@@ -6081,6 +6603,10 @@ export interface CourseEnrollment_variance_order_by {
   billingOrganizationId?: order_by | null;
   courseId?: order_by | null;
   id?: order_by | null;
+  orderId?: order_by | null;
+  priceAtPurchase?: order_by | null;
+  ticketOptionId?: order_by | null;
+  vatRateAtPurchase?: order_by | null;
 }
 
 export interface CourseFundingOrganization_aggregate_bool_exp {
@@ -7243,6 +7769,7 @@ export interface Course_bool_exp {
   Sessions?: Session_bool_exp | null;
   Sessions_aggregate?: Session_aggregate_bool_exp | null;
   SourceSession?: Session_bool_exp | null;
+  Ticket?: Ticket_bool_exp | null;
   Weekday?: Weekday_bool_exp | null;
   _and?: Course_bool_exp[] | null;
   _not?: Course_bool_exp | null;
@@ -7255,7 +7782,6 @@ export interface Course_bool_exp {
   attendanceCertificateTemplateId?: Int_comparison_exp | null;
   basePrice?: Int_comparison_exp | null;
   chatLink?: String_comparison_exp | null;
-  Ticket?: Ticket_bool_exp | null;
   contentDescriptionField1?: String_comparison_exp | null;
   contentDescriptionField2?: String_comparison_exp | null;
   cost?: String_comparison_exp | null;
@@ -7327,6 +7853,7 @@ export interface Course_insert_input {
   RausgegangenListing?: RausgegangenListing_obj_rel_insert_input | null;
   Sessions?: Session_arr_rel_insert_input | null;
   SourceSession?: Session_obj_rel_insert_input | null;
+  Ticket?: Ticket_obj_rel_insert_input | null;
   Weekday?: Weekday_obj_rel_insert_input | null;
   achievementCertificatePossible?: boolean | null;
   achievementCertificateTemplateId?: number | null;
@@ -7339,7 +7866,6 @@ export interface Course_insert_input {
   contentDescriptionField2?: string | null;
   cost?: string | null;
   courseSeriesId?: number | null;
-  Ticket?: Ticket_obj_rel_insert_input | null;
   coverImage?: string | null;
   coverImageCredits?: string | null;
   created_at?: any | null;
@@ -7507,6 +8033,7 @@ export interface Course_order_by {
   RausgegangenListing?: RausgegangenListing_order_by | null;
   Sessions_aggregate?: Session_aggregate_order_by | null;
   SourceSession?: Session_order_by | null;
+  Ticket?: Ticket_order_by | null;
   Weekday?: Weekday_order_by | null;
   achievementCertificatePossible?: order_by | null;
   achievementCertificateTemplateId?: order_by | null;
@@ -7519,7 +8046,6 @@ export interface Course_order_by {
   contentDescriptionField1?: order_by | null;
   contentDescriptionField2?: order_by | null;
   cost?: order_by | null;
-  Ticket?: Ticket_order_by | null;
   courseSeriesId?: order_by | null;
   coverImage?: order_by | null;
   coverImageCredits?: order_by | null;
@@ -8066,6 +8592,7 @@ export interface Invoice_avg_order_by {
   id?: order_by | null;
   jobPostingId?: order_by | null;
   netTotal?: order_by | null;
+  orderId?: order_by | null;
   organizationId?: order_by | null;
   vatTotal?: order_by | null;
 }
@@ -8077,7 +8604,10 @@ export interface Invoice_bool_exp {
   CourseEnrollment?: CourseEnrollment_bool_exp | null;
   InvoiceStatus?: InvoiceStatus_bool_exp | null;
   JobPosting?: JobPosting_bool_exp | null;
+  Order?: Order_bool_exp | null;
   Organization?: Organization_bool_exp | null;
+  Refunds?: Refund_bool_exp | null;
+  Refunds_aggregate?: Refund_aggregate_bool_exp | null;
   User?: User_bool_exp | null;
   _and?: Invoice_bool_exp[] | null;
   _not?: Invoice_bool_exp | null;
@@ -8092,6 +8622,7 @@ export interface Invoice_bool_exp {
   jobPostingId?: Int_comparison_exp | null;
   netTotal?: Int_comparison_exp | null;
   notes?: String_comparison_exp | null;
+  orderId?: Int_comparison_exp | null;
   organizationId?: Int_comparison_exp | null;
   status?: InvoiceStatus_enum_comparison_exp | null;
   stripeCheckoutSessionId?: String_comparison_exp | null;
@@ -8112,7 +8643,9 @@ export interface Invoice_insert_input {
   CourseEnrollment?: CourseEnrollment_obj_rel_insert_input | null;
   InvoiceStatus?: InvoiceStatus_obj_rel_insert_input | null;
   JobPosting?: JobPosting_obj_rel_insert_input | null;
+  Order?: Order_obj_rel_insert_input | null;
   Organization?: Organization_obj_rel_insert_input | null;
+  Refunds?: Refund_arr_rel_insert_input | null;
   User?: User_obj_rel_insert_input | null;
   courseEnrollmentId?: number | null;
   created_at?: any | null;
@@ -8124,6 +8657,7 @@ export interface Invoice_insert_input {
   jobPostingId?: number | null;
   netTotal?: number | null;
   notes?: string | null;
+  orderId?: number | null;
   organizationId?: number | null;
   status?: InvoiceStatus_enum | null;
   stripeCheckoutSessionId?: string | null;
@@ -8151,6 +8685,7 @@ export interface Invoice_max_order_by {
   jobPostingId?: order_by | null;
   netTotal?: order_by | null;
   notes?: order_by | null;
+  orderId?: order_by | null;
   organizationId?: order_by | null;
   stripeCheckoutSessionId?: order_by | null;
   stripeHostedInvoiceUrl?: order_by | null;
@@ -8177,6 +8712,7 @@ export interface Invoice_min_order_by {
   jobPostingId?: order_by | null;
   netTotal?: order_by | null;
   notes?: order_by | null;
+  orderId?: order_by | null;
   organizationId?: order_by | null;
   stripeCheckoutSessionId?: order_by | null;
   stripeHostedInvoiceUrl?: order_by | null;
@@ -8187,6 +8723,14 @@ export interface Invoice_min_order_by {
   updated_at?: order_by | null;
   userId?: order_by | null;
   vatTotal?: order_by | null;
+}
+
+/**
+ * input type for inserting object relation for remote table "Invoice"
+ */
+export interface Invoice_obj_rel_insert_input {
+  data: Invoice_insert_input;
+  on_conflict?: Invoice_on_conflict | null;
 }
 
 /**
@@ -8207,6 +8751,7 @@ export interface Invoice_stddev_order_by {
   id?: order_by | null;
   jobPostingId?: order_by | null;
   netTotal?: order_by | null;
+  orderId?: order_by | null;
   organizationId?: order_by | null;
   vatTotal?: order_by | null;
 }
@@ -8220,6 +8765,7 @@ export interface Invoice_stddev_pop_order_by {
   id?: order_by | null;
   jobPostingId?: order_by | null;
   netTotal?: order_by | null;
+  orderId?: order_by | null;
   organizationId?: order_by | null;
   vatTotal?: order_by | null;
 }
@@ -8233,6 +8779,7 @@ export interface Invoice_stddev_samp_order_by {
   id?: order_by | null;
   jobPostingId?: order_by | null;
   netTotal?: order_by | null;
+  orderId?: order_by | null;
   organizationId?: order_by | null;
   vatTotal?: order_by | null;
 }
@@ -8246,6 +8793,7 @@ export interface Invoice_sum_order_by {
   id?: order_by | null;
   jobPostingId?: order_by | null;
   netTotal?: order_by | null;
+  orderId?: order_by | null;
   organizationId?: order_by | null;
   vatTotal?: order_by | null;
 }
@@ -8259,6 +8807,7 @@ export interface Invoice_var_pop_order_by {
   id?: order_by | null;
   jobPostingId?: order_by | null;
   netTotal?: order_by | null;
+  orderId?: order_by | null;
   organizationId?: order_by | null;
   vatTotal?: order_by | null;
 }
@@ -8272,6 +8821,7 @@ export interface Invoice_var_samp_order_by {
   id?: order_by | null;
   jobPostingId?: order_by | null;
   netTotal?: order_by | null;
+  orderId?: order_by | null;
   organizationId?: order_by | null;
   vatTotal?: order_by | null;
 }
@@ -8285,12 +8835,13 @@ export interface Invoice_variance_order_by {
   id?: order_by | null;
   jobPostingId?: order_by | null;
   netTotal?: order_by | null;
+  orderId?: order_by | null;
   organizationId?: order_by | null;
   vatTotal?: order_by | null;
 }
 
 /**
- * Boolean expression to filter rows from the table "JobOccupation". All fields are combined with a logical 'AND'.
+ * Boolean expression to compare columns of type "IssueReportPriority_enum". All fields are combined with logical 'AND'.
  */
 export interface IssueReportPriority_enum_comparison_exp {
   _eq?: IssueReportPriority_enum | null;
@@ -8300,6 +8851,9 @@ export interface IssueReportPriority_enum_comparison_exp {
   _nin?: IssueReportPriority_enum[] | null;
 }
 
+/**
+ * Boolean expression to compare columns of type "IssueReportStatus_enum". All fields are combined with logical 'AND'.
+ */
 export interface IssueReportStatus_enum_comparison_exp {
   _eq?: IssueReportStatus_enum | null;
   _in?: IssueReportStatus_enum[] | null;
@@ -8308,6 +8862,9 @@ export interface IssueReportStatus_enum_comparison_exp {
   _nin?: IssueReportStatus_enum[] | null;
 }
 
+/**
+ * Boolean expression to compare columns of type "IssueReportType_enum". All fields are combined with logical 'AND'.
+ */
 export interface IssueReportType_enum_comparison_exp {
   _eq?: IssueReportType_enum | null;
   _in?: IssueReportType_enum[] | null;
@@ -8343,6 +8900,9 @@ export interface IssueReportVote_aggregate_bool_exp_count {
   predicate: Int_comparison_exp;
 }
 
+/**
+ * order by aggregate values of table "IssueReportVote"
+ */
 export interface IssueReportVote_aggregate_order_by {
   avg?: IssueReportVote_avg_order_by | null;
   count?: order_by | null;
@@ -8357,11 +8917,17 @@ export interface IssueReportVote_aggregate_order_by {
   variance?: IssueReportVote_variance_order_by | null;
 }
 
+/**
+ * order by avg() on columns of table "IssueReportVote"
+ */
 export interface IssueReportVote_avg_order_by {
   id?: order_by | null;
   issueReportId?: order_by | null;
 }
 
+/**
+ * Boolean expression to filter rows from the table "IssueReportVote". All fields are combined with a logical 'AND'.
+ */
 export interface IssueReportVote_bool_exp {
   IssueReport?: IssueReport_bool_exp | null;
   User?: User_bool_exp | null;
@@ -8376,6 +8942,9 @@ export interface IssueReportVote_bool_exp {
   userId?: uuid_comparison_exp | null;
 }
 
+/**
+ * order by max() on columns of table "IssueReportVote"
+ */
 export interface IssueReportVote_max_order_by {
   created_at?: order_by | null;
   id?: order_by | null;
@@ -8384,6 +8953,9 @@ export interface IssueReportVote_max_order_by {
   userId?: order_by | null;
 }
 
+/**
+ * order by min() on columns of table "IssueReportVote"
+ */
 export interface IssueReportVote_min_order_by {
   created_at?: order_by | null;
   id?: order_by | null;
@@ -8392,36 +8964,57 @@ export interface IssueReportVote_min_order_by {
   userId?: order_by | null;
 }
 
+/**
+ * order by stddev() on columns of table "IssueReportVote"
+ */
 export interface IssueReportVote_stddev_order_by {
   id?: order_by | null;
   issueReportId?: order_by | null;
 }
 
+/**
+ * order by stddev_pop() on columns of table "IssueReportVote"
+ */
 export interface IssueReportVote_stddev_pop_order_by {
   id?: order_by | null;
   issueReportId?: order_by | null;
 }
 
+/**
+ * order by stddev_samp() on columns of table "IssueReportVote"
+ */
 export interface IssueReportVote_stddev_samp_order_by {
   id?: order_by | null;
   issueReportId?: order_by | null;
 }
 
+/**
+ * order by sum() on columns of table "IssueReportVote"
+ */
 export interface IssueReportVote_sum_order_by {
   id?: order_by | null;
   issueReportId?: order_by | null;
 }
 
+/**
+ * order by var_pop() on columns of table "IssueReportVote"
+ */
 export interface IssueReportVote_var_pop_order_by {
   id?: order_by | null;
   issueReportId?: order_by | null;
 }
 
+/**
+ * order by var_samp() on columns of table "IssueReportVote"
+ */
 export interface IssueReportVote_var_samp_order_by {
   id?: order_by | null;
   issueReportId?: order_by | null;
 }
 
+/**
+ * order by variance() on columns of table "IssueReportVote"
+ */
 export interface IssueReportVote_variance_order_by {
   id?: order_by | null;
   issueReportId?: order_by | null;
@@ -8438,6 +9031,9 @@ export interface IssueReport_aggregate_bool_exp_count {
   predicate: Int_comparison_exp;
 }
 
+/**
+ * order by aggregate values of table "IssueReport"
+ */
 export interface IssueReport_aggregate_order_by {
   avg?: IssueReport_avg_order_by | null;
   count?: order_by | null;
@@ -8452,11 +9048,18 @@ export interface IssueReport_aggregate_order_by {
   variance?: IssueReport_variance_order_by | null;
 }
 
+/**
+ * order by avg() on columns of table "IssueReport"
+ */
 export interface IssueReport_avg_order_by {
   duplicateOfId?: order_by | null;
+  githubIssueNumber?: order_by | null;
   id?: order_by | null;
 }
 
+/**
+ * Boolean expression to filter rows from the table "IssueReport". All fields are combined with a logical 'AND'.
+ */
 export interface IssueReport_bool_exp {
   DuplicateOf?: IssueReport_bool_exp | null;
   Duplicates?: IssueReport_bool_exp | null;
@@ -8486,6 +9089,9 @@ export interface IssueReport_bool_exp {
   userId?: uuid_comparison_exp | null;
 }
 
+/**
+ * order by max() on columns of table "IssueReport"
+ */
 export interface IssueReport_max_order_by {
   closedAt?: order_by | null;
   created_at?: order_by | null;
@@ -8502,6 +9108,9 @@ export interface IssueReport_max_order_by {
   userId?: order_by | null;
 }
 
+/**
+ * order by min() on columns of table "IssueReport"
+ */
 export interface IssueReport_min_order_by {
   closedAt?: order_by | null;
   created_at?: order_by | null;
@@ -8518,6 +9127,9 @@ export interface IssueReport_min_order_by {
   userId?: order_by | null;
 }
 
+/**
+ * Ordering options when selecting data from "IssueReport".
+ */
 export interface IssueReport_order_by {
   DuplicateOf?: IssueReport_order_by | null;
   Duplicates_aggregate?: IssueReport_aggregate_order_by | null;
@@ -8542,41 +9154,72 @@ export interface IssueReport_order_by {
   userId?: order_by | null;
 }
 
+/**
+ * order by stddev() on columns of table "IssueReport"
+ */
 export interface IssueReport_stddev_order_by {
   duplicateOfId?: order_by | null;
+  githubIssueNumber?: order_by | null;
   id?: order_by | null;
 }
 
+/**
+ * order by stddev_pop() on columns of table "IssueReport"
+ */
 export interface IssueReport_stddev_pop_order_by {
   duplicateOfId?: order_by | null;
+  githubIssueNumber?: order_by | null;
   id?: order_by | null;
 }
 
+/**
+ * order by stddev_samp() on columns of table "IssueReport"
+ */
 export interface IssueReport_stddev_samp_order_by {
   duplicateOfId?: order_by | null;
+  githubIssueNumber?: order_by | null;
   id?: order_by | null;
 }
 
+/**
+ * order by sum() on columns of table "IssueReport"
+ */
 export interface IssueReport_sum_order_by {
   duplicateOfId?: order_by | null;
+  githubIssueNumber?: order_by | null;
   id?: order_by | null;
 }
 
+/**
+ * order by var_pop() on columns of table "IssueReport"
+ */
 export interface IssueReport_var_pop_order_by {
   duplicateOfId?: order_by | null;
+  githubIssueNumber?: order_by | null;
   id?: order_by | null;
 }
 
+/**
+ * order by var_samp() on columns of table "IssueReport"
+ */
 export interface IssueReport_var_samp_order_by {
   duplicateOfId?: order_by | null;
+  githubIssueNumber?: order_by | null;
   id?: order_by | null;
 }
 
+/**
+ * order by variance() on columns of table "IssueReport"
+ */
 export interface IssueReport_variance_order_by {
   duplicateOfId?: order_by | null;
+  githubIssueNumber?: order_by | null;
   id?: order_by | null;
 }
 
+/**
+ * Boolean expression to filter rows from the table "JobOccupation". All fields are combined with a logical 'AND'.
+ */
 export interface JobOccupation_bool_exp {
   JobPostings?: JobPosting_bool_exp | null;
   JobPostings_aggregate?: JobPosting_aggregate_bool_exp | null;
@@ -10518,6 +11161,151 @@ export interface OnlineMeetingLink_on_conflict {
 }
 
 /**
+ * Boolean expression to filter rows from the table "OrderStatus". All fields are combined with a logical 'AND'.
+ */
+export interface OrderStatus_bool_exp {
+  _and?: OrderStatus_bool_exp[] | null;
+  _not?: OrderStatus_bool_exp | null;
+  _or?: OrderStatus_bool_exp[] | null;
+  comment?: String_comparison_exp | null;
+  value?: String_comparison_exp | null;
+}
+
+/**
+ * Boolean expression to compare columns of type "OrderStatus_enum". All fields are combined with logical 'AND'.
+ */
+export interface OrderStatus_enum_comparison_exp {
+  _eq?: OrderStatus_enum | null;
+  _in?: OrderStatus_enum[] | null;
+  _is_null?: boolean | null;
+  _neq?: OrderStatus_enum | null;
+  _nin?: OrderStatus_enum[] | null;
+}
+
+/**
+ * input type for inserting data into table "OrderStatus"
+ */
+export interface OrderStatus_insert_input {
+  comment?: string | null;
+  value?: string | null;
+}
+
+/**
+ * input type for inserting object relation for remote table "OrderStatus"
+ */
+export interface OrderStatus_obj_rel_insert_input {
+  data: OrderStatus_insert_input;
+  on_conflict?: OrderStatus_on_conflict | null;
+}
+
+/**
+ * on_conflict condition type for table "OrderStatus"
+ */
+export interface OrderStatus_on_conflict {
+  constraint: OrderStatus_constraint;
+  update_columns: OrderStatus_update_column[];
+  where?: OrderStatus_bool_exp | null;
+}
+
+/**
+ * Ordering options when selecting data from "OrderStatus".
+ */
+export interface OrderStatus_order_by {
+  comment?: order_by | null;
+  value?: order_by | null;
+}
+
+/**
+ * Boolean expression to filter rows from the table "Order". All fields are combined with a logical 'AND'.
+ */
+export interface Order_bool_exp {
+  Course?: Course_bool_exp | null;
+  CourseEnrollments?: CourseEnrollment_bool_exp | null;
+  CourseEnrollments_aggregate?: CourseEnrollment_aggregate_bool_exp | null;
+  Invoices?: Invoice_bool_exp | null;
+  Invoices_aggregate?: Invoice_aggregate_bool_exp | null;
+  OrderStatus?: OrderStatus_bool_exp | null;
+  Refunds?: Refund_bool_exp | null;
+  Refunds_aggregate?: Refund_aggregate_bool_exp | null;
+  TicketAddons?: CourseEnrollmentTicketAddon_bool_exp | null;
+  TicketAddons_aggregate?: CourseEnrollmentTicketAddon_aggregate_bool_exp | null;
+  User?: User_bool_exp | null;
+  _and?: Order_bool_exp[] | null;
+  _not?: Order_bool_exp | null;
+  _or?: Order_bool_exp[] | null;
+  courseId?: Int_comparison_exp | null;
+  created_at?: timestamptz_comparison_exp | null;
+  expiresAt?: timestamptz_comparison_exp | null;
+  id?: Int_comparison_exp | null;
+  returnUrl?: String_comparison_exp | null;
+  status?: OrderStatus_enum_comparison_exp | null;
+  stripeCheckoutSessionId?: String_comparison_exp | null;
+  updated_at?: timestamptz_comparison_exp | null;
+  userId?: uuid_comparison_exp | null;
+}
+
+/**
+ * input type for inserting data into table "Order"
+ */
+export interface Order_insert_input {
+  Course?: Course_obj_rel_insert_input | null;
+  CourseEnrollments?: CourseEnrollment_arr_rel_insert_input | null;
+  Invoices?: Invoice_arr_rel_insert_input | null;
+  OrderStatus?: OrderStatus_obj_rel_insert_input | null;
+  Refunds?: Refund_arr_rel_insert_input | null;
+  TicketAddons?: CourseEnrollmentTicketAddon_arr_rel_insert_input | null;
+  User?: User_obj_rel_insert_input | null;
+  courseId?: number | null;
+  created_at?: any | null;
+  expiresAt?: any | null;
+  id?: number | null;
+  returnUrl?: string | null;
+  status?: OrderStatus_enum | null;
+  stripeCheckoutSessionId?: string | null;
+  updated_at?: any | null;
+  userId?: any | null;
+}
+
+/**
+ * input type for inserting object relation for remote table "Order"
+ */
+export interface Order_obj_rel_insert_input {
+  data: Order_insert_input;
+  on_conflict?: Order_on_conflict | null;
+}
+
+/**
+ * on_conflict condition type for table "Order"
+ */
+export interface Order_on_conflict {
+  constraint: Order_constraint;
+  update_columns: Order_update_column[];
+  where?: Order_bool_exp | null;
+}
+
+/**
+ * Ordering options when selecting data from "Order".
+ */
+export interface Order_order_by {
+  Course?: Course_order_by | null;
+  CourseEnrollments_aggregate?: CourseEnrollment_aggregate_order_by | null;
+  Invoices_aggregate?: Invoice_aggregate_order_by | null;
+  OrderStatus?: OrderStatus_order_by | null;
+  Refunds_aggregate?: Refund_aggregate_order_by | null;
+  TicketAddons_aggregate?: CourseEnrollmentTicketAddon_aggregate_order_by | null;
+  User?: User_order_by | null;
+  courseId?: order_by | null;
+  created_at?: order_by | null;
+  expiresAt?: order_by | null;
+  id?: order_by | null;
+  returnUrl?: order_by | null;
+  status?: order_by | null;
+  stripeCheckoutSessionId?: order_by | null;
+  updated_at?: order_by | null;
+  userId?: order_by | null;
+}
+
+/**
  * Boolean expression to filter rows from the table "OrganizationAdminClaimVerification". All fields are combined with a logical 'AND'.
  */
 export interface OrganizationAdminClaimVerification_bool_exp {
@@ -11835,6 +12623,7 @@ export interface Program_bool_exp {
   _or?: Program_bool_exp[] | null;
   achievementCertificateTemplateURL?: String_comparison_exp | null;
   achievementRecordUploadDeadline?: date_comparison_exp | null;
+  allowedReturnOrigins?: _text_comparison_exp | null;
   applicationStart?: date_comparison_exp | null;
   attendanceCertificateTemplateId?: Int_comparison_exp | null;
   attendanceCertificateTemplateURL?: String_comparison_exp | null;
@@ -11877,6 +12666,7 @@ export interface Program_insert_input {
   Sessions?: Session_arr_rel_insert_input | null;
   achievementCertificateTemplateURL?: string | null;
   achievementRecordUploadDeadline?: any | null;
+  allowedReturnOrigins?: any | null;
   applicationStart?: any | null;
   attendanceCertificateTemplateId?: number | null;
   attendanceCertificateTemplateURL?: string | null;
@@ -11996,6 +12786,7 @@ export interface Program_order_by {
   Sessions_aggregate?: Session_aggregate_order_by | null;
   achievementCertificateTemplateURL?: order_by | null;
   achievementRecordUploadDeadline?: order_by | null;
+  allowedReturnOrigins?: order_by | null;
   applicationStart?: order_by | null;
   attendanceCertificateTemplateId?: order_by | null;
   attendanceCertificateTemplateURL?: order_by | null;
@@ -12284,37 +13075,11 @@ export interface ProjectBadge_aggregate_bool_exp_count {
 }
 
 /**
- * order by aggregate values of table "ProjectBadge"
- */
-export interface ProjectBadge_aggregate_order_by {
-  avg?: ProjectBadge_avg_order_by | null;
-  count?: order_by | null;
-  max?: ProjectBadge_max_order_by | null;
-  min?: ProjectBadge_min_order_by | null;
-  stddev?: ProjectBadge_stddev_order_by | null;
-  stddev_pop?: ProjectBadge_stddev_pop_order_by | null;
-  stddev_samp?: ProjectBadge_stddev_samp_order_by | null;
-  sum?: ProjectBadge_sum_order_by | null;
-  var_pop?: ProjectBadge_var_pop_order_by | null;
-  var_samp?: ProjectBadge_var_samp_order_by | null;
-  variance?: ProjectBadge_variance_order_by | null;
-}
-
-/**
  * input type for inserting array relation for remote table "ProjectBadge"
  */
 export interface ProjectBadge_arr_rel_insert_input {
   data: ProjectBadge_insert_input[];
   on_conflict?: ProjectBadge_on_conflict | null;
-}
-
-/**
- * order by avg() on columns of table "ProjectBadge"
- */
-export interface ProjectBadge_avg_order_by {
-  badgeId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
 }
 
 /**
@@ -12347,97 +13112,12 @@ export interface ProjectBadge_insert_input {
 }
 
 /**
- * order by max() on columns of table "ProjectBadge"
- */
-export interface ProjectBadge_max_order_by {
-  badgeId?: order_by | null;
-  created_at?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-  updated_at?: order_by | null;
-}
-
-/**
- * order by min() on columns of table "ProjectBadge"
- */
-export interface ProjectBadge_min_order_by {
-  badgeId?: order_by | null;
-  created_at?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-  updated_at?: order_by | null;
-}
-
-/**
  * on_conflict condition type for table "ProjectBadge"
  */
 export interface ProjectBadge_on_conflict {
   constraint: ProjectBadge_constraint;
   update_columns: ProjectBadge_update_column[];
   where?: ProjectBadge_bool_exp | null;
-}
-
-/**
- * order by stddev() on columns of table "ProjectBadge"
- */
-export interface ProjectBadge_stddev_order_by {
-  badgeId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by stddev_pop() on columns of table "ProjectBadge"
- */
-export interface ProjectBadge_stddev_pop_order_by {
-  badgeId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by stddev_samp() on columns of table "ProjectBadge"
- */
-export interface ProjectBadge_stddev_samp_order_by {
-  badgeId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by sum() on columns of table "ProjectBadge"
- */
-export interface ProjectBadge_sum_order_by {
-  badgeId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by var_pop() on columns of table "ProjectBadge"
- */
-export interface ProjectBadge_var_pop_order_by {
-  badgeId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by var_samp() on columns of table "ProjectBadge"
- */
-export interface ProjectBadge_var_samp_order_by {
-  badgeId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by variance() on columns of table "ProjectBadge"
- */
-export interface ProjectBadge_variance_order_by {
-  badgeId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
 }
 
 export interface ProjectConsentEvent_aggregate_bool_exp {
@@ -12452,36 +13132,11 @@ export interface ProjectConsentEvent_aggregate_bool_exp_count {
 }
 
 /**
- * order by aggregate values of table "ProjectConsentEvent"
- */
-export interface ProjectConsentEvent_aggregate_order_by {
-  avg?: ProjectConsentEvent_avg_order_by | null;
-  count?: order_by | null;
-  max?: ProjectConsentEvent_max_order_by | null;
-  min?: ProjectConsentEvent_min_order_by | null;
-  stddev?: ProjectConsentEvent_stddev_order_by | null;
-  stddev_pop?: ProjectConsentEvent_stddev_pop_order_by | null;
-  stddev_samp?: ProjectConsentEvent_stddev_samp_order_by | null;
-  sum?: ProjectConsentEvent_sum_order_by | null;
-  var_pop?: ProjectConsentEvent_var_pop_order_by | null;
-  var_samp?: ProjectConsentEvent_var_samp_order_by | null;
-  variance?: ProjectConsentEvent_variance_order_by | null;
-}
-
-/**
  * input type for inserting array relation for remote table "ProjectConsentEvent"
  */
 export interface ProjectConsentEvent_arr_rel_insert_input {
   data: ProjectConsentEvent_insert_input[];
   on_conflict?: ProjectConsentEvent_on_conflict | null;
-}
-
-/**
- * order by avg() on columns of table "ProjectConsentEvent"
- */
-export interface ProjectConsentEvent_avg_order_by {
-  id?: order_by | null;
-  projectId?: order_by | null;
 }
 
 /**
@@ -12516,92 +13171,12 @@ export interface ProjectConsentEvent_insert_input {
 }
 
 /**
- * order by max() on columns of table "ProjectConsentEvent"
- */
-export interface ProjectConsentEvent_max_order_by {
-  actorUserId?: order_by | null;
-  created_at?: order_by | null;
-  eventType?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-  termsVersion?: order_by | null;
-}
-
-/**
- * order by min() on columns of table "ProjectConsentEvent"
- */
-export interface ProjectConsentEvent_min_order_by {
-  actorUserId?: order_by | null;
-  created_at?: order_by | null;
-  eventType?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-  termsVersion?: order_by | null;
-}
-
-/**
  * on_conflict condition type for table "ProjectConsentEvent"
  */
 export interface ProjectConsentEvent_on_conflict {
   constraint: ProjectConsentEvent_constraint;
   update_columns: ProjectConsentEvent_update_column[];
   where?: ProjectConsentEvent_bool_exp | null;
-}
-
-/**
- * order by stddev() on columns of table "ProjectConsentEvent"
- */
-export interface ProjectConsentEvent_stddev_order_by {
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by stddev_pop() on columns of table "ProjectConsentEvent"
- */
-export interface ProjectConsentEvent_stddev_pop_order_by {
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by stddev_samp() on columns of table "ProjectConsentEvent"
- */
-export interface ProjectConsentEvent_stddev_samp_order_by {
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by sum() on columns of table "ProjectConsentEvent"
- */
-export interface ProjectConsentEvent_sum_order_by {
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by var_pop() on columns of table "ProjectConsentEvent"
- */
-export interface ProjectConsentEvent_var_pop_order_by {
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by var_samp() on columns of table "ProjectConsentEvent"
- */
-export interface ProjectConsentEvent_var_samp_order_by {
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by variance() on columns of table "ProjectConsentEvent"
- */
-export interface ProjectConsentEvent_variance_order_by {
-  id?: order_by | null;
-  projectId?: order_by | null;
 }
 
 export interface ProjectCourse_aggregate_bool_exp {
@@ -13055,37 +13630,11 @@ export interface ProjectGroup_aggregate_bool_exp_count {
 }
 
 /**
- * order by aggregate values of table "ProjectGroup"
- */
-export interface ProjectGroup_aggregate_order_by {
-  avg?: ProjectGroup_avg_order_by | null;
-  count?: order_by | null;
-  max?: ProjectGroup_max_order_by | null;
-  min?: ProjectGroup_min_order_by | null;
-  stddev?: ProjectGroup_stddev_order_by | null;
-  stddev_pop?: ProjectGroup_stddev_pop_order_by | null;
-  stddev_samp?: ProjectGroup_stddev_samp_order_by | null;
-  sum?: ProjectGroup_sum_order_by | null;
-  var_pop?: ProjectGroup_var_pop_order_by | null;
-  var_samp?: ProjectGroup_var_samp_order_by | null;
-  variance?: ProjectGroup_variance_order_by | null;
-}
-
-/**
  * input type for inserting array relation for remote table "ProjectGroup"
  */
 export interface ProjectGroup_arr_rel_insert_input {
   data: ProjectGroup_insert_input[];
   on_conflict?: ProjectGroup_on_conflict | null;
-}
-
-/**
- * order by avg() on columns of table "ProjectGroup"
- */
-export interface ProjectGroup_avg_order_by {
-  groupOptionId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
 }
 
 /**
@@ -13118,97 +13667,12 @@ export interface ProjectGroup_insert_input {
 }
 
 /**
- * order by max() on columns of table "ProjectGroup"
- */
-export interface ProjectGroup_max_order_by {
-  created_at?: order_by | null;
-  groupOptionId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-  updated_at?: order_by | null;
-}
-
-/**
- * order by min() on columns of table "ProjectGroup"
- */
-export interface ProjectGroup_min_order_by {
-  created_at?: order_by | null;
-  groupOptionId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-  updated_at?: order_by | null;
-}
-
-/**
  * on_conflict condition type for table "ProjectGroup"
  */
 export interface ProjectGroup_on_conflict {
   constraint: ProjectGroup_constraint;
   update_columns: ProjectGroup_update_column[];
   where?: ProjectGroup_bool_exp | null;
-}
-
-/**
- * order by stddev() on columns of table "ProjectGroup"
- */
-export interface ProjectGroup_stddev_order_by {
-  groupOptionId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by stddev_pop() on columns of table "ProjectGroup"
- */
-export interface ProjectGroup_stddev_pop_order_by {
-  groupOptionId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by stddev_samp() on columns of table "ProjectGroup"
- */
-export interface ProjectGroup_stddev_samp_order_by {
-  groupOptionId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by sum() on columns of table "ProjectGroup"
- */
-export interface ProjectGroup_sum_order_by {
-  groupOptionId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by var_pop() on columns of table "ProjectGroup"
- */
-export interface ProjectGroup_var_pop_order_by {
-  groupOptionId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by var_samp() on columns of table "ProjectGroup"
- */
-export interface ProjectGroup_var_samp_order_by {
-  groupOptionId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
-}
-
-/**
- * order by variance() on columns of table "ProjectGroup"
- */
-export interface ProjectGroup_variance_order_by {
-  groupOptionId?: order_by | null;
-  id?: order_by | null;
-  projectId?: order_by | null;
 }
 
 export interface ProjectMentor_aggregate_bool_exp {
@@ -13471,15 +13935,6 @@ export interface ProjectRating_on_conflict {
   where?: ProjectRating_bool_exp | null;
 }
 
-/**
- * Ordering options when selecting data from "ProjectRating".
- */
-export interface ProjectRating_order_by {
-  Projects_aggregate?: Project_aggregate_order_by | null;
-  comment?: order_by | null;
-  value?: order_by | null;
-}
-
 export interface ProjectSliderCourseGroup_aggregate_bool_exp {
   count?: ProjectSliderCourseGroup_aggregate_bool_exp_count | null;
 }
@@ -13642,15 +14097,6 @@ export interface ProjectStatus_on_conflict {
   constraint: ProjectStatus_constraint;
   update_columns: ProjectStatus_update_column[];
   where?: ProjectStatus_bool_exp | null;
-}
-
-/**
- * Ordering options when selecting data from "ProjectStatus".
- */
-export interface ProjectStatus_order_by {
-  Projects_aggregate?: Project_aggregate_order_by | null;
-  comment?: order_by | null;
-  value?: order_by | null;
 }
 
 export interface ProjectType_aggregate_bool_exp {
@@ -14103,57 +14549,6 @@ export interface Project_on_conflict {
 }
 
 /**
- * Ordering options when selecting data from "Project".
- */
-export interface Project_order_by {
-  ChildProjects_aggregate?: Project_aggregate_order_by | null;
-  Organization?: Organization_order_by | null;
-  ParentProject?: Project_order_by | null;
-  ProjectAuthors_aggregate?: ProjectAuthor_aggregate_order_by | null;
-  ProjectBadges_aggregate?: ProjectBadge_aggregate_order_by | null;
-  ProjectConsentEvents_aggregate?: ProjectConsentEvent_aggregate_order_by | null;
-  ProjectCourses_aggregate?: ProjectCourse_aggregate_order_by | null;
-  ProjectDocumentationInstruction?: ProjectDocumentationInstruction_order_by | null;
-  ProjectGroups_aggregate?: ProjectGroup_aggregate_order_by | null;
-  ProjectMentors_aggregate?: ProjectMentor_aggregate_order_by | null;
-  ProjectRating?: ProjectRating_order_by | null;
-  ProjectStatus?: ProjectStatus_order_by | null;
-  ProjectType?: ProjectType_order_by | null;
-  ProposedByUser?: User_order_by | null;
-  SubmittedByUser?: User_order_by | null;
-  acceptingParticipants?: order_by | null;
-  courses_aggregate?: Course_aggregate_order_by | null;
-  coverImageUrl?: order_by | null;
-  created_at?: order_by | null;
-  csvResults?: order_by | null;
-  description?: order_by | null;
-  documentationInstructionId?: order_by | null;
-  documentationUrl?: order_by | null;
-  externalUrl?: order_by | null;
-  id?: order_by | null;
-  legacyAchievementOptionId?: order_by | null;
-  legacyAchievementRecordId?: order_by | null;
-  organizationId?: order_by | null;
-  parentProjectId?: order_by | null;
-  presentationUrl?: order_by | null;
-  projectReviewRequestedAt?: order_by | null;
-  proposedByUserId?: order_by | null;
-  published?: order_by | null;
-  rating?: order_by | null;
-  ratingComment?: order_by | null;
-  sentBackAt?: order_by | null;
-  status?: order_by | null;
-  submissionDeadline?: order_by | null;
-  submittedAt?: order_by | null;
-  submittedBy?: order_by | null;
-  suggestedForPublication?: order_by | null;
-  tagline?: order_by | null;
-  title?: order_by | null;
-  type?: order_by | null;
-  updated_at?: order_by | null;
-}
-
-/**
  * order by stddev() on columns of table "Project"
  */
 export interface Project_stddev_order_by {
@@ -14382,8 +14777,281 @@ export interface RausgegangenListing_order_by {
 }
 
 export interface RefundAmountInput {
-  enrollmentId: number;
   amount: number;
+  enrollmentId: number;
+}
+
+/**
+ * Boolean expression to filter rows from the table "RefundStatus". All fields are combined with a logical 'AND'.
+ */
+export interface RefundStatus_bool_exp {
+  _and?: RefundStatus_bool_exp[] | null;
+  _not?: RefundStatus_bool_exp | null;
+  _or?: RefundStatus_bool_exp[] | null;
+  comment?: String_comparison_exp | null;
+  value?: String_comparison_exp | null;
+}
+
+/**
+ * Boolean expression to compare columns of type "RefundStatus_enum". All fields are combined with logical 'AND'.
+ */
+export interface RefundStatus_enum_comparison_exp {
+  _eq?: RefundStatus_enum | null;
+  _in?: RefundStatus_enum[] | null;
+  _is_null?: boolean | null;
+  _neq?: RefundStatus_enum | null;
+  _nin?: RefundStatus_enum[] | null;
+}
+
+/**
+ * input type for inserting data into table "RefundStatus"
+ */
+export interface RefundStatus_insert_input {
+  comment?: string | null;
+  value?: string | null;
+}
+
+/**
+ * input type for inserting object relation for remote table "RefundStatus"
+ */
+export interface RefundStatus_obj_rel_insert_input {
+  data: RefundStatus_insert_input;
+  on_conflict?: RefundStatus_on_conflict | null;
+}
+
+/**
+ * on_conflict condition type for table "RefundStatus"
+ */
+export interface RefundStatus_on_conflict {
+  constraint: RefundStatus_constraint;
+  update_columns: RefundStatus_update_column[];
+  where?: RefundStatus_bool_exp | null;
+}
+
+export interface Refund_aggregate_bool_exp {
+  count?: Refund_aggregate_bool_exp_count | null;
+}
+
+export interface Refund_aggregate_bool_exp_count {
+  arguments?: Refund_select_column[] | null;
+  distinct?: boolean | null;
+  filter?: Refund_bool_exp | null;
+  predicate: Int_comparison_exp;
+}
+
+/**
+ * order by aggregate values of table "Refund"
+ */
+export interface Refund_aggregate_order_by {
+  avg?: Refund_avg_order_by | null;
+  count?: order_by | null;
+  max?: Refund_max_order_by | null;
+  min?: Refund_min_order_by | null;
+  stddev?: Refund_stddev_order_by | null;
+  stddev_pop?: Refund_stddev_pop_order_by | null;
+  stddev_samp?: Refund_stddev_samp_order_by | null;
+  sum?: Refund_sum_order_by | null;
+  var_pop?: Refund_var_pop_order_by | null;
+  var_samp?: Refund_var_samp_order_by | null;
+  variance?: Refund_variance_order_by | null;
+}
+
+/**
+ * input type for inserting array relation for remote table "Refund"
+ */
+export interface Refund_arr_rel_insert_input {
+  data: Refund_insert_input[];
+  on_conflict?: Refund_on_conflict | null;
+}
+
+/**
+ * order by avg() on columns of table "Refund"
+ */
+export interface Refund_avg_order_by {
+  amount?: order_by | null;
+  courseEnrollmentId?: order_by | null;
+  id?: order_by | null;
+  invoiceId?: order_by | null;
+  orderId?: order_by | null;
+}
+
+/**
+ * Boolean expression to filter rows from the table "Refund". All fields are combined with a logical 'AND'.
+ */
+export interface Refund_bool_exp {
+  CourseEnrollment?: CourseEnrollment_bool_exp | null;
+  Invoice?: Invoice_bool_exp | null;
+  Order?: Order_bool_exp | null;
+  RefundStatus?: RefundStatus_bool_exp | null;
+  _and?: Refund_bool_exp[] | null;
+  _not?: Refund_bool_exp | null;
+  _or?: Refund_bool_exp[] | null;
+  amount?: Int_comparison_exp | null;
+  courseEnrollmentId?: Int_comparison_exp | null;
+  createdById?: uuid_comparison_exp | null;
+  created_at?: timestamptz_comparison_exp | null;
+  creditNoteNumber?: String_comparison_exp | null;
+  creditNotePdfUrl?: String_comparison_exp | null;
+  currency?: String_comparison_exp | null;
+  failureMessage?: String_comparison_exp | null;
+  id?: Int_comparison_exp | null;
+  invoiceId?: Int_comparison_exp | null;
+  orderId?: Int_comparison_exp | null;
+  status?: RefundStatus_enum_comparison_exp | null;
+  stripeCreditNoteId?: String_comparison_exp | null;
+  stripeRefundId?: String_comparison_exp | null;
+  updated_at?: timestamptz_comparison_exp | null;
+}
+
+/**
+ * input type for inserting data into table "Refund"
+ */
+export interface Refund_insert_input {
+  CourseEnrollment?: CourseEnrollment_obj_rel_insert_input | null;
+  Invoice?: Invoice_obj_rel_insert_input | null;
+  Order?: Order_obj_rel_insert_input | null;
+  RefundStatus?: RefundStatus_obj_rel_insert_input | null;
+  amount?: number | null;
+  courseEnrollmentId?: number | null;
+  createdById?: any | null;
+  created_at?: any | null;
+  creditNoteNumber?: string | null;
+  creditNotePdfUrl?: string | null;
+  currency?: string | null;
+  failureMessage?: string | null;
+  id?: number | null;
+  invoiceId?: number | null;
+  orderId?: number | null;
+  status?: RefundStatus_enum | null;
+  stripeCreditNoteId?: string | null;
+  stripeRefundId?: string | null;
+  updated_at?: any | null;
+}
+
+/**
+ * order by max() on columns of table "Refund"
+ */
+export interface Refund_max_order_by {
+  amount?: order_by | null;
+  courseEnrollmentId?: order_by | null;
+  createdById?: order_by | null;
+  created_at?: order_by | null;
+  creditNoteNumber?: order_by | null;
+  creditNotePdfUrl?: order_by | null;
+  currency?: order_by | null;
+  failureMessage?: order_by | null;
+  id?: order_by | null;
+  invoiceId?: order_by | null;
+  orderId?: order_by | null;
+  stripeCreditNoteId?: order_by | null;
+  stripeRefundId?: order_by | null;
+  updated_at?: order_by | null;
+}
+
+/**
+ * order by min() on columns of table "Refund"
+ */
+export interface Refund_min_order_by {
+  amount?: order_by | null;
+  courseEnrollmentId?: order_by | null;
+  createdById?: order_by | null;
+  created_at?: order_by | null;
+  creditNoteNumber?: order_by | null;
+  creditNotePdfUrl?: order_by | null;
+  currency?: order_by | null;
+  failureMessage?: order_by | null;
+  id?: order_by | null;
+  invoiceId?: order_by | null;
+  orderId?: order_by | null;
+  stripeCreditNoteId?: order_by | null;
+  stripeRefundId?: order_by | null;
+  updated_at?: order_by | null;
+}
+
+/**
+ * on_conflict condition type for table "Refund"
+ */
+export interface Refund_on_conflict {
+  constraint: Refund_constraint;
+  update_columns: Refund_update_column[];
+  where?: Refund_bool_exp | null;
+}
+
+/**
+ * order by stddev() on columns of table "Refund"
+ */
+export interface Refund_stddev_order_by {
+  amount?: order_by | null;
+  courseEnrollmentId?: order_by | null;
+  id?: order_by | null;
+  invoiceId?: order_by | null;
+  orderId?: order_by | null;
+}
+
+/**
+ * order by stddev_pop() on columns of table "Refund"
+ */
+export interface Refund_stddev_pop_order_by {
+  amount?: order_by | null;
+  courseEnrollmentId?: order_by | null;
+  id?: order_by | null;
+  invoiceId?: order_by | null;
+  orderId?: order_by | null;
+}
+
+/**
+ * order by stddev_samp() on columns of table "Refund"
+ */
+export interface Refund_stddev_samp_order_by {
+  amount?: order_by | null;
+  courseEnrollmentId?: order_by | null;
+  id?: order_by | null;
+  invoiceId?: order_by | null;
+  orderId?: order_by | null;
+}
+
+/**
+ * order by sum() on columns of table "Refund"
+ */
+export interface Refund_sum_order_by {
+  amount?: order_by | null;
+  courseEnrollmentId?: order_by | null;
+  id?: order_by | null;
+  invoiceId?: order_by | null;
+  orderId?: order_by | null;
+}
+
+/**
+ * order by var_pop() on columns of table "Refund"
+ */
+export interface Refund_var_pop_order_by {
+  amount?: order_by | null;
+  courseEnrollmentId?: order_by | null;
+  id?: order_by | null;
+  invoiceId?: order_by | null;
+  orderId?: order_by | null;
+}
+
+/**
+ * order by var_samp() on columns of table "Refund"
+ */
+export interface Refund_var_samp_order_by {
+  amount?: order_by | null;
+  courseEnrollmentId?: order_by | null;
+  id?: order_by | null;
+  invoiceId?: order_by | null;
+  orderId?: order_by | null;
+}
+
+/**
+ * order by variance() on columns of table "Refund"
+ */
+export interface Refund_variance_order_by {
+  amount?: order_by | null;
+  courseEnrollmentId?: order_by | null;
+  id?: order_by | null;
+  invoiceId?: order_by | null;
+  orderId?: order_by | null;
 }
 
 export interface SavedJobPosting_aggregate_bool_exp {
@@ -14786,504 +15454,6 @@ export interface SessionSpeaker_var_pop_order_by {
 }
 
 /**
- * Boolean expression to filter rows from the table "TicketOptionKind". All fields are combined with a logical 'AND'.
- */
-export interface TicketOptionKind_bool_exp {
-  TicketOptions?: TicketOption_bool_exp | null;
-  TicketOptions_aggregate?: TicketOption_aggregate_bool_exp | null;
-  _and?: TicketOptionKind_bool_exp[] | null;
-  _not?: TicketOptionKind_bool_exp | null;
-  _or?: TicketOptionKind_bool_exp[] | null;
-  comment?: String_comparison_exp | null;
-  value?: String_comparison_exp | null;
-}
-
-/**
- * Boolean expression to compare columns of type "TicketOptionKind_enum". All fields are combined with logical 'AND'.
- */
-export interface TicketOptionKind_enum_comparison_exp {
-  _eq?: TicketOptionKind_enum | null;
-  _in?: TicketOptionKind_enum[] | null;
-  _is_null?: boolean | null;
-  _neq?: TicketOptionKind_enum | null;
-  _nin?: TicketOptionKind_enum[] | null;
-}
-
-/**
- * input type for inserting data into table "TicketOptionKind"
- */
-export interface TicketOptionKind_insert_input {
-  TicketOptions?: TicketOption_arr_rel_insert_input | null;
-  comment?: string | null;
-  value?: string | null;
-}
-
-/**
- * input type for inserting object relation for remote table "TicketOptionKind"
- */
-export interface TicketOptionKind_obj_rel_insert_input {
-  data: TicketOptionKind_insert_input;
-  on_conflict?: TicketOptionKind_on_conflict | null;
-}
-
-/**
- * on_conflict condition type for table "TicketOptionKind"
- */
-export interface TicketOptionKind_on_conflict {
-  constraint: TicketOptionKind_constraint;
-  update_columns: TicketOptionKind_update_column[];
-  where?: TicketOptionKind_bool_exp | null;
-}
-
-export interface TicketOption_aggregate_bool_exp {
-  bool_and?: TicketOption_aggregate_bool_exp_bool_and | null;
-  bool_or?: TicketOption_aggregate_bool_exp_bool_or | null;
-  count?: TicketOption_aggregate_bool_exp_count | null;
-}
-
-export interface TicketOption_aggregate_bool_exp_bool_and {
-  arguments: TicketOption_select_column_TicketOption_aggregate_bool_exp_bool_and_arguments_columns;
-  distinct?: boolean | null;
-  filter?: TicketOption_bool_exp | null;
-  predicate: Boolean_comparison_exp;
-}
-
-export interface TicketOption_aggregate_bool_exp_bool_or {
-  arguments: TicketOption_select_column_TicketOption_aggregate_bool_exp_bool_or_arguments_columns;
-  distinct?: boolean | null;
-  filter?: TicketOption_bool_exp | null;
-  predicate: Boolean_comparison_exp;
-}
-
-export interface TicketOption_aggregate_bool_exp_count {
-  arguments?: TicketOption_select_column[] | null;
-  distinct?: boolean | null;
-  filter?: TicketOption_bool_exp | null;
-  predicate: Int_comparison_exp;
-}
-
-/**
- * order by aggregate values of table "TicketOption"
- */
-export interface TicketOption_aggregate_order_by {
-  avg?: TicketOption_avg_order_by | null;
-  count?: order_by | null;
-  max?: TicketOption_max_order_by | null;
-  min?: TicketOption_min_order_by | null;
-  stddev?: TicketOption_stddev_order_by | null;
-  stddev_pop?: TicketOption_stddev_pop_order_by | null;
-  stddev_samp?: TicketOption_stddev_samp_order_by | null;
-  sum?: TicketOption_sum_order_by | null;
-  var_pop?: TicketOption_var_pop_order_by | null;
-  var_samp?: TicketOption_var_samp_order_by | null;
-  variance?: TicketOption_variance_order_by | null;
-}
-
-/**
- * append existing jsonb value of filtered columns with new jsonb value
- */
-export interface TicketOption_append_input {
-  onlyWith?: any | null;
-}
-
-/**
- * input type for inserting array relation for remote table "TicketOption"
- */
-export interface TicketOption_arr_rel_insert_input {
-  data: TicketOption_insert_input[];
-  on_conflict?: TicketOption_on_conflict | null;
-}
-
-/**
- * order by avg() on columns of table "TicketOption"
- */
-export interface TicketOption_avg_order_by {
-  capacity?: order_by | null;
-  id?: order_by | null;
-  price?: order_by | null;
-  sortOrder?: order_by | null;
-  ticketId?: order_by | null;
-}
-
-/**
- * Boolean expression to filter rows from the table "TicketOption". All fields are combined with a logical 'AND'.
- */
-export interface TicketOption_bool_exp {
-  Ticket?: Ticket_bool_exp | null;
-  TicketOptionKind?: TicketOptionKind_bool_exp | null;
-  _and?: TicketOption_bool_exp[] | null;
-  _not?: TicketOption_bool_exp | null;
-  _or?: TicketOption_bool_exp[] | null;
-  capacity?: Int_comparison_exp | null;
-  created_at?: timestamptz_comparison_exp | null;
-  description?: String_comparison_exp | null;
-  freeConfirmed?: Boolean_comparison_exp | null;
-  hidden?: Boolean_comparison_exp | null;
-  id?: Int_comparison_exp | null;
-  kind?: TicketOptionKind_enum_comparison_exp | null;
-  name?: String_comparison_exp | null;
-  onlyWith?: jsonb_comparison_exp | null;
-  price?: Int_comparison_exp | null;
-  sortOrder?: Int_comparison_exp | null;
-  ticketId?: Int_comparison_exp | null;
-  updated_at?: timestamptz_comparison_exp | null;
-  vat?: String_comparison_exp | null;
-}
-
-/**
- * delete the field or element with specified path (for JSON arrays, negative integers count from the end)
- */
-export interface TicketOption_delete_at_path_input {
-  onlyWith?: string[] | null;
-}
-
-/**
- * delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
- */
-export interface TicketOption_delete_elem_input {
-  onlyWith?: number | null;
-}
-
-/**
- * delete key/value pair or string element. key/value pairs are matched based on their key value
- */
-export interface TicketOption_delete_key_input {
-  onlyWith?: string | null;
-}
-
-/**
- * input type for incrementing numeric columns in table "TicketOption"
- */
-export interface TicketOption_inc_input {
-  capacity?: number | null;
-  id?: number | null;
-  price?: number | null;
-  sortOrder?: number | null;
-  ticketId?: number | null;
-}
-
-/**
- * input type for inserting data into table "TicketOption"
- */
-export interface TicketOption_insert_input {
-  Ticket?: Ticket_obj_rel_insert_input | null;
-  TicketOptionKind?: TicketOptionKind_obj_rel_insert_input | null;
-  capacity?: number | null;
-  created_at?: any | null;
-  description?: string | null;
-  freeConfirmed?: boolean | null;
-  hidden?: boolean | null;
-  id?: number | null;
-  kind?: TicketOptionKind_enum | null;
-  name?: string | null;
-  onlyWith?: any | null;
-  price?: number | null;
-  sortOrder?: number | null;
-  ticketId?: number | null;
-  updated_at?: any | null;
-  vat?: string | null;
-}
-
-/**
- * order by max() on columns of table "TicketOption"
- */
-export interface TicketOption_max_order_by {
-  capacity?: order_by | null;
-  created_at?: order_by | null;
-  description?: order_by | null;
-  id?: order_by | null;
-  name?: order_by | null;
-  price?: order_by | null;
-  sortOrder?: order_by | null;
-  ticketId?: order_by | null;
-  updated_at?: order_by | null;
-  vat?: order_by | null;
-}
-
-/**
- * order by min() on columns of table "TicketOption"
- */
-export interface TicketOption_min_order_by {
-  capacity?: order_by | null;
-  created_at?: order_by | null;
-  description?: order_by | null;
-  id?: order_by | null;
-  name?: order_by | null;
-  price?: order_by | null;
-  sortOrder?: order_by | null;
-  ticketId?: order_by | null;
-  updated_at?: order_by | null;
-  vat?: order_by | null;
-}
-
-/**
- * on_conflict condition type for table "TicketOption"
- */
-export interface TicketOption_on_conflict {
-  constraint: TicketOption_constraint;
-  update_columns: TicketOption_update_column[];
-  where?: TicketOption_bool_exp | null;
-}
-
-/**
- * prepend existing jsonb value of filtered columns with new jsonb value
- */
-export interface TicketOption_prepend_input {
-  onlyWith?: any | null;
-}
-
-/**
- * input type for updating data in table "TicketOption"
- */
-export interface TicketOption_set_input {
-  capacity?: number | null;
-  created_at?: any | null;
-  description?: string | null;
-  freeConfirmed?: boolean | null;
-  hidden?: boolean | null;
-  id?: number | null;
-  kind?: TicketOptionKind_enum | null;
-  name?: string | null;
-  onlyWith?: any | null;
-  price?: number | null;
-  sortOrder?: number | null;
-  ticketId?: number | null;
-  updated_at?: any | null;
-  vat?: string | null;
-}
-
-/**
- * order by stddev() on columns of table "TicketOption"
- */
-export interface TicketOption_stddev_order_by {
-  capacity?: order_by | null;
-  id?: order_by | null;
-  price?: order_by | null;
-  sortOrder?: order_by | null;
-  ticketId?: order_by | null;
-}
-
-/**
- * order by stddev_pop() on columns of table "TicketOption"
- */
-export interface TicketOption_stddev_pop_order_by {
-  capacity?: order_by | null;
-  id?: order_by | null;
-  price?: order_by | null;
-  sortOrder?: order_by | null;
-  ticketId?: order_by | null;
-}
-
-/**
- * order by stddev_samp() on columns of table "TicketOption"
- */
-export interface TicketOption_stddev_samp_order_by {
-  capacity?: order_by | null;
-  id?: order_by | null;
-  price?: order_by | null;
-  sortOrder?: order_by | null;
-  ticketId?: order_by | null;
-}
-
-/**
- * order by sum() on columns of table "TicketOption"
- */
-export interface TicketOption_sum_order_by {
-  capacity?: order_by | null;
-  id?: order_by | null;
-  price?: order_by | null;
-  sortOrder?: order_by | null;
-  ticketId?: order_by | null;
-}
-
-export interface TicketOption_updates {
-  _append?: TicketOption_append_input | null;
-  _delete_at_path?: TicketOption_delete_at_path_input | null;
-  _delete_elem?: TicketOption_delete_elem_input | null;
-  _delete_key?: TicketOption_delete_key_input | null;
-  _inc?: TicketOption_inc_input | null;
-  _prepend?: TicketOption_prepend_input | null;
-  _set?: TicketOption_set_input | null;
-  where: TicketOption_bool_exp;
-}
-
-/**
- * order by var_pop() on columns of table "TicketOption"
- */
-export interface TicketOption_var_pop_order_by {
-  capacity?: order_by | null;
-  id?: order_by | null;
-  price?: order_by | null;
-  sortOrder?: order_by | null;
-  ticketId?: order_by | null;
-}
-
-/**
- * order by var_samp() on columns of table "TicketOption"
- */
-export interface TicketOption_var_samp_order_by {
-  capacity?: order_by | null;
-  id?: order_by | null;
-  price?: order_by | null;
-  sortOrder?: order_by | null;
-  ticketId?: order_by | null;
-}
-
-/**
- * order by variance() on columns of table "TicketOption"
- */
-export interface TicketOption_variance_order_by {
-  capacity?: order_by | null;
-  id?: order_by | null;
-  price?: order_by | null;
-  sortOrder?: order_by | null;
-  ticketId?: order_by | null;
-}
-
-/**
- * Boolean expression to filter rows from the table "TicketQuestionType". All fields are combined with a logical 'AND'.
- */
-export interface TicketQuestionType_bool_exp {
-  TicketQuestions?: TicketQuestion_bool_exp | null;
-  _and?: TicketQuestionType_bool_exp[] | null;
-  _not?: TicketQuestionType_bool_exp | null;
-  _or?: TicketQuestionType_bool_exp[] | null;
-  comment?: String_comparison_exp | null;
-  value?: String_comparison_exp | null;
-}
-
-/**
- * Boolean expression to compare columns of type "TicketQuestionType_enum". All fields are combined with logical 'AND'.
- */
-export interface TicketQuestionType_enum_comparison_exp {
-  _eq?: TicketQuestionType_enum | null;
-  _in?: TicketQuestionType_enum[] | null;
-  _is_null?: boolean | null;
-  _neq?: TicketQuestionType_enum | null;
-  _nin?: TicketQuestionType_enum[] | null;
-}
-
-/**
- * Boolean expression to filter rows from the table "TicketQuestion". All fields are combined with a logical 'AND'.
- */
-export interface TicketQuestion_bool_exp {
-  Ticket?: Ticket_bool_exp | null;
-  TicketQuestionType?: TicketQuestionType_bool_exp | null;
-  _and?: TicketQuestion_bool_exp[] | null;
-  _not?: TicketQuestion_bool_exp | null;
-  _or?: TicketQuestion_bool_exp[] | null;
-  choices?: jsonb_comparison_exp | null;
-  created_at?: timestamptz_comparison_exp | null;
-  id?: Int_comparison_exp | null;
-  label?: String_comparison_exp | null;
-  onlyWith?: jsonb_comparison_exp | null;
-  required?: Boolean_comparison_exp | null;
-  sortOrder?: Int_comparison_exp | null;
-  ticketId?: Int_comparison_exp | null;
-  type?: TicketQuestionType_enum_comparison_exp | null;
-  updated_at?: timestamptz_comparison_exp | null;
-}
-
-/**
- * input type for inserting data into table "TicketQuestion"
- */
-export interface TicketQuestion_insert_input {
-  Ticket?: Ticket_obj_rel_insert_input | null;
-  choices?: any | null;
-  created_at?: any | null;
-  id?: number | null;
-  label?: string | null;
-  onlyWith?: any | null;
-  required?: boolean | null;
-  sortOrder?: number | null;
-  ticketId?: number | null;
-  type?: TicketQuestionType_enum | null;
-  updated_at?: any | null;
-}
-
-/**
- * input type for updating data in table "TicketQuestion"
- */
-export interface TicketQuestion_set_input {
-  choices?: any | null;
-  created_at?: any | null;
-  id?: number | null;
-  label?: string | null;
-  onlyWith?: any | null;
-  required?: boolean | null;
-  sortOrder?: number | null;
-  ticketId?: number | null;
-  type?: TicketQuestionType_enum | null;
-  updated_at?: any | null;
-}
-
-export interface TicketQuestion_updates {
-  _set?: TicketQuestion_set_input | null;
-  where: TicketQuestion_bool_exp;
-}
-
-/**
- * Boolean expression to filter rows from the table "Ticket". All fields are combined with a logical 'AND'.
- */
-export interface Ticket_bool_exp {
-  Course?: Course_bool_exp | null;
-  TicketOptions?: TicketOption_bool_exp | null;
-  TicketOptions_aggregate?: TicketOption_aggregate_bool_exp | null;
-  TicketQuestions?: TicketQuestion_bool_exp | null;
-  _and?: Ticket_bool_exp[] | null;
-  _not?: Ticket_bool_exp | null;
-  _or?: Ticket_bool_exp[] | null;
-  courseId?: Int_comparison_exp | null;
-  created_at?: timestamptz_comparison_exp | null;
-  id?: Int_comparison_exp | null;
-  maxPerOrder?: Int_comparison_exp | null;
-  updated_at?: timestamptz_comparison_exp | null;
-}
-
-/**
- * input type for inserting data into table "Ticket"
- */
-export interface Ticket_insert_input {
-  Course?: Course_obj_rel_insert_input | null;
-  TicketOptions?: TicketOption_arr_rel_insert_input | null;
-  courseId?: number | null;
-  created_at?: any | null;
-  id?: number | null;
-  maxPerOrder?: number | null;
-  updated_at?: any | null;
-}
-
-/**
- * input type for inserting object relation for remote table "Ticket"
- */
-export interface Ticket_obj_rel_insert_input {
-  data: Ticket_insert_input;
-  on_conflict?: Ticket_on_conflict | null;
-}
-
-/**
- * on_conflict condition type for table "Ticket"
- */
-export interface Ticket_on_conflict {
-  constraint: Ticket_constraint;
-  update_columns: Ticket_update_column[];
-  where?: Ticket_bool_exp | null;
-}
-
-/**
- * Ordering options when selecting data from "Ticket".
- */
-export interface Ticket_order_by {
-  Course?: Course_order_by | null;
-  TicketOptions_aggregate?: TicketOption_aggregate_order_by | null;
-  courseId?: order_by | null;
-  created_at?: order_by | null;
-  id?: order_by | null;
-  maxPerOrder?: order_by | null;
-  updated_at?: order_by | null;
-}
-
-/**
  * order by var_samp() on columns of table "SessionSpeaker"
  */
 export interface SessionSpeaker_var_samp_order_by {
@@ -15573,6 +15743,808 @@ export interface String_comparison_exp {
   _nsimilar?: string | null;
   _regex?: string | null;
   _similar?: string | null;
+}
+
+/**
+ * Boolean expression to filter rows from the table "TicketOptionKind". All fields are combined with a logical 'AND'.
+ */
+export interface TicketOptionKind_bool_exp {
+  TicketOptions?: TicketOption_bool_exp | null;
+  TicketOptions_aggregate?: TicketOption_aggregate_bool_exp | null;
+  _and?: TicketOptionKind_bool_exp[] | null;
+  _not?: TicketOptionKind_bool_exp | null;
+  _or?: TicketOptionKind_bool_exp[] | null;
+  comment?: String_comparison_exp | null;
+  value?: String_comparison_exp | null;
+}
+
+/**
+ * Boolean expression to compare columns of type "TicketOptionKind_enum". All fields are combined with logical 'AND'.
+ */
+export interface TicketOptionKind_enum_comparison_exp {
+  _eq?: TicketOptionKind_enum | null;
+  _in?: TicketOptionKind_enum[] | null;
+  _is_null?: boolean | null;
+  _neq?: TicketOptionKind_enum | null;
+  _nin?: TicketOptionKind_enum[] | null;
+}
+
+/**
+ * input type for inserting data into table "TicketOptionKind"
+ */
+export interface TicketOptionKind_insert_input {
+  TicketOptions?: TicketOption_arr_rel_insert_input | null;
+  comment?: string | null;
+  value?: string | null;
+}
+
+/**
+ * input type for inserting object relation for remote table "TicketOptionKind"
+ */
+export interface TicketOptionKind_obj_rel_insert_input {
+  data: TicketOptionKind_insert_input;
+  on_conflict?: TicketOptionKind_on_conflict | null;
+}
+
+/**
+ * on_conflict condition type for table "TicketOptionKind"
+ */
+export interface TicketOptionKind_on_conflict {
+  constraint: TicketOptionKind_constraint;
+  update_columns: TicketOptionKind_update_column[];
+  where?: TicketOptionKind_bool_exp | null;
+}
+
+/**
+ * Ordering options when selecting data from "TicketOptionKind".
+ */
+export interface TicketOptionKind_order_by {
+  TicketOptions_aggregate?: TicketOption_aggregate_order_by | null;
+  comment?: order_by | null;
+  value?: order_by | null;
+}
+
+export interface TicketOption_aggregate_bool_exp {
+  bool_and?: TicketOption_aggregate_bool_exp_bool_and | null;
+  bool_or?: TicketOption_aggregate_bool_exp_bool_or | null;
+  count?: TicketOption_aggregate_bool_exp_count | null;
+}
+
+export interface TicketOption_aggregate_bool_exp_bool_and {
+  arguments: TicketOption_select_column_TicketOption_aggregate_bool_exp_bool_and_arguments_columns;
+  distinct?: boolean | null;
+  filter?: TicketOption_bool_exp | null;
+  predicate: Boolean_comparison_exp;
+}
+
+export interface TicketOption_aggregate_bool_exp_bool_or {
+  arguments: TicketOption_select_column_TicketOption_aggregate_bool_exp_bool_or_arguments_columns;
+  distinct?: boolean | null;
+  filter?: TicketOption_bool_exp | null;
+  predicate: Boolean_comparison_exp;
+}
+
+export interface TicketOption_aggregate_bool_exp_count {
+  arguments?: TicketOption_select_column[] | null;
+  distinct?: boolean | null;
+  filter?: TicketOption_bool_exp | null;
+  predicate: Int_comparison_exp;
+}
+
+/**
+ * order by aggregate values of table "TicketOption"
+ */
+export interface TicketOption_aggregate_order_by {
+  avg?: TicketOption_avg_order_by | null;
+  count?: order_by | null;
+  max?: TicketOption_max_order_by | null;
+  min?: TicketOption_min_order_by | null;
+  stddev?: TicketOption_stddev_order_by | null;
+  stddev_pop?: TicketOption_stddev_pop_order_by | null;
+  stddev_samp?: TicketOption_stddev_samp_order_by | null;
+  sum?: TicketOption_sum_order_by | null;
+  var_pop?: TicketOption_var_pop_order_by | null;
+  var_samp?: TicketOption_var_samp_order_by | null;
+  variance?: TicketOption_variance_order_by | null;
+}
+
+/**
+ * append existing jsonb value of filtered columns with new jsonb value
+ */
+export interface TicketOption_append_input {
+  onlyWith?: any | null;
+}
+
+/**
+ * input type for inserting array relation for remote table "TicketOption"
+ */
+export interface TicketOption_arr_rel_insert_input {
+  data: TicketOption_insert_input[];
+  on_conflict?: TicketOption_on_conflict | null;
+}
+
+/**
+ * order by avg() on columns of table "TicketOption"
+ */
+export interface TicketOption_avg_order_by {
+  capacity?: order_by | null;
+  id?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * Boolean expression to filter rows from the table "TicketOption". All fields are combined with a logical 'AND'.
+ */
+export interface TicketOption_bool_exp {
+  Ticket?: Ticket_bool_exp | null;
+  TicketOptionKind?: TicketOptionKind_bool_exp | null;
+  _and?: TicketOption_bool_exp[] | null;
+  _not?: TicketOption_bool_exp | null;
+  _or?: TicketOption_bool_exp[] | null;
+  capacity?: Int_comparison_exp | null;
+  created_at?: timestamptz_comparison_exp | null;
+  description?: String_comparison_exp | null;
+  freeConfirmed?: Boolean_comparison_exp | null;
+  hidden?: Boolean_comparison_exp | null;
+  id?: Int_comparison_exp | null;
+  inCheckoutCount?: Int_comparison_exp | null;
+  kind?: TicketOptionKind_enum_comparison_exp | null;
+  name?: String_comparison_exp | null;
+  onlyWith?: jsonb_comparison_exp | null;
+  price?: Int_comparison_exp | null;
+  soldCount?: Int_comparison_exp | null;
+  sortOrder?: Int_comparison_exp | null;
+  stripePriceId?: String_comparison_exp | null;
+  stripeProductId?: String_comparison_exp | null;
+  ticketId?: Int_comparison_exp | null;
+  updated_at?: timestamptz_comparison_exp | null;
+  vat?: String_comparison_exp | null;
+}
+
+/**
+ * delete the field or element with specified path (for JSON arrays, negative integers count from the end)
+ */
+export interface TicketOption_delete_at_path_input {
+  onlyWith?: string[] | null;
+}
+
+/**
+ * delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
+ */
+export interface TicketOption_delete_elem_input {
+  onlyWith?: number | null;
+}
+
+/**
+ * delete key/value pair or string element. key/value pairs are matched based on their key value
+ */
+export interface TicketOption_delete_key_input {
+  onlyWith?: string | null;
+}
+
+/**
+ * input type for incrementing numeric columns in table "TicketOption"
+ */
+export interface TicketOption_inc_input {
+  capacity?: number | null;
+  id?: number | null;
+  price?: number | null;
+  sortOrder?: number | null;
+  ticketId?: number | null;
+}
+
+/**
+ * input type for inserting data into table "TicketOption"
+ */
+export interface TicketOption_insert_input {
+  Ticket?: Ticket_obj_rel_insert_input | null;
+  TicketOptionKind?: TicketOptionKind_obj_rel_insert_input | null;
+  capacity?: number | null;
+  created_at?: any | null;
+  description?: string | null;
+  freeConfirmed?: boolean | null;
+  hidden?: boolean | null;
+  id?: number | null;
+  kind?: TicketOptionKind_enum | null;
+  name?: string | null;
+  onlyWith?: any | null;
+  price?: number | null;
+  sortOrder?: number | null;
+  stripePriceId?: string | null;
+  stripeProductId?: string | null;
+  ticketId?: number | null;
+  updated_at?: any | null;
+  vat?: string | null;
+}
+
+/**
+ * order by max() on columns of table "TicketOption"
+ */
+export interface TicketOption_max_order_by {
+  capacity?: order_by | null;
+  created_at?: order_by | null;
+  description?: order_by | null;
+  id?: order_by | null;
+  name?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  stripePriceId?: order_by | null;
+  stripeProductId?: order_by | null;
+  ticketId?: order_by | null;
+  updated_at?: order_by | null;
+  vat?: order_by | null;
+}
+
+/**
+ * order by min() on columns of table "TicketOption"
+ */
+export interface TicketOption_min_order_by {
+  capacity?: order_by | null;
+  created_at?: order_by | null;
+  description?: order_by | null;
+  id?: order_by | null;
+  name?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  stripePriceId?: order_by | null;
+  stripeProductId?: order_by | null;
+  ticketId?: order_by | null;
+  updated_at?: order_by | null;
+  vat?: order_by | null;
+}
+
+/**
+ * input type for inserting object relation for remote table "TicketOption"
+ */
+export interface TicketOption_obj_rel_insert_input {
+  data: TicketOption_insert_input;
+  on_conflict?: TicketOption_on_conflict | null;
+}
+
+/**
+ * on_conflict condition type for table "TicketOption"
+ */
+export interface TicketOption_on_conflict {
+  constraint: TicketOption_constraint;
+  update_columns: TicketOption_update_column[];
+  where?: TicketOption_bool_exp | null;
+}
+
+/**
+ * Ordering options when selecting data from "TicketOption".
+ */
+export interface TicketOption_order_by {
+  Ticket?: Ticket_order_by | null;
+  TicketOptionKind?: TicketOptionKind_order_by | null;
+  capacity?: order_by | null;
+  created_at?: order_by | null;
+  description?: order_by | null;
+  freeConfirmed?: order_by | null;
+  hidden?: order_by | null;
+  id?: order_by | null;
+  inCheckoutCount?: order_by | null;
+  kind?: order_by | null;
+  name?: order_by | null;
+  onlyWith?: order_by | null;
+  price?: order_by | null;
+  soldCount?: order_by | null;
+  sortOrder?: order_by | null;
+  stripePriceId?: order_by | null;
+  stripeProductId?: order_by | null;
+  ticketId?: order_by | null;
+  updated_at?: order_by | null;
+  vat?: order_by | null;
+}
+
+/**
+ * prepend existing jsonb value of filtered columns with new jsonb value
+ */
+export interface TicketOption_prepend_input {
+  onlyWith?: any | null;
+}
+
+/**
+ * input type for updating data in table "TicketOption"
+ */
+export interface TicketOption_set_input {
+  capacity?: number | null;
+  created_at?: any | null;
+  description?: string | null;
+  freeConfirmed?: boolean | null;
+  hidden?: boolean | null;
+  id?: number | null;
+  kind?: TicketOptionKind_enum | null;
+  name?: string | null;
+  onlyWith?: any | null;
+  price?: number | null;
+  sortOrder?: number | null;
+  stripePriceId?: string | null;
+  stripeProductId?: string | null;
+  ticketId?: number | null;
+  updated_at?: any | null;
+  vat?: string | null;
+}
+
+/**
+ * order by stddev() on columns of table "TicketOption"
+ */
+export interface TicketOption_stddev_order_by {
+  capacity?: order_by | null;
+  id?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * order by stddev_pop() on columns of table "TicketOption"
+ */
+export interface TicketOption_stddev_pop_order_by {
+  capacity?: order_by | null;
+  id?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * order by stddev_samp() on columns of table "TicketOption"
+ */
+export interface TicketOption_stddev_samp_order_by {
+  capacity?: order_by | null;
+  id?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * order by sum() on columns of table "TicketOption"
+ */
+export interface TicketOption_sum_order_by {
+  capacity?: order_by | null;
+  id?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+export interface TicketOption_updates {
+  _append?: TicketOption_append_input | null;
+  _delete_at_path?: TicketOption_delete_at_path_input | null;
+  _delete_elem?: TicketOption_delete_elem_input | null;
+  _delete_key?: TicketOption_delete_key_input | null;
+  _inc?: TicketOption_inc_input | null;
+  _prepend?: TicketOption_prepend_input | null;
+  _set?: TicketOption_set_input | null;
+  where: TicketOption_bool_exp;
+}
+
+/**
+ * order by var_pop() on columns of table "TicketOption"
+ */
+export interface TicketOption_var_pop_order_by {
+  capacity?: order_by | null;
+  id?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * order by var_samp() on columns of table "TicketOption"
+ */
+export interface TicketOption_var_samp_order_by {
+  capacity?: order_by | null;
+  id?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * order by variance() on columns of table "TicketOption"
+ */
+export interface TicketOption_variance_order_by {
+  capacity?: order_by | null;
+  id?: order_by | null;
+  price?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * Boolean expression to filter rows from the table "TicketQuestionType". All fields are combined with a logical 'AND'.
+ */
+export interface TicketQuestionType_bool_exp {
+  TicketQuestions?: TicketQuestion_bool_exp | null;
+  TicketQuestions_aggregate?: TicketQuestion_aggregate_bool_exp | null;
+  _and?: TicketQuestionType_bool_exp[] | null;
+  _not?: TicketQuestionType_bool_exp | null;
+  _or?: TicketQuestionType_bool_exp[] | null;
+  comment?: String_comparison_exp | null;
+  value?: String_comparison_exp | null;
+}
+
+/**
+ * Boolean expression to compare columns of type "TicketQuestionType_enum". All fields are combined with logical 'AND'.
+ */
+export interface TicketQuestionType_enum_comparison_exp {
+  _eq?: TicketQuestionType_enum | null;
+  _in?: TicketQuestionType_enum[] | null;
+  _is_null?: boolean | null;
+  _neq?: TicketQuestionType_enum | null;
+  _nin?: TicketQuestionType_enum[] | null;
+}
+
+/**
+ * input type for inserting data into table "TicketQuestionType"
+ */
+export interface TicketQuestionType_insert_input {
+  TicketQuestions?: TicketQuestion_arr_rel_insert_input | null;
+  comment?: string | null;
+  value?: string | null;
+}
+
+/**
+ * input type for inserting object relation for remote table "TicketQuestionType"
+ */
+export interface TicketQuestionType_obj_rel_insert_input {
+  data: TicketQuestionType_insert_input;
+  on_conflict?: TicketQuestionType_on_conflict | null;
+}
+
+/**
+ * on_conflict condition type for table "TicketQuestionType"
+ */
+export interface TicketQuestionType_on_conflict {
+  constraint: TicketQuestionType_constraint;
+  update_columns: TicketQuestionType_update_column[];
+  where?: TicketQuestionType_bool_exp | null;
+}
+
+export interface TicketQuestion_aggregate_bool_exp {
+  bool_and?: TicketQuestion_aggregate_bool_exp_bool_and | null;
+  bool_or?: TicketQuestion_aggregate_bool_exp_bool_or | null;
+  count?: TicketQuestion_aggregate_bool_exp_count | null;
+}
+
+export interface TicketQuestion_aggregate_bool_exp_bool_and {
+  arguments: TicketQuestion_select_column_TicketQuestion_aggregate_bool_exp_bool_and_arguments_columns;
+  distinct?: boolean | null;
+  filter?: TicketQuestion_bool_exp | null;
+  predicate: Boolean_comparison_exp;
+}
+
+export interface TicketQuestion_aggregate_bool_exp_bool_or {
+  arguments: TicketQuestion_select_column_TicketQuestion_aggregate_bool_exp_bool_or_arguments_columns;
+  distinct?: boolean | null;
+  filter?: TicketQuestion_bool_exp | null;
+  predicate: Boolean_comparison_exp;
+}
+
+export interface TicketQuestion_aggregate_bool_exp_count {
+  arguments?: TicketQuestion_select_column[] | null;
+  distinct?: boolean | null;
+  filter?: TicketQuestion_bool_exp | null;
+  predicate: Int_comparison_exp;
+}
+
+/**
+ * order by aggregate values of table "TicketQuestion"
+ */
+export interface TicketQuestion_aggregate_order_by {
+  avg?: TicketQuestion_avg_order_by | null;
+  count?: order_by | null;
+  max?: TicketQuestion_max_order_by | null;
+  min?: TicketQuestion_min_order_by | null;
+  stddev?: TicketQuestion_stddev_order_by | null;
+  stddev_pop?: TicketQuestion_stddev_pop_order_by | null;
+  stddev_samp?: TicketQuestion_stddev_samp_order_by | null;
+  sum?: TicketQuestion_sum_order_by | null;
+  var_pop?: TicketQuestion_var_pop_order_by | null;
+  var_samp?: TicketQuestion_var_samp_order_by | null;
+  variance?: TicketQuestion_variance_order_by | null;
+}
+
+/**
+ * append existing jsonb value of filtered columns with new jsonb value
+ */
+export interface TicketQuestion_append_input {
+  choices?: any | null;
+  onlyWith?: any | null;
+}
+
+/**
+ * input type for inserting array relation for remote table "TicketQuestion"
+ */
+export interface TicketQuestion_arr_rel_insert_input {
+  data: TicketQuestion_insert_input[];
+  on_conflict?: TicketQuestion_on_conflict | null;
+}
+
+/**
+ * order by avg() on columns of table "TicketQuestion"
+ */
+export interface TicketQuestion_avg_order_by {
+  id?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * Boolean expression to filter rows from the table "TicketQuestion". All fields are combined with a logical 'AND'.
+ */
+export interface TicketQuestion_bool_exp {
+  Ticket?: Ticket_bool_exp | null;
+  TicketQuestionType?: TicketQuestionType_bool_exp | null;
+  _and?: TicketQuestion_bool_exp[] | null;
+  _not?: TicketQuestion_bool_exp | null;
+  _or?: TicketQuestion_bool_exp[] | null;
+  choices?: jsonb_comparison_exp | null;
+  created_at?: timestamptz_comparison_exp | null;
+  id?: Int_comparison_exp | null;
+  label?: String_comparison_exp | null;
+  onlyWith?: jsonb_comparison_exp | null;
+  required?: Boolean_comparison_exp | null;
+  sortOrder?: Int_comparison_exp | null;
+  ticketId?: Int_comparison_exp | null;
+  type?: TicketQuestionType_enum_comparison_exp | null;
+  updated_at?: timestamptz_comparison_exp | null;
+}
+
+/**
+ * delete the field or element with specified path (for JSON arrays, negative integers count from the end)
+ */
+export interface TicketQuestion_delete_at_path_input {
+  choices?: string[] | null;
+  onlyWith?: string[] | null;
+}
+
+/**
+ * delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
+ */
+export interface TicketQuestion_delete_elem_input {
+  choices?: number | null;
+  onlyWith?: number | null;
+}
+
+/**
+ * delete key/value pair or string element. key/value pairs are matched based on their key value
+ */
+export interface TicketQuestion_delete_key_input {
+  choices?: string | null;
+  onlyWith?: string | null;
+}
+
+/**
+ * input type for incrementing numeric columns in table "TicketQuestion"
+ */
+export interface TicketQuestion_inc_input {
+  id?: number | null;
+  sortOrder?: number | null;
+  ticketId?: number | null;
+}
+
+/**
+ * input type for inserting data into table "TicketQuestion"
+ */
+export interface TicketQuestion_insert_input {
+  Ticket?: Ticket_obj_rel_insert_input | null;
+  TicketQuestionType?: TicketQuestionType_obj_rel_insert_input | null;
+  choices?: any | null;
+  created_at?: any | null;
+  id?: number | null;
+  label?: string | null;
+  onlyWith?: any | null;
+  required?: boolean | null;
+  sortOrder?: number | null;
+  ticketId?: number | null;
+  type?: TicketQuestionType_enum | null;
+  updated_at?: any | null;
+}
+
+/**
+ * order by max() on columns of table "TicketQuestion"
+ */
+export interface TicketQuestion_max_order_by {
+  created_at?: order_by | null;
+  id?: order_by | null;
+  label?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+  updated_at?: order_by | null;
+}
+
+/**
+ * order by min() on columns of table "TicketQuestion"
+ */
+export interface TicketQuestion_min_order_by {
+  created_at?: order_by | null;
+  id?: order_by | null;
+  label?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+  updated_at?: order_by | null;
+}
+
+/**
+ * on_conflict condition type for table "TicketQuestion"
+ */
+export interface TicketQuestion_on_conflict {
+  constraint: TicketQuestion_constraint;
+  update_columns: TicketQuestion_update_column[];
+  where?: TicketQuestion_bool_exp | null;
+}
+
+/**
+ * prepend existing jsonb value of filtered columns with new jsonb value
+ */
+export interface TicketQuestion_prepend_input {
+  choices?: any | null;
+  onlyWith?: any | null;
+}
+
+/**
+ * input type for updating data in table "TicketQuestion"
+ */
+export interface TicketQuestion_set_input {
+  choices?: any | null;
+  created_at?: any | null;
+  id?: number | null;
+  label?: string | null;
+  onlyWith?: any | null;
+  required?: boolean | null;
+  sortOrder?: number | null;
+  ticketId?: number | null;
+  type?: TicketQuestionType_enum | null;
+  updated_at?: any | null;
+}
+
+/**
+ * order by stddev() on columns of table "TicketQuestion"
+ */
+export interface TicketQuestion_stddev_order_by {
+  id?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * order by stddev_pop() on columns of table "TicketQuestion"
+ */
+export interface TicketQuestion_stddev_pop_order_by {
+  id?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * order by stddev_samp() on columns of table "TicketQuestion"
+ */
+export interface TicketQuestion_stddev_samp_order_by {
+  id?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * order by sum() on columns of table "TicketQuestion"
+ */
+export interface TicketQuestion_sum_order_by {
+  id?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+export interface TicketQuestion_updates {
+  _append?: TicketQuestion_append_input | null;
+  _delete_at_path?: TicketQuestion_delete_at_path_input | null;
+  _delete_elem?: TicketQuestion_delete_elem_input | null;
+  _delete_key?: TicketQuestion_delete_key_input | null;
+  _inc?: TicketQuestion_inc_input | null;
+  _prepend?: TicketQuestion_prepend_input | null;
+  _set?: TicketQuestion_set_input | null;
+  where: TicketQuestion_bool_exp;
+}
+
+/**
+ * order by var_pop() on columns of table "TicketQuestion"
+ */
+export interface TicketQuestion_var_pop_order_by {
+  id?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * order by var_samp() on columns of table "TicketQuestion"
+ */
+export interface TicketQuestion_var_samp_order_by {
+  id?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * order by variance() on columns of table "TicketQuestion"
+ */
+export interface TicketQuestion_variance_order_by {
+  id?: order_by | null;
+  sortOrder?: order_by | null;
+  ticketId?: order_by | null;
+}
+
+/**
+ * Boolean expression to filter rows from the table "Ticket". All fields are combined with a logical 'AND'.
+ */
+export interface Ticket_bool_exp {
+  Course?: Course_bool_exp | null;
+  Program?: Program_bool_exp | null;
+  TicketOptions?: TicketOption_bool_exp | null;
+  TicketOptions_aggregate?: TicketOption_aggregate_bool_exp | null;
+  TicketQuestions?: TicketQuestion_bool_exp | null;
+  TicketQuestions_aggregate?: TicketQuestion_aggregate_bool_exp | null;
+  _and?: Ticket_bool_exp[] | null;
+  _not?: Ticket_bool_exp | null;
+  _or?: Ticket_bool_exp[] | null;
+  courseId?: Int_comparison_exp | null;
+  created_at?: timestamptz_comparison_exp | null;
+  id?: Int_comparison_exp | null;
+  maxPerOrder?: Int_comparison_exp | null;
+  programId?: Int_comparison_exp | null;
+  updated_at?: timestamptz_comparison_exp | null;
+}
+
+/**
+ * input type for inserting data into table "Ticket"
+ */
+export interface Ticket_insert_input {
+  Course?: Course_obj_rel_insert_input | null;
+  Program?: Program_obj_rel_insert_input | null;
+  TicketOptions?: TicketOption_arr_rel_insert_input | null;
+  TicketQuestions?: TicketQuestion_arr_rel_insert_input | null;
+  courseId?: number | null;
+  created_at?: any | null;
+  id?: number | null;
+  maxPerOrder?: number | null;
+  programId?: number | null;
+  updated_at?: any | null;
+}
+
+/**
+ * input type for inserting object relation for remote table "Ticket"
+ */
+export interface Ticket_obj_rel_insert_input {
+  data: Ticket_insert_input;
+  on_conflict?: Ticket_on_conflict | null;
+}
+
+/**
+ * on_conflict condition type for table "Ticket"
+ */
+export interface Ticket_on_conflict {
+  constraint: Ticket_constraint;
+  update_columns: Ticket_update_column[];
+  where?: Ticket_bool_exp | null;
+}
+
+/**
+ * Ordering options when selecting data from "Ticket".
+ */
+export interface Ticket_order_by {
+  Course?: Course_order_by | null;
+  Program?: Program_order_by | null;
+  TicketOptions_aggregate?: TicketOption_aggregate_order_by | null;
+  TicketQuestions_aggregate?: TicketQuestion_aggregate_order_by | null;
+  courseId?: order_by | null;
+  created_at?: order_by | null;
+  id?: order_by | null;
+  maxPerOrder?: order_by | null;
+  programId?: order_by | null;
+  updated_at?: order_by | null;
 }
 
 /**
@@ -16092,6 +17064,21 @@ export interface Weekday_order_by {
  * Boolean expression to compare columns of type "_int4". All fields are combined with logical 'AND'.
  */
 export interface _int4_comparison_exp {
+  _eq?: any | null;
+  _gt?: any | null;
+  _gte?: any | null;
+  _in?: any[] | null;
+  _is_null?: boolean | null;
+  _lt?: any | null;
+  _lte?: any | null;
+  _neq?: any | null;
+  _nin?: any[] | null;
+}
+
+/**
+ * Boolean expression to compare columns of type "_text". All fields are combined with logical 'AND'.
+ */
+export interface _text_comparison_exp {
   _eq?: any | null;
   _gt?: any | null;
   _gte?: any | null;

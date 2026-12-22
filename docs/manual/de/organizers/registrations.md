@@ -20,6 +20,8 @@ Bei einem Kurs mit Bewerbung bewertest Du jede Bewerbung in der Spalte **Beurtei
 
 Die Bewertung allein verschickt nichts. Du entscheidest, wann die Bewerber:innen informiert werden.
 
+Bei Kursen mit Bewerbung und Zahlung kannst Du bewerten, aber nicht einladen oder ablehnen: siehe [Bewerbungen mit Zahlung](paid-applications.md).
+
 ## Einladungen und Absagen senden
 
 Klicke auf **Einladungen und Ablehnungen nach Bewertung senden**. Grün bewertete Bewerbungen bekommen eine Einladung, rot bewertete eine Absage, sofern noch nicht über sie entschieden wurde. Alternativ wählst Du Personen aus und klickst auf **Ausgewählte einladen (grüne Bewertung)** oder **Ausgewählte ablehnen (rote Bewertung)**.

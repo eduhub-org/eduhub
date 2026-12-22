@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { AddParticipantsForm, canSearchAccounts } from '../AddParticipantsForm';
-import { CourseEnrollmentStatus_enum } from '../../../../../__generated__/globalTypes';
+import { CourseEnrollmentStatus_enum, CourseRegistrationType_enum } from '../../../../../__generated__/globalTypes';
 
 const mockInsert = jest.fn();
 const mockGuestFormProps = jest.fn();
@@ -114,6 +114,20 @@ describe('AddParticipantsForm, confirming only (from the name-tag dialog)', () =
   it('still offers the status choice in the Applications tab', () => {
     renderForm();
     expect(screen.getByRole('radiogroup', { name: 'status_label' })).toBeInTheDocument();
+  });
+
+  it('offers applied and invited on a free application course', () => {
+    renderForm({ registrationType: CourseRegistrationType_enum.APPROVAL_WITH_INPUT });
+    expect(screen.getByRole('radio', { name: 'add_as_applied' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'add_as_invited' })).toBeInTheDocument();
+  });
+
+  it('adds people to an application with payment as confirmed, without payment, never as invited', () => {
+    renderForm({ registrationType: CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT });
+    expect(screen.queryByRole('radio', { name: 'add_as_applied' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'add_as_invited' })).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'add_as_confirmed' })).toBeChecked();
+    expect(screen.getByText('add_paid_no_payment_hint')).toBeInTheDocument();
   });
 });
 

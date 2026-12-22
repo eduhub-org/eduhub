@@ -198,7 +198,7 @@ export const ApplicationDetails: FC<Props> = ({
   const decision = (hasRating || expandNext) && (
     <div
       className={`space-y-3 border-t border-table-divider bg-bg-secondary p-4 md:px-6 [grid-area:decision] ${
-        sideHasRating ? 'lg:border-l lg:border-t-0 lg:px-5 lg:pt-5 lg:pb-5' : 'lg:hidden'
+        sideHasRating ? 'lg:border-l lg:border-t-0 lg:px-5 lg:pt-5 lg:pb-5' : hasRating ? '' : 'lg:hidden'
       }`}
     >
       {hasRating && (

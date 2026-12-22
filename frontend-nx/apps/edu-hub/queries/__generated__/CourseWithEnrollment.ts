@@ -651,7 +651,7 @@ export interface CourseWithEnrollment_Course_by_pk_CourseEnrollments {
    */
   cancellationRequestedAt: any | null;
   /**
-   * A computed field, executes function "course_enrollment_is_paid"
+   * Whether money was taken for this enrollment, also when someone else bought its Ticket
    */
   isPaid: boolean | null;
 }
@@ -741,7 +741,7 @@ export interface CourseWithEnrollment_Course_by_pk {
    */
   publicParticipantCount: any | null;
   /**
-   * A computed field, executes function "course_waitlist_count"
+   * People on the waitlist of a course (preview enrollments excluded). Free places are reserved for them: new registrations need maxParticipants > active participants + this count.
    */
   waitlistCount: any | null;
   /**

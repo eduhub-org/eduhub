@@ -1,4 +1,5 @@
 import {
+  canBuyTickets,
   centsToEuroInput,
   coursesWithTicketProblems,
   sellsTickets,
@@ -102,24 +103,39 @@ describe('tierPriceSummary', () => {
 });
 
 describe('coursesWithTicketProblems', () => {
-  it('names the courses whose Ticket blocks publishing; a course without a Ticket is not checked', () => {
+  const direct = (id: number) => ({ id, registrationType: 'DIRECT_CONFIRMATION' });
+  const paidApplication = (id: number) => ({ id, registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT' });
+
+  it('names the courses whose Ticket blocks publishing; direct registration without a Ticket is not checked', () => {
     const tickets = [
       { courseId: 1, maxPerOrder: 10, TicketOptions: [row()] },
       { courseId: 2, maxPerOrder: 10, TicketOptions: [] },
       { courseId: 3, maxPerOrder: 10, TicketOptions: [row(), row({ id: 2, price: 0 })] },
     ];
-    expect(coursesWithTicketProblems(tickets)).toEqual([2, 3]);
+    expect(coursesWithTicketProblems([direct(1), direct(2), direct(3), direct(4)], tickets)).toEqual([2, 3]);
+  });
+
+  it('blocks an application with payment that has no Ticket: nobody could apply', () => {
+    const tickets = [{ courseId: 1, maxPerOrder: 10, TicketOptions: [row()] }];
+    expect(coursesWithTicketProblems([paidApplication(1), paidApplication(2)], tickets)).toEqual([2]);
+  });
+
+  it('ignores the unfinished Ticket of a course switched back to a free application', () => {
+    const tickets = [{ courseId: 1, maxPerOrder: 10, TicketOptions: [] }];
+    expect(coursesWithTicketProblems([{ id: 1, registrationType: 'APPROVAL_WITH_INPUT' }], tickets)).toEqual([]);
   });
 });
 
-describe('sellsTickets', () => {
+describe('sellsTickets and canBuyTickets', () => {
   it.each([
-    ['DIRECT_CONFIRMATION', true],
-    ['DIRECT_WITH_INPUT_AND_PAYMENT', true],
-    ['APPROVAL_WITH_INPUT', false],
-    ['EXTERNAL_REGISTRATION', false],
-    [null, false],
-  ])('%p → %p', (type, expected) => {
-    expect(sellsTickets(type)).toBe(expected);
+    ['DIRECT_CONFIRMATION', true, true],
+    ['DIRECT_WITH_INPUT_AND_PAYMENT', true, true],
+    ['APPROVAL_WITH_INPUT_AND_PAYMENT', true, false], // buying follows with #2361
+    ['APPROVAL_WITH_INPUT', false, false],
+    ['EXTERNAL_REGISTRATION', false, false],
+    [null, false, false],
+  ])('%p → sells %p, can be bought %p', (type, sells, canBuy) => {
+    expect(sellsTickets(type)).toBe(sells);
+    expect(canBuyTickets(type)).toBe(canBuy);
   });
 });

@@ -535,7 +535,7 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
               variables: { courseIds: unpublished.map((course) => course.id) },
             });
             if (error || !data) throw error ?? new Error('Could not load the Tickets');
-            const blocked = coursesWithTicketProblems(data.Ticket);
+            const blocked = coursesWithTicketProblems(unpublished, data.Ticket);
             if (blocked.length > 0) {
               setErrorMessage(
                 t(`notifications.publish_requires_ticket.${messageKey}`, {

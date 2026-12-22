@@ -290,6 +290,8 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
     ? getRegistrationTypeConfig(course.registrationType)
     : null;
   const requiresPayment = registrationConfig?.requiresPayment ?? false;
+  // An application with payment never costs the base price, only what its Ticket says (#2339).
+  const requiresApproval = registrationConfig?.requiresApproval ?? false;
 
   // Map CourseAddonMappings to AddonItem format for PricingSummary
   const addonItems = course.CourseAddonMappings?.map((mapping) => ({
@@ -400,7 +402,7 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
                       <CurrentDegreeCourses degreeCourses={course.DegreeCourses} />
                     )}
                     {/* A course with Ticket Tiers lists their prices in its facts instead (ADR 0015). */}
-                    {!!(requiresPayment && !(course.Ticket?.TicketOptions?.length) && (course.basePrice || course.basePrice === 0 || course.basePrice === null || addonItems.length > 0)) && (
+                    {!!(requiresPayment && !requiresApproval && !(course.Ticket?.TicketOptions?.length) && (course.basePrice || course.basePrice === 0 || course.basePrice === null || addonItems.length > 0)) && (
                       <div>
                         <span className="text-3xl font-semibold block mb-6">{tCoursePage('pricing_section_title')}</span>
                         <PricingSummary

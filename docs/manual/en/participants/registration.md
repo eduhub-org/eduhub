@@ -28,6 +28,10 @@ Your application is now under review. The course page says **Your application is
 
 The Organizers then decide. When they accept you, you get an **invitation** that you have to confirm by a deadline. See [Invitations and the waitlist](invitations-and-waitlist.md). If you are not accepted, the course page says **Unfortunately, your application has been rejected** and you get an email.
 
+## Applying with payment
+
+Some courses take applications together with payment: you will choose a Ticket and pay when you apply. This is not possible yet. The course page shows the prices and says **Applications for this offering can't be submitted yet.**
+
 ## After registering directly
 
 Your registration is confirmed straight away and you get a confirmation email. When the course starts, the course page shows the buttons to the course chat and the online meeting, if the course has them.

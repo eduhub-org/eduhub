@@ -67,6 +67,7 @@ const GET_COURSE = `
       contentDescriptionField2
       coverImage
       coverImageCredits
+      registrationType
       basePrice
       cost
       published

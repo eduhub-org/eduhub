@@ -6,7 +6,7 @@ import { Course_Course_by_pk } from '../../../../queries/__generated__/Course';
 import { CourseWithEnrollment_Course_by_pk_CourseEnrollments } from '../../../../queries/__generated__/CourseWithEnrollment';
 import { useIsLoggedIn } from '../../../../hooks/authentication';
 import { useTranslations } from 'next-intl';
-import { sellsTickets } from '../../../../helpers/ticket';
+import { canBuyTickets, sellsTickets } from '../../../../helpers/ticket';
 import { DialogShell } from '../../../common/dialogs/DialogShell';
 import { TicketPurchase } from '../TicketPurchase';
 
@@ -71,6 +71,7 @@ export const Registration: FC<RegistrationProps> = ({
   const isLoggedIn = useIsLoggedIn();
   const tGuest = useTranslations('guest');
   const tTicket = useTranslations('ticketPurchase');
+  const tCourse = useTranslations('course');
   const [isGuestModalOpen, setIsGuestModalOpen] = useState(false);
   const [isTicketOpen, setIsTicketOpen] = useState(false);
   const openTicket = useCallback(() => setIsTicketOpen(true), []);
@@ -91,7 +92,7 @@ export const Registration: FC<RegistrationProps> = ({
   // instead of the registration form, for visitors too (they log in there). Joining the waitlist
   // of a full course stays as it is. Courses without a Ticket keep the flow below untouched.
   const sellsTicket =
-    sellsTickets(course.registrationType) &&
+    canBuyTickets(course.registrationType) &&
     !course.externalRegistrationLink &&
     (course.Ticket?.TicketOptions?.length ?? 0) > 0;
   const buysTicket = sellsTicket && !isCourseFull;
@@ -100,6 +101,10 @@ export const Registration: FC<RegistrationProps> = ({
       <TicketPurchase courseId={course.id} />
     </DialogShell>
   ) : null;
+
+  // An application with payment is made by buying a Ticket, which follows with #2361. Until then
+  // the page offers no way in at all: not the application form, the waitlist or a checkout.
+  const isNotOpenYet = sellsTickets(course.registrationType) && !canBuyTickets(course.registrationType);
 
   const canRegisterAsGuest =
     !sellsTicket &&
@@ -122,6 +127,7 @@ export const Registration: FC<RegistrationProps> = ({
   // (course_enrollment_guard_participant_changes).
   const canRegisterAgain =
     courseEnrollment?.status === CourseEnrollmentStatus_enum.CANCELLED &&
+    !isNotOpenYet &&
     !isRegistrationClosed(course.applicationEnd);
 
   if (courseEnrollment && canRegisterAgain) {
@@ -157,12 +163,14 @@ export const Registration: FC<RegistrationProps> = ({
     // An invitation to a paid course - someone moved up from the waitlist - is accepted by paying
     // through the same checkout as a registration, for the place it holds.
     const canPayInvitation =
+      !isNotOpenYet &&
       registrationHandler.config.requiresPayment &&
       courseEnrollment.status === CourseEnrollmentStatus_enum.INVITED &&
       !isInvitationExpired(courseEnrollment.invitationExpirationDate);
     // A paid registration that never reached the checkout (the tab was closed first) has no
     // invoice yet; it continues to the checkout the same way a failed payment is retried.
     const canResumeUnpaidRegistration =
+      !isNotOpenYet &&
       (registrationHandler.config.requiresPayment || sellsTicket) &&
       courseEnrollment.status === CourseEnrollmentStatus_enum.APPLIED &&
       !hasPaidInvoice(courseEnrollment.Invoices);
@@ -174,7 +182,7 @@ export const Registration: FC<RegistrationProps> = ({
         <RegistrationStatus 
           courseEnrollment={courseEnrollment} 
           course={course}
-          onRetryPayment={canRetryPayment(courseEnrollment.Invoices) || canResumeUnpaidRegistration
+          onRetryPayment={(!isNotOpenYet && canRetryPayment(courseEnrollment.Invoices)) || canResumeUnpaidRegistration
             ? () => resumePayment(courseEnrollment.id)
             : undefined
           }
@@ -205,6 +213,10 @@ export const Registration: FC<RegistrationProps> = ({
         />
       </div>
     );
+  }
+
+  if (isNotOpenYet && !isRegistrationClosed(course.applicationEnd)) {
+    return <p className="text-label-secondary">{tCourse('registration.paid_applications_not_open')}</p>;
   }
 
   // If not logged in: for external link registration, open link directly; otherwise prompt login

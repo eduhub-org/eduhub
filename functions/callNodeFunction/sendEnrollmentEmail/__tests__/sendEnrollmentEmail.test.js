@@ -115,6 +115,7 @@ describe('registration confirmation templates', () => {
     ['REGISTERED', 'GUEST', 'DIRECT_CONFIRMATION', 'REGISTRATION_CONFIRMED'],
     ['REGISTERED', 'GUEST', 'DIRECT_WITH_INPUT', 'REGISTRATION_CONFIRMED'],
     ['CONFIRMED', 'ACTIVE', 'APPROVAL_WITH_INPUT', 'APPLICATION_CONFIRMED'],
+    ['CONFIRMED', 'ACTIVE', 'APPROVAL_WITH_INPUT_AND_PAYMENT', 'APPLICATION_CONFIRMED'],
   ])('%s / %s / %s queues %s', async (status, userStatus, registrationType, templateType) => {
     await checkMail({ status, userStatus, registrationType, templateType });
   });
@@ -176,12 +177,15 @@ describe('registration confirmation templates', () => {
     expect(mail.attachments).toBeNull();
   });
 
-  it('asks for payment when inviting on a paid course', async () => {
-    await checkMail({
-      status: 'INVITED', userStatus: 'ACTIVE', registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT',
-      templateType: 'WAITLIST_PROMOTED_PAYMENT', oldStatus: 'WAITLIST',
-    });
-  });
+  it.each(['DIRECT_CONFIRMATION_AND_PAYMENT', 'APPROVAL_WITH_INPUT_AND_PAYMENT'])(
+    'asks for payment when inviting on a paid course (%s)',
+    async (registrationType) => {
+      await checkMail({
+        status: 'INVITED', userStatus: 'ACTIVE', registrationType,
+        templateType: 'WAITLIST_PROMOTED_PAYMENT', oldStatus: 'WAITLIST',
+      });
+    }
+  );
 
   it('invites from the waitlist with the promotion email', async () => {
     await checkMail({

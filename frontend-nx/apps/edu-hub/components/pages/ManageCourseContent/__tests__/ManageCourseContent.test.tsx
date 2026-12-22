@@ -23,14 +23,14 @@ jest.mock('../../../../hooks/authedQuery', () => ({
 }));
 jest.mock('../../../../hooks/authedMutation', () => ({ useRoleMutation: () => [jest.fn(), {}] }));
 // The tabs are not rendered while the course loads; keep their imports out of the test.
-jest.mock('../DescriptionTab', () => ({}));
+jest.mock('../DescriptionTab', () => ({ DescriptionTab: () => null }));
 jest.mock('../SessionsTab', () => ({}));
 jest.mock('../ApplicationsTab', () => ({}));
 jest.mock('../CourseParticipationsTab', () => ({}));
 jest.mock('../DegreeParticipationsTab', () => ({}));
-jest.mock('../ParticipantPreviewButton', () => ({}));
-jest.mock('../PublicEventNotice', () => ({}));
-jest.mock('../RausgegangenEventSection', () => ({}));
+jest.mock('../ParticipantPreviewButton', () => ({ ParticipantPreviewButton: () => null }));
+jest.mock('../PublicEventNotice', () => ({ PublicEventNotice: () => null }));
+jest.mock('../RausgegangenEventSection', () => ({ RausgegangenEventSection: () => null }));
 jest.mock('../InstructorConfidentialityGate', () => ({}));
 jest.mock('../../../../hooks/useCanonicalManageCoursePath', () => ({ useCanonicalManageCoursePath: jest.fn() }));
 
@@ -68,5 +68,24 @@ describe('ManageCourseContent', () => {
 
     expect(replace).not.toHaveBeenCalled();
     expect(managedCourseRequested()).toBe(false);
+  });
+
+  it.each([
+    ['APPROVAL_WITH_INPUT_AND_PAYMENT', true],
+    ['EXTERNAL_REGISTRATION', false],
+  ])('with a stored external link, %s has a Ticket tab: %p', (registrationType, hasTicketTab) => {
+    roles.admin = true;
+    const course = {
+      id: 42,
+      title: 'Course',
+      registrationType,
+      externalRegistrationLink: 'https://example.com',
+      CourseInstructors: [],
+      Program: { type: 'COURSES' },
+    };
+    useRoleQuery.mockReturnValue({ loading: false, data: { Course_by_pk: course }, error: undefined, refetch: jest.fn() } as never);
+    const { container } = render(<ManageCourseContent courseId={42} expectedSegment="course" />);
+    expect(/ticket/i.test(container.textContent ?? '')).toBe(hasTicketTab);
+    expect(/applications/.test(container.textContent ?? '')).toBe(hasTicketTab);
   });
 });
