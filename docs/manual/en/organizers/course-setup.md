@@ -38,7 +38,7 @@ On the **Description** tab of the course's manage page you fill in:
 
 Org Admins and Admins change further settings in the expanded row of the course under **Manage Courses**:
 
-- **Registration type**: switch on **External registration**, **Application process**, **Questionnaire** or **Payment**. An application process always includes a questionnaire and can't be combined with payment. The line **Registration type** sums up the result, for example "Direct Confirmation without Questionnaire".
+- **Registration type**: switch on **External registration**, **Application process**, **Questionnaire** or **Payment**. An application process always includes a questionnaire. Combined with payment, people pay when they apply: see [Applications with payment](paid-applications.md). The line **Registration type** sums up the result, for example "Direct Confirmation without Questionnaire".
 - **Pricing Settings** for paid courses, with the **Base Price (in cents)**.
 - **Participant chat**: whether the course has a course chat.
 - **Show available places on the offering's page**.
