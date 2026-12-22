@@ -11,6 +11,7 @@ import sendOrganizerAddedEmail from "./sendOrganizerAddedEmail/index.js";
 import sendInstructorCertificateEmail from "./sendInstructorCertificateEmail/index.js";
 import sendSpeakerAddedEmail from "./sendSpeakerAddedEmail/index.js";
 import sendCancellationRequestEmail from "./sendCancellationRequestEmail/index.js";
+import sendRefundFailedEmail from "./sendRefundFailedEmail/index.js";
 import sendSessionReminders from "./sendSessionReminders/index.js";
 import makeCertificatePublic from "./makeCertificatePublic/index.js";
 import createUser from "./createUser/index.js";
@@ -134,6 +135,7 @@ export const callNodeFunctionHandlers = {
   sendInstructorCertificateEmail,
   sendSpeakerAddedEmail,
   sendCancellationRequestEmail,
+  sendRefundFailedEmail,
   sendSessionReminders,
   getFormbricksResponses,
   syncFormbricksResponses,

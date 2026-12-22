@@ -945,6 +945,7 @@ custom_types:
     - name: RefundBlockReason
   input_objects:
     - name: AddonMappingInput
+    - name: RefundAmountInput
     - name: CourseInput
     - name: JobPostingBillingInput
     - name: PreviousSessionLocation

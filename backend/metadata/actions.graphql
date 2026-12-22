@@ -117,7 +117,18 @@ type Mutation {
     status: EnrollmentCancellationStatus!
     """Refund paid Tickets. A decline always refunds."""
     refund: Boolean!
+    """
+    What to refund per Ticket, in cents, when less than it cost: the organizer
+    keeps the rest as a cancellation fee. Tickets not listed get their full amount.
+    """
+    refundAmounts: [RefundAmountInput!]
   ): CancelEnrollmentsResult!
+}
+
+input RefundAmountInput {
+  enrollmentId: Int!
+  """Gross cents, from 0 (nothing back) to what the Ticket cost."""
+  amount: Int!
 }
 
 type Query {

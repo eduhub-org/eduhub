@@ -28,9 +28,32 @@ select_permissions:
         - amount
         - currency
         - status
+        - creditNoteNumber
+        - creditNotePdfUrl
         - created_at
         - updated_at
       filter:
         Order:
           userId:
             _eq: X-Hasura-User-Id
+event_triggers:
+  # Stripe reported a refund failed after accepting it (refund.updated): the
+  # organizers are mailed. A refund Stripe refuses at once is shown to the
+  # organizer who asked for it and needs no mail; the handler tells them apart
+  # by the status the row leaves.
+  - name: refund_failed_email
+    definition:
+      enable_manual: true
+      update:
+        columns:
+          - status
+    retry_conf:
+      interval_sec: 10
+      num_retries: 0
+      timeout_sec: 120
+    webhook_from_env: CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION
+    headers:
+      - name: Function-Name
+        value: sendRefundFailedEmail
+      - name: Hasura-Secret
+        value_from_env: HASURA_CLOUD_FUNCTION_SECRET

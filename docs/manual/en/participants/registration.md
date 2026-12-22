@@ -62,6 +62,10 @@ On courses where everyone who registers gets a place, you can buy Tickets for ot
 
 Each other person is registered under their name and email: with their account if they have one, otherwise as a guest without an account. Once the order is paid, they get an email saying that you registered them, with the date and place. If one of them is already registered, checking out tells you who.
 
+If one of them cancels their registration later, you get an email. Their money is not refunded automatically: the organizers decide on a refund under the cancellation terms, so contact them. A refund goes back to the payment method you paid with, and a credit note is issued for it.
+
+If a direct debit for the order bounces, every registration in it is cancelled, and each person gets an email that the payment failed.
+
 Once the payment is completed your place is confirmed, and your invoice comes by email. With a direct debit your place is confirmed straight away and the invoice is marked paid once the money has been collected. No place is held for you while you choose: only after **Continue to payment** is it kept for you, for about 30 minutes. If you cancel the payment or don't finish it in time, the place goes back on sale and you can buy again from the course page.
 
 ## When the course is full

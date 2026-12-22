@@ -340,3 +340,88 @@ async function checkMail({
   expect(mail.content.includes('/guest/manage?token=')).toBe(userStatus === 'GUEST');
   return mail;
 }
+
+// Refund follow-ups to #2338: the buyer hears when the person they bought for gives the Ticket up,
+// and a bounced debit is told as such.
+describe('Ticket given up or not paid', () => {
+  afterEach(() => jest.restoreAllMocks());
+  const BUYER = { id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', firstName: 'Bea', lastName: 'Buyer', email: 'bea@example.com', status: 'ACTIVE' };
+  const HOLDER_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+
+  /** Answers by operation name and returns the queued mails, by recipient. */
+  function fakeHasura({ status, orderStatus = 'COMPLETED', holderStatus = 'GUEST' }) {
+    const mails = [];
+    jest.spyOn(GraphQLClient.prototype, 'request').mockImplementation(async (document, variables) => {
+      const name = String(document).match(/\b(?:query|mutation)\s+(\w+)/)?.[1];
+      switch (name) {
+        case 'GetEnrollmentDetails':
+          return {
+            CourseEnrollment_by_pk: {
+              id: 1, status,
+              User: { id: HOLDER_ID, firstName: 'Gus', lastName: 'Guest', email: 'gus@example.com', status: holderStatus },
+              Course: { id: 101, title: 'Test event', registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', Sessions: [] },
+              Invoices: [], CourseEnrollmentAddons: [],
+              Order: { userId: BUYER.id, status: orderStatus, User: BUYER },
+            },
+          };
+        case 'GetEmailTemplate':
+          return { MailTemplate: [{ subject: `[${variables.type}]`, content: `<p>[User:FirstName]: [Refund:ParticipantName] [Order:BuyerName]</p>`, from: 'noreply@example.com' }] };
+        case 'GetAppSettings':
+          return { AppSettings: [{ timeZone: 'Europe/Berlin' }] };
+        case 'InsertMailLog':
+          mails.push(variables);
+          return { insert_MailLog_one: { id: mails.length } };
+        default:
+          throw new Error(`Unexpected operation ${name}`);
+      }
+    });
+    return mails;
+  }
+
+  const send = async (status, oldStatus, session) => {
+    process.env.GUEST_TOKEN_SECRET = 'test-guest-token-secret';
+    const { default: sendEnrollmentEmail } = await import('../index.js');
+    return sendEnrollmentEmail(
+      { body: { event: { op: 'UPDATE', session_variables: session, data: { new: { id: 1, status, userId: HOLDER_ID }, old: { id: 1, status: oldStatus } } } } },
+      mockLogger
+    );
+  };
+
+  it('tells the buyer when a guest cancels through the manage link', async () => {
+    const mails = fakeHasura({ status: 'CANCELLED' });
+
+    await send('CANCELLED', 'CONFIRMED', { 'x-hasura-role': 'admin' });
+
+    const toBuyer = mails.find((m) => m.to === BUYER.email);
+    expect(toBuyer).toMatchObject({ subject: '[TICKET_CANCELLED_BUYER_NOTICE]' });
+    expect(toBuyer.content).toContain('Bea: Gus Guest');
+    expect(mails.find((m) => m.to === 'gus@example.com')).toMatchObject({ subject: '[ENROLLMENT_CANCELLED]' });
+  });
+
+  it('tells the buyer when the holder cancels from their own session', async () => {
+    const mails = fakeHasura({ status: 'ABORTED' });
+    await send('ABORTED', 'CONFIRMED', { 'x-hasura-role': 'user', 'x-hasura-user-id': HOLDER_ID });
+    expect(mails.map((m) => m.to)).toContain(BUYER.email);
+  });
+
+  it('does not take a write without a user to an account holder for their cancellation', async () => {
+    const mails = fakeHasura({ status: 'CANCELLED', holderStatus: 'ACTIVE' });
+    await send('CANCELLED', 'CONFIRMED', { 'x-hasura-role': 'admin' });
+    expect(mails.map((m) => m.to)).toEqual(['gus@example.com']);
+  });
+
+  it('does not tell the buyer about an organizer cancelling', async () => {
+    const mails = fakeHasura({ status: 'CANCELLED' });
+    await send('CANCELLED', 'CONFIRMED', { 'x-hasura-role': 'admin', 'x-hasura-user-id': '22222222-2222-4222-8222-222222222222' });
+    expect(mails.map((m) => m.to)).toEqual(['gus@example.com']);
+  });
+
+  it('tells a person of a bounced debit that the payment failed, not that they aborted', async () => {
+    const mails = fakeHasura({ status: 'ABORTED', orderStatus: 'FAILED' });
+
+    await send('ABORTED', 'CONFIRMED', { 'x-hasura-role': 'admin' });
+
+    expect(mails).toEqual([expect.objectContaining({ to: 'gus@example.com', subject: '[TICKET_PAYMENT_FAILED]' })]);
+    expect(mails[0].content).toContain('Bea Buyer');
+  });
+});

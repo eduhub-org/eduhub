@@ -96,15 +96,19 @@ Drucke das PDF in **Originalgröße** (100 %), nicht „An Seite anpassen“, so
 
 ## Ein bezahltes Ticket mit Erstattung stornieren
 
-Wenn Du Registrierungen mit **Ausgewählte Registrierungen stornieren** stornierst, zeigt der Dialog, welche davon bezahlte Tickets sind und ihren Betrag. Ist das Kästchen **Das bezahlte Ticket erstatten** angehakt (Standard), zahlt EduHub über Stripe den vollen Betrag jedes Tickets an die ursprüngliche Zahlungsart zurück. Erstattet wird nur dieses Ticket: Andere Tickets desselben Kaufs bleiben gültig. Die Erstattung wird bei der Rechnung des Kaufs vermerkt; sind alle Tickets eines Kaufs erstattet, gilt die Rechnung als erstattet.
+Wenn Du Registrierungen mit **Ausgewählte Registrierungen stornieren** stornierst, zeigt der Dialog, welche davon bezahlte Tickets sind und ihren Betrag. Ist das Kästchen **Das bezahlte Ticket erstatten** angehakt (Standard), zahlt EduHub über Stripe den Betrag jedes Tickets (Ticketart und Extras) an die ursprüngliche Zahlungsart zurück. Erstattet wird nur dieses Ticket: Andere Tickets desselben Kaufs bleiben gültig.
 
-- Stornogebühren werden nicht abgezogen. Nach den Stornobedingungen entscheidest Du je Fall: voll erstatten oder das Kästchen abwählen und ohne Erstattung stornieren.
+- Stornogebühren werden nicht berechnet. Nach den Stornobedingungen entscheidest Du je Fall: voll erstatten (Standard), den Betrag unter **Erstattung für …** senken und den Rest als Gebühr behalten, oder das Kästchen abwählen und ohne Erstattung stornieren. Der Dialog zeigt, was erstattet wird und was Du behältst. Mehr, als das Ticket gekostet hat, wird nicht angenommen.
+- Zu jeder Erstattung entsteht in Stripe eine **Gutschrift** zur Rechnung des Kaufs, mit eigener Nummer, dem erstatteten Betrag und der Mehrwertsteuer je Satz. Du findest sie in Stripe bei der Rechnung; Stripe schickt sie der Käuferin bzw. dem Käufer per E-Mail, wenn das in den Stripe-Einstellungen eingeschaltet ist. Sind alle Tickets eines Kaufs voll erstattet, gilt die Rechnung als erstattet.
+- Nimmt Stripe eine Erstattung an und meldet später, dass sie gescheitert ist (zum Beispiel, weil die Karte gekündigt wurde), bekommen die Kursleitung und die Org-Admins des Kurses eine E-Mail mit Käufer:in, Betrag und dem Grund von Stripe. Kläre das Geld dann mit der Käuferin bzw. dem Käufer, zum Beispiel per Überweisung.
 - Kostenlose Tickets werden ohne Erstattung storniert.
 - Eine Lastschrift, die noch nicht eingezogen ist, kann nicht erstattet werden. Storniere vorerst ohne Erstattung oder warte, bis das Geld da ist.
 - Um später zu erstatten (eine inzwischen eingezogene Lastschrift oder eine gescheiterte Erstattung), wähle die stornierte Registrierung aus und storniere sie noch einmal mit angehaktem Kästchen. Sonst ändert sich nichts, und es geht keine zweite E-Mail raus.
 - Ein Ticket wird nie zweimal erstattet.
 - Registrierungen, die ohne Ticket bezahlt wurden, erstattest Du wie bisher in Stripe.
 - Nimmt Stripe eine Erstattung nicht an, wird die Registrierung trotzdem storniert und Du bekommst einen Hinweis. Versuche es wie oben erneut; erstatte nicht von Hand in Stripe, sonst bekommt die Person das Geld doppelt.
+
+Storniert eine Person ein Ticket, das jemand anderes für sie gekauft hat (über ihr Konto oder als Gast über den Link in ihren E-Mails), bekommt die Käuferin bzw. der Käufer eine E-Mail. Das Geld wird nicht automatisch erstattet; die Käuferin bzw. der Käufer wird gebeten, sich an Dich zu wenden, und Du entscheidest wie oben (die stornierte Registrierung auswählen und mit angehaktem Kästchen noch einmal stornieren).
 
 Bezahlt jemand einen Checkout, nachdem EduHub dessen Plätze schon freigegeben hatte (selten: eine Zahlung, die kurz nach einem Fehler abgeschlossen wird), geht das Geld automatisch zurück.
 
