@@ -5,6 +5,7 @@ import { appendGuestMailFooter, guestSafeCopyRecipients } from '../lib/guestRegi
 import { isDeclinedByParticipant, notifyOrganizersOfDecline } from './invitationDeclined.js';
 import { buildCourseCalendar } from '../lib/courseCalendar.js';
 import { createHasuraClient } from '../lib/hasura.js';
+import { personName } from '../lib/ticketRefunds.js';
 
 const PAID_REGISTRATION_TYPES = ['DIRECT_CONFIRMATION_AND_PAYMENT', 'DIRECT_WITH_INPUT_AND_PAYMENT'];
 
@@ -537,11 +538,10 @@ async function notifyBuyerOfCancellation(enrollmentDetails, client, logger) {
   const buyer = enrollmentDetails.Order?.User;
   if (enrollmentDetails.Order?.status === 'FAILED' || !buyer?.email || buyer.status === 'DELETED') return;
   try {
-    const holder = enrollmentDetails.User;
     const result = await queueEmail({
       templateType: 'TICKET_CANCELLED_BUYER_NOTICE',
       variableReplacer: createRefundVariableReplacer(buyer, enrollmentDetails.Course, {
-        participantName: [holder?.firstName, holder?.lastName].filter(Boolean).join(' '),
+        participantName: personName(enrollmentDetails.User),
       }),
       recipientEmail: buyer.email,
       recipientUser: buyer,
