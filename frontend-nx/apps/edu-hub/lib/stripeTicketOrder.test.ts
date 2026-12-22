@@ -28,6 +28,7 @@ const makeClient = ({
   orderStatus = 'OPEN',
   enrollmentStatus = 'APPLIED',
   registrationType = 'DIRECT_WITH_INPUT_AND_PAYMENT',
+  holdsSomeone = true,
 } = {}) => {
   const calls: Call[] = [];
   const state = {
@@ -48,7 +49,7 @@ const makeClient = ({
             status: state.orderStatus,
             userId: BUYER_ID,
             Course: { registrationType, Program: { organizationId: 3, Organization: { invoiceNumberPrefix: 'OC' } } },
-            CourseEnrollments: [{ id: 99, userId: BUYER_ID, status: state.enrollmentStatus }],
+            CourseEnrollments: holdsSomeone ? [{ id: 99, userId: BUYER_ID, status: state.enrollmentStatus }] : [],
           },
           Invoice: state.invoices.filter((i) => i.stripeCheckoutSessionId === variables.sessionId),
         };
@@ -57,6 +58,9 @@ const makeClient = ({
         state.orderStatus = 'COMPLETED';
         if (state.enrollmentStatus === 'APPLIED') state.enrollmentStatus = 'CONFIRMED';
         return { update_Order_by_pk: { id: ORDER_ID }, update_CourseEnrollment: { affected_rows: 1 } };
+      case 'ReleaseTicketOrder':
+        state.orderStatus = 'FAILED';
+        return { update_Order: { affected_rows: 1 } };
       case 'CompleteTicketApplication':
         if (['OPEN', 'EXPIRED'].includes(state.orderStatus)) state.orderStatus = 'COMPLETED';
         return { update_Order: { affected_rows: 1 } };
@@ -284,6 +288,20 @@ describe('an application with payment (#2361)', () => {
     await handleTicketOrderExpired(client, ORDER_ID);
 
     expect(state).toEqual(first);
+  });
+
+  it('refunds a second checkout paid after another one took over the application', async () => {
+    const { client, state } = makeClient({ registrationType, orderStatus: 'EXPIRED', holdsSomeone: false });
+    const refundingStripe = makeRefundingStripe();
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await handleTicketOrderCompleted(client, refundingStripe, session(), ORDER_ID);
+    await handleTicketOrderCompleted(client, refundingStripe, session(), ORDER_ID);
+
+    expect(state.orderStatus).toBe('FAILED');
+    expect(refundingStripe.refunds.create).toHaveBeenCalledTimes(1);
+    expect(state.invoices).toHaveLength(0);
+    warn.mockRestore();
   });
 
   it('counts as applied while a direct debit settles, and ends when it bounces', async () => {

@@ -681,6 +681,7 @@
       "applied": "Deine Bewerbung ist in der Prüfung",
       "application_unpaid": "Deine Bewerbung ist noch nicht abgeschlossen: Die Bezahlung fehlt.",
       "application_unpaid_closed": "Deine Bewerbung wurde nicht abgeschlossen: Die Bezahlung fehlt, und die Bewerbungsfrist ist vorbei.",
+      "application_payment_failed": "Deine Bewerbung ist beendet, weil die Zahlung fehlgeschlagen ist.",
       "aborted": "Du hast die Teilnahme abgebrochen",
       "rejected": "Leider wurde deine Bewerbung abgelehnt",
       "cancelled": "Du hast deine Anmeldung storniert",

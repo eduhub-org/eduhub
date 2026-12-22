@@ -681,6 +681,7 @@
       "applied": "Your application is under review",
       "application_unpaid": "Your application is not complete yet: the payment is missing.",
       "application_unpaid_closed": "Your application was not completed: the payment is missing and the application period has ended.",
+      "application_payment_failed": "Your application has ended because the payment failed.",
       "aborted": "You aborted the participation",
       "rejected": "Unfortunately, your application has been rejected",
       "cancelled": "You cancelled your registration",

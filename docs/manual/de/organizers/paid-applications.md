@@ -40,7 +40,7 @@ Der Kurs lässt sich nur mit einem vollständigen Ticket veröffentlichen, also 
 ## Plätze und Grenzen
 
 - Bewerben geht bis zum Bewerbungsschluss, auch wenn alle Plätze vergeben sind. Kursseite und Kaufseite weisen darauf hin, und eine Ticketart oder ein Extra ohne freie Plätze trägt den Hinweis **Alle Plätze vergeben**, lässt sich aber weiter wählen. Eine Warteliste gibt es nicht: Offene Bewerbungen sind Deine Reserve.
-- Nur Angenommene zählen für die Plätze des Kurses und einer Ticketart oder eines Extras. Im Ticket-Reiter sind offene Bewerbungen deshalb nicht unter **verkauft** enthalten, und **im Bezahlvorgang** steht niemand.
+- Nur Angenommene zählen für die Plätze des Kurses und einer Ticketart oder eines Extras. Im Ticket-Reiter sind offene Bewerbungen deshalb nicht unter **verkauft** enthalten, und **im Bezahlvorgang** steht niemand. Löschen lässt sich eine Ticketart oder ein Extra aus offenen Bewerbungen trotzdem nicht; blende sie stattdessen aus.
 
 ## Der Reiter Bewerbungen
 

@@ -110,7 +110,7 @@ A question answered when buying a Ticket. It never changes the price (e.g. dieta
 One checkout in which a buyer pays for one or more Tickets, their own and other people's, each other person named with at least name and email (ADR 0015).
 
 **Option Capacity**:
-The most times a Ticket Tier or Add-on can be sold. Paid purchases and open checkouts count; an open checkout releases its count when its payment session expires. An option at capacity is **sold out**: buyers still see it, greyed out.
+The most times a Ticket Tier or Add-on can be sold. Paid purchases and open checkouts count; an open checkout releases its count when its payment session expires. An option at capacity is **sold out**: buyers still see it, greyed out. With application and payment only accepted people count, and an option at capacity can still be applied for.
 _Avoid_: Stock, inventory
 
 **Ticket Template**:

@@ -40,7 +40,7 @@ The course can only be published with a complete Ticket, that is, with at least 
 ## Places and limits
 
 - People can apply until the application deadline, even when all places are taken. The course page and the buying page say so, and a ticket type or extra without free places is marked **All places taken** but can still be chosen. There is no waitlist: undecided applicants are your reserve.
-- Only accepted people count towards the places of the course and of a ticket type or extra. On the Ticket tab, **sold** therefore leaves out undecided applications, and nobody is counted as **in checkout**.
+- Only accepted people count towards the places of the course and of a ticket type or extra. On the Ticket tab, **sold** therefore leaves out undecided applications, and nobody is counted as **in checkout**. A ticket type or extra that undecided applicants chose still can't be deleted; hide it instead.
 
 ## The Applications tab
 

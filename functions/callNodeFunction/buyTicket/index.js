@@ -295,14 +295,40 @@ const SET_TICKET_ORDER_STATUS = gql`
   mutation SetTicketOrderStatus($id: Int!, $status: OrderStatus_enum!) {
     update_Order(where: { id: { _eq: $id }, status: { _eq: OPEN } }, _set: { status: $status }) {
       affected_rows
+      returning {
+        stripeCheckoutSessionId
+      }
     }
   }
 `;
 
+// Ends the buyer's other open Orders in the course that no longer hold anyone, because this Order
+// took over the enrollment: two tabs may apply at the same moment, before either sees the other.
+const EXPIRE_SUPERSEDED_TICKET_ORDERS = gql`
+  mutation ExpireSupersededTicketOrders($userId: uuid!, $courseId: Int!, $orderId: Int!) {
+    update_Order(
+      where: {
+        userId: { _eq: $userId }
+        courseId: { _eq: $courseId }
+        id: { _neq: $orderId }
+        status: { _eq: OPEN }
+        _not: { CourseEnrollments: {} }
+      }
+      _set: { status: EXPIRED }
+    ) {
+      returning {
+        id
+        stripeCheckoutSessionId
+      }
+    }
+  }
+`;
+
+// Nothing is updated when another checkout of the buyer ended this Order meanwhile.
 const SET_TICKET_ORDER_SESSION = gql`
   mutation SetTicketOrderSession($id: Int!, $sessionId: String!) {
-    update_Order_by_pk(pk_columns: { id: $id }, _set: { stripeCheckoutSessionId: $sessionId }) {
-      id
+    update_Order(where: { id: { _eq: $id }, status: { _eq: OPEN } }, _set: { stripeCheckoutSessionId: $sessionId }) {
+      affected_rows
     }
   }
 `;
@@ -653,7 +679,18 @@ export default async function buyTicket(req, logger, { client: providedClient, s
           return refuse(alreadyIn, 'The earlier checkout could not be ended');
         }
       }
-      await client.request(SET_TICKET_ORDER_STATUS, { id: earlierOrder.id, status: 'EXPIRED' });
+      const { update_Order: ended } = await client.request(SET_TICKET_ORDER_STATUS, { id: earlierOrder.id, status: 'EXPIRED' });
+      // Its checkout may have been opened since it was read above.
+      const openedSince = ended?.returning?.[0]?.stripeCheckoutSessionId;
+      if (openedSince && openedSince !== earlierOrder.stripeCheckoutSessionId) {
+        try {
+          if (!stripe) stripe = new Stripe(config.stripeSecretKey(), { timeout: 15000 });
+          await stripe.checkout.sessions.expire(openedSince);
+        } catch (error) {
+          logger.warn('Could not end the earlier checkout of a Ticket buyer', { orderId: earlierOrder.id, error: error.message });
+          return refuse(alreadyIn, 'The earlier checkout could not be ended');
+        }
+      }
     }
 
     // Everyone checked: only now do people nobody knows yet become guests.
@@ -711,6 +748,18 @@ export default async function buyTicket(req, logger, { client: providedClient, s
         }
       }
 
+      if (selection) {
+        const { update_Order: superseded } = await client.request(EXPIRE_SUPERSEDED_TICKET_ORDERS, { userId: buyerId, courseId, orderId });
+        for (const { id, stripeCheckoutSessionId } of superseded.returning) {
+          if (!stripeCheckoutSessionId) continue;
+          if (!stripe) stripe = new Stripe(config.stripeSecretKey(), { timeout: 15000 });
+          // Paid all the same: the webhook refunds an Order that holds nobody.
+          await stripe.checkout.sessions.expire(stripeCheckoutSessionId).catch((error) =>
+            logger.warn('Could not end a superseded Ticket checkout', { orderId: id, error: error.message })
+          );
+        }
+      }
+
       const options = [...ticket.tiers, ...ticket.addons];
       // Applications are taken beyond the capacity: only accepted people count towards it.
       const limited = selection ? [] : items.filter((item) => options.find((o) => o.id === item.optionId)?.capacity != null);
@@ -727,7 +776,8 @@ export default async function buyTicket(req, logger, { client: providedClient, s
       }
 
       if (total === 0) {
-        await client.request(selection ? COMPLETE_FREE_TICKET_APPLICATION : COMPLETE_FREE_TICKET_ORDER, { orderId });
+        const completed = await client.request(selection ? COMPLETE_FREE_TICKET_APPLICATION : COMPLETE_FREE_TICKET_ORDER, { orderId });
+        if (selection && !completed.update_Order.affected_rows) return refuse('CHECKOUT_CREATION_ERROR', 'Another checkout ended this Order');
         logger.info(selection ? 'Free Ticket application received' : 'Free Ticket confirmed', { orderId, courseId });
         return { success: true, checkoutUrl: `${frontendUrl}/course/${courseId}/payment-success?order=${orderId}`, orderId };
       }
@@ -775,7 +825,8 @@ export default async function buyTicket(req, logger, { client: providedClient, s
           metadata,
         },
       });
-      await client.request(SET_TICKET_ORDER_SESSION, { id: orderId, sessionId: session.id });
+      const { update_Order: stored } = await client.request(SET_TICKET_ORDER_SESSION, { id: orderId, sessionId: session.id });
+      if (!stored.affected_rows) throw new Error('Another checkout of the buyer ended this Order');
 
       logger.info('Ticket checkout opened', { orderId, courseId, sessionId: session.id, total });
       return { success: true, checkoutUrl: session.url, orderId };

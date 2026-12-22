@@ -80,6 +80,10 @@ function createClient({
   peopleEnrollments = [],
   recentOthers = 0,
   recentMailTo = [],
+  // What another tab of the buyer did meanwhile.
+  openedSince = null,
+  superseded = [],
+  endedMeanwhile = false,
 } = {}) {
   let guestCount = 0;
   const request = jest.fn(async (document, variables) => {
@@ -126,9 +130,11 @@ function createClient({
       case 'InsertTicketAddons':
         return { insert_CourseEnrollmentTicketAddon: { affected_rows: variables.addons.length } };
       case 'SetTicketOrderStatus':
-        return { update_Order_by_pk: { id: ORDER_ID } };
+        return { update_Order: { affected_rows: 1, returning: [{ stripeCheckoutSessionId: openedSince }] } };
+      case 'ExpireSupersededTicketOrders':
+        return { update_Order: { returning: superseded } };
       case 'SetTicketOrderSession':
-        return { update_Order_by_pk: { id: ORDER_ID } };
+        return { update_Order: { affected_rows: endedMeanwhile ? 0 : 1 } };
       case 'CompleteFreeTicketApplication':
         return { update_Order: { affected_rows: 1 } };
       case 'CompleteFreeTicketOrder':
@@ -776,6 +782,42 @@ describe('buyTicket: application with payment (#2361)', () => {
     });
 
     expect(await buy({}, { client })).toMatchObject({ success: true });
+  });
+
+  it('ends the other checkouts of an applicant who applies in two tabs', async () => {
+    const client = createClient({
+      courseRow: application(),
+      superseded: [
+        { id: 5, stripeCheckoutSessionId: 'cs_other_tab' },
+        { id: 6, stripeCheckoutSessionId: null },
+      ],
+    });
+    const stripe = createStripe();
+
+    expect(await buy({}, { client, stripe })).toMatchObject({ success: true });
+    expect(variablesOf(client, 'ExpireSupersededTicketOrders')).toEqual([{ userId: BUYER_ID, courseId: COURSE_ID, orderId: ORDER_ID }]);
+    expect(stripe.checkout.sessions.expire.mock.calls).toEqual([['cs_other_tab']]);
+  });
+
+  it('ends the earlier checkout that opened after it was read', async () => {
+    const client = createClient({
+      courseRow: application({
+        CourseEnrollments: [{ id: 1, status: 'APPLIED', Order: { id: 3, status: 'OPEN', stripeCheckoutSessionId: null } }],
+      }),
+      openedSince: 'cs_just_opened',
+    });
+    const stripe = createStripe();
+
+    expect(await buy({}, { client, stripe })).toMatchObject({ success: true });
+    expect(stripe.checkout.sessions.expire).toHaveBeenCalledWith('cs_just_opened');
+  });
+
+  it('hands out no checkout for an Order another tab ended meanwhile', async () => {
+    const client = createClient({ courseRow: application(), endedMeanwhile: true });
+    const stripe = createStripe();
+
+    expect(await buy({}, { client, stripe })).toMatchObject({ success: false, messageKey: 'CHECKOUT_CREATION_ERROR' });
+    expect(stripe.checkout.sessions.expire).toHaveBeenCalledWith('cs_test_1');
   });
 });
 

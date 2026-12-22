@@ -2,7 +2,7 @@ import { FC, MouseEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { MdHourglassEmpty, MdCancel, MdError, MdMailOutline, MdAccessTime } from 'react-icons/md';
 
-import { CourseEnrollmentStatus_enum } from '../../../../__generated__/globalTypes';
+import { CourseEnrollmentStatus_enum, InvoiceStatus_enum } from '../../../../__generated__/globalTypes';
 import { isApplicationWithPayment } from '../../../../helpers/ticket';
 import { getPaymentStatusFromInvoices } from '../../../../utils/invoicePaymentStatus';
 import { Course_Course_by_pk, Course_Course_by_pk_CourseLocations } from '../../../../queries/__generated__/Course';
@@ -170,9 +170,13 @@ export const RegistrationStatus: FC<RegistrationStatusProps> = ({
 
   switch (status) {
     case CourseEnrollmentStatus_enum.ABORTED: {
+      // The direct debit bounced (its invoice is cancelled): not the applicant's own decision.
+      const isBouncedApplication =
+        isApplicationWithPayment(course.registrationType) &&
+        courseEnrollment.Invoices?.[0]?.status === InvoiceStatus_enum.CANCELLED;
       return (
         <StatusCard status="error" icon={<MdError />}>
-          {t('status.aborted')}
+          {t(isBouncedApplication ? 'status.application_payment_failed' : 'status.aborted')}
         </StatusCard>
       );
     }

@@ -44,6 +44,15 @@ describe('RegistrationStatus of an application with payment (#2361)', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['CANCELLED', 'status.application_payment_failed'],
+    ['PAID', 'status.aborted'],
+  ])('tells a bounced direct debit from giving up (invoice %s)', (invoice, text) => {
+    renderStatus({ status: 'ABORTED', Invoices: [{ status: invoice }] });
+
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
   it('keeps asking for the payment of an open direct registration', () => {
     renderStatus({ isUnpaidApplication: false }, jest.fn(), 'DIRECT_CONFIRMATION_AND_PAYMENT');
 

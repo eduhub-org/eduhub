@@ -159,15 +159,18 @@ export default function PaymentSuccessPage() {
           {course.title}
         </Typography>
       )}
-      <Typography variant="body1" color="text.secondary" align="center" sx={{ maxWidth: 600 }}>
-        {t(
-          !isApplication
-            ? 'modal.payment.success_description'
-            : session_id
-            ? 'modal.payment.application_description'
-            : 'modal.payment.application_description_free'
-        )}
-      </Typography>
+      {/* Without the course nobody knows whether this was a registration or an application. */}
+      {course && (
+        <Typography variant="body1" color="text.secondary" align="center" sx={{ maxWidth: 600 }}>
+          {t(
+            !isApplication
+              ? 'modal.payment.success_description'
+              : session_id
+              ? 'modal.payment.application_description'
+              : 'modal.payment.application_description_free'
+          )}
+        </Typography>
+      )}
       <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
         <Button
           variant="contained"

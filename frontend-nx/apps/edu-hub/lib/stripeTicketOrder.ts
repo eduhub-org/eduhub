@@ -1,7 +1,7 @@
 import { GraphQLClient, gql } from 'graphql-request';
 import type Stripe from 'stripe';
 
-import { CourseRegistrationType_enum } from '../__generated__/globalTypes';
+import { isApplicationWithPayment } from '../helpers/ticket';
 import { generateInvoiceNumber, resolveStripeInvoice } from './stripeInvoice';
 
 /**
@@ -84,6 +84,14 @@ const COMPLETE_TICKET_ORDER = gql`
 const COMPLETE_TICKET_APPLICATION = gql`
   mutation CompleteTicketApplication($orderId: Int!) {
     update_Order(where: { id: { _eq: $orderId }, status: { _in: [OPEN, EXPIRED] } }, _set: { status: COMPLETED }) {
+      affected_rows
+    }
+  }
+`;
+
+const RELEASE_TICKET_ORDER = gql`
+  mutation ReleaseTicketOrder($orderId: Int!) {
+    update_Order(where: { id: { _eq: $orderId }, status: { _in: [OPEN, EXPIRED] } }, _set: { status: FAILED }) {
       affected_rows
     }
   }
@@ -280,6 +288,13 @@ export async function handleTicketOrderCompleted(
   if (!order) throw new Error(`Order ${orderId} of checkout ${session.id} not found`);
   const organizationId = order.Course?.Program?.organizationId;
   if (organizationId == null) throw new Error(`Order ${orderId} has no organization (Program.organizationId is null)`);
+  const isApplication = isApplicationWithPayment(order.Course?.registrationType);
+  // Two checkouts of one applicant were paid: another Order took over the enrollment, so this one
+  // is released, and its payment goes back.
+  if (isApplication && order.CourseEnrollments.length === 0 && (order.status === 'OPEN' || order.status === 'EXPIRED')) {
+    await client.request(RELEASE_TICKET_ORDER, { orderId });
+    order.status = 'FAILED';
+  }
   // buyTicket released this Order (its places may be sold again) but its checkout was paid all
   // the same. Confirming it could overbook, so the payment goes back.
   if (order.status === 'FAILED') {
@@ -288,7 +303,6 @@ export async function handleTicketOrderCompleted(
     return;
   }
 
-  const isApplication = order.Course?.registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT;
   await client.request(isApplication ? COMPLETE_TICKET_APPLICATION : COMPLETE_TICKET_ORDER, { orderId });
   if (existingInvoices.length > 0) return;
 
