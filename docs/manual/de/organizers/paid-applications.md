@@ -61,11 +61,11 @@ Klappe die Zeile der Person auf und klicke auf **Ablehnen**, oder wähle mehrere
 - Die Person bekommt die E-Mail, dass die Bewerbung abgelehnt wurde. Ist die Erstattung abgeschlossen, folgt die Gutschrift per E-Mail.
 - Eine Ablehnung lässt sich nicht rückgängig machen, und die Person kann sich nicht noch einmal bewerben. War sie ein Versehen, füge die Person über **Teilnehmende hinzufügen/bearbeiten** hinzu und kläre die Zahlung außerhalb von EduHub.
 - Ablehnen lassen sich nur offene Bewerbungen. Wen Du schon angenommen hast, [stornierst](registrations.md#ein-bezahltes-ticket-mit-erstattung-stornieren) Du stattdessen.
-- **Lastschrift noch nicht eingezogen**: Diese Bewerbungen bleiben offen, und der Dialog sagt, wie viele es sind. Lehne sie ab, sobald das Geld da ist.
+- **Lastschrift noch nicht eingezogen**: Die Ablehnung gilt sofort, ob über **Ablehnen**, **Ausgewählte ablehnen** oder **Nach Bewertung annehmen und ablehnen**. Die Erstattung folgt von selbst, sobald das Geld da ist; der Dialog sagt, für wie viele Personen. Platzt die Lastschrift, gibt es nichts zu erstatten, und die Ablehnung bleibt bestehen.
 - **Eine Erstattung lässt sich nicht auslösen**: Die Bewerbung ist trotzdem abgelehnt, die anderen sind nicht betroffen, und EduHub sagt es Dir. Wähle die Person aus und lehne sie noch einmal ab, um es erneut zu versuchen. Erstatte nicht von Hand in Stripe, sonst bekommt die Person das Geld doppelt.
 - Bei vielen Personen dauert es eine Weile. Lass die Seite geöffnet, bis alles erledigt ist.
 
-Stornierst Du eine noch offene Bewerbung über **Ausgewählte Registrierungen stornieren**, wird sie ebenfalls vollständig erstattet. Den Betrag senken oder die Erstattung weglassen kannst Du dort nicht.
+Stornierst Du eine noch offene Bewerbung über **Ausgewählte Registrierungen stornieren**, wird sie ebenfalls vollständig erstattet. Den Betrag senken oder die Erstattung weglassen kannst Du dort nicht. Ist die Lastschrift noch nicht eingezogen, gilt die Stornierung sofort, und die Erstattung folgt, sobald das Geld da ist.
 
 ## Nach Bewertung entscheiden
 

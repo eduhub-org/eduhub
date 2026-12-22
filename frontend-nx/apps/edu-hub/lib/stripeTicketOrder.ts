@@ -20,6 +20,10 @@ import { generateInvoiceNumber, resolveStripeInvoice } from './stripeInvoice';
  *   so the buyer can buy again and no cancellation mail goes out.
  * - async_payment_failed: the debit bounced; the Order FAILED, its enrollments ABORTED (an
  *   undecided application too) and its invoice CANCELLED, as for registrations without a Ticket.
+ * - an application that ended while its debit was being collected (issue #2365): its refund is owed
+ *   (a Refund OWED). Once the money is in it becomes REQUESTED, and the refund_owed_ticket event
+ *   trigger makes it in the node functions; when the debit bounces it is deleted. The enrollment
+ *   stays as it was decided.
  *
  * - a checkout paid after buyTicket released its Order (issue #2338): the Order stays FAILED, its
  *   places may be sold again, so the whole payment is refunded. A direct debit is refunded once
@@ -151,19 +155,48 @@ const EXPIRE_TICKET_ORDER = gql`
 
 const SET_TICKET_ORDER_INVOICE_STATUS = gql`
   mutation SetTicketOrderInvoiceStatus($sessionId: String!, $status: InvoiceStatus_enum!) {
-    update_Invoice(where: { stripeCheckoutSessionId: { _eq: $sessionId } }, _set: { status: $status }) {
+    update_Invoice(
+      where: { stripeCheckoutSessionId: { _eq: $sessionId }, status: { _eq: ISSUED } }
+      _set: { status: $status }
+    ) {
+      affected_rows
+    }
+  }
+`;
+
+// Refunds owed on these Orders: due once the invoice is paid, dropped once the debit bounced. Its own
+// request, after the one that recorded the payment: a decline at the same moment writes its refund
+// first and then checks the payment (endEnrollments in the node functions' lib/ticketRefunds.js,
+// keep in step), so one of the two always sees the other.
+const SETTLE_OWED_REFUNDS = gql`
+  mutation SettleOwedRefunds($orderIds: [Int!]!) {
+    update_Refund(
+      where: {
+        orderId: { _in: $orderIds }
+        status: { _eq: OWED }
+        Order: { status: { _eq: COMPLETED }, Invoices: { status: { _eq: PAID } } }
+      }
+      _set: { status: REQUESTED }
+    ) {
+      affected_rows
+    }
+    delete_Refund(where: { orderId: { _in: $orderIds }, status: { _eq: OWED }, Order: { status: { _eq: FAILED } } }) {
       affected_rows
     }
   }
 `;
 
 // The enrollments first: a paid application is told from an open checkout by its completed Order.
+// Someone with an owed refund was decided on already: they stay as they are, also when the organizer
+// has added them by hand since.
 const FAIL_TICKET_ORDER = gql`
   mutation FailTicketOrder($orderId: Int!, $sessionId: String!) {
     update_CourseEnrollment(
       where: {
         orderId: { _eq: $orderId }
-        _or: [{ status: { _eq: CONFIRMED } }, { status: { _eq: APPLIED }, Order: { status: { _eq: COMPLETED } } }]
+        status: { _in: [CONFIRMED, APPLIED] }
+        Order: { status: { _eq: COMPLETED } }
+        _not: { Refunds: { orderId: { _eq: $orderId }, status: { _eq: OWED } } }
       }
       _set: { status: ABORTED }
     ) {
@@ -304,7 +337,10 @@ export async function handleTicketOrderCompleted(
   }
 
   await client.request(isApplication ? COMPLETE_TICKET_APPLICATION : COMPLETE_TICKET_ORDER, { orderId });
-  if (existingInvoices.length > 0) return;
+  const settleWhenPaid = async () => {
+    if (isApplication && session.payment_status === 'paid') await settleOwedRefunds(client, orderId);
+  };
+  if (existingInvoices.length > 0) return settleWhenPaid();
 
   // Course prices are gross (inclusive tax rates): amount_total is the gross total,
   // total_details.amount_tax the VAT it contains.
@@ -333,14 +369,22 @@ export async function handleTicketOrderCompleted(
     stripeHostedInvoiceUrl: stripeInvoice.hostedUrl,
     stripeInvoicePdfUrl: stripeInvoice.pdfUrl,
   });
+  // Declined between the completed Order and its invoice.
+  await settleWhenPaid();
 }
 
-/** A direct debit of an Order was collected. */
+async function settleOwedRefunds(client: GraphQLClient, orderId: number): Promise<void> {
+  await client.request(SETTLE_OWED_REFUNDS, { orderIds: [orderId] });
+}
+
+/** A direct debit of an Order was collected; a refund owed on it is due now. */
 export async function handleTicketOrderAsyncPaymentSucceeded(
   client: GraphQLClient,
-  session: Stripe.Checkout.Session
+  session: Stripe.Checkout.Session,
+  orderId: number
 ): Promise<void> {
   await client.request(SET_TICKET_ORDER_INVOICE_STATUS, { sessionId: session.id, status: 'PAID' });
+  await settleOwedRefunds(client, orderId);
 }
 
 /** A direct debit of an Order bounced after its place was granted. */
@@ -350,6 +394,7 @@ export async function handleTicketOrderAsyncPaymentFailed(
   orderId: number
 ): Promise<void> {
   await client.request(FAIL_TICKET_ORDER, { orderId, sessionId: session.id });
+  await settleOwedRefunds(client, orderId);
 }
 
 /** An Order's checkout expired unpaid: its places go back. */

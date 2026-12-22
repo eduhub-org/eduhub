@@ -18,7 +18,8 @@ import * as config from '../lib/config.js';
  *
  * Any refund that reached Stripe and failed counts (it has a stripeRefundId): usually PENDING or
  * SUCCEEDED -> FAILED, but also REQUESTED -> FAILED when refund.updated beats the action's own
- * write. A refund that never reached Stripe is reported in the cancel dialog that asked for it.
+ * write. A refund that never reached Stripe is reported in the cancel dialog that asked for it; one
+ * owed on a direct debit (refundOwedTicket) has no dialog and is only logged until #2368.
  */
 
 const GET_REFUND_DETAILS = gql`

@@ -1,11 +1,11 @@
 import Stripe from 'stripe';
-import { gql } from 'graphql-request';
 
 import {
   CANCEL_FROM,
   DECLINE_FROM,
   GET_ENROLLMENTS_FOR_REFUND,
   callerOf,
+  endEnrollments,
   isUnpaidApplication,
   issueMissingCreditNotes,
   organizerRefusal,
@@ -38,8 +38,10 @@ import * as config from '../lib/config.js';
  * lets the write pass course_enrollment_guard_paid_application, which refuses to end a paid
  * application any other way.
  *
- * A refund needs the payment to be in: when a direct debit is still being collected, nothing
- * changes and the organizer can cancel without a refund or wait.
+ * A refund needs the payment to be in. While a direct debit is still being collected, an application
+ * nobody accepted ends at once all the same, and its refund is recorded as owed: it follows by itself
+ * when the money arrives (#2365). For an accepted person nothing changes then: the organizer cancels
+ * without a refund or waits.
  *
  * The action queries with the admin secret, so authorization lives here.
  */
@@ -48,24 +50,6 @@ const FROM_BY_STATUS = { CANCELLED: CANCEL_FROM, REJECTED: DECLINE_FROM };
 
 const isRefundAmount = (entry) =>
   Number.isInteger(entry?.enrollmentId) && Number.isInteger(entry?.amount) && entry.amount >= 0;
-
-const SET_ENROLLMENT_STATUS = gql`
-  mutation CancelEnrollmentsWithRefund(
-    $courseId: Int!
-    $enrollmentIds: [Int!]!
-    $from: [CourseEnrollmentStatus_enum!]!
-    $status: CourseEnrollmentStatus_enum!
-  ) {
-    update_CourseEnrollment(
-      where: { id: { _in: $enrollmentIds }, courseId: { _eq: $courseId }, status: { _in: $from } }
-      _set: { status: $status }
-    ) {
-      returning {
-        id
-      }
-    }
-  }
-`;
 
 /**
  * @param {import('express').Request} req
@@ -110,7 +94,8 @@ export default async function cancelEnrollments(req, logger, { client: providedC
     if ([...plans.values()].some((plan) => plan.fullRefundOnly && lowered(plan))) {
       return refuse('UNDECIDED_REFUNDS_IN_FULL', 'An application that was not accepted is refunded in full');
     }
-    if ([...plans.values()].some((plan) => plan.reason === 'NOT_COLLECTED' && !keepsAll(plan.enrollmentId))) {
+    const isOwedLater = (plan) => plan.reason === 'NOT_COLLECTED' && plan.fullRefundOnly;
+    if ([...plans.values()].some((plan) => plan.reason === 'NOT_COLLECTED' && !isOwedLater(plan) && !keepsAll(plan.enrollmentId))) {
       return refuse('NOT_COLLECTED', 'A payment to refund has not been collected yet');
     }
     // The server, not the dialog, keeps a refund within what the Ticket cost.
@@ -128,16 +113,17 @@ export default async function cancelEnrollments(req, logger, { client: providedC
       stripe = new Stripe(stripeSecretKey, { timeout: 10000 });
     }
 
-    let changedIds = [];
-    if (toChange.length > 0) {
-      const { update_CourseEnrollment } = await client.request(
-        SET_ENROLLMENT_STATUS,
-        { courseId, enrollmentIds: toChange.map((row) => row.id), from, status },
-        // Admin secret plus the organizer as the session user: the mail trigger sees who it was.
-        { 'x-hasura-user-id': caller.userId, 'x-hasura-refunds-ticket': 'true' }
-      );
-      changedIds = (update_CourseEnrollment?.returning ?? []).map((row) => row.id);
-    }
+    // Admin secret plus the organizer as the session user: the mail trigger sees who it was.
+    const { changedIds, ...owed } = await endEnrollments({
+      client,
+      logger,
+      courseId,
+      enrollmentIds: toChange.map((row) => row.id),
+      from,
+      status,
+      owing: toRefund.filter((row) => isOwedLater(plans.get(row.id))),
+      userId: caller.userId,
+    });
 
     // A row that moved on between reading and writing is not refunded.
     const settled = new Set([...changedIds, ...rows.filter((row) => row.status === status).map((row) => row.id)]);
@@ -145,17 +131,18 @@ export default async function cancelEnrollments(req, logger, { client: providedC
     const refunds = refundable.length
       ? await refundTickets({ client, stripe, logger, enrollments: refundable, createdById: caller.userId, amounts: chosenAmounts })
       : { refundedCount: 0, refundTotal: 0, failedRefundCount: 0 };
+    const outcome = { ...refunds, ...owed };
     if (stripe) {
       const earlier = rows.filter((row) => settled.has(row.id) && !refundable.includes(row));
       await issueMissingCreditNotes({ client, stripe, logger, enrollments: earlier });
     }
 
-    logger.info('Registrations cancelled by an organizer', { courseId, status, changed: changedIds.length, ...refunds });
+    logger.info('Registrations cancelled by an organizer', { courseId, status, changed: changedIds.length, ...outcome });
     return {
       success: true,
       changedCount: changedIds.length,
-      ...refunds,
-      messageKey: refunds.failedRefundCount > 0 ? 'REFUND_FAILED' : null,
+      ...outcome,
+      messageKey: outcome.failedRefundCount > 0 ? 'REFUND_FAILED' : null,
     };
   } catch (error) {
     logger.error('Error cancelling registrations', { courseId, error: error.message, stack: error.stack });

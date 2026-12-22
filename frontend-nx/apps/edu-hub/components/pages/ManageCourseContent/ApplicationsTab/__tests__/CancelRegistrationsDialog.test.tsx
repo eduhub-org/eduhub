@@ -49,6 +49,8 @@ const outcome = (fields: Record<string, unknown> = {}) => ({
       refundedCount: 1,
       refundTotal: 2900,
       failedRefundCount: 0,
+      owedRefundCount: 0,
+      owedRefundTotal: 0,
       error: null,
       messageKey: null,
       ...fields,
@@ -158,12 +160,22 @@ describe('CancelRegistrationsDialog', () => {
     expect(screen.getByText(/bulk_actions\.refund_undecided /)).toBeInTheDocument();
   });
 
-  it('cannot cancel an undecided application while its direct debit is being collected', () => {
+  it('cancels an undecided application while its direct debit is being collected, the refund following', async () => {
     mockPreview = previewOf([refund(102, 2900, false, 'NOT_COLLECTED', true)]);
     renderDialog();
 
+    expect(screen.getByText(/bulk_actions\.refund_undecided /)).toHaveTextContent('29,00');
     expect(screen.getByText(/bulk_actions\.refund_undecided_not_collected/)).toBeInTheDocument();
-    expect(confirmButton()).toBeDisabled();
+    fireEvent.click(confirmButton());
+    await waitFor(() => expect(mockCancel).toHaveBeenCalled());
+  });
+
+  it('says that a refund owed already follows by itself', () => {
+    mockPreview = previewOf([refund(102, 2900, false, 'REFUND_OWED', true)]);
+    renderDialog();
+
+    expect(screen.getByText('bulk_actions.refund_owed_already {"count":1}')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
   it('does not cancel while it cannot tell what would be refunded', () => {

@@ -3138,6 +3138,7 @@ export enum RefundBlockReason {
   ALREADY_REFUNDED = "ALREADY_REFUNDED",
   NOTHING_PAID = "NOTHING_PAID",
   NOT_COLLECTED = "NOT_COLLECTED",
+  REFUND_OWED = "REFUND_OWED",
 }
 
 /**
@@ -3149,6 +3150,7 @@ export enum RefundStatus_constraint {
 
 export enum RefundStatus_enum {
   FAILED = "FAILED",
+  OWED = "OWED",
   PENDING = "PENDING",
   REQUESTED = "REQUESTED",
   SUCCEEDED = "SUCCEEDED",
@@ -3190,6 +3192,7 @@ export enum Refund_select_column {
   status = "status",
   stripeCreditNoteId = "stripeCreditNoteId",
   stripeRefundId = "stripeRefundId",
+  ticketParts = "ticketParts",
   updated_at = "updated_at",
 }
 
@@ -3211,6 +3214,7 @@ export enum Refund_update_column {
   status = "status",
   stripeCreditNoteId = "stripeCreditNoteId",
   stripeRefundId = "stripeRefundId",
+  ticketParts = "ticketParts",
   updated_at = "updated_at",
 }
 
@@ -14902,6 +14906,7 @@ export interface Refund_bool_exp {
   status?: RefundStatus_enum_comparison_exp | null;
   stripeCreditNoteId?: String_comparison_exp | null;
   stripeRefundId?: String_comparison_exp | null;
+  ticketParts?: jsonb_comparison_exp | null;
   updated_at?: timestamptz_comparison_exp | null;
 }
 
@@ -14927,6 +14932,7 @@ export interface Refund_insert_input {
   status?: RefundStatus_enum | null;
   stripeCreditNoteId?: string | null;
   stripeRefundId?: string | null;
+  ticketParts?: any | null;
   updated_at?: any | null;
 }
 

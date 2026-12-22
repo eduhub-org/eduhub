@@ -39,21 +39,27 @@ jest.mock('../../../../../hooks/authedMutation', () => ({
   ],
 }));
 
-/** What each Ticket cost, by enrollment; anyone else paid nothing. 9 pays by direct debit. */
-const PAID: Record<number, number> = { 1: 4900, 2: 5900, 9: 4900 };
+/**
+ * What each Ticket cost, by enrollment; anyone else paid nothing. 9 pays by a direct debit still
+ * being collected; so does 8, whose refund is on record already.
+ */
+const PAID: Record<number, number> = { 1: 4900, 2: 5900, 8: 4900, 9: 4900 };
+const REASONS: Record<number, string> = { 8: 'REFUND_OWED', 9: 'NOT_COLLECTED' };
 const refundOf = (enrollmentId: number) => ({
   enrollmentId,
   amount: PAID[enrollmentId] ?? 0,
-  refundable: enrollmentId in PAID && enrollmentId !== 9,
-  reason: enrollmentId === 9 ? 'NOT_COLLECTED' : enrollmentId in PAID ? null : 'NOTHING_PAID',
+  refundable: enrollmentId in PAID && !(enrollmentId in REASONS),
+  reason: REASONS[enrollmentId] ?? (enrollmentId in PAID ? null : 'NOTHING_PAID'),
   fullRefundOnly: enrollmentId in PAID,
 });
 const outcome = (ids: number[], fields = {}) => ({
   success: true,
   changedCount: ids.length,
-  refundedCount: ids.filter((id) => PAID[id]).length,
-  refundTotal: ids.reduce((sum, id) => sum + (PAID[id] ?? 0), 0),
+  refundedCount: ids.filter((id) => PAID[id] && !REASONS[id]).length,
+  refundTotal: ids.filter((id) => !REASONS[id]).reduce((sum, id) => sum + (PAID[id] ?? 0), 0),
   failedRefundCount: 0,
+  owedRefundCount: ids.filter((id) => id === 9).length,
+  owedRefundTotal: ids.includes(9) ? PAID[9] : 0,
   error: null,
   messageKey: null,
   ...fields,
@@ -114,6 +120,8 @@ describe('DeclineApplicationsDialog', () => {
         refundedCount: 2,
         refundTotal: 10800,
         failedRefundCount: 0,
+        owedRefundCount: 0,
+        owedRefundTotal: 0,
         stopped: false,
       })
     );
@@ -133,14 +141,25 @@ describe('DeclineApplicationsDialog', () => {
     expect(confirmButton()).toBeEnabled();
   });
 
-  it('leaves out who paid by a direct debit still being collected, and declines the others', async () => {
+  it('declines who paid by a direct debit still being collected too, and says that the refund follows', async () => {
     people({ 1: 'APPLIED', 9: 'APPLIED' });
     const { onDeclined } = renderDialog([1, 9]);
     expect(screen.getByText('bulk_actions.decline_not_collected {"count":1}')).toBeInTheDocument();
-    expect(screen.getByText(/bulk_actions\.decline_refund_total/)).toHaveTextContent('49.00');
+    expect(screen.getByText(/bulk_actions\.decline_refund_total/)).toHaveTextContent('98.00');
     fireEvent.click(confirmButton());
-    await waitFor(() => expect(onDeclined).toHaveBeenCalled());
-    expect(mockSent[0].variables.enrollmentIds).toEqual([1]);
+    await waitFor(() =>
+      expect(onDeclined).toHaveBeenCalledWith(
+        expect.objectContaining({ declined: 2, refundedCount: 1, refundTotal: 4900, owedRefundCount: 1, owedRefundTotal: 4900 })
+      )
+    );
+    expect(mockSent[0].variables.enrollmentIds).toEqual([1, 9]);
+  });
+
+  it('leaves out someone declined whose refund is owed already, and retries one that was never recorded', () => {
+    people({ 8: 'REJECTED', 9: 'REJECTED' });
+    renderDialog([8, 9]);
+    expect(screen.getByText('bulk_actions.decline_retry {"count":1}')).toBeInTheDocument();
+    expect(screen.getByText('bulk_actions.decline_skipped {"count":1}')).toBeInTheDocument();
   });
 
   it('tries the missing refund of someone declined already, and leaves out who needs none', async () => {
@@ -233,6 +252,16 @@ describe('DecideByRatingDialog', () => {
       ['AcceptApplications', [11, 12]],
       ['CancelEnrollments', [1, 2]],
     ]);
+  });
+
+  it('declines red ones whose direct debit is still being collected', async () => {
+    mockAnswers.RatedApplications = () => loaded(ratedCourse([], [1, 9]));
+    const { onDecided } = renderDialog();
+    expect(screen.getByText('bulk_actions.by_rating_decline_count {"count":2}')).toBeInTheDocument();
+    expect(screen.getByText('bulk_actions.decline_not_collected {"count":1}')).toBeInTheDocument();
+    fireEvent.click(confirmButton());
+    await waitFor(() => expect(onDecided).toHaveBeenCalled());
+    expect(mockSent.map(({ variables }) => variables.enrollmentIds)).toEqual([[1, 9]]);
   });
 
   it('leaves alone who was rated differently, and places taken, while the dialog was open', async () => {

@@ -13,13 +13,14 @@ import {
 } from '../../../../queries/__generated__/CancelEnrollments';
 import { EnrollmentRefunds, EnrollmentRefundsVariables } from '../../../../queries/__generated__/EnrollmentRefunds';
 import { EnrollmentCancellationStatus, RefundBlockReason } from '../../../../__generated__/globalTypes';
+import { isRefundedLater } from './useDeclineApplications';
 
 /**
  * Confirms cancelling registrations and, for paid Tickets, whether and how much to refund (issue
  * #2338). The refund is the organizer's decision: cancellation fees are not computed. Each Ticket is
  * refunded in full unless the organizer lowers its amount, keeping the rest as a fee; the server
  * checks the amount again. An application nobody has accepted yet is the exception: it is refunded in
- * full, whatever the organizer chooses (#2364). Registrations without a Ticket are refunded in Stripe by hand.
+ * full, whatever the organizer chooses (#2364), once its direct debit is collected if need be (#2365). Registrations without a Ticket are refunded in Stripe by hand.
  */
 export const CancelRegistrationsDialog: FC<{
   courseId: number;
@@ -63,11 +64,12 @@ export const CancelRegistrationsDialog: FC<{
   const allPaid = refunds.filter((r) => r.refundable || r.reason === RefundBlockReason.NOT_COLLECTED);
   const undecided = allPaid.filter((r) => r.fullRefundOnly);
   const undecidedTotal = undecided.reduce((sum, r) => sum + r.amount, 0);
-  const undecidedNotCollected = undecided.filter((r) => r.reason === RefundBlockReason.NOT_COLLECTED).length;
+  const undecidedNotCollected = undecided.filter(isRefundedLater).length;
   // Whose refund the organizer decides about.
   const paid = allPaid.filter((r) => !r.fullRefundOnly);
   const paidTotal = paid.reduce((sum, r) => sum + r.amount, 0);
   const notCollected = paid.filter((r) => r.reason === RefundBlockReason.NOT_COLLECTED).length;
+  const alreadyOwed = refunds.filter((r) => r.reason === RefundBlockReason.REFUND_OWED).length;
   const alreadyRefunded = refunds.filter((r) => r.reason === RefundBlockReason.ALREADY_REFUNDED).length;
   const asksRefund = paid.length > 0;
   const wantsRefund = asksRefund && refund;
@@ -103,9 +105,7 @@ export const CancelRegistrationsDialog: FC<{
       if (!outcome?.success) {
         onError(
           outcome?.messageKey === 'NOT_COLLECTED'
-            ? undecidedNotCollected > 0
-              ? t('bulk_actions.refund_undecided_not_collected', { count: undecidedNotCollected })
-              : t('bulk_actions.refund_not_collected', { count: Math.max(notCollected, 1) })
+            ? t('bulk_actions.refund_not_collected', { count: Math.max(notCollected, 1) })
             : t('bulk_actions.cancel_registrations_error', { error: outcome?.error ?? outcome?.messageKey ?? '' })
         );
         return;
@@ -131,7 +131,6 @@ export const CancelRegistrationsDialog: FC<{
         preview.loading ||
         !!previewError ||
         amountsInvalid ||
-        undecidedNotCollected > 0 ||
         (wantsRefund && notCollected > 0)
       }
       confirmationText={t('bulk_actions.cancel_registrations_confirm')}
@@ -149,9 +148,7 @@ export const CancelRegistrationsDialog: FC<{
           </p>
         )}
         {undecidedNotCollected > 0 && (
-          <p className="text-warning">
-            {t('bulk_actions.refund_undecided_not_collected', { count: undecidedNotCollected })}
-          </p>
+          <p>{t('bulk_actions.refund_undecided_not_collected', { count: undecidedNotCollected })}</p>
         )}
         {!preview.loading && asksRefund && (
           <label className="flex items-start gap-2">
@@ -211,6 +208,9 @@ export const CancelRegistrationsDialog: FC<{
         )}
         {wantsRefund && notCollected > 0 && (
           <p className="text-warning">{t('bulk_actions.refund_not_collected', { count: notCollected })}</p>
+        )}
+        {alreadyOwed > 0 && (
+          <p className="text-label-secondary">{t('bulk_actions.refund_owed_already', { count: alreadyOwed })}</p>
         )}
         {alreadyRefunded > 0 && (
           <p className="text-label-secondary">{t('bulk_actions.refund_already', { count: alreadyRefunded })}</p>

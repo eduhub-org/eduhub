@@ -465,7 +465,7 @@ const handleStripeWebhook = async (
         }
         const paidOrderId = parseOrderId(session.metadata?.orderId);
         if (paidOrderId !== null) {
-          await handleTicketOrderAsyncPaymentSucceeded(client, session);
+          await handleTicketOrderAsyncPaymentSucceeded(client, session, paidOrderId);
           await refundReleasedTicketOrder(client, stripe, session, paidOrderId);
           await recordCollectedInvoice(session);
           return res.status(200).json({ received: true });

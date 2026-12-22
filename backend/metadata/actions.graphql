@@ -800,6 +800,12 @@ type CancelEnrollmentsResult {
   refundTotal: Int
   """Tickets cancelled whose refund Stripe did not accept."""
   failedRefundCount: Int
+  """
+  Refunds that follow by themselves once the direct debit is collected, and their
+  gross total in cents.
+  """
+  owedRefundCount: Int
+  owedRefundTotal: Int
   error: String
   messageKey: String
 }
@@ -835,8 +841,13 @@ enum EnrollmentCancellationStatus {
 enum RefundBlockReason {
   """A free Ticket, no Ticket, or a checkout never paid."""
   NOTHING_PAID
-  """A direct debit not collected yet."""
+  """
+  A direct debit not collected yet. With fullRefundOnly the refund follows by
+  itself once it is.
+  """
   NOT_COLLECTED
+  """Ended already; the refund follows once the direct debit is collected."""
+  REFUND_OWED
   ALREADY_REFUNDED
 }
 

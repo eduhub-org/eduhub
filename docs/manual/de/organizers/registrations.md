@@ -106,8 +106,8 @@ Wenn Du Registrierungen mit **Ausgewählte Registrierungen stornieren** stornier
 - Kann EduHub eine Gutschrift nicht ausstellen, versucht es das einen Tag lang weiter. Danach bekommen die Kursleitung und die Org-Admins des Kurses eine E-Mail, in der steht, was zu tun ist; die Erstattung selbst ist davon nicht betroffen.
 - Lässt eine Person mit einem bezahlten Ticket ihre Daten löschen, wird ihre Registrierung storniert und nichts erstattet. Die Kursleitung und die Org-Admins des Kurses bekommen eine E-Mail mit Betrag und Käufer:in und entscheiden über eine Erstattung. Die Registrierung steht danach ohne den Namen der Person in der Liste.
 - Kostenlose Tickets werden ohne Erstattung storniert.
-- Eine [Bewerbung mit Zahlung](paid-applications.md#bewerbungen-ablehnen), über die Du noch nicht entschieden hast, wird immer vollständig erstattet; eine Gebühr oder ein Kästchen zum Abwählen gibt es dabei nicht. Ist die Lastschrift noch nicht eingezogen, warte, bis das Geld da ist.
-- Eine Lastschrift, die noch nicht eingezogen ist, kann nicht erstattet werden. Storniere vorerst ohne Erstattung oder warte, bis das Geld da ist.
+- Eine [Bewerbung mit Zahlung](paid-applications.md#bewerbungen-ablehnen), über die Du noch nicht entschieden hast, wird immer vollständig erstattet; eine Gebühr oder ein Kästchen zum Abwählen gibt es dabei nicht. Ist die Lastschrift noch nicht eingezogen, gilt die Stornierung sofort, und die Erstattung folgt von selbst, sobald das Geld da ist.
+- Bei allen anderen Tickets kann eine Lastschrift, die noch nicht eingezogen ist, nicht erstattet werden. Storniere vorerst ohne Erstattung oder warte, bis das Geld da ist.
 - Um später zu erstatten (eine inzwischen eingezogene Lastschrift oder eine gescheiterte Erstattung), wähle die stornierte Registrierung aus und storniere sie noch einmal mit angehaktem Kästchen. Sonst ändert sich nichts, und es geht keine zweite E-Mail raus.
 - Ein Ticket wird nie zweimal erstattet.
 - Registrierungen, die ohne Ticket bezahlt wurden, erstattest Du wie bisher in Stripe.

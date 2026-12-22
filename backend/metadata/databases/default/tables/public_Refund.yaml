@@ -39,8 +39,8 @@ select_permissions:
 event_triggers:
   # Stripe reported a refund failed after accepting it (refund.updated): the
   # organizers are mailed. A refund Stripe refuses at once is shown to the
-  # organizer who asked for it and needs no mail; the handler tells them apart
-  # by the status the row leaves.
+  # organizer who asked for it and needs no mail (one owed on a direct debit is
+  # only logged until #2368); the handler tells them apart by stripeRefundId.
   - name: refund_failed_email
     definition:
       enable_manual: true
@@ -75,5 +75,24 @@ event_triggers:
     headers:
       - name: Function-Name
         value: issueRefundCreditNote
+      - name: Hasura-Secret
+        value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+  # The direct debit of an application that ended meanwhile was collected (OWED -> REQUESTED, set by
+  # the Stripe webhook, or by cancelEnrollments when the money arrived at the same moment): the
+  # refund is made now. Safe to repeat, as a refund made before is found in Stripe by the row's id.
+  - name: refund_owed_ticket
+    definition:
+      enable_manual: true
+      update:
+        columns:
+          - status
+    retry_conf:
+      interval_sec: 300
+      num_retries: 12
+      timeout_sec: 120
+    webhook_from_env: CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION
+    headers:
+      - name: Function-Name
+        value: refundOwedTicket
       - name: Hasura-Secret
         value_from_env: HASURA_CLOUD_FUNCTION_SECRET
