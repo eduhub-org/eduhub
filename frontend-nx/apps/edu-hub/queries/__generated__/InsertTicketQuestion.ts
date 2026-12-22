@@ -3,7 +3,7 @@
 // @generated
 // This file was automatically generated and should not be edited.
 
-import { TicketQuestionType_enum, TicketQuestion_insert_input } from "./../../__generated__/globalTypes";
+import { TicketQuestion_insert_input, TicketQuestionType_enum } from "./../../__generated__/globalTypes";
 
 // ====================================================
 // GraphQL mutation operation: InsertTicketQuestion

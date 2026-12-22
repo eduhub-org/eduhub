@@ -46,7 +46,7 @@ export interface CoursesTickets_Ticket_TicketQuestions {
 export interface CoursesTickets_Ticket {
   __typename: "Ticket";
   id: number;
-  courseId: number;
+  courseId: number | null;
   maxPerOrder: number;
   /**
    * An array relationship

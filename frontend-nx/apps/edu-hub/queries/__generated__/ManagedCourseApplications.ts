@@ -276,11 +276,11 @@ export interface ManagedCourseApplications_Course_by_pk_CourseEnrollments {
    */
   ticketAnswers: any;
   /**
-   * A computed field, executes function "course_enrollment_buyer_name"
+   * Name of whoever bought this Ticket, when it is not the participant
    */
   buyerName: string | null;
   /**
-   * A computed field, executes function "course_enrollment_buyer_email"
+   * Email of whoever bought this Ticket, when it is not the participant
    */
   buyerEmail: string | null;
   /**
