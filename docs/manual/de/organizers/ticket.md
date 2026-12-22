@@ -25,7 +25,7 @@ Unter **Extras** legt **Extra hinzufügen** ein Extra mit Namen und Preis an; Du
 
 ## Plätze pro Option
 
-Das Feld **Plätze** neben dem Preis begrenzt, wie viele von einer Ticketart oder einem Extra verkauft werden können, zum Beispiel 40 Plätze beim Abendessen. Lass es leer für keine Grenze. Sobald eine Option eine Grenze oder einen Kauf hat, zeigt die Zeile, wie viele **verkauft** sind, wie viele **im Bezahlvorgang** sind (gerade von jemandem reserviert, der bezahlt) und wie viele noch **frei** sind. Auf der Kaufseite steht **Nur noch 3**, wenn nur noch wenige frei sind, und **Ausverkauft**, wenn keine mehr frei sind.
+Das Feld **Plätze** neben dem Preis begrenzt, wie viele von einer Ticketart oder einem Extra verkauft werden können, zum Beispiel 40 Plätze beim Abendessen. Lass es leer für keine Grenze. Sobald eine Option eine Grenze oder einen Kauf hat, zeigt die Zeile, wie viele **verkauft** sind, wie viele **im Bezahlvorgang** sind (gerade von jemandem reserviert, der bezahlt) und wie viele noch **frei** sind. Auf der Kaufseite steht **Nur noch 3**, wenn nur noch wenige frei sind, und **Ausverkauft**, wenn keine mehr frei sind. Bei Kursen mit Bewerbung und Zahlung halten diese Grenzen niemanden vom Bewerben ab: siehe [Plätze und Grenzen](paid-applications.md#plaetze-und-grenzen).
 
 ## Weitere Optionen
 
