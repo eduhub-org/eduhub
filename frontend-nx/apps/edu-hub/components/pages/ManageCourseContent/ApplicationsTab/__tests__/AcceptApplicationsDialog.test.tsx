@@ -129,6 +129,13 @@ describe('AcceptApplicationsDialog', () => {
     await waitFor(() => expect(onAccepted).toHaveBeenCalledWith({ accepted: 2, leftAlone: 0 }));
   });
 
+  it('points out who applied before the course asked for payment and has not paid', () => {
+    mockAnswer = answerWith([LENA, { ...JONAS, orderId: null, ticketOptionId: null }]);
+    renderDialog([1, 2]);
+    expect(screen.getByRole('alert')).toHaveTextContent('bulk_actions.accept_not_paid {"count":1}');
+    expect(confirmButton()).toBeEnabled();
+  });
+
   it('accepts nobody when none of them is an open application any more', () => {
     mockAnswer = answerWith([]);
     renderDialog([1]);
@@ -148,9 +155,10 @@ describe('AcceptApplicationsDialog', () => {
 
   it('reports a failed write', async () => {
     mockAccept.mockRejectedValue(new Error('offline'));
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const { onError, onAccepted } = renderDialog();
     fireEvent.click(confirmButton());
-    await waitFor(() => expect(onError).toHaveBeenCalledWith('bulk_actions.accept_error {"error":"offline"}'));
+    await waitFor(() => expect(onError).toHaveBeenCalledWith('bulk_actions.accept_error'));
     expect(onAccepted).not.toHaveBeenCalled();
   });
 

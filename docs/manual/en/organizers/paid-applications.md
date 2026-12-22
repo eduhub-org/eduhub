@@ -49,7 +49,7 @@ Expand the person's row and click **Accept**, or select several people and choos
 - The place is confirmed at once. There is no invitation and no deadline, since the person has paid already. They get the confirmation email **Application Confirmed**.
 - If that is more people than there are places, the dialog warns you: for the course and for each ticket type and extra, it says how many places are missing. You can accept them anyway.
 - Only open applications can be accepted. Selected people who already have a decision or have cancelled are left out; the dialog says how many. If an application is withdrawn or decided while the dialog is open, it stays as it is, and EduHub tells you afterwards how many were not accepted.
-- People who applied before you switched **Payment** on have not paid, but can be accepted too. Check the **Payment** column of the table first.
+- People who applied before you switched **Payment** on have not paid, but can be accepted too. The dialog points them out.
 - Accepted people who paid can't cancel by themselves. They send you a [cancellation request](registrations.md#cancelling-a-paid-ticket-with-a-refund), and you decide about the refund.
 
 ## The Applications tab

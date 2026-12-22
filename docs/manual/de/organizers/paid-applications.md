@@ -49,7 +49,7 @@ Klappe die Zeile der Person auf und klicke auf **Annehmen**, oder wähle mehrere
 - Der Platz ist sofort bestätigt. Es gibt keine Einladung und keine Frist, denn bezahlt ist schon. Die Person bekommt die Bestätigung **Bewerbung bestätigt** per E-Mail.
 - Sind das mehr Personen, als Plätze da sind, warnt Dich der Dialog: Für den Kurs und für jede Ticketart und jedes Extra steht dort, wie viele Plätze fehlen. Du kannst sie trotzdem annehmen.
 - Annehmen lassen sich nur offene Bewerbungen. Ausgewählte Personen, über die schon entschieden ist oder die storniert haben, werden ausgelassen; der Dialog sagt, wie viele. Wird eine Bewerbung zurückgezogen oder entschieden, während der Dialog offen ist, bleibt sie, wie sie ist, und EduHub sagt Dir danach, wie viele nicht angenommen wurden.
-- Wer sich beworben hat, bevor Du **Zahlung** eingeschaltet hast, hat nicht bezahlt, lässt sich aber auch annehmen. Sieh vorher in der Tabellenspalte **Zahlung** nach.
+- Wer sich beworben hat, bevor Du **Zahlung** eingeschaltet hast, hat nicht bezahlt, lässt sich aber auch annehmen. Der Dialog weist Dich darauf hin.
 - Angenommene, die bezahlt haben, können nicht selbst stornieren. Sie schicken Dir eine [Stornierungsanfrage](registrations.md#ein-bezahltes-ticket-mit-erstattung-stornieren), und Du entscheidest über die Erstattung.
 
 ## Der Reiter Bewerbungen

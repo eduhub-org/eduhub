@@ -75,7 +75,13 @@ export interface ApplicationsToAccept_Course_by_pk_CourseEnrollments_User {
 export interface ApplicationsToAccept_Course_by_pk_CourseEnrollments {
   __typename: "CourseEnrollment";
   id: number;
+  /**
+   * The Order this Ticket was last bought through (ADR 0015).
+   */
   orderId: number | null;
+  /**
+   * The Ticket Tier chosen.
+   */
   ticketOptionId: number | null;
   /**
    * An array relationship

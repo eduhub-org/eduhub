@@ -1,4 +1,4 @@
-import { FC, ReactNode, useState } from 'react';
+import { FC, ReactNode, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { MdWarningAmber } from 'react-icons/md';
 import { capacityExceededBy } from '@opencampus/ticket-rules';
@@ -63,11 +63,17 @@ export const AcceptApplicationsDialog: FC<{
   );
   const [acceptApplications] = useRoleMutation<AcceptApplications, AcceptApplicationsVariables>(ACCEPT_APPLICATIONS);
 
+  useEffect(() => {
+    if (error) console.error('AcceptApplicationsDialog: failed to load the applications', error);
+  }, [error]);
+
   const course = (!loading && !error && data?.Course_by_pk) || null;
   const applications = course?.CourseEnrollments ?? [];
   const chosenCount = enrollmentIds?.length ?? 0;
   const count = applications.length;
 
+  // Applied before the course asked for payment: a real application, but nothing was paid.
+  const notPaidCount = applications.filter(({ orderId }) => orderId == null).length;
   const freePlaces = freePlacesOf(course);
   const overbooking = overbookingOf(freePlaces, count);
   const exceededOptions = capacityExceededBy(toRulesTicket(course?.Ticket), applications.map(choiceOf));
@@ -82,11 +88,8 @@ export const AcceptApplicationsDialog: FC<{
       const accepted = result.data?.update_CourseEnrollment?.affected_rows ?? 0;
       onAccepted({ accepted, leftAlone: count - accepted });
     } catch (acceptError) {
-      onError(
-        t('bulk_actions.accept_error', {
-          error: acceptError instanceof Error ? acceptError.message : String(acceptError),
-        })
-      );
+      console.error('AcceptApplicationsDialog: accepting applications failed', acceptError);
+      onError(t('bulk_actions.accept_error'));
     } finally {
       setIsAccepting(false);
     }
@@ -112,9 +115,7 @@ export const AcceptApplicationsDialog: FC<{
     >
       {!course && (
         <p className={error ? 'text-error' : 'text-label-secondary'}>
-          {error
-            ? t('bulk_actions.accept_load_error', { error: error.message })
-            : t('bulk_actions.accept_loading')}
+          {t(error ? 'bulk_actions.accept_load_error' : 'bulk_actions.accept_loading')}
         </p>
       )}
       {count > 0 && (
@@ -123,6 +124,7 @@ export const AcceptApplicationsDialog: FC<{
             {chosenCount > count && (
               <p className="text-label-secondary">{t('bulk_actions.accept_skipped', { count: chosenCount - count })}</p>
             )}
+            {notPaidCount > 0 && <Warning>{t('bulk_actions.accept_not_paid', { count: notPaidCount })}</Warning>}
             {freePlaces != null && (
               <p className="text-label-secondary">{t('bulk_actions.free_places', { count: freePlaces })}</p>
             )}
