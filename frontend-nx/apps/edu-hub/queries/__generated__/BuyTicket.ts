@@ -28,4 +28,5 @@ export interface BuyTicketVariables {
   addonIds?: number[] | null;
   acceptTerms: boolean;
   returnUrl?: string | null;
+  answers?: any | null;
 }

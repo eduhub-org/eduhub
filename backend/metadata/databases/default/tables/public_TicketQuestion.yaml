@@ -1,0 +1,354 @@
+table:
+  name: TicketQuestion
+  schema: public
+# Ticket Questions (ADR 0010): same access as the Ticket. Everyone reads the questions of public
+# courses; buyers answer them through buyTicket, which stores the answers on the enrollment.
+object_relationships:
+  - name: Ticket
+    using:
+      foreign_key_constraint_on: ticketId
+  - name: TicketQuestionType
+    using:
+      foreign_key_constraint_on: type
+select_permissions:
+  - role: anonymous
+    permission:
+      columns:
+        - id
+        - ticketId
+        - label
+        - type
+        - choices
+        - required
+        - onlyWith
+        - sortOrder
+      filter:
+        Ticket:
+          Course:
+            _and:
+              - published:
+                  _eq: true
+              - Program:
+                  published:
+                    _eq: true
+  - role: instructor_access
+    permission:
+      columns:
+        - id
+        - ticketId
+        - label
+        - type
+        - choices
+        - required
+        - onlyWith
+        - sortOrder
+        - created_at
+        - updated_at
+      filter:
+        Ticket:
+          Course:
+            CourseInstructors:
+              User:
+                id:
+                  _eq: X-Hasura-User-Id
+  - role: org_admin_access
+    permission:
+      columns:
+        - id
+        - ticketId
+        - label
+        - type
+        - choices
+        - required
+        - onlyWith
+        - sortOrder
+        - created_at
+        - updated_at
+      filter:
+        Ticket:
+          Course:
+            Program:
+              _or:
+                - _and:
+                    - type:
+                        _eq: EVENTS
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageEvents:
+                                _eq: true
+                - _and:
+                    - type:
+                        _eq: COURSES
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageCourses:
+                                _eq: true
+                - _and:
+                    - type:
+                        _eq: DEGREES
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageDegrees:
+                                _eq: true
+                # A settings admin manages every program type for their organization.
+                - Organization:
+                    OrganizationAdmins:
+                      _and:
+                        - userId:
+                            _eq: X-Hasura-User-Id
+                        - canManageSettings:
+                            _eq: true
+insert_permissions:
+  - role: instructor_access
+    permission:
+      columns:
+        - ticketId
+        - label
+        - type
+        - choices
+        - required
+        - onlyWith
+        - sortOrder
+      check:
+        Ticket:
+          Course:
+            CourseInstructors:
+              User:
+                id:
+                  _eq: X-Hasura-User-Id
+  - role: org_admin_access
+    permission:
+      columns:
+        - ticketId
+        - label
+        - type
+        - choices
+        - required
+        - onlyWith
+        - sortOrder
+      check:
+        Ticket:
+          Course:
+            Program:
+              _or:
+                - _and:
+                    - type:
+                        _eq: EVENTS
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageEvents:
+                                _eq: true
+                - _and:
+                    - type:
+                        _eq: COURSES
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageCourses:
+                                _eq: true
+                - _and:
+                    - type:
+                        _eq: DEGREES
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageDegrees:
+                                _eq: true
+                # A settings admin manages every program type for their organization.
+                - Organization:
+                    OrganizationAdmins:
+                      _and:
+                        - userId:
+                            _eq: X-Hasura-User-Id
+                        - canManageSettings:
+                            _eq: true
+update_permissions:
+  - role: instructor_access
+    permission:
+      columns:
+        - label
+        - type
+        - choices
+        - required
+        - onlyWith
+        - sortOrder
+      filter:
+        Ticket:
+          Course:
+            CourseInstructors:
+              User:
+                id:
+                  _eq: X-Hasura-User-Id
+      check:
+        Ticket:
+          Course:
+            CourseInstructors:
+              User:
+                id:
+                  _eq: X-Hasura-User-Id
+  - role: org_admin_access
+    permission:
+      columns:
+        - label
+        - type
+        - choices
+        - required
+        - onlyWith
+        - sortOrder
+      filter:
+        Ticket:
+          Course:
+            Program:
+              _or:
+                - _and:
+                    - type:
+                        _eq: EVENTS
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageEvents:
+                                _eq: true
+                - _and:
+                    - type:
+                        _eq: COURSES
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageCourses:
+                                _eq: true
+                - _and:
+                    - type:
+                        _eq: DEGREES
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageDegrees:
+                                _eq: true
+                # A settings admin manages every program type for their organization.
+                - Organization:
+                    OrganizationAdmins:
+                      _and:
+                        - userId:
+                            _eq: X-Hasura-User-Id
+                        - canManageSettings:
+                            _eq: true
+      check:
+        Ticket:
+          Course:
+            Program:
+              _or:
+                - _and:
+                    - type:
+                        _eq: EVENTS
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageEvents:
+                                _eq: true
+                - _and:
+                    - type:
+                        _eq: COURSES
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageCourses:
+                                _eq: true
+                - _and:
+                    - type:
+                        _eq: DEGREES
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageDegrees:
+                                _eq: true
+                # A settings admin manages every program type for their organization.
+                - Organization:
+                    OrganizationAdmins:
+                      _and:
+                        - userId:
+                            _eq: X-Hasura-User-Id
+                        - canManageSettings:
+                            _eq: true
+delete_permissions:
+  - role: instructor_access
+    permission:
+      filter:
+        Ticket:
+          Course:
+            CourseInstructors:
+              User:
+                id:
+                  _eq: X-Hasura-User-Id
+  - role: org_admin_access
+    permission:
+      filter:
+        Ticket:
+          Course:
+            Program:
+              _or:
+                - _and:
+                    - type:
+                        _eq: EVENTS
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageEvents:
+                                _eq: true
+                - _and:
+                    - type:
+                        _eq: COURSES
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageCourses:
+                                _eq: true
+                - _and:
+                    - type:
+                        _eq: DEGREES
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageDegrees:
+                                _eq: true
+                # A settings admin manages every program type for their organization.
+                - Organization:
+                    OrganizationAdmins:
+                      _and:
+                        - userId:
+                            _eq: X-Hasura-User-Id
+                        - canManageSettings:
+                            _eq: true

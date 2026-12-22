@@ -32,6 +32,7 @@ import { ErrorMessageDialog } from '../../../common/dialogs/ErrorMessageDialog';
 import Loading from '../../../common/Loading';
 import { OptionDraft, OptionKind, TicketSetup } from './TicketSetup';
 import { onlyWithIds, OptionSettings } from './OptionMoreOptions';
+import { useTicketQuestions } from './useTicketQuestions';
 
 interface Props {
   courseId: number;
@@ -106,19 +107,13 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // The last state of each option the server holds, to save only what changed.
   const saved = useRef(new Map<number, OptionDraft>());
-
-  useEffect(() => {
-    if (!data || options !== null) return;
-    const ticket = data.Ticket[0];
-    setTicketId(ticket?.id ?? null);
-    setMaxPerOrder(ticket?.maxPerOrder ?? DEFAULT_MAX_PER_ORDER);
-    const drafts = (ticket?.TicketOptions ?? []).map((o) => toDraft(o, locale));
-    drafts.forEach((draft) => saved.current.set(draft.id, draft));
-    setOptions(drafts);
-  }, [data, options, locale]);
-
-  const ofKind = (kind: OptionKind) =>
-    (options ?? []).filter((o) => o.kind === kind).sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
+  // Saves still running; publishing waits for them, so it never approves what was not stored.
+  const pendingSaves = useRef(new Set<Promise<boolean>>());
+  const track = useCallback((pending: Promise<boolean>) => {
+    pendingSaves.current.add(pending);
+    pending.finally(() => pendingSaves.current.delete(pending));
+    return pending;
+  }, []);
 
   const fail = useCallback(
     (e: unknown) => {
@@ -128,18 +123,26 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
     [t]
   );
 
+  const { questions, actions: questionActions, load: loadQuestions } = useTicketQuestions({ ticketId, fail, track });
+
+  useEffect(() => {
+    if (!data || options !== null) return;
+    const ticket = data.Ticket[0];
+    setTicketId(ticket?.id ?? null);
+    setMaxPerOrder(ticket?.maxPerOrder ?? DEFAULT_MAX_PER_ORDER);
+    const drafts = (ticket?.TicketOptions ?? []).map((o) => toDraft(o, locale));
+    drafts.forEach((draft) => saved.current.set(draft.id, draft));
+    setOptions(drafts);
+    loadQuestions(ticket?.TicketQuestions ?? []);
+  }, [data, options, locale, loadQuestions]);
+
+  const ofKind = (kind: OptionKind) =>
+    (options ?? []).filter((o) => o.kind === kind).sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
+
   const patch = (id: number, change: Partial<OptionDraft>) =>
     setOptions((current) => current?.map((o) => (o.id === id ? { ...o, ...change } : o)) ?? current);
 
-  // Saves still running; publishing waits for them, so it never approves what was not stored.
-  const pendingSaves = useRef(new Set<Promise<boolean>>());
-
-  const save = (option: OptionDraft) => {
-    const pending = saveNow(option);
-    pendingSaves.current.add(pending);
-    pending.finally(() => pendingSaves.current.delete(pending));
-    return pending;
-  };
+  const save = (option: OptionDraft) => track(saveNow(option));
 
   /** Resolves to whether the option is stored as shown. */
   const saveNow = async (option: OptionDraft): Promise<boolean> => {
@@ -302,6 +305,8 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
       <TicketSetup
         tiers={ofKind('TIER')}
         addons={ofKind('ADDON')}
+        questions={questions}
+        questionActions={questionActions}
         maxPerOrder={maxPerOrder}
         programType={programType}
         published={published}

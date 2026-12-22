@@ -3207,6 +3207,14 @@ export enum TicketOptionKind_enum {
   TIER = "TIER",
 }
 
+export enum TicketQuestionType_enum {
+  CHECKBOX = "CHECKBOX",
+  LONG = "LONG",
+  MULTI = "MULTI",
+  SHORT = "SHORT",
+  SINGLE = "SINGLE",
+}
+
 /**
  * update columns of table "TicketOptionKind"
  */
@@ -5847,6 +5855,7 @@ export interface CourseEnrollment_bool_exp {
   questionnaireResponse?: jsonb_comparison_exp | null;
   status?: CourseEnrollmentStatus_enum_comparison_exp | null;
   termsAcceptedAt?: timestamptz_comparison_exp | null;
+  ticketAnswers?: jsonb_comparison_exp | null;
   updated_at?: timestamptz_comparison_exp | null;
   userId?: uuid_comparison_exp | null;
 }
@@ -15106,12 +15115,95 @@ export interface TicketOption_variance_order_by {
 }
 
 /**
+ * Boolean expression to filter rows from the table "TicketQuestionType". All fields are combined with a logical 'AND'.
+ */
+export interface TicketQuestionType_bool_exp {
+  TicketQuestions?: TicketQuestion_bool_exp | null;
+  _and?: TicketQuestionType_bool_exp[] | null;
+  _not?: TicketQuestionType_bool_exp | null;
+  _or?: TicketQuestionType_bool_exp[] | null;
+  comment?: String_comparison_exp | null;
+  value?: String_comparison_exp | null;
+}
+
+/**
+ * Boolean expression to compare columns of type "TicketQuestionType_enum". All fields are combined with logical 'AND'.
+ */
+export interface TicketQuestionType_enum_comparison_exp {
+  _eq?: TicketQuestionType_enum | null;
+  _in?: TicketQuestionType_enum[] | null;
+  _is_null?: boolean | null;
+  _neq?: TicketQuestionType_enum | null;
+  _nin?: TicketQuestionType_enum[] | null;
+}
+
+/**
+ * Boolean expression to filter rows from the table "TicketQuestion". All fields are combined with a logical 'AND'.
+ */
+export interface TicketQuestion_bool_exp {
+  Ticket?: Ticket_bool_exp | null;
+  TicketQuestionType?: TicketQuestionType_bool_exp | null;
+  _and?: TicketQuestion_bool_exp[] | null;
+  _not?: TicketQuestion_bool_exp | null;
+  _or?: TicketQuestion_bool_exp[] | null;
+  choices?: jsonb_comparison_exp | null;
+  created_at?: timestamptz_comparison_exp | null;
+  id?: Int_comparison_exp | null;
+  label?: String_comparison_exp | null;
+  onlyWith?: jsonb_comparison_exp | null;
+  required?: Boolean_comparison_exp | null;
+  sortOrder?: Int_comparison_exp | null;
+  ticketId?: Int_comparison_exp | null;
+  type?: TicketQuestionType_enum_comparison_exp | null;
+  updated_at?: timestamptz_comparison_exp | null;
+}
+
+/**
+ * input type for inserting data into table "TicketQuestion"
+ */
+export interface TicketQuestion_insert_input {
+  Ticket?: Ticket_obj_rel_insert_input | null;
+  choices?: any | null;
+  created_at?: any | null;
+  id?: number | null;
+  label?: string | null;
+  onlyWith?: any | null;
+  required?: boolean | null;
+  sortOrder?: number | null;
+  ticketId?: number | null;
+  type?: TicketQuestionType_enum | null;
+  updated_at?: any | null;
+}
+
+/**
+ * input type for updating data in table "TicketQuestion"
+ */
+export interface TicketQuestion_set_input {
+  choices?: any | null;
+  created_at?: any | null;
+  id?: number | null;
+  label?: string | null;
+  onlyWith?: any | null;
+  required?: boolean | null;
+  sortOrder?: number | null;
+  ticketId?: number | null;
+  type?: TicketQuestionType_enum | null;
+  updated_at?: any | null;
+}
+
+export interface TicketQuestion_updates {
+  _set?: TicketQuestion_set_input | null;
+  where: TicketQuestion_bool_exp;
+}
+
+/**
  * Boolean expression to filter rows from the table "Ticket". All fields are combined with a logical 'AND'.
  */
 export interface Ticket_bool_exp {
   Course?: Course_bool_exp | null;
   TicketOptions?: TicketOption_bool_exp | null;
   TicketOptions_aggregate?: TicketOption_aggregate_bool_exp | null;
+  TicketQuestions?: TicketQuestion_bool_exp | null;
   _and?: Ticket_bool_exp[] | null;
   _not?: Ticket_bool_exp | null;
   _or?: Ticket_bool_exp[] | null;

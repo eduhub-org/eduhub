@@ -119,6 +119,8 @@
 - "!include public_Ticket.yaml"
 - "!include public_TicketOption.yaml"
 - "!include public_TicketOptionKind.yaml"
+- "!include public_TicketQuestion.yaml"
+- "!include public_TicketQuestionType.yaml"
 - "!include public_User.yaml"
 - "!include public_UserOccupation.yaml"
 - "!include public_UserStatus.yaml"

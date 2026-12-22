@@ -98,6 +98,7 @@ import NotificationSnackbar from '../../../common/dialogs/NotificationSnackbar';
 import Loading from '../../../common/Loading';
 import { StatusChangeEmail, StatusChangeEmailNotice, useMailTemplateLabel } from '../../../common/StatusChangeEmailNotice';
 import { enrollmentStatusMailTemplate } from '../../../../helpers/enrollmentStatusEmail';
+import { ticketColumns } from '../../../../helpers/ticketColumns';
 
 /** Matches TableGrid `gap-3` between columns; keep in sync with expandable row width math. */
 const BULK_EMAIL_MAILTO_URL_LIMIT = 1800;
@@ -437,6 +438,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
   const t = useTranslations('manageCourse');
   const tCommon = useTranslations('common');
   const tCourse = useTranslations('course');
+  const tTicket = useTranslations('manageCourse.ticket');
   const templateLabel = useMailTemplateLabel();
   const locale = useLocale();
   const displayDate = useDisplayDate();
@@ -1427,6 +1429,25 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         });
       }
 
+      // On a course that sells Tickets: the tier bought and the answer to each Ticket Question.
+      ticketColumns(course.Ticket, { tier: tTicket('column_tier'), yes: tTicket('answer_yes'), unlabelled: tTicket('unlabelled_question') }).forEach((column, index) => {
+        baseColumns.push({
+          id: column.id,
+          header: column.header,
+          size: 160,
+          enableSorting: false,
+          meta: { hideBelow: index === 0 ? 'lg' : 'xl' },
+          cell: ({ row }) => {
+            const text = column.value(row.original);
+            return (
+              <div className="truncate" title={text}>
+                {text || '-'}
+              </div>
+            );
+          },
+        });
+      });
+
       // Status column - shown for all registration types
       baseColumns.push({
         header: t('status_label'),
@@ -1441,7 +1462,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
 
       return baseColumns;
     },
-    [t, ratingSortFn, statusSortFn, features, displayDate]
+    [t, tTicket, ratingSortFn, statusSortFn, features, displayDate, course.Ticket]
   );
 
   // Effective Formbricks survey URL: the course setting overrides the program default.

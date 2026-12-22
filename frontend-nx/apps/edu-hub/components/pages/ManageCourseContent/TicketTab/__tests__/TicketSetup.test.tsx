@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { OptionDraft, TicketSetup, TicketSetupProps } from '../TicketSetup';
+import { QuestionActions, QuestionDraft } from '../QuestionEditor';
 
 jest.mock('next-intl', () => ({
   useTranslations: () => {
@@ -276,5 +277,93 @@ describe('TicketSetup more options', () => {
     openMoreOptions('Regular');
 
     expect(screen.queryByText('only_with_label')).not.toBeInTheDocument();
+  });
+});
+
+describe('TicketSetup questions', () => {
+  const question = (overrides: Partial<QuestionDraft> = {}): QuestionDraft => ({
+    id: 20,
+    label: 'Food',
+    type: 'SINGLE',
+    choices: ['Veggie', 'Vegan'],
+    choicesText: 'Veggie\nVegan',
+    required: false,
+    onlyWith: [],
+    sortOrder: 0,
+    ...overrides,
+  });
+  const actions = (overrides: Partial<QuestionActions> = {}): QuestionActions => ({
+    canAdd: true,
+    onChange: jest.fn(),
+    onCommit: jest.fn(),
+    onSet: jest.fn(),
+    onAdd: jest.fn(),
+    onRemove: jest.fn(),
+    onMove: jest.fn(),
+    ...overrides,
+  });
+
+  it('flags a pick-one question without two answers and keeps publish disabled', () => {
+    setup({ questions: [question({ choices: ['Veggie'], choicesText: 'Veggie' })], questionActions: actions() });
+
+    expect(screen.getByText('problems.tooFewChoices:{"number":1,"name":"Food"}')).toBeInTheDocument();
+    expect(publishButton()).toBeDisabled();
+  });
+
+  it('flags a question without text', () => {
+    setup({ questions: [question({ label: ' ', type: 'SHORT' })], questionActions: actions() });
+
+    expect(screen.getByText('problems.unlabelledQuestion:{"number":1,"name":" "}')).toBeInTheDocument();
+  });
+
+  it('publishes with complete questions', () => {
+    setup({ questions: [question()], questionActions: actions() });
+
+    expect(publishButton()).toBeEnabled();
+  });
+
+  it('edits type, choices, required and the tiers a question is limited to', () => {
+    const on = actions();
+    setup({ tiers: [tier({ id: 1, name: 'Student' })], questions: [question()], questionActions: on });
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'question_type_label:{"number":1}' }), {
+      target: { value: 'MULTI' },
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'question_choices_label' }), {
+      target: { value: 'Veggie\n\n Vegan \nMeat' },
+    });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'question_required' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Student' }));
+
+    expect(on.onSet).toHaveBeenCalledWith(20, { type: 'MULTI' });
+    expect(on.onChange).toHaveBeenCalledWith(20, {
+      choicesText: 'Veggie\n\n Vegan \nMeat',
+      choices: ['Veggie', 'Vegan', 'Meat'],
+    });
+    expect(on.onSet).toHaveBeenCalledWith(20, { required: true });
+    expect(on.onSet).toHaveBeenCalledWith(20, { onlyWith: [1] });
+  });
+
+  it('lets a condition on a deleted tier be removed', () => {
+    const on = actions();
+    setup({ questions: [question({ onlyWith: [99] })], questionActions: on });
+
+    expect(screen.getByText('problems.unknownCondition:{"number":1,"name":"Food"}')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'deleted_option' }));
+
+    expect(on.onSet).toHaveBeenCalledWith(20, { onlyWith: [] });
+  });
+
+  it('adds questions only once the Ticket exists', () => {
+    setup({ tiers: [], questions: [], questionActions: actions({ canAdd: false }) });
+
+    expect(screen.getByText('questions_need_tier')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'add_question' })).not.toBeInTheDocument();
+  });
+
+  it('asks the questions in the preview', () => {
+    setup({ questions: [question({ label: 'City', type: 'SHORT' })], questionActions: actions() });
+
+    expect(screen.getByRole('textbox', { name: 'City' })).toBeInTheDocument();
   });
 });

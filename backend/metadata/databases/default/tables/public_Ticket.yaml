@@ -15,6 +15,13 @@ array_relationships:
         table:
           name: TicketOption
           schema: public
+  - name: TicketQuestions
+    using:
+      foreign_key_constraint_on:
+        column: ticketId
+        table:
+          name: TicketQuestion
+          schema: public
 select_permissions:
   - role: anonymous
     permission:

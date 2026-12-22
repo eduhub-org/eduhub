@@ -35,6 +35,7 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
   const isLoggedIn = useIsLoggedIn();
   const [tierId, setTierId] = useState<string | null>(null);
   const [addonIds, setAddonIds] = useState<string[]>([]);
+  const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [redirecting, setRedirecting] = useState(false);
@@ -52,6 +53,7 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
         ticketRow && {
           maxPerOrder: ticketRow.maxPerOrder,
           TicketOptions: ticketRow.TicketOptions.map((o) => ({ ...o, freeConfirmed: false })),
+          TicketQuestions: ticketRow.TicketQuestions,
         }
       ),
     [ticketRow]
@@ -62,13 +64,14 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
     const saved = loadTicketChoice(courseId);
     if (saved?.tierId) setTierId(saved.tierId);
     if (saved) setAddonIds(saved.addonIds);
+    if (saved?.answers) setAnswers(saved.answers);
   }, [courseId]);
 
   // Kept for the way back from logging in, once the buyer changed something.
   const changed = useRef(false);
   useEffect(() => {
-    if (changed.current) saveTicketChoice(courseId, { tierId, addonIds });
-  }, [courseId, tierId, addonIds]);
+    if (changed.current) saveTicketChoice(courseId, { tierId, addonIds, answers });
+  }, [courseId, tierId, addonIds, answers]);
 
   const chooseTier = (id: string) => {
     changed.current = true;
@@ -82,10 +85,16 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
     setErrorKey(null);
   };
 
+  const changeAnswer = (questionId: string, value: unknown) => {
+    changed.current = true;
+    setAnswers((prev) => ({ ...prev, [questionId]: value }));
+    setErrorKey(null);
+  };
+
   const onContinue = async () => {
     if (!tierId) return;
     if (!isLoggedIn) {
-      saveTicketChoice(courseId, { tierId, addonIds });
+      saveTicketChoice(courseId, { tierId, addonIds, answers });
       signIn('keycloak', { callbackUrl: `${window.location.origin}${ticketPagePath(courseId, returnUrl)}` });
       return;
     }
@@ -99,6 +108,7 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
           addonIds: tidy(ticket, buyerOnlyOrder(tierId, addonIds).people[0]).addonIds.map(Number),
           acceptTerms: termsAccepted,
           returnUrl,
+          answers,
         },
       });
       const answer = result?.buyTicket;
@@ -132,6 +142,8 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
       onTierChange={chooseTier}
       addonIds={addonIds}
       onAddonsChange={chooseAddons}
+      answers={answers}
+      onAnswerChange={changeAnswer}
       account={isLoggedIn ? 'loggedIn' : 'loggedOut'}
       termsAccepted={termsAccepted}
       onTermsChange={setTermsAccepted}

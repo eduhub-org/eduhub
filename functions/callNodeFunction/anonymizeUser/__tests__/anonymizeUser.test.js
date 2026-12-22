@@ -135,7 +135,7 @@ it('still erases certificate links and all other personal fields', async () => {
   ]) expect(userSet).toMatch(new RegExp(`\\b${field}:`));
   const enrollmentSet = setBlock(erasure, 'update_CourseEnrollment');
   for (const field of [
-    'motivationLetter', 'motivationRating', 'questionnaireResponse', 'cancellationRequestReason',
+    'motivationLetter', 'motivationRating', 'questionnaireResponse', 'ticketAnswers', 'cancellationRequestReason',
     'billingOrganizationId', 'achievementCertificateURL', 'attendanceCertificateURL',
   ]) expect(enrollmentSet).toMatch(new RegExp(`\\b${field}:`));
   expect(enrollmentSet).toMatch(/achievementCertificateURL: null/);

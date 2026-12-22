@@ -46,9 +46,10 @@ Some courses sell **Tickets**: the course page lists ticket types such as "Stude
 
 1. Under **Ticket**, choose one ticket type. A small (i) next to a name explains it; tap it on a phone. A ticket type marked **Sold out** can't be chosen any more, and **Only 3 left** tells you when few places remain.
 2. Under **Extras**, tick any extras you want, such as a dinner. Some extras are only offered with certain ticket types: they appear and disappear as you choose, and an extra that no longer fits your ticket is removed from your order.
-3. If you are not logged in yet, click **Log in to continue**. Your choice is kept while you log in, and you come back to the buying page.
-4. Under **Your order** you see what you chose and the **Total**. Accept the terms and conditions; this also confirms that you have taken note of the privacy policy. **Still missing** lists what you have to do before you can continue.
-5. Click **Continue to payment** and pay by card or SEPA direct debit. A free ticket type reads **Register** instead and confirms you at once, without payment.
+3. If the course asks questions, answer them under **About you**. Questions marked * are required. Some questions only appear with a certain ticket type.
+4. If you are not logged in yet, click **Log in to continue**. Your choice and your answers are kept while you log in, and you come back to the buying page.
+5. Under **Your order** you see what you chose and the **Total**. Accept the terms and conditions; this also confirms that you have taken note of the privacy policy. **Still missing** lists what you have to do before you can continue, for example a required question you haven't answered yet.
+6. Click **Continue to payment** and pay by card or SEPA direct debit. A free ticket type reads **Register** instead and confirms you at once, without payment.
 
 Once the payment is completed your place is confirmed, and your invoice comes by email. With a direct debit your place is confirmed straight away and the invoice is marked paid once the money has been collected. No place is held for you while you choose: only after **Continue to payment** is it kept for you, for about 30 minutes. If you cancel the payment or don't finish it in time, the place goes back on sale and you can buy again from the course page.
 

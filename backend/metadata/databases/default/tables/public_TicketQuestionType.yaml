@@ -1,0 +1,19 @@
+table:
+  name: TicketQuestionType
+  schema: public
+is_enum: true
+array_relationships:
+  - name: TicketQuestions
+    using:
+      foreign_key_constraint_on:
+        column: type
+        table:
+          name: TicketQuestion
+          schema: public
+select_permissions:
+  - role: anonymous
+    permission:
+      columns:
+        - value
+        - comment
+      filter: {}

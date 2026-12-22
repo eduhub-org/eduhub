@@ -94,7 +94,7 @@ export const ERASE_PERSONAL_DATA = gql`
     update_CourseEnrollment(where: { userId: { _eq: $userId } }, _set: {
       motivationLetter: "", motivationRating: UNRATED, questionnaireResponse: null,
       cancellationRequestReason: null, billingOrganizationId: null,
-      achievementCertificateURL: null, attendanceCertificateURL: null
+      achievementCertificateURL: null, attendanceCertificateURL: null, ticketAnswers: {}
     }) { affected_rows }
     cancelEnrollments: update_CourseEnrollment(where: {
       userId: { _eq: $userId }, status: { _nin: [CANCELLED, REJECTED, ABORTED, COMPLETED] }

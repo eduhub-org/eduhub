@@ -13,10 +13,15 @@ export interface ExportParticipant {
   email: string;
   status: string;
   userId?: string;
+  /** The Ticket bought (ADR 0010): tier and answers to the Ticket Questions. */
+  ticketOptionId?: number | null;
+  ticketAnswers?: unknown;
 }
 
 interface EnrollmentLike {
   status: string;
+  ticketOptionId?: number | null;
+  ticketAnswers?: unknown;
   User: {
     id?: string;
     firstName: string | null;
@@ -29,13 +34,15 @@ interface EnrollmentLike {
 
 /** A linked Organization wins; the free text (e.g. from guests) is the fallback. */
 export const toExportParticipants = (enrollments: EnrollmentLike[]): ExportParticipant[] =>
-  enrollments.map(({ status, User }) => ({
+  enrollments.map(({ status, User, ticketOptionId, ticketAnswers }) => ({
     firstName: User.firstName ?? '',
     lastName: User.lastName ?? '',
     organization: User.Organization?.name || User.organizationName || '',
     email: User.email ?? '',
     status,
     userId: User.id,
+    ticketOptionId,
+    ticketAnswers,
   }));
 
 /* -------------------------------------------------------------------- CSV */
@@ -56,6 +63,30 @@ const csvCell = (value: string, delimiter: string): string => {
  */
 export const buildCsv = (rows: string[][], delimiter: ',' | ';'): string =>
   '﻿' + rows.map((row) => row.map((cell) => csvCell(cell, delimiter)).join(delimiter)).join('\r\n') + '\r\n';
+
+/** A column after the participant's own, e.g. the Ticket columns (helpers/ticketColumns). */
+export interface ExtraCsvColumn {
+  header: string;
+  value: (participant: ExportParticipant) => string;
+}
+
+/** The CSV's rows: a header, then one row per participant. */
+export const participantCsvRows = (
+  participants: ExportParticipant[],
+  labels: { lastName: string; firstName: string; organization: string; email: string; status: string },
+  statusLabel: (status: string) => string,
+  extraColumns: ExtraCsvColumn[] = []
+): string[][] => [
+  [labels.lastName, labels.firstName, labels.organization, labels.email, labels.status, ...extraColumns.map((c) => c.header)],
+  ...participants.map((p) => [
+    p.lastName,
+    p.firstName,
+    p.organization,
+    p.email,
+    statusLabel(p.status),
+    ...extraColumns.map((c) => c.value(p)),
+  ]),
+];
 
 /* ------------------------------------------------------------ print views */
 

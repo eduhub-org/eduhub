@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import type { Option, Ticket } from '@opencampus/ticket-rules';
+import type { Option, Question, Ticket } from '@opencampus/ticket-rules';
 
 import { TicketPurchaseForm, TicketPurchaseFormProps } from '../TicketPurchaseForm';
 
@@ -242,5 +242,112 @@ describe('TicketPurchaseForm: add-ons', () => {
     expect(screen.getByRole('tooltip')).toHaveTextContent('Three courses');
     fireEvent.click(screen.getByRole('tooltip'));
     expect(onAddonsChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('TicketPurchaseForm: Ticket Questions', () => {
+  const question = (id: string, fields: Partial<Question> = {}): Question => ({
+    id,
+    label: `Question ${id}`,
+    type: 'short',
+    options: [],
+    required: false,
+    onlyWith: [],
+    ...fields,
+  });
+  const withQuestions = (...questions: Question[]): Ticket => ({
+    ...ticket([tier('1', { name: 'Student' }), tier('2', { name: 'Regular' })]),
+    questions,
+  });
+
+  it('keeps Continue disabled and names a missing required answer', () => {
+    renderForm({
+      ticket: withQuestions(question('q1', { label: 'Your city', required: true })),
+      tierId: '1',
+      termsAccepted: true,
+      answers: {},
+    });
+
+    expect(screen.getByRole('heading', { name: 'About you' })).toBeInTheDocument();
+    expect(screen.getByText('Answer “Your city”.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
+  });
+
+  it('lets the buyer continue once the required answers are given', () => {
+    const { onContinue } = renderForm({
+      ticket: withQuestions(
+        question('q1', { label: 'Your city', required: true }),
+        question('q2', { label: 'Photos are fine', type: 'checkbox', required: true })
+      ),
+      tierId: '1',
+      termsAccepted: true,
+      answers: { q1: 'Kiel', q2: true },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to payment' }));
+
+    expect(onContinue).toHaveBeenCalled();
+  });
+
+  it('reports each kind of answer as the buyer gives it', () => {
+    const onAnswerChange = jest.fn();
+    renderForm({
+      ticket: withQuestions(
+        question('short', { label: 'City' }),
+        question('long', { label: 'Why', type: 'long' }),
+        question('single', { label: 'Size', type: 'single', options: ['S', 'M'] }),
+        question('multi', { label: 'Food', type: 'multi', options: ['Veggie', 'Vegan'] }),
+        question('box', { label: 'Photos are fine', type: 'checkbox' })
+      ),
+      tierId: '1',
+      answers: { multi: ['Veggie'] },
+      onAnswerChange,
+    });
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'City' }), { target: { value: 'Kiel' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Why' }), { target: { value: 'Curious' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'M' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Vegan' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Photos are fine/ }));
+
+    expect(onAnswerChange.mock.calls).toEqual([
+      ['short', 'Kiel'],
+      ['long', 'Curious'],
+      ['single', 'M'],
+      ['multi', ['Veggie', 'Vegan']],
+      ['box', true],
+    ]);
+  });
+
+  it('drops a choice the organizer removed when the buyer changes their picks', () => {
+    const onAnswerChange = jest.fn();
+    renderForm({
+      ticket: withQuestions(question('q1', { label: 'Food', type: 'multi', options: ['Veggie', 'Vegan'] })),
+      tierId: '1',
+      answers: { q1: ['Fish', 'Veggie'] },
+      onAnswerChange,
+    });
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Vegan' }));
+
+    expect(onAnswerChange).toHaveBeenCalledWith('q1', ['Veggie', 'Vegan']);
+  });
+
+  it('asks a question limited to a tier only once that tier is chosen', () => {
+    const conditional = withQuestions(question('q1', { label: 'Student ID', onlyWith: ['1'] }));
+
+    renderForm({ ticket: conditional, tierId: '2' });
+    expect(screen.queryByRole('textbox', { name: 'Student ID' })).not.toBeInTheDocument();
+
+    renderForm({ ticket: conditional, tierId: '1' });
+    expect(screen.getByRole('textbox', { name: 'Student ID' })).toBeInTheDocument();
+  });
+
+  it('marks required questions and shows no section when nothing is asked', () => {
+    renderForm({ ticket: withQuestions(question('q1', { label: 'City', required: true })), tierId: '1' });
+    expect(screen.getByRole('textbox', { name: /City/ })).toBeRequired();
+
+    renderForm({ ticket: withQuestions(question('q2', { onlyWith: ['2'] })), tierId: '1' });
+    expect(screen.getAllByRole('heading', { name: 'About you' })).toHaveLength(1);
   });
 });

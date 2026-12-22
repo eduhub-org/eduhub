@@ -1,15 +1,17 @@
-import { FC, ReactNode, useState } from 'react';
+import { FC, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { MdArrowDownward, MdArrowUpward, MdCheckCircle, MdDelete } from 'react-icons/md';
 import { isPaid, publishProblems, tidy, type Problem, type Ticket } from '@opencampus/ticket-rules';
 
 import { Button } from '../../../common/Button';
 import AddButton from '../../../common/AddButton';
+import { IconButton } from './IconButton';
 import { useProgramTypeTranslations } from '../../../../hooks/useProgramTypeTranslations';
 import { QuestionConfirmationDialog } from '../../../common/dialogs/QuestionConfirmationDialog';
 import { TicketOptionRow, toRulesTicket } from '../../../../helpers/ticket';
 import { TicketPurchaseForm } from '../../CourseContent/TicketPurchase/TicketPurchaseForm';
 import { OptionCounts, OptionMoreOptions, OptionSettings, takenOf } from './OptionMoreOptions';
+import { QuestionActions, QuestionDraft, QuestionEditor } from './QuestionEditor';
 
 /** A tier or add-on being edited: the stored row with the price and capacity fields' text as typed. */
 export interface OptionDraft extends TicketOptionRow {
@@ -27,6 +29,9 @@ export type OptionKind = 'TIER' | 'ADDON';
 export interface TicketSetupProps {
   tiers: OptionDraft[];
   addons?: OptionDraft[];
+  /** The Ticket Questions; their editor shows when `questionActions` is given. */
+  questions?: QuestionDraft[];
+  questionActions?: QuestionActions;
   maxPerOrder: number;
   published: boolean;
   /** The viewer may publish the course (admins and org admins; instructors may not). */
@@ -61,7 +66,11 @@ export const TicketSetup: FC<TicketSetupProps> = (props) => {
   const t = useTranslations('manageCourse.ticket');
   const addons = props.addons ?? [];
   const options = [...props.tiers, ...addons];
-  const ticket = toRulesTicket({ maxPerOrder: props.maxPerOrder, TicketOptions: options });
+  const ticket = toRulesTicket({
+    maxPerOrder: props.maxPerOrder,
+    TicketOptions: options,
+    TicketQuestions: props.questions ?? [],
+  });
   const problems = publishProblems(ticket);
   // A field holding no valid value is not saved, so it blocks publishing like a problem.
   const fieldInvalid = options.some((o) => o.priceInvalid || o.capacityInvalid);
@@ -101,10 +110,13 @@ export const TicketSetup: FC<TicketSetupProps> = (props) => {
       <div className="space-y-10">
         {section('TIER', props.tiers)}
         {section('ADDON', addons)}
+        {props.questionActions && (
+          <QuestionEditor questions={props.questions ?? []} options={options} {...props.questionActions} />
+        )}
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-24 lg:h-fit">
-        <Checklist problems={problems} options={options} />
+        <Checklist problems={problems} options={options} questions={props.questions ?? []} />
         <PublishArea
           programType={props.programType}
           published={props.published}
@@ -226,26 +238,15 @@ const OptionRow: FC<OptionRowProps> = ({ option, index, count, tiers, addons, as
   );
 };
 
-const IconButton: FC<{ label: string; disabled?: boolean; onClick: () => void; children: ReactNode }> = ({
-  label,
-  disabled,
-  onClick,
-  children,
-}) => (
-  <button
-    type="button"
-    aria-label={label}
-    title={label}
-    disabled={disabled}
-    onClick={onClick}
-    className="rounded p-1 text-lg text-label-secondary hover:text-label-primary disabled:opacity-30"
-  >
-    {children}
-  </button>
-);
-
-/** The problems as sentences. Options are named by name, or by position while they have none. */
-const Checklist: FC<{ problems: Problem[]; options: TicketOptionRow[] }> = ({ problems, options }) => {
+/**
+ * The problems as sentences. Options and questions are named by name, or by position while they
+ * have none.
+ */
+const Checklist: FC<{ problems: Problem[]; options: TicketOptionRow[]; questions: QuestionDraft[] }> = ({
+  problems,
+  options,
+  questions,
+}) => {
   const t = useTranslations('manageCourse.ticket');
   if (problems.length === 0) {
     return (
@@ -255,6 +256,10 @@ const Checklist: FC<{ problems: Problem[]; options: TicketOptionRow[] }> = ({ pr
     );
   }
   const describe = (problem: Problem) => {
+    if (problem.questionId) {
+      const index = questions.findIndex((q) => String(q.id) === problem.questionId);
+      return t(`problems.${problem.code}`, { number: index + 1, name: questions[index]?.label || t('unlabelled_question') });
+    }
     const option = options.find((o) => String(o.id) === problem.optionId);
     const number = option ? options.filter((o) => o.kind === option.kind).indexOf(option) + 1 : 0;
     return t(`problems.${problem.code}`, { number, name: option?.name ?? '' });
@@ -296,8 +301,9 @@ const TicketPreview: FC<{ ticket: Ticket }> = ({ ticket }) => {
   const t = useTranslations('manageCourse.ticket');
   const [tierId, setTierId] = useState<string | null>(null);
   const [addonIds, setAddonIds] = useState<string[]>([]);
+  const [answers, setAnswers] = useState<Record<string, unknown>>({});
   // What still fits the Ticket as edited: an option may have been hidden or deleted meanwhile.
-  const choice = tidy(ticket, { tierId, addonIds, answers: {}, name: '', email: '' });
+  const choice = tidy(ticket, { tierId, addonIds, answers, name: '', email: '' });
   return (
     <div>
       <p className="mb-2 text-xs uppercase tracking-wide text-label-secondary">{t('preview_heading')}</p>
@@ -309,6 +315,8 @@ const TicketPreview: FC<{ ticket: Ticket }> = ({ ticket }) => {
             onTierChange={setTierId}
             addonIds={choice.addonIds}
             onAddonsChange={setAddonIds}
+            answers={answers}
+            onAnswerChange={(id, answer) => setAnswers((current) => ({ ...current, [id]: answer }))}
             account="preview"
             termsAccepted={false}
             layout="stacked"

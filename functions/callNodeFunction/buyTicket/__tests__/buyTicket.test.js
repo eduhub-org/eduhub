@@ -584,3 +584,80 @@ describe('buyTicket: add-ons', () => {
     expect(operations(client)).not.toContain('CountTakenTicketPlaces');
   });
 });
+
+describe('buyTicket: Ticket Questions', () => {
+  const question = (id, fields = {}) => ({
+    id,
+    label: `Question ${id}`,
+    type: 'SHORT',
+    choices: [],
+    required: false,
+    onlyWith: [],
+    sortOrder: id,
+    ...fields,
+  });
+  const withQuestions = (...TicketQuestions) =>
+    createClient({
+      courseRow: course({
+        Ticket: { id: 5, maxPerOrder: 10, TicketOptions: [tier(1), tier(2, { price: 2900 })], TicketQuestions },
+      }),
+    });
+
+  it('stores the answers with the enrollment, without answers to questions not asked', async () => {
+    const client = withQuestions(
+      question(10, { required: true }),
+      question(11, { type: 'MULTI', choices: ['Veggie', 'Vegan', 'Meat'] }),
+      question(12, { onlyWith: [2] })
+    );
+
+    const result = await buy(
+      { answers: { 10: 'Kiel', 11: ['Vegan'], 12: 'only for tier 2', 99: 'unknown question' } },
+      { client }
+    );
+
+    expect(result).toMatchObject({ success: true });
+    const [enrollment] = variablesOf(client, 'UpsertTicketEnrollment');
+    expect(enrollment.ticketAnswers).toEqual({ 10: 'Kiel', 11: ['Vegan'] });
+  });
+
+  it('stores no answers when the Ticket asks nothing', async () => {
+    const client = createClient();
+
+    await buy({}, { client });
+
+    const [enrollment] = variablesOf(client, 'UpsertTicketEnrollment');
+    expect(enrollment.ticketAnswers).toEqual({});
+  });
+
+  it.each([
+    ['a missing required answer', [question(10, { required: true })], {}, 'ANSWER_MISSING'],
+    ['a blank required answer', [question(10, { required: true })], { 10: '  ' }, 'ANSWER_MISSING'],
+    ['an unticked required checkbox', [question(10, { type: 'CHECKBOX', required: true })], { 10: false }, 'ANSWER_MISSING'],
+    ['a choice that is not offered', [question(10, { type: 'SINGLE', choices: ['A', 'B'] })], { 10: 'C' }, 'INVALID_ANSWER'],
+    ['a required answer missing for the chosen tier', [question(10, { required: true, onlyWith: [1] })], {}, 'ANSWER_MISSING'],
+  ])('refuses %s', async (_label, questions, answers, messageKey) => {
+    const client = withQuestions(...questions);
+
+    const result = await buy({ answers }, { client });
+
+    expect(result).toMatchObject({ success: false, messageKey });
+    expect(operations(client)).not.toContain('InsertTicketOrder');
+  });
+
+  it('asks nothing a question limited to another tier would ask', async () => {
+    const client = withQuestions(question(10, { required: true, onlyWith: [2] }));
+
+    const result = await buy({ answers: {} }, { client });
+
+    expect(result).toMatchObject({ success: true });
+  });
+
+  it('refuses answers that are not an object', async () => {
+    const client = createClient();
+
+    const result = await buy({ answers: ['Kiel'] }, { client });
+
+    expect(result).toMatchObject({ success: false, messageKey: 'INVALID_INPUT' });
+    expect(client.request).not.toHaveBeenCalled();
+  });
+});

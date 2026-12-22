@@ -1,7 +1,7 @@
 import Stripe from 'stripe';
 import { gql } from 'graphql-request';
 
-import { buyerOnlyOrder, lineItems, orderProblems, publishProblems, ticketFromRow } from '../ticketRules/index.js';
+import { buyerOnlyOrder, lineItems, orderProblems, publishProblems, ticketFromRow, tidy } from '../ticketRules/index.js';
 import {
   buildCoursePaymentDescription,
   buildCourseSource,
@@ -35,6 +35,9 @@ import * as config from '../lib/config.js';
  * taken, their own included, and release their Order if the option is over capacity. Whoever
  * recounts later always sees the other's rows, so a place is never sold twice; in a close race both
  * may be refused, and the place is free again at once.
+ *
+ * The answers to the Ticket Questions (#2336) are checked by the same rules: a required one missing
+ * refuses the Order. Only answers to the questions the buyer is asked are stored, on the enrollment.
  *
  * Courses without a Ticket keep the Formbricks flow (createEnrollmentWithAddons,
  * createStripeCheckout).
@@ -93,6 +96,15 @@ const GET_TICKET_PURCHASE = gql`
           inCheckoutCount
           stripePriceId
         }
+        TicketQuestions {
+          id
+          label
+          type
+          choices
+          required
+          onlyWith
+          sortOrder
+        }
       }
       CourseEnrollments(where: { userId: { _eq: $userId }, isTest: { _eq: false } }) {
         id
@@ -139,6 +151,7 @@ const UPSERT_TICKET_ENROLLMENT = gql`
     $priceAtPurchase: Int!
     $vatRateAtPurchase: numeric!
     $termsAcceptedAt: timestamptz!
+    $ticketAnswers: jsonb!
   ) {
     insert_CourseEnrollment(
       objects: {
@@ -151,6 +164,7 @@ const UPSERT_TICKET_ENROLLMENT = gql`
         priceAtPurchase: $priceAtPurchase
         vatRateAtPurchase: $vatRateAtPurchase
         termsAcceptedAt: $termsAcceptedAt
+        ticketAnswers: $ticketAnswers
         cancellationRequestedAt: null
         cancellationRequestReason: null
       }
@@ -163,6 +177,7 @@ const UPSERT_TICKET_ENROLLMENT = gql`
           priceAtPurchase
           vatRateAtPurchase
           termsAcceptedAt
+          ticketAnswers
           cancellationRequestedAt
           cancellationRequestReason
         ]
@@ -302,13 +317,16 @@ async function stripeLineItem(stripe, item, option, courseTitle, taxRateId, logg
  */
 export default async function buyTicket(req, logger, { client: providedClient, stripe: providedStripe, now = () => new Date() } = {}) {
   const buyerId = req.body?.session_variables?.['x-hasura-user-id'];
-  const { courseId, tierId, addonIds = [], acceptTerms, returnUrl } = req.body?.input ?? {};
+  const { courseId, tierId, addonIds = [], acceptTerms, returnUrl, answers } = req.body?.input ?? {};
 
   if (!buyerId) return refuse('UNAUTHORIZED', 'Missing authenticated session user');
   if (!Number.isInteger(courseId) || !Number.isInteger(tierId)) return refuse('INVALID_INPUT', 'courseId and tierId are required');
   if (addonIds !== null && !(Array.isArray(addonIds) && addonIds.every(Number.isInteger))) {
     return refuse('INVALID_INPUT', 'addonIds must be a list of option ids');
   }
+  // Answers to the Ticket Questions by question id; the rules check each one.
+  const answersGiven = answers ?? {};
+  if (typeof answersGiven !== 'object' || Array.isArray(answersGiven)) return refuse('INVALID_INPUT', 'answers must be an object');
 
   try {
     const client = providedClient ?? createHasuraClient();
@@ -339,8 +357,10 @@ export default async function buyTicket(req, logger, { client: providedClient, s
     const [enrollment] = course.CourseEnrollments ?? [];
     if (!enrollmentAllowsPurchase(enrollment)) return refuse('ALREADY_ENROLLED', 'Already enrolled in this course');
 
-    const order = buyerOnlyOrder(String(tierId), (addonIds ?? []).map(String));
+    const order = buyerOnlyOrder(String(tierId), (addonIds ?? []).map(String), answersGiven);
     const [problem] = orderProblems(ticket, order, { selection: false });
+    // Only the answers to the questions this person is asked are kept.
+    const { answers: ticketAnswers } = tidy(ticket, order.people[0]);
     if (problem) return refuse(messageKeyOf(problem.code), `The Order cannot be bought: ${problem.code}`);
 
     const organization = course.Program?.Organization ?? null;
@@ -401,6 +421,7 @@ export default async function buyTicket(req, logger, { client: providedClient, s
         priceAtPurchase: tierItem.price,
         vatRateAtPurchase: tierItem.vatRate,
         termsAcceptedAt: startedAt.toISOString(),
+        ticketAnswers,
       });
       if (!upserted.insert_CourseEnrollment?.affected_rows) {
         await release();

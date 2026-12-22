@@ -55,3 +55,40 @@ describe('ticketFromRow', () => {
     );
   });
 });
+
+describe('ticketFromRow: questions', () => {
+  const question = (id, fields = {}) => ({
+    id,
+    label: `Question ${id}`,
+    type: 'SHORT',
+    choices: [],
+    required: false,
+    onlyWith: [],
+    sortOrder: 0,
+    ...fields,
+  });
+
+  it('reads the questions in sort order, with lower-case types and string ids', () => {
+    const ticket = ticketFromRow({
+      maxPerOrder: 10,
+      TicketOptions: [row(7)],
+      TicketQuestions: [
+        question(5, { sortOrder: 2, type: 'CHECKBOX', required: true }),
+        question(4, { sortOrder: 1, type: 'MULTI', choices: ['Veggie', 'Vegan'], onlyWith: [7] }),
+      ],
+    });
+    assert.deepEqual(ticket.questions, [
+      { id: '4', label: 'Question 4', type: 'multi', options: ['Veggie', 'Vegan'], required: false, onlyWith: ['7'] },
+      { id: '5', label: 'Question 5', type: 'checkbox', options: [], required: true, onlyWith: [] },
+    ]);
+  });
+
+  it('reads a Ticket without questions as having none', () => {
+    assert.deepEqual(ticketFromRow({ maxPerOrder: 10, TicketOptions: [row(1)] }).questions, []);
+  });
+
+  it('ignores choices that are not text', () => {
+    const ticket = ticketFromRow({ maxPerOrder: 10, TicketOptions: [], TicketQuestions: [question(1, { choices: ['a', 3, null] })] });
+    assert.deepEqual(ticket.questions[0].options, ['a']);
+  });
+});

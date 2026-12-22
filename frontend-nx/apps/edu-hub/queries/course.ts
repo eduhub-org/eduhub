@@ -141,6 +141,19 @@ export const MANAGED_COURSE_APPLICATIONS = gql`
       guestRegistrationEnabled
       matrixRoomId
       maxParticipants
+      # The Ticket's tiers and questions, for the Ticket columns (ADR 0010, #2336).
+      Ticket {
+        id
+        TicketOptions {
+          id
+          name
+        }
+        TicketQuestions {
+          id
+          label
+          sortOrder
+        }
+      }
       # Places taken, counted like course_active_participant_count. Organizers may
       # overbook; the dialogs warn when an action takes more than are free.
       TakenPlaces: CourseEnrollments_aggregate(
@@ -174,6 +187,8 @@ export const MANAGED_COURSE_APPLICATIONS = gql`
       ) {
         ...AdminEnrollmentFragment
         questionnaireResponse
+        ticketOptionId
+        ticketAnswers
         User {
           ...UserFragment
           CourseEnrollments(where: { isTest: { _eq: false } }) {
@@ -982,6 +997,19 @@ export const MANAGED_COURSE_PARTICIPANT_EXPORT = gql`
     Course_by_pk(id: $id) {
       id
       title
+      # The Ticket's tiers and questions, for the Ticket columns (ADR 0010, #2336).
+      Ticket {
+        id
+        TicketOptions {
+          id
+          name
+        }
+        TicketQuestions {
+          id
+          label
+          sortOrder
+        }
+      }
       Sessions(order_by: { startDateTime: asc }, limit: 1) {
         id
         startDateTime
@@ -992,6 +1020,8 @@ export const MANAGED_COURSE_PARTICIPANT_EXPORT = gql`
       ) {
         id
         status
+        ticketOptionId
+        ticketAnswers
         User {
           id
           firstName

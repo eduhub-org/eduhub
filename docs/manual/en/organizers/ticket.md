@@ -4,10 +4,10 @@ slug: organizers/ticket
 audience: [organizer, admin]
 order: 25
 language: en
-summary: The Ticket tab of a course with direct registration, ticket types and extras with their prices, places per option, more options (info, VAT, only with, hidden), free ticket types, the checklist before publishing, selling and the price shown on the course page.
+summary: The Ticket tab of a course with direct registration, ticket types and extras with their prices, places per option, more options (info, VAT, only with, hidden), free ticket types, questions to buyers, the checklist before publishing, selling and the price shown on the course page.
 ---
 
-A **Ticket** is what one person chooses when registering for a course. It consists of **ticket types** (Ticket Tiers), for example "Student", "Regular" and "Supporter", each with its own price, and optional **extras** (Add-ons) such as a closing dinner. Buyers pick exactly one ticket type and any extras on top; together their prices are what they pay.
+A **Ticket** is what one person chooses when registering for a course. It consists of **ticket types** (Ticket Tiers), for example "Student", "Regular" and "Supporter", each with its own price, optional **extras** (Add-ons) such as a closing dinner, and optionally **questions** that buyers answer. Buyers pick exactly one ticket type and any extras on top; together their prices are what they pay.
 
 ## The Ticket tab
 
@@ -44,15 +44,28 @@ An option that has been bought (or is being paid for right now) can't be deleted
 
 A ticket type may cost 0 €, for example free places next to paid ones. If at least one other price of the course is above 0, the course is paid, and a ticket type for 0 € needs the tick **This ticket type is free on purpose**. That way a forgotten price never gives places away. Changing the price takes the tick away again.
 
+## Questions
+
+Under **Questions** you ask buyers what you need to know about each participant, for example their field of study, a T-shirt size or whether photos are fine. **Add question** adds one; it can only be added once the course has a ticket type.
+
+- Type the question's text and choose its answer type: **Short text**, **Long text**, **Pick one**, **Pick several** or a **Yes/no checkbox**.
+- For **Pick one** and **Pick several**, type the answers to pick from, one per line. Such a question needs at least two.
+- **Required** means buyers can't continue without an answer. A required yes/no checkbox (**Must be ticked**) has to be ticked, for example to agree to something.
+- **Only with:** limits a question to certain ticket types (or extras). Tick none and the question is always asked; tick some and it is only asked of buyers who chose one of them.
+- Texts are saved when you leave the field, everything else at once. The arrows change the order, the bin deletes a question after you confirm. Answers already given to a deleted question stay stored, but are no longer shown.
+- On a course that is already on sale, a new question pauses sales until it has its text (and, for a choice question, two answers): EduHub sells only a Ticket whose checklist is clear. Fill it in right away.
+
+The preview shows the questions under **About you** as buyers will see them, including questions that only appear with a certain ticket type.
+
 ## Checklist and publishing
 
-The checklist names everything that still has to be fixed, for example **Add at least one ticket type.** or a ticket type without a name. As long as it names anything, **Publish course** stays disabled. Once it shows **Ready to publish**, Admins and Org Admins can publish the course right there. Instructors see the checklist too; Admins and Org Admins publish the course for them.
+The checklist names everything that still has to be fixed, for example **Add at least one ticket type.**, a ticket type without a name, a question without text or a pick-one question with fewer than two answers. As long as it names anything, **Publish course** stays disabled. Once it shows **Ready to publish**, Admins and Org Admins can publish the course right there. Instructors see the checklist too; Admins and Org Admins publish the course for them.
 
 **Publish Selected** under **Manage Courses** checks the same: a course whose Ticket still has open points is not published, and the message names it. Courses without a Ticket are published as before.
 
 ## Selling
 
-As soon as the course is published, **Register Now** on the course page opens the buying page with these ticket types: see [Buying a Ticket](../participants/registration.md#buying-a-ticket). The preview on the Ticket tab is that page; you can try choosing there, but not continue. EduHub checks the Ticket again when someone buys, so a course whose Ticket has open points sells nothing even if it was published. Participants who bought a Ticket appear in the participant list like everyone else who registered directly. The Stripe products and prices for the ticket types and extras are kept up to date automatically.
+As soon as the course is published, **Register Now** on the course page opens the buying page with these ticket types: see [Buying a Ticket](../participants/registration.md#buying-a-ticket). The preview on the Ticket tab is that page; you can try choosing there, but not continue. EduHub checks the Ticket again when someone buys, so a course whose Ticket has open points sells nothing even if it was published. Participants who bought a Ticket appear in the registration list like everyone else who registered directly, with a **Ticket** column for the ticket type they bought and one column per question with their answer. The participant list in CSV has the same columns. The Stripe products and prices for the ticket types and extras are kept up to date automatically.
 
 ## The price on the course page
 

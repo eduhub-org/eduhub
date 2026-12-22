@@ -8,7 +8,12 @@ const keyOf = (courseId: number) => `eduhub.ticketChoice.${courseId}`;
 export interface TicketChoice {
   tierId: string | null;
   addonIds: string[];
+  /** Answers to the Ticket Questions so far, by question id. */
+  answers?: Record<string, unknown>;
 }
+
+const isAnswers = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export const saveTicketChoice = (courseId: number, choice: TicketChoice): void => {
   try {
@@ -25,7 +30,7 @@ export const loadTicketChoice = (courseId: number): TicketChoice | null => {
     if (!parsed || !(typeof parsed.tierId === 'string' || parsed.tierId === null)) return null;
     // Saved before add-ons existed, or tampered with: no add-ons.
     const addonIds = Array.isArray(parsed.addonIds) ? parsed.addonIds.filter((id: unknown) => typeof id === 'string') : [];
-    return { tierId: parsed.tierId, addonIds };
+    return { tierId: parsed.tierId, addonIds, answers: isAnswers(parsed.answers) ? parsed.answers : {} };
   } catch {
     return null;
   }
