@@ -8,6 +8,8 @@ export interface TicketQuestionFieldsProps {
   /** Answers by question id: text, a choice, a list of choices or a tick. */
   answers: Record<string, unknown>;
   onAnswerChange?: (questionId: string, answer: unknown) => void;
+  /** Keeps field ids apart when several people of one Order are asked the same questions (#2337). */
+  idPrefix?: string;
 }
 
 const inputClasses =
@@ -21,6 +23,7 @@ export const TicketQuestionFields: FC<TicketQuestionFieldsProps> = ({
   questions,
   answers,
   onAnswerChange,
+  idPrefix = 'ticket-question',
 }) => {
   const t = useTranslations('ticketPurchase');
   const disabled = !onAnswerChange;
@@ -29,7 +32,7 @@ export const TicketQuestionFields: FC<TicketQuestionFieldsProps> = ({
   return (
     <div className="space-y-4">
       {questions.map((question) => {
-        const fieldId = `ticket-question-${question.id}`;
+        const fieldId = `${idPrefix}-${question.id}`;
         const answer = answers[question.id];
         const label = (
           <>

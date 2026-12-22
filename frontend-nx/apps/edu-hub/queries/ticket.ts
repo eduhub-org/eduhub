@@ -187,14 +187,16 @@ export const TICKET_PURCHASE = gql`
 `;
 
 // Called once when the buyer continues to payment; answers with the Stripe checkout to go to.
+// `order` is the whole Order of the rules module (#2337); without it, `tierId`, `addonIds` and `answers` buy the buyer's own.
 export const BUY_TICKET = gql`
   mutation BuyTicket(
     $courseId: Int!
-    $tierId: Int!
+    $tierId: Int
     $addonIds: [Int!]
     $acceptTerms: Boolean!
     $returnUrl: String
     $answers: jsonb
+    $order: jsonb
   ) {
     buyTicket(
       courseId: $courseId
@@ -203,11 +205,23 @@ export const BUY_TICKET = gql`
       acceptTerms: $acceptTerms
       returnUrl: $returnUrl
       answers: $answers
+      order: $order
     ) {
       success
       checkoutUrl
       orderId
       messageKey
+      personIndex
+    }
+  }
+`;
+
+// The most Tickets in one Order, under the Ticket tab's "More options" (#2337).
+export const UPDATE_TICKET_MAX_PER_ORDER = gql`
+  mutation UpdateTicketMaxPerOrder($id: Int!, $maxPerOrder: Int!) {
+    update_Ticket_by_pk(pk_columns: { id: $id }, _set: { maxPerOrder: $maxPerOrder }) {
+      id
+      maxPerOrder
     }
   }
 `;

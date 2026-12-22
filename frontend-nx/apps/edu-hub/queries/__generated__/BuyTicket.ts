@@ -13,20 +13,22 @@ export interface BuyTicket_buyTicket {
   checkoutUrl: string | null;
   orderId: number | null;
   messageKey: string | null;
+  personIndex: number | null;
 }
 
 export interface BuyTicket {
   /**
-   * Buys one Ticket of a course (ADR 0010) and opens its Stripe checkout
+   * Buys the Tickets of one Order of a course (ADR 0010) and opens its Stripe checkout
    */
   buyTicket: BuyTicket_buyTicket;
 }
 
 export interface BuyTicketVariables {
   courseId: number;
-  tierId: number;
+  tierId?: number | null;
   addonIds?: number[] | null;
   acceptTerms: boolean;
   returnUrl?: string | null;
   answers?: any | null;
+  order?: any | null;
 }

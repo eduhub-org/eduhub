@@ -4,7 +4,7 @@ slug: participants/registration
 audience: [participant]
 order: 10
 language: de
-summary: Wie Du Dich für einen Kurs registrierst oder bewirbst, wie es danach weitergeht, kostenpflichtige Kurse, ein Ticket kaufen und Anmeldung ohne Konto.
+summary: Wie Du Dich für einen Kurs registrierst oder bewirbst, wie es danach weitergeht, kostenpflichtige Kurse, Tickets für Dich und andere kaufen und Anmeldung ohne Konto.
 ---
 
 ## Anmelden
@@ -50,6 +50,17 @@ Manche Kurse verkaufen **Tickets**: Die Kursseite nennt Ticketarten wie „Studi
 4. Bist Du noch nicht angemeldet, klicke auf **Anmelden und weiter**. Deine Auswahl und Deine Antworten bleiben erhalten, während Du Dich anmeldest, und Du kommst zurück auf die Kaufseite.
 5. Unter **Deine Bestellung** siehst Du, was Du gewählt hast, und den Betrag unter **Gesamt**. Akzeptiere die AGB; damit bestätigst Du auch, dass Du die Datenschutzerklärung zur Kenntnis genommen hast. Unter **Es fehlt noch** steht, was Du noch tun musst, bevor es weitergeht, zum Beispiel eine Pflichtfrage, die Du noch nicht beantwortet hast.
 6. Klicke auf **Weiter zur Bezahlung** und bezahle per Karte oder SEPA-Lastschrift. Bei einer kostenfreien Ticketart heißt der Button stattdessen **Anmelden** und bestätigt Dich sofort, ohne Zahlung.
+
+### Tickets für andere
+
+Bei Kursen, in denen alle, die sich anmelden, einen Platz bekommen, kannst Du in derselben Bestellung Tickets für andere kaufen, zum Beispiel für Kolleg:innen oder Deine Kinder:
+
+- **Person hinzufügen** fügt einen Block mit eigener Ticketart, Extras, Antworten auf die Fragen, **Name** und **E-Mail** hinzu. Die Fragen beantwortest Du für alle. Mit dem Papierkorb entfernst Du eine Person wieder. Wie viele Personen eine Bestellung umfassen darf, legt der Kurs fest.
+- **Ich nehme selbst teil** ist angehakt: Du bekommst auch einen Platz. Nimm den Haken weg, wenn Du nur bezahlst und selbst nicht teilnimmst, zum Beispiel als Arbeitgeber:in oder Elternteil.
+- Plätze, die Du in Deiner Bestellung schon für frühere Personen gewählt hast, zählen für die nächste mit: Eine Ticketart, deren letzte Plätze Du schon gewählt hast, zeigt **Keine mehr frei**.
+- **Deine Bestellung** listet Ticket und Extras jeder Person und den Gesamtbetrag. Du bezahlst einmal für alle und bekommst eine Rechnung.
+
+Jede weitere Person wird mit ihrem Namen und ihrer E-Mail-Adresse angemeldet: mit ihrem Konto, wenn sie eins hat, sonst als Gast ohne Konto. Sobald die Bestellung bezahlt ist, bekommt sie eine E-Mail, dass Du sie angemeldet hast, mit Termin und Ort. Ist eine der Personen schon angemeldet, sagt Dir das der Kauf und nennt sie.
 
 Sobald die Zahlung abgeschlossen ist, ist Dein Platz bestätigt, und Deine Rechnung kommt per E-Mail. Bei einer Lastschrift ist Dein Platz sofort bestätigt, und die Rechnung gilt als bezahlt, sobald das Geld eingezogen ist. Während Du auswählst, wird kein Platz für Dich reserviert: Erst nach **Weiter zur Bezahlung** wird er für Dich freigehalten, etwa 30 Minuten lang. Brichst Du die Zahlung ab oder schließt sie nicht rechtzeitig ab, geht der Platz zurück in den Verkauf, und Du kannst auf der Kursseite erneut kaufen.
 

@@ -1703,6 +1703,7 @@
     "statistics_registrations_guests": "davon als Gast",
     "statistics_registrations_cancelled": "Stornierte Registrierungen",
     "payment_status": "Zahlung",
+    "buyer": "Gekauft von",
     "payment_status_values": {
       "NONE": "Keine",
       "PENDING": "Ausstehend",
@@ -2349,6 +2350,8 @@
       "file_suffix": "teilnehmende",
       "first_name": "Vorname",
       "last_name": "Nachname",
+      "buyer": "Gekauft von",
+      "buyer_email": "E-Mail der Käufer:in",
       "organization": "Organisation",
       "email": "E-Mail",
       "status": "Status",
@@ -2618,6 +2621,10 @@
       "deleted_option": "(gelöschte Option)",
       "column_tier": "Ticket",
       "answer_yes": "Ja",
+      "order_options": "Weitere Optionen",
+      "max_per_order_label": "Höchstens Tickets pro Bestellung",
+      "max_per_order_hint": "So viele Personen kann jemand in einer Bestellung anmelden, sich selbst mitgezählt.",
+      "max_per_order_invalid": "Gib eine ganze Zahl ab 1 ein.",
       "tier_name_label": "Name der Ticketart {number}",
       "tier_name_placeholder": "z. B. Studierende",
       "tier_price_label": "Preis der Ticketart {number} in Euro",
@@ -3676,7 +3683,8 @@
       "JOB_ALERT": "Job-Benachrichtigung",
       "JOB_ORGANIZATION_CLAIMED": "Stellen-Zugang: neu übernommen",
       "JOB_ORGANIZATION_ACCESS_REQUEST": "Stellen-Zugang: Anfrage an Verwalter:innen",
-      "GUEST_ENROLLED_BY_ORGANIZER": "Gast von Veranstalter:innen angemeldet"
+      "GUEST_ENROLLED_BY_ORGANIZER": "Gast von Veranstalter:innen angemeldet",
+      "TICKET_BOUGHT_FOR_YOU": "Ticket von jemand anderem gekauft"
     },
     "placeholders": {
       "subject": "E-Mail-Betreff eingeben...",
@@ -3742,7 +3750,8 @@
       "JOB_ALERT": "Geht an Abonnenten mit neuen Anzeigen, die zu ihrem Suchprofil passen",
       "JOB_ORGANIZATION_CLAIMED": "Geht an die StuJo-Kontaktadresse, wenn jemand die Stellen-Verwaltung eines Unternehmens selbst übernimmt",
       "JOB_ORGANIZATION_ACCESS_REQUEST": "Geht an die bisherigen Verwalter:innen, wenn jemand anderes Zugang zu ihren Stellenanzeigen anfragt",
-      "GUEST_ENROLLED_BY_ORGANIZER": "Gesendet, wenn Veranstalter:innen einen Gast ohne Konto direkt anmelden (Info-E-Mail mit Datenschutzerklärung und Link zum Stornieren und Löschen)"
+      "GUEST_ENROLLED_BY_ORGANIZER": "Gesendet, wenn Veranstalter:innen einen Gast ohne Konto direkt anmelden (Info-E-Mail mit Datenschutzerklärung und Link zum Stornieren und Löschen)",
+      "TICKET_BOUGHT_FOR_YOU": "Geht an jede weitere Person einer Ticket-Bestellung, sobald sie bezahlt ist: wer sie angemeldet hat, wann und wo"
     },
     "delete_confirmation": "Bist du sicher, dass du die E-Mail-Vorlage „{title}“ löschen möchtest?",
     "unknown_trigger": "Unbekannter Auslöser-Typ",
@@ -4567,8 +4576,23 @@
       "addonSoldOut": "{name} ist ausverkauft. Entferne es, um weiterzumachen.",
       "terms": "Akzeptiere die AGB.",
       "answerMissing": "Beantworte „{label}“.",
-      "invalidAnswer": "Prüfe Deine Antwort auf „{label}“."
+      "invalidAnswer": "Prüfe Deine Antwort auf „{label}“.",
+      "nameMissing": "Gib den Namen ein.",
+      "emailMissing": "Gib die E-Mail-Adresse ein.",
+      "emailInvalid": "Prüfe die E-Mail-Adresse.",
+      "duplicateEmail": "Diese E-Mail-Adresse ist schon in der Bestellung.",
+      "tooManyTickets": "Zu viele Tickets für eine Bestellung.",
+      "noPeople": "Füge eine Person hinzu."
     },
+    "buyer_attends": "Ich nehme selbst teil",
+    "person_you": "Du",
+    "person_number": "Person {number}",
+    "person_name": "Name",
+    "person_email": "E-Mail",
+    "add_person": "Person hinzufügen",
+    "remove_person": "{person} entfernen",
+    "max_per_order": "Höchstens {count} Tickets pro Bestellung.",
+    "none_left": "Keine mehr frei",
     "login_to_continue": "Anmelden und weiter",
     "login_hint": "Deine Auswahl bleibt erhalten, während Du Dich anmeldest.",
     "continue_to_payment": "Weiter zur Bezahlung",
@@ -4587,6 +4611,13 @@
       "ALREADY_ENROLLED": "Du bist schon angemeldet.",
       "SOLD_OUT": "Etwas, das Du gewählt hast, ist gerade ausverkauft. Prüfe Deine Auswahl.",
       "TIER_MISSING": "Diese Ticketart wird nicht mehr angeboten. Wähle eine andere.",
+      "PERSON_ALREADY_ENROLLED": "Diese Person ist schon angemeldet oder steckt in der Bezahlung von jemand anderem.",
+      "TOO_MANY_TICKETS": "Zu viele Tickets für eine Bestellung.",
+      "NAME_MISSING": "Gib den Namen ein.",
+      "NAME_INVALID": "Prüfe den Namen.",
+      "EMAIL_MISSING": "Gib die E-Mail-Adresse ein.",
+      "EMAIL_INVALID": "Prüfe die E-Mail-Adresse.",
+      "DUPLICATE_EMAIL": "Diese E-Mail-Adresse ist schon in der Bestellung oder es ist Deine eigene.",
       "default": "Etwas ist schiefgegangen. Bitte versuche es noch einmal."
     },
     "back_to_site": "Zurück zu {site}"

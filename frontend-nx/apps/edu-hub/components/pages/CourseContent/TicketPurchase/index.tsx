@@ -1,7 +1,7 @@
 import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
-import { buyerOnlyOrder, tidy } from '@opencampus/ticket-rules';
+import { buyerOnlyOrder, tidy, type Order } from '@opencampus/ticket-rules';
 
 import { useRoleQuery } from '../../../../hooks/authedQuery';
 import { useRoleMutation } from '../../../../hooks/authedMutation';
@@ -21,21 +21,27 @@ interface TicketPurchaseProps {
   showCourseTitle?: boolean;
 }
 
+/** What is kept over the login: the Order, and its first person's choice as the buyer's own. */
+const choiceOf = (order: Order) => {
+  const [first] = order.people;
+  return { tierId: first?.tierId ?? null, addonIds: first?.addonIds ?? [], answers: first?.answers ?? {}, order };
+};
+
 /** The full buying page's address, where a visitor comes back to after logging in. */
 export const ticketPagePath = (courseId: number, returnUrl?: string | null) =>
   `/course/${courseId}/ticket${returnUrl ? `?return=${encodeURIComponent(returnUrl)}` : ''}`;
 
 /**
- * Buying a Ticket (ADR 0010, #2334, add-ons #2335): one component for the course page's dialog and the page
+ * Buying a Ticket (ADR 0010, #2334, add-ons #2335, several people #2337): one component for the course page's dialog and the page
  * /course/{id}/ticket. A visitor chooses first and logs in on Continue; the choice survives the
  * redirect. A logged-in buyer accepts the terms and is sent to Stripe Checkout by buyTicket.
  */
 export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = null, showCourseTitle = false }) => {
   const t = useTranslations('ticketPurchase');
   const isLoggedIn = useIsLoggedIn();
-  const [tierId, setTierId] = useState<string | null>(null);
-  const [addonIds, setAddonIds] = useState<string[]>([]);
-  const [answers, setAnswers] = useState<Record<string, unknown>>({});
+  // Everyone the buyer buys for and what each chose (#2337); at first just the buyer.
+  const [order, setOrder] = useState<Order>(() => buyerOnlyOrder(null));
+  const [errorPersonIndex, setErrorPersonIndex] = useState<number | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [redirecting, setRedirecting] = useState(false);
@@ -62,53 +68,46 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
   // The choice made before logging in.
   useEffect(() => {
     const saved = loadTicketChoice(courseId);
-    if (saved?.tierId) setTierId(saved.tierId);
-    if (saved) setAddonIds(saved.addonIds);
-    if (saved?.answers) setAnswers(saved.answers);
+    if (saved?.order) setOrder(saved.order);
+    else if (saved) setOrder(buyerOnlyOrder(saved.tierId, saved.addonIds, saved.answers ?? {}));
   }, [courseId]);
 
   // Kept for the way back from logging in, once the buyer changed something.
   const changed = useRef(false);
   useEffect(() => {
-    if (changed.current) saveTicketChoice(courseId, { tierId, addonIds, answers });
-  }, [courseId, tierId, addonIds, answers]);
+    if (changed.current) saveTicketChoice(courseId, choiceOf(order));
+  }, [courseId, order]);
 
-  const chooseTier = (id: string) => {
+  const changeOrder = (next: Order) => {
     changed.current = true;
-    setTierId(id);
+    setOrder(next);
     setErrorKey(null);
+    setErrorPersonIndex(null);
   };
 
-  const chooseAddons = (ids: string[]) => {
-    changed.current = true;
-    setAddonIds(ids);
-    setErrorKey(null);
-  };
-
-  const changeAnswer = (questionId: string, value: unknown) => {
-    changed.current = true;
-    setAnswers((prev) => ({ ...prev, [questionId]: value }));
-    setErrorKey(null);
-  };
+  // Others can be added on courses without selection, i.e. with direct registration.
+  const allowOthers = String(data?.Course_by_pk?.registrationType ?? '').startsWith('DIRECT');
 
   const onContinue = async () => {
-    if (!tierId) return;
+    if (order.people.length === 0) return;
     if (!isLoggedIn) {
-      saveTicketChoice(courseId, { tierId, addonIds, answers });
+      saveTicketChoice(courseId, choiceOf(order));
       signIn('keycloak', { callbackUrl: `${window.location.origin}${ticketPagePath(courseId, returnUrl)}` });
       return;
     }
     setErrorKey(null);
+    setErrorPersonIndex(null);
     try {
       const { data: result } = await buyTicket({
         variables: {
           courseId,
-          tierId: Number(tierId),
-          // Only what still fits the tier: a saved choice may hold add-ons gone since.
-          addonIds: tidy(ticket, buyerOnlyOrder(tierId, addonIds).people[0]).addonIds.map(Number),
           acceptTerms: termsAccepted,
           returnUrl,
-          answers,
+          // Only what still fits each tier: a saved choice may hold add-ons gone since.
+          order: {
+            ...order,
+            people: order.people.map((person) => ({ ...person, addonIds: tidy(ticket, person).addonIds })),
+          },
         },
       });
       const answer = result?.buyTicket;
@@ -118,7 +117,10 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
         window.location.assign(answer.checkoutUrl);
         return;
       }
-      setErrorKey(answer?.messageKey ?? 'default');
+      const personIndex = answer?.personIndex ?? null;
+      const forOther = personIndex !== null && !(order.buyerAttends && personIndex === 0);
+      setErrorKey(answer?.messageKey === 'ALREADY_ENROLLED' && forOther ? 'PERSON_ALREADY_ENROLLED' : answer?.messageKey ?? 'default');
+      setErrorPersonIndex(personIndex);
       // Places may have gone meanwhile: show the current counts.
       refetch();
     } catch (err) {
@@ -138,12 +140,11 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
       )}
       <TicketPurchaseForm
       ticket={ticket}
-      tierId={tierId}
-      onTierChange={chooseTier}
-      addonIds={addonIds}
-      onAddonsChange={chooseAddons}
-      answers={answers}
-      onAnswerChange={changeAnswer}
+      tierId={order.people[0]?.tierId ?? null}
+      order={order}
+      onOrderChange={changeOrder}
+      allowOthers={allowOthers}
+      errorPersonIndex={errorPersonIndex}
       account={isLoggedIn ? 'loggedIn' : 'loggedOut'}
       termsAccepted={termsAccepted}
       onTermsChange={setTermsAccepted}

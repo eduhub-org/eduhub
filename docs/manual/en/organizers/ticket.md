@@ -4,7 +4,7 @@ slug: organizers/ticket
 audience: [organizer, admin]
 order: 25
 language: en
-summary: The Ticket tab of a course with direct registration, ticket types and extras with their prices, places per option, more options (info, VAT, only with, hidden), free ticket types, questions to buyers, the checklist before publishing, selling and the price shown on the course page.
+summary: The Ticket tab of a course with direct registration, ticket types and extras with their prices, places per option, more options (info, VAT, only with, hidden), free ticket types, questions to buyers, the most tickets per order, the checklist before publishing, selling and the price shown on the course page.
 ---
 
 A **Ticket** is what one person chooses when registering for a course. It consists of **ticket types** (Ticket Tiers), for example "Student", "Regular" and "Supporter", each with its own price, optional **extras** (Add-ons) such as a closing dinner, and optionally **questions** that buyers answer. Buyers pick exactly one ticket type and any extras on top; together their prices are what they pay.
@@ -57,6 +57,10 @@ Under **Questions** you ask buyers what you need to know about each participant,
 
 The preview shows the questions under **About you** as buyers will see them, including questions that only appear with a certain ticket type.
 
+## Most tickets per order
+
+A buyer can register other people in the same order. Under **More options** at the end of the editor, below the questions, **Most tickets per order** sets how many people one order may hold, the buyer included if they take part; it is 10 unless you change it. The field is saved when you leave it.
+
 ## Checklist and publishing
 
 The checklist names everything that still has to be fixed, for example **Add at least one ticket type.**, a ticket type without a name, a question without text or a pick-one question with fewer than two answers. As long as it names anything, **Publish course** stays disabled. Once it shows **Ready to publish**, Admins and Org Admins can publish the course right there. Instructors see the checklist too; Admins and Org Admins publish the course for them.
@@ -65,7 +69,7 @@ The checklist names everything that still has to be fixed, for example **Add at 
 
 ## Selling
 
-As soon as the course is published, **Register Now** on the course page opens the buying page with these ticket types: see [Buying a Ticket](../participants/registration.md#buying-a-ticket). The preview on the Ticket tab is that page; you can try choosing there, but not continue. EduHub checks the Ticket again when someone buys, so a course whose Ticket has open points sells nothing even if it was published. Participants who bought a Ticket appear in the registration list like everyone else who registered directly, with a **Ticket** column for the ticket type they bought and one column per question with their answer. The participant list in CSV has the same columns. The Stripe products and prices for the ticket types and extras are kept up to date automatically.
+As soon as the course is published, **Register Now** on the course page opens the buying page with these ticket types: see [Buying a Ticket](../participants/registration.md#buying-a-ticket). The preview on the Ticket tab is that page; you can try choosing there, but not continue. EduHub checks the Ticket again when someone buys, so a course whose Ticket has open points sells nothing even if it was published. Participants who bought a Ticket appear in the registration list like everyone else who registered directly, with a **Ticket** column for the ticket type they bought and one column per question with their answer. The participant list in CSV has the same columns. If someone else bought a Ticket for a participant, the column **Bought by** names the buyer, with a link to write to them; the CSV export has the columns **Bought by** and **Buyer's email**. Someone registered by another person gets an email saying who registered them, once the order is paid; without an account they are a guest. The Stripe products and prices for the ticket types and extras are kept up to date automatically.
 
 ## The price on the course page
 

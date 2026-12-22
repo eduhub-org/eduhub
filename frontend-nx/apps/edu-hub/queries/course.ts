@@ -189,6 +189,9 @@ export const MANAGED_COURSE_APPLICATIONS = gql`
         questionnaireResponse
         ticketOptionId
         ticketAnswers
+        # Who bought the Ticket, when it is someone else (#2337).
+        buyerName
+        buyerEmail
         User {
           ...UserFragment
           CourseEnrollments(where: { isTest: { _eq: false } }) {
@@ -1022,6 +1025,9 @@ export const MANAGED_COURSE_PARTICIPANT_EXPORT = gql`
         status
         ticketOptionId
         ticketAnswers
+        # Who bought the Ticket, when it is someone else (#2337).
+        buyerName
+        buyerEmail
         User {
           id
           firstName

@@ -12,7 +12,14 @@ import {
   getOrCreateTaxRate,
 } from '../lib/stripeTax.js';
 import { MIN_SESSION_MS, placesOpenForRegistration } from '../lib/checkoutAccess.js';
-import { isCourseRegistrationClosed } from '../lib/guestRegistration.js';
+import {
+  findUsersByEmail,
+  isCourseRegistrationClosed,
+  isValidEmail,
+  isValidName,
+  normalizeEmail,
+  normalizeName,
+} from '../lib/guestRegistration.js';
 import { createHasuraClient } from '../lib/hasura.js';
 import * as config from '../lib/config.js';
 
@@ -38,6 +45,13 @@ import * as config from '../lib/config.js';
  *
  * The answers to the Ticket Questions (#2336) are checked by the same rules: a required one missing
  * refuses the Order. Only answers to the questions the buyer is asked are stored, on the enrollment.
+ *
+ * Several Tickets in one Order (#2337): the browser posts the whole Order of the rules module. Every
+ * other person becomes the User with their email - an account, a guest record, or a new guest -
+ * and gets an enrollment in the same Order; the buyer pays for all, with or without a place of
+ * their own. Unlike the guest registration forms (free event courses only), this makes guests on
+ * any course that sells Tickets: the buyer, logged in, vouches for them. The mail "{buyer} has
+ * registered you" goes out once the Order is paid (sendEnrollmentEmail).
  *
  * Courses without a Ticket keep the Formbricks flow (createEnrollmentWithAddons,
  * createStripeCheckout).
@@ -124,6 +138,32 @@ const GET_TICKET_PURCHASE = gql`
   }
 `;
 
+// The enrollments of the other people of an Order, with the Order that holds them, if any.
+const GET_TICKET_PEOPLE_ENROLLMENTS = gql`
+  query GetTicketPeopleEnrollments($courseId: Int!, $userIds: [uuid!]!) {
+    CourseEnrollment(where: { courseId: { _eq: $courseId }, userId: { _in: $userIds }, isTest: { _eq: false } }) {
+      id
+      userId
+      status
+      Order {
+        id
+        status
+        userId
+        expiresAt
+        stripeCheckoutSessionId
+      }
+    }
+  }
+`;
+
+const INSERT_TICKET_GUEST_USER = gql`
+  mutation InsertTicketGuestUser($firstName: String!, $lastName: String!, $email: String!) {
+    insert_User_one(object: { firstName: $firstName, lastName: $lastName, email: $email, status: GUEST }) {
+      id
+    }
+  }
+`;
+
 const INSERT_TICKET_ORDER = gql`
   mutation InsertTicketOrder(
     $userId: uuid!
@@ -205,7 +245,7 @@ const COUNT_TAKEN_TICKET_PLACES = gql`
   }
 `;
 
-// Add-ons of the buyer's Ticket in this Order. A row of an earlier Order of the same enrollment
+// Add-ons of one person's Ticket in this Order. A row of an earlier Order of the same enrollment
 // stays: it no longer counts, because the enrollment now belongs to this Order.
 const INSERT_TICKET_ADDONS = gql`
   mutation InsertTicketAddons($addons: [CourseEnrollmentTicketAddon_insert_input!]!) {
@@ -243,7 +283,85 @@ const COMPLETE_FREE_TICKET_ORDER = gql`
   }
 `;
 
-const refuse = (messageKey, error) => ({ success: false, error, messageKey });
+const refuse = (messageKey, error, personIndex) => ({
+  success: false,
+  error,
+  messageKey,
+  ...(personIndex === undefined ? {} : { personIndex }),
+});
+
+/** More people than any Order may hold, checked before anything else is read. */
+const MAX_POSTED_PEOPLE = 100;
+
+/**
+ * The Order the browser posted, in the shape of the rules module, or null when it is none. Without
+ * one, `tierId` with `addonIds` and `answers` buys one Ticket for the buyer (the call of #2334).
+ * @param {unknown} posted
+ * @param {unknown} tierId
+ * @returns {import('../ticketRules/index.js').Order | null}
+ */
+export function orderFromInput(posted, tierId, addonIds = [], answers = {}) {
+  if (posted == null) return Number.isInteger(tierId) ? buyerOnlyOrder(String(tierId), addonIds, answers) : null;
+  if (typeof posted !== 'object' || !Array.isArray(posted.people) || posted.people.length > MAX_POSTED_PEOPLE) {
+    return null;
+  }
+  const text = (value) => (typeof value === 'string' ? value : '');
+  return {
+    buyerAttends: posted.buyerAttends !== false,
+    people: posted.people.map((person) => ({
+      tierId: person?.tierId == null ? null : String(person.tierId),
+      addonIds: Array.isArray(person?.addonIds) ? person.addonIds.map(String) : [],
+      answers:
+        person?.answers && typeof person.answers === 'object' && !Array.isArray(person.answers) ? person.answers : {},
+      name: normalizeName(text(person?.name)),
+      email: normalizeEmail(text(person?.email)),
+    })),
+  };
+}
+
+/** A person's one name field as the User's first and last name: the last word is the last name. */
+export function splitName(name) {
+  const words = normalizeName(name).split(' ');
+  if (words.length < 2) return { firstName: words[0] ?? '', lastName: '' };
+  return { firstName: words.slice(0, -1).join(' '), lastName: words[words.length - 1] };
+}
+
+/**
+ * The User a person of the Order already is: the account with their email, else the guest record,
+ * else null. Existing records are left as they are - the buyer is not their owner.
+ */
+async function existingPersonUserId(client, person) {
+  const { account, guest } = await findUsersByEmail(client, person.email);
+  return (account ?? guest)?.id ?? null;
+}
+
+/** A new guest for a person nobody knows yet: created only once every check has passed. */
+async function createPersonGuest(client, logger, person) {
+  try {
+    const inserted = await client.request(INSERT_TICKET_GUEST_USER, { ...splitName(person.name), email: person.email });
+    return inserted.insert_User_one.id;
+  } catch (error) {
+    // A concurrent request created the guest first (User_email_guest_key): use that row.
+    const { guest: raced } = await findUsersByEmail(client, person.email);
+    if (!raced) throw error;
+    logger.info('Guest of a Ticket Order was created concurrently; reusing it');
+    return raced.id;
+  }
+}
+
+/**
+ * Whether an enrollment of another person lets the buyer buy them a Ticket now: none, cancelled,
+ * or applied without a live checkout of someone else (the buyer's own earlier one is ended).
+ */
+function otherPersonMayBeBought(enrollment, buyerId, now) {
+  if (!enrollment || enrollment.status === 'CANCELLED') return true;
+  if (enrollment.status !== 'APPLIED') return false;
+  const order = enrollment.Order;
+  if (!order) return true;
+  if (order.status === 'COMPLETED') return false;
+  const live = order.status === 'OPEN' && new Date(order.expiresAt) > now;
+  return !live || order.userId === buyerId;
+}
 
 /** soldOut -> SOLD_OUT: problem codes of the rules module as message keys. */
 const messageKeyOf = (code) => code.replace(/([A-Z])/g, '_$1').toUpperCase();
@@ -317,16 +435,18 @@ async function stripeLineItem(stripe, item, option, courseTitle, taxRateId, logg
  */
 export default async function buyTicket(req, logger, { client: providedClient, stripe: providedStripe, now = () => new Date() } = {}) {
   const buyerId = req.body?.session_variables?.['x-hasura-user-id'];
-  const { courseId, tierId, addonIds = [], acceptTerms, returnUrl, answers } = req.body?.input ?? {};
+  const { courseId, tierId, addonIds = [], acceptTerms, returnUrl, answers, order: postedOrder } = req.body?.input ?? {};
 
   if (!buyerId) return refuse('UNAUTHORIZED', 'Missing authenticated session user');
-  if (!Number.isInteger(courseId) || !Number.isInteger(tierId)) return refuse('INVALID_INPUT', 'courseId and tierId are required');
   if (addonIds !== null && !(Array.isArray(addonIds) && addonIds.every(Number.isInteger))) {
     return refuse('INVALID_INPUT', 'addonIds must be a list of option ids');
   }
   // Answers to the Ticket Questions by question id; the rules check each one.
   const answersGiven = answers ?? {};
   if (typeof answersGiven !== 'object' || Array.isArray(answersGiven)) return refuse('INVALID_INPUT', 'answers must be an object');
+  // The whole Order (#2337), or the buyer's own Ticket from tierId, addonIds and answers.
+  const order = orderFromInput(postedOrder, tierId, (addonIds ?? []).map(String), answersGiven);
+  if (!Number.isInteger(courseId) || !order) return refuse('INVALID_INPUT', 'courseId and an Order or tierId are required');
 
   try {
     const client = providedClient ?? createHasuraClient();
@@ -349,30 +469,70 @@ export default async function buyTicket(req, logger, { client: providedClient, s
     if (publishProblems(ticket).length > 0) return refuse('TICKET_NOT_READY', 'The Ticket is not ready for sale');
     if (isCourseRegistrationClosed(course.applicationEnd, now())) return refuse('REGISTRATION_CLOSED', 'Registration is closed');
     const placesOpen = placesOpenForRegistration(course);
-    if (placesOpen !== null && placesOpen - (course.openTicketCheckouts?.aggregate?.count ?? 0) <= 0) {
+    if (placesOpen !== null && placesOpen - (course.openTicketCheckouts?.aggregate?.count ?? 0) < Math.max(1, order.people.length)) {
       return refuse('COURSE_FULL', 'The course is full');
     }
     if (acceptTerms !== true) return refuse('TERMS_NOT_ACCEPTED', 'The terms must be accepted');
 
-    const [enrollment] = course.CourseEnrollments ?? [];
+    // The buyer's own enrollment matters only when they take a place.
+    const [enrollment] = order.buyerAttends ? course.CourseEnrollments ?? [] : [];
     if (!enrollmentAllowsPurchase(enrollment)) return refuse('ALREADY_ENROLLED', 'Already enrolled in this course');
 
-    const order = buyerOnlyOrder(String(tierId), (addonIds ?? []).map(String), answersGiven);
     const [problem] = orderProblems(ticket, order, { selection: false });
-    // Only the answers to the questions this person is asked are kept.
-    const { answers: ticketAnswers } = tidy(ticket, order.people[0]);
-    if (problem) return refuse(messageKeyOf(problem.code), `The Order cannot be bought: ${problem.code}`);
+    if (problem) {
+      return refuse(messageKeyOf(problem.code), `The Order cannot be bought: ${problem.code}`, problem.personIndex);
+    }
+    // The rules accept any a@b.c; the guest forms ask a little more of an address and a name.
+    const badPersonIndex = order.people.findIndex(
+      (person, index) => !(order.buyerAttends && index === 0) && (!isValidName(person.name) || !isValidEmail(person.email))
+    );
+    if (badPersonIndex >= 0) {
+      const person = order.people[badPersonIndex];
+      return refuse(isValidName(person.name) ? 'EMAIL_INVALID' : 'NAME_INVALID', 'A person is not valid', badPersonIndex);
+    }
+
+    // Who each Ticket is for: the buyer, or the User with the person's email.
+    const participantIds = [];
+    for (const [index, person] of order.people.entries()) {
+      if (order.buyerAttends && index === 0) {
+        participantIds.push(buyerId);
+        continue;
+      }
+      const userId = await existingPersonUserId(client, person);
+      if (order.buyerAttends && userId === buyerId) {
+        return refuse('DUPLICATE_EMAIL', "Another person has the buyer's email", index);
+      }
+      participantIds.push(userId);
+    }
+    const othersIds = participantIds.filter((id) => id !== null && id !== buyerId);
+    const { CourseEnrollment: othersEnrollments = [] } = othersIds.length
+      ? await client.request(GET_TICKET_PEOPLE_ENROLLMENTS, { courseId, userIds: othersIds })
+      : {};
+    // The buyer's own earlier checkouts still holding one of these people end before this one opens.
+    const earlierOrders = new Map();
+    for (const [index, userId] of participantIds.entries()) {
+      if ((order.buyerAttends && index === 0) || userId === null) continue;
+      // A buyer who takes no place may still name themself as one of the people.
+      const personEnrollment =
+        userId === buyerId ? course.CourseEnrollments?.[0] : othersEnrollments.find((e) => e.userId === userId);
+      const mayBeBought =
+        userId === buyerId ? enrollmentAllowsPurchase(personEnrollment) : otherPersonMayBeBought(personEnrollment, buyerId, now());
+      if (!mayBeBought) return refuse('ALREADY_ENROLLED', 'A person of the Order is already in the course', index);
+      const held = personEnrollment?.Order;
+      if (held?.status === 'OPEN' && (userId === buyerId || held.userId === buyerId)) earlierOrders.set(held.id, held);
+    }
 
     const organization = course.Program?.Organization ?? null;
     const orgVatRate = organization?.defaultVatRate != null ? Number(organization.defaultVatRate) : null;
     const items = lineItems(ticket, order, orgVatRate);
     const total = items.reduce((sum, item) => sum + item.price, 0);
-    const [tierItem, ...addonItems] = items;
 
     const frontendUrl = config.env('FRONTEND_URL')?.replace(/\/+$/, '');
     if (!frontendUrl) return refuse('FRONTEND_URL_NOT_CONFIGURED', 'Frontend URL not configured');
     let stripe = providedStripe ?? null;
-    const needsStripe = total > 0 || (enrollment?.Order?.status === 'OPEN' && enrollment.Order.stripeCheckoutSessionId);
+    const earlierOrder = enrollment?.Order;
+    if (earlierOrder?.status === 'OPEN') earlierOrders.set(earlierOrder.id, earlierOrder);
+    const needsStripe = total > 0 || [...earlierOrders.values()].some((o) => o.stripeCheckoutSessionId);
     if (needsStripe && !stripe) {
       const stripeSecretKey = config.stripeSecretKey();
       if (!stripeSecretKey) return refuse('STRIPE_NOT_CONFIGURED', 'Stripe secret key not configured');
@@ -383,8 +543,7 @@ export default async function buyTicket(req, logger, { client: providedClient, s
     // Trying again: the earlier checkout must end first, or paying it later would take money for
     // an Order that no longer holds the place. A completed one was paid just now (its webhook is
     // on the way); one that cannot be ended may have been.
-    const earlierOrder = enrollment?.Order;
-    if (earlierOrder?.status === 'OPEN') {
+    for (const earlierOrder of earlierOrders.values()) {
       if (earlierOrder.stripeCheckoutSessionId) {
         try {
           const earlier = await stripe.checkout.sessions.retrieve(earlierOrder.stripeCheckoutSessionId);
@@ -396,6 +555,11 @@ export default async function buyTicket(req, logger, { client: providedClient, s
         }
       }
       await client.request(SET_TICKET_ORDER_STATUS, { id: earlierOrder.id, status: 'EXPIRED' });
+    }
+
+    // Everyone checked: only now do people nobody knows yet become guests.
+    for (const [index, userId] of participantIds.entries()) {
+      if (userId === null) participantIds[index] = await createPersonGuest(client, logger, order.people[index]);
     }
 
     const startedAt = now();
@@ -413,31 +577,39 @@ export default async function buyTicket(req, logger, { client: providedClient, s
     // it expires, and ends a checkout already opened for it, which could otherwise still be paid.
     let session = null;
     try {
-      const upserted = await client.request(UPSERT_TICKET_ENROLLMENT, {
-        userId: buyerId,
-        courseId,
-        orderId,
-        ticketOptionId: Number(tierItem.optionId),
-        priceAtPurchase: tierItem.price,
-        vatRateAtPurchase: tierItem.vatRate,
-        termsAcceptedAt: startedAt.toISOString(),
-        ticketAnswers,
-      });
-      if (!upserted.insert_CourseEnrollment?.affected_rows) {
-        await release();
-        return refuse('ALREADY_ENROLLED', 'Already enrolled in this course');
-      }
-
-      if (addonItems.length > 0) {
-        await client.request(INSERT_TICKET_ADDONS, {
-          addons: addonItems.map((item) => ({
-            courseEnrollmentId: upserted.insert_CourseEnrollment.returning[0].id,
-            orderId,
-            ticketOptionId: Number(item.optionId),
-            priceAtPurchase: item.price,
-            vatRateAtPurchase: item.vatRate,
-          })),
+      // One enrollment per person, each with their own tier, add-ons and answers.
+      for (const [personIndex, userId] of participantIds.entries()) {
+        const personItems = items.filter((item) => item.personIndex === personIndex);
+        const tierItem = personItems.find((item) => item.kind === 'tier');
+        // Only the answers to the questions this person is asked are kept.
+        const { answers: ticketAnswers } = tidy(ticket, order.people[personIndex]);
+        const upserted = await client.request(UPSERT_TICKET_ENROLLMENT, {
+          userId,
+          courseId,
+          orderId,
+          ticketOptionId: Number(tierItem.optionId),
+          priceAtPurchase: tierItem.price,
+          vatRateAtPurchase: tierItem.vatRate,
+          termsAcceptedAt: startedAt.toISOString(),
+          ticketAnswers,
         });
+        if (!upserted.insert_CourseEnrollment?.affected_rows) {
+          await release();
+          return refuse('ALREADY_ENROLLED', 'Already enrolled in this course', order.people.length > 1 ? personIndex : undefined);
+        }
+
+        const addonItems = personItems.filter((item) => item.kind === 'addon');
+        if (addonItems.length > 0) {
+          await client.request(INSERT_TICKET_ADDONS, {
+            addons: addonItems.map((item) => ({
+              courseEnrollmentId: upserted.insert_CourseEnrollment.returning[0].id,
+              orderId,
+              ticketOptionId: Number(item.optionId),
+              priceAtPurchase: item.price,
+              vatRateAtPurchase: item.vatRate,
+            })),
+          });
+        }
       }
 
       const options = [...ticket.tiers, ...ticket.addons];

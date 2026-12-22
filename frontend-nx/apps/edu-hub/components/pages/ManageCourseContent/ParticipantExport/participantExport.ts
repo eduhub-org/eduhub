@@ -16,12 +16,17 @@ export interface ExportParticipant {
   /** The Ticket bought (ADR 0010): tier and answers to the Ticket Questions. */
   ticketOptionId?: number | null;
   ticketAnswers?: unknown;
+  /** Who bought the Ticket, when it was someone else (#2337); empty otherwise. */
+  buyerName: string;
+  buyerEmail: string;
 }
 
 interface EnrollmentLike {
   status: string;
   ticketOptionId?: number | null;
   ticketAnswers?: unknown;
+  buyerName?: string | null;
+  buyerEmail?: string | null;
   User: {
     id?: string;
     firstName: string | null;
@@ -34,7 +39,7 @@ interface EnrollmentLike {
 
 /** A linked Organization wins; the free text (e.g. from guests) is the fallback. */
 export const toExportParticipants = (enrollments: EnrollmentLike[]): ExportParticipant[] =>
-  enrollments.map(({ status, User, ticketOptionId, ticketAnswers }) => ({
+  enrollments.map(({ status, User, ticketOptionId, ticketAnswers, buyerName, buyerEmail }) => ({
     firstName: User.firstName ?? '',
     lastName: User.lastName ?? '',
     organization: User.Organization?.name || User.organizationName || '',
@@ -43,6 +48,8 @@ export const toExportParticipants = (enrollments: EnrollmentLike[]): ExportParti
     userId: User.id,
     ticketOptionId,
     ticketAnswers,
+    buyerName: buyerName ?? '',
+    buyerEmail: buyerEmail ?? '',
   }));
 
 /* -------------------------------------------------------------------- CSV */

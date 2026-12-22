@@ -12,6 +12,7 @@ import {
   INSERT_TICKET_OPTION,
   INSERT_TICKET_WITH_OPTION,
   REORDER_TICKET_OPTIONS,
+  UPDATE_TICKET_MAX_PER_ORDER,
   UPDATE_TICKET_OPTION,
 } from '../../../../queries/ticket';
 import { CourseTicket, CourseTicketVariables } from '../../../../queries/__generated__/CourseTicket';
@@ -26,11 +27,15 @@ import {
   ReorderTicketOptionsVariables,
 } from '../../../../queries/__generated__/ReorderTicketOptions';
 import { UpdateTicketOption, UpdateTicketOptionVariables } from '../../../../queries/__generated__/UpdateTicketOption';
+import {
+  UpdateTicketMaxPerOrder,
+  UpdateTicketMaxPerOrderVariables,
+} from '../../../../queries/__generated__/UpdateTicketMaxPerOrder';
 import { PublishCourses, PublishCoursesVariables } from '../../../../queries/__generated__/PublishCourses';
 import { TicketOptionKind_enum } from '../../../../__generated__/globalTypes';
 import { ErrorMessageDialog } from '../../../common/dialogs/ErrorMessageDialog';
 import Loading from '../../../common/Loading';
-import { OptionDraft, OptionKind, TicketSetup } from './TicketSetup';
+import { OptionDraft, OptionKind, TicketSetup, validMaxPerOrder } from './TicketSetup';
 import { onlyWithIds, OptionSettings } from './OptionMoreOptions';
 import { useTicketQuestions } from './useTicketQuestions';
 
@@ -97,6 +102,11 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
     REORDER_TICKET_OPTIONS
   );
   const [publishCourses] = useRoleMutation<PublishCourses, PublishCoursesVariables>(PUBLISH_COURSES);
+  const [updateMaxPerOrder] = useRoleMutation<UpdateTicketMaxPerOrder, UpdateTicketMaxPerOrderVariables>(
+    UPDATE_TICKET_MAX_PER_ORDER
+  );
+  // The most Tickets per Order the server holds (#2337), to save only a change.
+  const savedMaxPerOrder = useRef(DEFAULT_MAX_PER_ORDER);
 
   const [ticketId, setTicketId] = useState<number | null>(null);
   const [maxPerOrder, setMaxPerOrder] = useState(DEFAULT_MAX_PER_ORDER);
@@ -130,6 +140,7 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
     const ticket = data.Ticket[0];
     setTicketId(ticket?.id ?? null);
     setMaxPerOrder(ticket?.maxPerOrder ?? DEFAULT_MAX_PER_ORDER);
+    savedMaxPerOrder.current = ticket?.maxPerOrder ?? DEFAULT_MAX_PER_ORDER;
     const drafts = (ticket?.TicketOptions ?? []).map((o) => toDraft(o, locale));
     drafts.forEach((draft) => saved.current.set(draft.id, draft));
     setOptions(drafts);
@@ -297,6 +308,16 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
     }
   };
 
+  const commitMaxPerOrder = async () => {
+    if (ticketId === null || !validMaxPerOrder(maxPerOrder) || maxPerOrder === savedMaxPerOrder.current) return;
+    try {
+      await updateMaxPerOrder({ variables: { id: ticketId, maxPerOrder } });
+      savedMaxPerOrder.current = maxPerOrder;
+    } catch (e) {
+      fail(e);
+    }
+  };
+
   if (error) return <p className="text-error">{t('load_failed')}</p>;
   if (loading || options === null) return <Loading />;
 
@@ -323,6 +344,8 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
         onRemove={handleRemove}
         onMove={handleMove}
         onPublish={handlePublish}
+        onMaxPerOrderChange={ticketId !== null ? setMaxPerOrder : undefined}
+        onMaxPerOrderCommit={commitMaxPerOrder}
       />
       {errorMessage && <ErrorMessageDialog errorMessage={errorMessage} open onClose={() => setErrorMessage(null)} />}
     </>

@@ -113,6 +113,7 @@ const APPLICATION_TABLE_COLUMN_SIZES = {
   'User.firstName': 150,
   'User.lastName': 150,
   'User.Organization.name': 200,
+  buyerName: 160,
   created_at: 104,
   motivationRating: 120,
   Invoices: 120,
@@ -468,6 +469,9 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
   const courseEnrollments = useMemo(() => {
     return course.CourseEnrollments ?? [];
   }, [course]);
+
+  // Someone on this page has a Ticket bought by someone else (#2337): show who bought it.
+  const hasBuyers = courseEnrollments.some((enrollment) => enrollment.buyerName || enrollment.buyerEmail);
 
   const loadAllEnrollments = useCallback(async () => {
     const allData = await fetchAllRows(BULK_EMAIL_RECIPIENT_LIMIT);
@@ -1353,6 +1357,32 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         },
       ];
 
+      // Who bought the Ticket, when it was someone else (#2337): whom to contact about payment.
+      if (hasBuyers) {
+        baseColumns.push({
+          header: t('buyer'),
+          accessorKey: 'buyerName',
+          size: APPLICATION_TABLE_COLUMN_SIZES.buyerName,
+          enableSorting: false,
+          meta: { hideBelow: 'lg' },
+          cell: ({ row }) => {
+            const { buyerName, buyerEmail } = row.original;
+            if (!buyerName && !buyerEmail) return <span className="text-label-secondary">—</span>;
+            return (
+              <div className="truncate" title={[buyerName, buyerEmail].filter(Boolean).join(', ')}>
+                {buyerEmail ? (
+                  <a href={`mailto:${buyerEmail}`} className="underline">
+                    {buyerName || buyerEmail}
+                  </a>
+                ) : (
+                  buyerName
+                )}
+              </div>
+            );
+          },
+        });
+      }
+
       // Only include application date + evaluation columns for application process types
       if (features.hasApplicationProcess) {
         baseColumns.push({
@@ -1462,7 +1492,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
 
       return baseColumns;
     },
-    [t, tTicket, ratingSortFn, statusSortFn, features, displayDate, course.Ticket]
+    [t, tTicket, ratingSortFn, statusSortFn, features, displayDate, course.Ticket, hasBuyers]
   );
 
   // Effective Formbricks survey URL: the course setting overrides the program default.

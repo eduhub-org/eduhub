@@ -113,6 +113,11 @@ export const EMAIL_VARIABLES = {
 
   // Enrollment-related variables
   ENROLLMENT: {
+    '[Order:BuyerName]': {
+      description: 'Name of whoever bought this Ticket, when it is someone else (several Tickets in one Order)',
+      example: 'Bea Buyer',
+      categories: ['enrollment']
+    },
     '[Enrollment:CreatedAt]': {
       description: 'Application/enrollment date (formatted)',
       example: '10. Januar 2024',
@@ -457,6 +462,10 @@ export function createVariableReplacer(data, formatDate) {
     const formattedBasePrice = (basePrice / 100).toFixed(2).replace('.', ',');
     result = result.replaceAll('[Course:BasePrice]', formattedBasePrice);
     
+    // Who bought the Ticket (#2337): a name the buyer typed into their account.
+    const buyerName = [data.orderBuyer?.firstName, data.orderBuyer?.lastName].filter(Boolean).join(' ');
+    result = result.replaceAll('[Order:BuyerName]', escape(buyerName));
+
     // Enrollment variables - always attempt replacement
     result = result
       .replaceAll('[Enrollment:CreatedAt]', data.enrollment?.created_at ? formatDate(data.enrollment.created_at) : '')
@@ -606,6 +615,7 @@ export function createEnrollmentVariableReplacer(enrollmentDetails, formatDate, 
     course: enrollmentDetails.Course,
     enrollment: enrollmentDetails,
     enrollmentAddons: enrollmentDetails.CourseEnrollmentAddons || [],
+    orderBuyer: enrollmentDetails.Order?.User ?? null,
     courseLink: forceLogin ? `${courseLink}?force_login=true` : courseLink,
     certificateLink: enrollmentDetails.certificateLink || null,
     courseSchedule: { ...describeCourseSchedule(enrollmentDetails.Course), calendarAttached }

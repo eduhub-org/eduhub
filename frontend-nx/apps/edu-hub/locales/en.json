@@ -1721,6 +1721,7 @@
     "statistics_registrations_guests": "of which guests",
     "statistics_registrations_cancelled": "Cancelled Registrations",
     "payment_status": "Payment",
+    "buyer": "Bought by",
     "payment_status_values": {
       "NONE": "None",
       "PENDING": "Pending",
@@ -2364,6 +2365,8 @@
       "file_suffix": "participants",
       "first_name": "First name",
       "last_name": "Last name",
+      "buyer": "Bought by",
+      "buyer_email": "Buyer's email",
       "organization": "Organization",
       "email": "Email",
       "status": "Status",
@@ -2633,6 +2636,10 @@
       "deleted_option": "(deleted option)",
       "column_tier": "Ticket",
       "answer_yes": "Yes",
+      "order_options": "More options",
+      "max_per_order_label": "Most tickets per order",
+      "max_per_order_hint": "A buyer can register this many people, themselves included, in one order.",
+      "max_per_order_invalid": "Enter a whole number of at least 1.",
       "tier_name_label": "Name of ticket type {number}",
       "tier_name_placeholder": "e.g. Student",
       "tier_price_label": "Price of ticket type {number} in euros",
@@ -3691,7 +3698,8 @@
       "JOB_ALERT": "Job alert",
       "JOB_ORGANIZATION_CLAIMED": "Job access: newly taken over",
       "JOB_ORGANIZATION_ACCESS_REQUEST": "Job access: request to the current admins",
-      "GUEST_ENROLLED_BY_ORGANIZER": "Guest enrolled by organizers"
+      "GUEST_ENROLLED_BY_ORGANIZER": "Guest enrolled by organizers",
+      "TICKET_BOUGHT_FOR_YOU": "Ticket bought by someone else"
     },
     "placeholders": {
       "subject": "Enter email subject...",
@@ -3757,7 +3765,8 @@
       "JOB_ALERT": "Sent to subscribers with new postings matching their search profile",
       "JOB_ORGANIZATION_CLAIMED": "Goes to the StuJo contact address when someone takes over job management for a company themselves",
       "JOB_ORGANIZATION_ACCESS_REQUEST": "Goes to the current admins when someone else asks for access to their job offers",
-      "GUEST_ENROLLED_BY_ORGANIZER": "Sent when organizers enroll a guest without an account directly (information email with the privacy policy and a link to cancel and delete)"
+      "GUEST_ENROLLED_BY_ORGANIZER": "Sent when organizers enroll a guest without an account directly (information email with the privacy policy and a link to cancel and delete)",
+      "TICKET_BOUGHT_FOR_YOU": "Sent to each other person of a ticket order once it is paid: who registered them, when and where"
     },
     "delete_confirmation": "Are you sure you want to delete the email template \"{title}\"?",
     "unknown_trigger": "Unknown trigger type",
@@ -4582,8 +4591,23 @@
       "addonSoldOut": "{name} is sold out. Remove it to continue.",
       "terms": "Accept the terms and conditions.",
       "answerMissing": "Answer “{label}”.",
-      "invalidAnswer": "Check your answer to “{label}”."
+      "invalidAnswer": "Check your answer to “{label}”.",
+      "nameMissing": "Enter the name.",
+      "emailMissing": "Enter the email address.",
+      "emailInvalid": "Check the email address.",
+      "duplicateEmail": "This email address is already in the order.",
+      "tooManyTickets": "Too many tickets for one order.",
+      "noPeople": "Add a person."
     },
+    "buyer_attends": "I'm taking part myself",
+    "person_you": "You",
+    "person_number": "Person {number}",
+    "person_name": "Name",
+    "person_email": "Email",
+    "add_person": "Add a person",
+    "remove_person": "Remove {person}",
+    "max_per_order": "At most {count} tickets per order.",
+    "none_left": "None left",
     "login_to_continue": "Log in to continue",
     "login_hint": "Your choice is kept while you log in.",
     "continue_to_payment": "Continue to payment",
@@ -4602,6 +4626,13 @@
       "ALREADY_ENROLLED": "You are already registered.",
       "SOLD_OUT": "Something you chose was sold out just now. Check your choice.",
       "TIER_MISSING": "This ticket type is no longer offered. Choose another one.",
+      "PERSON_ALREADY_ENROLLED": "This person is already registered or in someone else's checkout.",
+      "TOO_MANY_TICKETS": "Too many tickets for one order.",
+      "NAME_MISSING": "Enter the name.",
+      "NAME_INVALID": "Check the name.",
+      "EMAIL_MISSING": "Enter the email address.",
+      "EMAIL_INVALID": "Check the email address.",
+      "DUPLICATE_EMAIL": "This email address is already in the order, or it is your own.",
       "default": "Something went wrong. Please try again."
     },
     "back_to_site": "Back to {site}"

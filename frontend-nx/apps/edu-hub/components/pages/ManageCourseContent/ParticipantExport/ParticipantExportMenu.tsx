@@ -14,6 +14,7 @@ import {
 import type { AddParticipantsSettings } from '../ApplicationsTab/AddParticipantsForm';
 import { NameTagDialog, NameTagOptions } from './NameTagDialog';
 import {
+  type ExportParticipant,
   buildAttendanceListHtml,
   buildCsv,
   downloadFile,
@@ -111,7 +112,17 @@ export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId
             status: t('status'),
           };
           const ticket = ticketColumns(course.Ticket, { tier: tTicket('column_tier'), yes: tTicket('answer_yes'), unlabelled: tTicket('unlabelled_question') });
-          const csv = buildCsv(participantCsvRows(participants, labels, statusLabel, ticket), locale === 'de' ? ';' : ',');
+          // The buyer columns only when someone's Ticket was bought by someone else (#2337).
+          const buyer = participants.some((p) => p.buyerName || p.buyerEmail)
+            ? [
+                { header: t('buyer'), value: (p: ExportParticipant) => p.buyerName },
+                { header: t('buyer_email'), value: (p: ExportParticipant) => p.buyerEmail },
+              ]
+            : [];
+          const csv = buildCsv(
+            participantCsvRows(participants, labels, statusLabel, [...buyer, ...ticket]),
+            locale === 'de' ? ';' : ','
+          );
           downloadFile(csv, exportFileName(course.title, t('file_suffix'), 'csv'), 'text/csv;charset=utf-8');
           return;
         }

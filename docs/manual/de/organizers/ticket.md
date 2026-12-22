@@ -4,7 +4,7 @@ slug: organizers/ticket
 audience: [organizer, admin]
 order: 25
 language: de
-summary: Der Ticket-Reiter eines Kurses mit direkter Anmeldung, Ticketarten und Extras mit ihren Preisen, Plätze pro Option, weitere Optionen (Info, MwSt., Nur mit, Ausgeblendet), kostenfreie Ticketarten, Fragen beim Kauf, die Checkliste vor dem Veröffentlichen, der Verkauf und der Preis auf der Kursseite.
+summary: Der Ticket-Reiter eines Kurses mit direkter Anmeldung, Ticketarten und Extras mit ihren Preisen, Plätze pro Option, weitere Optionen (Info, MwSt., Nur mit, Ausgeblendet), kostenfreie Ticketarten, Fragen beim Kauf, die höchste Zahl an Tickets pro Bestellung, die Checkliste vor dem Veröffentlichen, der Verkauf und der Preis auf der Kursseite.
 ---
 
 Ein **Ticket** ist das, was eine Person bei der Anmeldung zu einem Kurs wählt. Es besteht aus **Ticketarten** (Ticket Tiers), zum Beispiel „Studierende“, „Regulär“ und „Förderticket“, jede mit eigenem Preis, optionalen **Extras** (Add-ons) wie einem Abschlussessen und wahlweise aus **Fragen**, die beim Kauf beantwortet werden. Wer sich anmeldet, wählt genau eine Ticketart und dazu beliebige Extras; zusammen ergeben ihre Preise den Betrag, der gezahlt wird.
@@ -57,6 +57,10 @@ Unter **Fragen** fragst Du beim Kauf ab, was Du über jede teilnehmende Person w
 
 Die Vorschau zeigt die Fragen unter **Über Dich** so, wie Käufer:innen sie sehen, auch Fragen, die nur bei einer bestimmten Ticketart erscheinen.
 
+## Tickets pro Bestellung
+
+Wer kauft, kann in derselben Bestellung weitere Personen anmelden. Unter **Weitere Optionen** am Ende des Editors, unter den Fragen legst Du mit **Höchstens Tickets pro Bestellung** fest, wie viele Personen eine Bestellung umfassen darf, die kaufende Person mitgezählt, wenn sie selbst teilnimmt; ohne Änderung sind es 10. Das Feld wird gespeichert, wenn Du es verlässt.
+
 ## Checkliste und Veröffentlichen
 
 Die Checkliste nennt alles, was noch zu klären ist, zum Beispiel **Lege mindestens eine Ticketart an.**, eine Ticketart ohne Namen, eine Frage ohne Text oder eine Auswahlfrage mit weniger als zwei Antworten. Solange sie etwas nennt, bleibt **Kurs veröffentlichen** gesperrt. Zeigt sie **Bereit zur Veröffentlichung**, können Admins und Org-Admins den Kurs direkt dort veröffentlichen. Kursleitungen sehen die Checkliste auch; für sie veröffentlichen Admins und Org-Admins den Kurs.
@@ -65,7 +69,7 @@ Die Checkliste nennt alles, was noch zu klären ist, zum Beispiel **Lege mindest
 
 ## Verkauf
 
-Sobald der Kurs veröffentlicht ist, öffnet **Jetzt registrieren** auf der Kursseite die Kaufseite mit diesen Ticketarten: siehe [Ein Ticket kaufen](../participants/registration.md#ein-ticket-kaufen). Die Vorschau im Ticket-Reiter ist genau diese Seite; Du kannst dort probehalber auswählen, aber nicht weitergehen. EduHub prüft das Ticket beim Kauf noch einmal, sodass ein Kurs, dessen Ticket noch offene Punkte hat, nichts verkauft, auch wenn er veröffentlicht ist. Wer ein Ticket gekauft hat, steht in der Anmeldeliste wie alle anderen, die sich direkt registriert haben, mit einer Spalte **Ticket** für die gekaufte Ticketart und einer Spalte pro Frage mit der Antwort. Die Teilnahmeliste als CSV hat dieselben Spalten. Die Produkte und Preise der Ticketarten und Extras in Stripe werden automatisch aktuell gehalten.
+Sobald der Kurs veröffentlicht ist, öffnet **Jetzt registrieren** auf der Kursseite die Kaufseite mit diesen Ticketarten: siehe [Ein Ticket kaufen](../participants/registration.md#ein-ticket-kaufen). Die Vorschau im Ticket-Reiter ist genau diese Seite; Du kannst dort probehalber auswählen, aber nicht weitergehen. EduHub prüft das Ticket beim Kauf noch einmal, sodass ein Kurs, dessen Ticket noch offene Punkte hat, nichts verkauft, auch wenn er veröffentlicht ist. Wer ein Ticket gekauft hat, steht in der Anmeldeliste wie alle anderen, die sich direkt registriert haben, mit einer Spalte **Ticket** für die gekaufte Ticketart und einer Spalte pro Frage mit der Antwort. Die Teilnahmeliste als CSV hat dieselben Spalten. Hat jemand anderes das Ticket für eine Person gekauft, nennt die Spalte **Gekauft von** die kaufende Person, mit einem Link, um ihr zu schreiben; der CSV-Export hat dafür die Spalten **Gekauft von** und **E-Mail der Käufer:in**. Wer von jemand anderem angemeldet wurde, bekommt eine E-Mail, wer sie angemeldet hat, sobald die Bestellung bezahlt ist; ohne Konto ist sie Gast. Die Produkte und Preise der Ticketarten und Extras in Stripe werden automatisch aktuell gehalten.
 
 ## Der Preis auf der Kursseite
 

@@ -188,7 +188,7 @@ actions:
           value: buyTicket
     permissions:
       - role: user_access
-    comment: Buys one Ticket of a course (ADR 0010) and opens its Stripe checkout
+    comment: Buys the Tickets of one Order of a course (ADR 0010) and opens its Stripe checkout
   - name: archiveJobPosting
     definition:
       kind: synchronous

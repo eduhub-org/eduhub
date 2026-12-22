@@ -101,11 +101,12 @@ type Mutation {
 type Mutation {
   buyTicket(
     courseId: Int!
-    tierId: Int!
+    tierId: Int
     addonIds: [Int!]
     acceptTerms: Boolean!
     returnUrl: String
     answers: jsonb
+    order: jsonb
   ): BuyTicketResult!
 }
 
@@ -759,6 +760,7 @@ type BuyTicketResult {
   orderId: Int
   error: String
   messageKey: String
+  personIndex: Int
 }
 
 type CreateStripeCheckoutResult {

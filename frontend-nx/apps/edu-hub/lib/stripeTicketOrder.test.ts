@@ -236,3 +236,69 @@ describe('linking the invoice of a direct debit later', () => {
     expect(request.mock.calls[0][1]).toMatchObject({ where: { orderId: { _eq: ORDER_ID }, grossTotal: { _eq: 4900 } } });
   });
 });
+
+// Several Tickets in one Order (#2337): one payment confirms every person's enrollment, which is
+// what queues each person's mail (sendEnrollmentEmail on APPLIED -> CONFIRMED), and the buyer gets
+// the one invoice whether or not they take a place.
+describe('handleTicketOrderCompleted: an Order for several people', () => {
+  const makeOrderClient = (enrollments: Array<{ id: number; userId: string; status: string }>) => {
+    const documents: Record<string, string> = {};
+    const invoices: Array<Record<string, unknown>> = [];
+    const request = jest.fn(async (query: unknown, variables: Record<string, unknown> = {}) => {
+      const text = String((query as { loc?: { source: { body: string } } })?.loc?.source.body ?? query);
+      const operation = text.match(/\b(?:query|mutation)\s+(\w+)/)?.[1] ?? '';
+      documents[operation] = text;
+      switch (operation) {
+        case 'GetTicketOrderForWebhook':
+          return {
+            Order_by_pk: {
+              id: ORDER_ID,
+              status: 'OPEN',
+              userId: BUYER_ID,
+              Course: { Program: { organizationId: 3, Organization: { invoiceNumberPrefix: 'OC' } } },
+              CourseEnrollments: enrollments,
+            },
+            Invoice: [],
+          };
+        case 'CompleteTicketOrder':
+          enrollments.forEach((e) => {
+            if (e.status === 'APPLIED') e.status = 'CONFIRMED';
+          });
+          return { update_Order: { affected_rows: 1 }, update_CourseEnrollment: { affected_rows: enrollments.length } };
+        case 'InsertTicketOrderInvoice':
+          invoices.push(variables);
+          return { insert_Invoice_one: { id: 1 } };
+        default:
+          throw new Error(`Unexpected operation ${operation}`);
+      }
+    });
+    return { client: { request } as unknown as GraphQLClient, documents, invoices };
+  };
+
+  it("confirms every person's enrollment of the Order, which queues their mails", async () => {
+    const enrollments = [
+      { id: 99, userId: BUYER_ID, status: 'APPLIED' },
+      { id: 100, userId: 'guest-1', status: 'APPLIED' },
+      { id: 101, userId: 'user-ken', status: 'APPLIED' },
+    ];
+    const { client, documents, invoices } = makeOrderClient(enrollments);
+
+    await handleTicketOrderCompleted(client, stripe, session({ amount_total: 12700 }), ORDER_ID);
+
+    expect(documents.CompleteTicketOrder).toMatch(/orderId: \{ _eq: \$orderId \}, status: \{ _eq: APPLIED \}/);
+    expect(enrollments.map((e) => e.status)).toEqual(['CONFIRMED', 'CONFIRMED', 'CONFIRMED']);
+    expect(invoices).toEqual([
+      expect.objectContaining({ orderId: ORDER_ID, userId: BUYER_ID, courseEnrollmentId: 99, grossTotal: 12700 }),
+    ]);
+  });
+
+  it('bills a buyer who takes no place, without an enrollment of their own', async () => {
+    const enrollments = [{ id: 100, userId: 'guest-1', status: 'APPLIED' }];
+    const { client, invoices } = makeOrderClient(enrollments);
+
+    await handleTicketOrderCompleted(client, stripe, session(), ORDER_ID);
+
+    expect(enrollments[0].status).toBe('CONFIRMED');
+    expect(invoices).toEqual([expect.objectContaining({ userId: BUYER_ID, courseEnrollmentId: null })]);
+  });
+});
