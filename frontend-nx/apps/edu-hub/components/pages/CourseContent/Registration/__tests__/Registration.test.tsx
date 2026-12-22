@@ -30,7 +30,7 @@ jest.mock('../hooks/useRegistrationHandler', () => ({
 jest.mock('../RegistrationModal', () => ({ RegistrationModal: () => null }));
 jest.mock('../GuestRegistrationModal', () => ({ GuestRegistrationModal: () => null }));
 jest.mock('../RegistrationPrivacyNotice', () => ({ RegistrationPrivacyNotice: () => null }));
-jest.mock('../ParticipationExitButton', () => ({ ParticipationExitButton: () => null }));
+jest.mock('../ParticipationExitButton', () => ({ ParticipationExitButton: () => <span>withdraw</span> }));
 jest.mock('../CancellationRequestButton', () => ({ CancellationRequestButton: () => null }));
 jest.mock('../RegistrationStatus', () => ({
   RegistrationStatus: ({ onRetryPayment }: { onRetryPayment?: () => void }) => (
@@ -52,8 +52,8 @@ const course = (overrides: Record<string, unknown> = {}) =>
     ...overrides,
   } as unknown as React.ComponentProps<typeof Registration>['course']);
 
-const enrollment = (status: string) =>
-  ({ id: 9, status, Invoices: [], invitationExpirationDate: null } as unknown as React.ComponentProps<
+const enrollment = (status: string, fields: Record<string, unknown> = {}) =>
+  ({ id: 9, status, Invoices: [], invitationExpirationDate: null, ...fields } as unknown as React.ComponentProps<
     typeof Registration
   >['courseEnrollment']);
 
@@ -62,35 +62,85 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('Registration on a course with application and payment (until #2361)', () => {
-  it.each([true, false])('offers no way to apply (logged in: %p)', (loggedIn) => {
+describe('Registration on a course with application and payment (#2361)', () => {
+  it.each([true, false])('applies on the buying page (logged in: %p)', (loggedIn) => {
     mockIsLoggedIn = loggedIn;
     render(<Registration course={course()} />);
 
-    expect(screen.getByText('registration.paid_applications_not_open')).toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'registration.apply_now' }));
+    expect(screen.getByText('buying page')).toBeInTheDocument();
+    expect(mockHandler.handleRegistration).not.toHaveBeenCalled();
   });
 
-  it('offers no waitlist when the course is full', () => {
+  it('still takes applications when the course is full, and says so instead of offering the waitlist', () => {
     mockIsLoggedIn = true;
     render(<Registration course={course({ maxParticipants: 1, activeParticipantCount: 1 })} />);
 
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText('status.places_taken_notice')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'registration.apply_now' }));
+    expect(screen.getByText('buying page')).toBeInTheDocument();
   });
 
   it('says when applications have closed', () => {
     render(<Registration course={course({ applicationEnd: new Date('2020-01-31') })} />);
 
     expect(screen.getByText('status.application_period_ended_title')).toBeInTheDocument();
-    expect(screen.queryByText('registration.paid_applications_not_open')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it.each(['APPLIED', 'CANCELLED'])('keeps showing the status of someone %s, without a way to pay or re-apply', (status) => {
+  it('offers no way in while the course has no Ticket', () => {
     mockIsLoggedIn = true;
-    render(<Registration course={course()} courseEnrollment={enrollment(status)} />);
+    render(<Registration course={course({ Ticket: null })} />);
 
-    expect(screen.getByText('status')).toBeInTheDocument();
+    expect(screen.getByText('not_on_sale')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('lets someone who left the checkout unpaid try again, with nothing to withdraw', () => {
+    mockIsLoggedIn = true;
+    render(<Registration course={course()} courseEnrollment={enrollment('APPLIED', { isUnpaidApplication: true })} />);
+
+    expect(screen.queryByText('withdraw')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'retry payment' }));
+    expect(screen.getByText('buying page')).toBeInTheDocument();
+    expect(mockHandler.retryPayment).not.toHaveBeenCalled();
+  });
+
+  it('offers no retry after the deadline', () => {
+    mockIsLoggedIn = true;
+    render(
+      <Registration
+        course={course({ applicationEnd: new Date('2020-01-31') })}
+        courseEnrollment={enrollment('APPLIED', { isUnpaidApplication: true })}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: 'retry payment' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['paid', [{ status: 'PAID' }]],
+    ['a direct debit on its way', [{ status: 'ISSUED' }]],
+    ['applied before the course asked for payment', []],
+  ])('offers no second payment to someone who applied (%s)', (_label, Invoices) => {
+    mockIsLoggedIn = true;
+    render(
+      <Registration course={course()} courseEnrollment={enrollment('APPLIED', { isUnpaidApplication: false, Invoices })} />
+    );
+
+    expect(screen.getByText('withdraw')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('offers no new application to someone declined, but to someone who cancelled', () => {
+    mockIsLoggedIn = true;
+    const { unmount } = render(<Registration course={course()} courseEnrollment={enrollment('REJECTED')} />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    unmount();
+
+    render(<Registration course={course()} courseEnrollment={enrollment('CANCELLED')} />);
+    fireEvent.click(screen.getByRole('button', { name: 'registration.apply_now' }));
+    expect(screen.getByText('buying page')).toBeInTheDocument();
   });
 });
 

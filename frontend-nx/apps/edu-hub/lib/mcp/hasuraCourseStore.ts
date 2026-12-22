@@ -95,7 +95,7 @@ const COURSE_QUERY = `
       ${COURSE_FIELDS}
       programId
       Program { type }
-      CourseEnrollments_aggregate { aggregate { count } }
+      CourseEnrollments_aggregate(where: { isUnpaidApplication: { _eq: false } }) { aggregate { count } }
       CourseLocations(order_by: { id: asc }) {
         id locationOption defaultSessionAddress defaultSessionAddressId
         OnlineMeetingLink { url }
@@ -116,7 +116,7 @@ const LIST_QUERY = `
     Course(where: $where, order_by: { id: desc }, limit: $limit) {
       id title language status
       Program { type }
-      CourseEnrollments_aggregate { aggregate { count } }
+      CourseEnrollments_aggregate(where: { isUnpaidApplication: { _eq: false } }) { aggregate { count } }
     }
   }
 `;

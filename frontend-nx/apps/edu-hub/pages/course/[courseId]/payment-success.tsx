@@ -8,6 +8,7 @@ import { CheckCircle, Error as ErrorIcon } from '@mui/icons-material';
 import { useAuthedQuery } from '../../../hooks/authedQuery';
 import { COURSE } from '../../../queries/course';
 import { Course, CourseVariables } from '../../../queries/__generated__/Course';
+import { isApplicationWithPayment } from '../../../helpers/ticket';
 import { ProgramType } from '../../../types/enums';
 import { TicketReturnLink } from '../../../components/pages/CourseContent/TicketPurchase/TicketReturnLink';
 
@@ -23,7 +24,7 @@ export default function PaymentSuccessPage() {
   const [polling, setPolling] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const { data: courseData } = useAuthedQuery<Course, CourseVariables>(
+  const { data: courseData, loading: courseLoading } = useAuthedQuery<Course, CourseVariables>(
     COURSE,
     {
       variables: { id: parseInt(courseId as string) },
@@ -83,6 +84,8 @@ export default function PaymentSuccessPage() {
   }, [router.isReady, session_id, courseId]);
 
   const course = courseData?.Course_by_pk;
+  // Applied, not registered: the organizer still decides (#2361).
+  const isApplication = isApplicationWithPayment(course?.registrationType);
   const isEvent = course?.Program?.type === ProgramType.EVENTS;
 
   if (error) {
@@ -112,7 +115,7 @@ export default function PaymentSuccessPage() {
     );
   }
 
-  if (polling) {
+  if (polling || courseLoading) {
     return (
       <Box
         sx={{
@@ -149,7 +152,7 @@ export default function PaymentSuccessPage() {
     >
       <CheckCircle color="success" sx={{ fontSize: 64 }} />
       <Typography variant="h4" component="h1" align="center">
-        {t('modal.payment.success_title')}
+        {t(isApplication ? 'modal.payment.application_title' : 'modal.payment.success_title')}
       </Typography>
       {course && (
         <Typography variant="h6" color="text.secondary" align="center">
@@ -157,7 +160,13 @@ export default function PaymentSuccessPage() {
         </Typography>
       )}
       <Typography variant="body1" color="text.secondary" align="center" sx={{ maxWidth: 600 }}>
-        {t('modal.payment.success_description')}
+        {t(
+          !isApplication
+            ? 'modal.payment.success_description'
+            : session_id
+            ? 'modal.payment.application_description'
+            : 'modal.payment.application_description_free'
+        )}
       </Typography>
       <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
         <Button

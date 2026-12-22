@@ -351,3 +351,63 @@ describe('TicketPurchaseForm: Ticket Questions', () => {
     expect(screen.getAllByRole('heading', { name: 'About you' })).toHaveLength(1);
   });
 });
+
+describe('TicketPurchaseForm: applying with payment (#2361)', () => {
+  const REFUND_PROMISE = "You pay now to apply. If you're not accepted, you get the full amount back.";
+  const full = tier('1', { name: 'Regular', capacity: 1, sold: 1 });
+
+  it('promises the refund before paying, and names the button after both', () => {
+    const { onContinue } = renderForm({ selection: true, tierId: '1', termsAccepted: true });
+
+    expect(screen.getByText(REFUND_PROMISE)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply and pay' }));
+    expect(onContinue).toHaveBeenCalled();
+  });
+
+  it('shows the promise to visitors too, and none on direct registration', () => {
+    const { rerender } = render(
+      <TicketPurchaseForm ticket={ticket([full])} tierId={null} account="loggedOut" termsAccepted={false} selection />
+    );
+    expect(screen.getByText(REFUND_PROMISE)).toBeInTheDocument();
+
+    rerender(<TicketPurchaseForm ticket={ticket([full])} tierId={null} account="loggedOut" termsAccepted={false} />);
+    expect(screen.queryByText(REFUND_PROMISE)).not.toBeInTheDocument();
+  });
+
+  it('takes an application for a free tier without talking of money', () => {
+    renderForm({ selection: true, ticket: ticket([tier('1', { price: 0 })]), tierId: '1', termsAccepted: true });
+
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled();
+    expect(screen.queryByText(REFUND_PROMISE)).not.toBeInTheDocument();
+  });
+
+  it('says when the places of an option or the course are taken, and still takes the application', () => {
+    const addon = tier('10', { name: 'Dinner', capacity: 1, sold: 1 });
+    const onAddonsChange = jest.fn();
+    const { onTierChange } = renderForm({
+      selection: true,
+      coursePlacesTaken: true,
+      ticket: { ...ticket([full, tier('2', { capacity: 10, sold: 8 })]), addons: [addon] },
+      tierId: '2',
+      termsAccepted: true,
+      onAddonsChange,
+    });
+
+    expect(screen.getByText(/All places are currently taken\. You can still apply/)).toBeInTheDocument();
+    expect(screen.getAllByText('All places taken')).toHaveLength(2);
+    expect(screen.queryByText('Sold out')).not.toBeInTheDocument();
+    expect(screen.queryByText('Only 2 left')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: /Regular/ }));
+    expect(onTierChange).toHaveBeenCalledWith('1');
+    fireEvent.click(screen.getByRole('checkbox', { name: /Dinner/ }));
+    expect(onAddonsChange).toHaveBeenCalledWith(['10']);
+    expect(screen.getByRole('button', { name: 'Apply and pay' })).toBeEnabled();
+  });
+
+  it('keeps a taken option sold out where only the buyer can be added but nobody is chosen', () => {
+    renderForm({ ticket: ticket([full]) });
+
+    expect(screen.getByText('Sold out')).toBeInTheDocument();
+    expect(screen.getByRole('radio')).toBeDisabled();
+  });
+});

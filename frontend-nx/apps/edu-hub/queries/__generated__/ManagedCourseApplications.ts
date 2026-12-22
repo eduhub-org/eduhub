@@ -3,7 +3,7 @@
 // @generated
 // This file was automatically generated and should not be edited.
 
-import { CourseEnrollment_bool_exp, CourseEnrollment_order_by, CourseRegistrationType_enum, CourseEnrollmentStatus_enum, InvoiceStatus_enum, MotivationRating_enum, UserStatus_enum } from "./../../__generated__/globalTypes";
+import { CourseEnrollment_bool_exp, CourseEnrollment_order_by, CourseRegistrationType_enum, TicketOptionKind_enum, CourseEnrollmentStatus_enum, InvoiceStatus_enum, MotivationRating_enum, UserStatus_enum } from "./../../__generated__/globalTypes";
 
 // ====================================================
 // GraphQL query operation: ManagedCourseApplications
@@ -12,6 +12,7 @@ import { CourseEnrollment_bool_exp, CourseEnrollment_order_by, CourseRegistratio
 export interface ManagedCourseApplications_Course_by_pk_Ticket_TicketOptions {
   __typename: "TicketOption";
   id: number;
+  kind: TicketOptionKind_enum;
   name: string;
 }
 
@@ -83,6 +84,13 @@ export interface ManagedCourseApplications_Course_by_pk_CourseEnrollments_Invoic
    * Stripe-hosted PDF download URL
    */
   stripeInvoicePdfUrl: string | null;
+}
+
+export interface ManagedCourseApplications_Course_by_pk_CourseEnrollments_TicketAddons {
+  __typename: "CourseEnrollmentTicketAddon";
+  id: number;
+  orderId: number;
+  ticketOptionId: number;
 }
 
 export interface ManagedCourseApplications_Course_by_pk_CourseEnrollments_User_Organization {
@@ -268,6 +276,10 @@ export interface ManagedCourseApplications_Course_by_pk_CourseEnrollments {
    */
   questionnaireResponse: any | null;
   /**
+   * The Order this Ticket was last bought through (ADR 0015).
+   */
+  orderId: number | null;
+  /**
    * The Ticket Tier chosen.
    */
   ticketOptionId: number | null;
@@ -275,6 +287,10 @@ export interface ManagedCourseApplications_Course_by_pk_CourseEnrollments {
    * Answers to the Ticket Questions by question id: text, a choice, a list of choices or true (ADR 0015).
    */
   ticketAnswers: any;
+  /**
+   * An array relationship
+   */
+  TicketAddons: ManagedCourseApplications_Course_by_pk_CourseEnrollments_TicketAddons[];
   /**
    * Name of whoever bought this Ticket, when it is not the participant
    */

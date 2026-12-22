@@ -45,6 +45,8 @@ interface Props extends Omit<ExpandedRowProps<ApplicationEnrollment>, 'row'> {
   features: RegistrationFeatures;
   /** Formbricks survey of the course (or the program default); null shows the motivation letter. */
   surveyUrl: string | null;
+  /** An application with payment: tier, add-ons and each answer, in full, instead of a survey. */
+  ticketDetails?: { id: string; header: string; text: string }[];
   onRate: (rating: MotivationRating_enum) => void;
   /** Sends the invitation again with a new deadline; omitted when it cannot be renewed. */
   onRenewInvitation?: () => void;
@@ -69,6 +71,7 @@ export const ApplicationDetails: FC<Props> = ({
   enrollment,
   features,
   surveyUrl,
+  ticketDetails,
   onRate,
   onRenewInvitation,
   onPromote,
@@ -82,7 +85,7 @@ export const ApplicationDetails: FC<Props> = ({
 }) => {
   const t = useTranslations('manageCourse');
   const tHistory = useTranslations('enrollmentHistory');
-  const hasAnswers = features.hasQuestionnaire;
+  const hasAnswers = features.hasQuestionnaire || !!ticketDetails;
   const hasRating = features.hasApplicationProcess;
   // Desktop side panel: rating on top, then contact and history.
   const sideHasRating = hasAnswers && hasRating;
@@ -171,7 +174,19 @@ export const ApplicationDetails: FC<Props> = ({
 
   const answers = hasAnswers && (
     <div className="min-w-0 px-4 py-4 md:px-6 lg:py-6 lg:pr-10 [grid-area:answers]">
-      {surveyUrl ? (
+      {ticketDetails ? (
+        <>
+          <SectionHeading>{t('application')}</SectionHeading>
+          <dl>
+            {ticketDetails.map(({ id, header, text }) => (
+              <div key={id} className="border-t border-table-divider py-4">
+                <dt className="mb-1 text-xs text-label-secondary">{header}</dt>
+                <dd>{text ? <ClampedText text={text} className="text-[15px] leading-relaxed" /> : '-'}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      ) : surveyUrl ? (
         <FormbricksResponsesDisplay
           storedResponse={enrollment.questionnaireResponse}
           courseId={enrollment.courseId}

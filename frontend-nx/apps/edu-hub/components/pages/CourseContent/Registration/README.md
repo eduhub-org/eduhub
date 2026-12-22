@@ -106,16 +106,14 @@ INVITED (with valid expiration) → Onboarding Component → CONFIRMED/CANCELLED
 
 The system supports 7 different registration types as defined in the backend:
 
-### Currently Implemented (6/7)
+### Currently Implemented (7/7)
 1. **APPROVAL_WITH_INPUT** - Registration with approval process and motivation letter
 2. **EXTERNAL_REGISTRATION** - Redirect to external registration link
 3. **DIRECT_WITH_INPUT** - Direct registration with input form
 4. **DIRECT_CONFIRMATION** - Direct registration without input
 5. **DIRECT_WITH_INPUT_AND_PAYMENT** - Direct registration with input form and payment
 6. **DIRECT_CONFIRMATION_AND_PAYMENT** - Direct registration with payment
-
-### To Be Added (1/7)
-7. **APPROVAL_WITH_INPUT_AND_PAYMENT** - Application made by buying a Ticket. Courses can be set up and published with it, but the page offers no way to apply until #2361.
+7. **APPROVAL_WITH_INPUT_AND_PAYMENT** - Application made by buying a Ticket (`TicketPurchase`), also when every place is taken. The enrollment stays `APPLIED` until the organizer decides; `isUnpaidApplication` tells an unfinished checkout from an application.
 
 ## Components
 

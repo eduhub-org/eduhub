@@ -23,11 +23,11 @@ export interface InsertProgramTicketTemplateWithOption_insert_Ticket_one_TicketO
   onlyWith: any;
   sortOrder: number;
   /**
-   * Tickets of this option in completed Orders that still hold their place
+   * Tickets of this option in completed Orders that still hold their place (not of undecided applications)
    */
   soldCount: number | null;
   /**
-   * Tickets of this option in Orders whose checkout is still open
+   * Tickets of this option in Orders whose checkout is still open (none for applications)
    */
   inCheckoutCount: number | null;
 }

@@ -6,7 +6,7 @@ import { Course_Course_by_pk } from '../../../../queries/__generated__/Course';
 import { CourseWithEnrollment_Course_by_pk_CourseEnrollments } from '../../../../queries/__generated__/CourseWithEnrollment';
 import { useIsLoggedIn } from '../../../../hooks/authentication';
 import { useTranslations } from 'next-intl';
-import { canBuyTickets, sellsTickets } from '../../../../helpers/ticket';
+import { isApplicationWithPayment, sellsTickets } from '../../../../helpers/ticket';
 import { DialogShell } from '../../../common/dialogs/DialogShell';
 import { TicketPurchase } from '../TicketPurchase';
 
@@ -71,7 +71,6 @@ export const Registration: FC<RegistrationProps> = ({
   const isLoggedIn = useIsLoggedIn();
   const tGuest = useTranslations('guest');
   const tTicket = useTranslations('ticketPurchase');
-  const tCourse = useTranslations('course');
   const [isGuestModalOpen, setIsGuestModalOpen] = useState(false);
   const [isTicketOpen, setIsTicketOpen] = useState(false);
   const openTicket = useCallback(() => setIsTicketOpen(true), []);
@@ -86,30 +85,34 @@ export const Registration: FC<RegistrationProps> = ({
   // notice and offers the way in that the notice just took away. The same goes
   // for a full course: guests cannot join the waitlist, so the server answers
   // COURSE_FULL.
-  const isCourseFull = placesOpenForRegistration(course) === 0;
+  // An application with payment (#2361) has no waitlist: applying stays possible, with a notice.
+  const isApplication = isApplicationWithPayment(course.registrationType);
+  const placesTaken = placesOpenForRegistration(course) === 0;
+  const isCourseFull = placesTaken && !isApplication;
 
   // A course with Ticket Tiers is joined by buying a Ticket (ADR 0015): the buying page opens
   // instead of the registration form, for visitors too (they log in there). Joining the waitlist
   // of a full course stays as it is. Courses without a Ticket keep the flow below untouched.
   const sellsTicket =
-    canBuyTickets(course.registrationType) &&
+    sellsTickets(course.registrationType) &&
     !course.externalRegistrationLink &&
     (course.Ticket?.TicketOptions?.length ?? 0) > 0;
   const buysTicket = sellsTicket && !isCourseFull;
   const ticketDialog = sellsTicket ? (
-    <DialogShell open={isTicketOpen} onClose={closeTicket} title={tTicket('title')} maxWidth="md" fullScreenOnMobile>
+    <DialogShell open={isTicketOpen} onClose={closeTicket} title={tTicket(isApplication ? 'title_application' : 'title')} maxWidth="md" fullScreenOnMobile>
       <TicketPurchase courseId={course.id} />
     </DialogShell>
   ) : null;
 
-  // An application with payment is made by buying a Ticket, which follows with #2361. Until then
-  // the page offers no way in at all: not the application form, the waitlist or a checkout.
-  const isNotOpenYet = sellsTickets(course.registrationType) && !canBuyTickets(course.registrationType);
+  // An application with payment is only made by buying a Ticket. Without one the page offers no
+  // way in at all: not the application form, the waitlist or a checkout.
+  const isNotOnSale = isApplication && !sellsTicket;
+  const isClosed = isRegistrationClosed(course.applicationEnd);
 
   const canRegisterAsGuest =
     !sellsTicket &&
     !!course.guestRegistrationEnabled &&
-    !isRegistrationClosed(course.applicationEnd) &&
+    !isClosed &&
     !isCourseFull &&
     (course.registrationType === CourseRegistrationType_enum.DIRECT_CONFIRMATION ||
       course.registrationType === CourseRegistrationType_enum.DIRECT_WITH_INPUT);
@@ -127,8 +130,8 @@ export const Registration: FC<RegistrationProps> = ({
   // (course_enrollment_guard_participant_changes).
   const canRegisterAgain =
     courseEnrollment?.status === CourseEnrollmentStatus_enum.CANCELLED &&
-    !isNotOpenYet &&
-    !isRegistrationClosed(course.applicationEnd);
+    !isNotOnSale &&
+    !isClosed;
 
   if (courseEnrollment && canRegisterAgain) {
     return (
@@ -139,6 +142,7 @@ export const Registration: FC<RegistrationProps> = ({
             course={course}
             registrationType={course.registrationType || CourseRegistrationType_enum.APPROVAL_WITH_INPUT}
             isCourseFull={isCourseFull}
+            placesTaken={placesTaken}
             onClick={buysTicket ? openTicket : registrationHandler.handleRegistration}
           />
           {!registrationHandler.config.isExternal && <RegistrationPrivacyNotice />}
@@ -163,17 +167,24 @@ export const Registration: FC<RegistrationProps> = ({
     // An invitation to a paid course - someone moved up from the waitlist - is accepted by paying
     // through the same checkout as a registration, for the place it holds.
     const canPayInvitation =
-      !isNotOpenYet &&
+      !isApplication &&
       registrationHandler.config.requiresPayment &&
       courseEnrollment.status === CourseEnrollmentStatus_enum.INVITED &&
       !isInvitationExpired(courseEnrollment.invitationExpirationDate);
     // A paid registration that never reached the checkout (the tab was closed first) has no
     // invoice yet; it continues to the checkout the same way a failed payment is retried.
     const canResumeUnpaidRegistration =
-      !isNotOpenYet &&
+      !isApplication &&
       (registrationHandler.config.requiresPayment || sellsTicket) &&
       courseEnrollment.status === CourseEnrollmentStatus_enum.APPLIED &&
       !hasPaidInvoice(courseEnrollment.Invoices);
+    // An application whose checkout was left unpaid is taken up again while applying is possible.
+    // The server says which one that is, not the invoices: a direct debit still on its way has
+    // applied, and so has someone from before the course asked for payment.
+    const isUnpaidApplication = isApplication && !!courseEnrollment.isUnpaidApplication;
+    const canRetry = isApplication
+      ? isUnpaidApplication && sellsTicket && !isClosed
+      : canRetryPayment(courseEnrollment.Invoices) || canResumeUnpaidRegistration;
     // On a course with a Ticket an unfinished purchase is bought again on the buying page.
     const resumePayment = (enrollmentId: number) =>
       sellsTicket ? openTicket() : registrationHandler.retryPayment(enrollmentId);
@@ -182,18 +193,18 @@ export const Registration: FC<RegistrationProps> = ({
         <RegistrationStatus 
           courseEnrollment={courseEnrollment} 
           course={course}
-          onRetryPayment={(!isNotOpenYet && canRetryPayment(courseEnrollment.Invoices)) || canResumeUnpaidRegistration
-            ? () => resumePayment(courseEnrollment.id)
-            : undefined
-          }
+          onRetryPayment={canRetry ? () => resumePayment(courseEnrollment.id) : undefined}
           onPayInvitation={canPayInvitation ? () => registrationHandler.retryPayment(courseEnrollment.id) : undefined}
         />
-        <ParticipationExitButton
-          courseEnrollment={courseEnrollment}
-          courseTitle={course.title ?? ''}
-          sessions={course.Sessions ?? null}
-          onExit={onParticipationExit}
-        />
+        {/* Nothing to withdraw yet when the application was not paid for. */}
+        {!isUnpaidApplication && (
+          <ParticipationExitButton
+            courseEnrollment={courseEnrollment}
+            courseTitle={course.title ?? ''}
+            sessions={course.Sessions ?? null}
+            onExit={onParticipationExit}
+          />
+        )}
         <CancellationRequestButton
           courseEnrollment={courseEnrollment}
           sessions={course.Sessions ?? null}
@@ -215,8 +226,8 @@ export const Registration: FC<RegistrationProps> = ({
     );
   }
 
-  if (isNotOpenYet && !isRegistrationClosed(course.applicationEnd)) {
-    return <p className="text-label-secondary">{tCourse('registration.paid_applications_not_open')}</p>;
+  if (isNotOnSale && !isClosed) {
+    return <p className="text-label-secondary">{tTicket('not_on_sale')}</p>;
   }
 
   // If not logged in: for external link registration, open link directly; otherwise prompt login
@@ -229,6 +240,7 @@ export const Registration: FC<RegistrationProps> = ({
           course={course}
           registrationType={course.registrationType || CourseRegistrationType_enum.APPROVAL_WITH_INPUT}
           isCourseFull={isCourseFull}
+          placesTaken={placesTaken}
           onClick={
             buysTicket
               ? openTicket
@@ -271,6 +283,7 @@ export const Registration: FC<RegistrationProps> = ({
         course={course}
         registrationType={course.registrationType || CourseRegistrationType_enum.APPROVAL_WITH_INPUT}
         isCourseFull={isCourseFull}
+        placesTaken={placesTaken}
         onClick={buysTicket ? openTicket : registrationHandler.handleRegistration}
       />
       {!registrationHandler.config.isExternal && <RegistrationPrivacyNotice />}

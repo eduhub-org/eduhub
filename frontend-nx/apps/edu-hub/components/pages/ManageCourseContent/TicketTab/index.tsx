@@ -374,6 +374,7 @@ const TicketEditor: FC<Omit<Props, 'courseId'> & { owner: Owner }> = ({
         questions={questions}
         questionActions={questionActions}
         maxPerOrder={maxPerOrder}
+        selection={!allowOthers}
         programType={programType}
         template={template}
         published={published}

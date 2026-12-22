@@ -1,7 +1,8 @@
 import {
-  canBuyTickets,
+  canOrderForOthers,
   centsToEuroInput,
   coursesWithTicketProblems,
+  isApplicationWithPayment,
   sellsTickets,
   parseEuroToCents,
   tierPriceSummary,
@@ -126,16 +127,17 @@ describe('coursesWithTicketProblems', () => {
   });
 });
 
-describe('sellsTickets and canBuyTickets', () => {
+describe('sellsTickets, canOrderForOthers and isApplicationWithPayment', () => {
   it.each([
-    ['DIRECT_CONFIRMATION', true, true],
-    ['DIRECT_WITH_INPUT_AND_PAYMENT', true, true],
-    ['APPROVAL_WITH_INPUT_AND_PAYMENT', true, false], // buying follows with #2361
-    ['APPROVAL_WITH_INPUT', false, false],
-    ['EXTERNAL_REGISTRATION', false, false],
-    [null, false, false],
-  ])('%p → sells %p, can be bought %p', (type, sells, canBuy) => {
+    ['DIRECT_CONFIRMATION', true, true, false],
+    ['DIRECT_WITH_INPUT_AND_PAYMENT', true, true, false],
+    ['APPROVAL_WITH_INPUT_AND_PAYMENT', true, false, true],
+    ['APPROVAL_WITH_INPUT', false, false, false],
+    ['EXTERNAL_REGISTRATION', false, false, false],
+    [null, false, false, false],
+  ])('%p → sells %p, for others %p, application with payment %p', (type, sells, forOthers, application) => {
     expect(sellsTickets(type)).toBe(sells);
-    expect(canBuyTickets(type)).toBe(canBuy);
+    expect(canOrderForOthers(type)).toBe(forOthers);
+    expect(isApplicationWithPayment(type)).toBe(application);
   });
 });

@@ -88,6 +88,21 @@ describe('ApplicationDetails', () => {
     expect(screen.getByRole('button', { name: /rating\.reject/ }).closest('.lg\\:hidden')).toBeNull();
   });
 
+  it('shows tier, add-ons and answers of an application with payment beside the rating', () => {
+    renderDetails({
+      features: getRegistrationFeatures(CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT),
+      ticketDetails: [
+        { id: 'ticket.tier', header: 'Ticket', text: 'Student' },
+        { id: 'ticket.addons', header: 'Extras', text: 'Dinner' },
+        { id: 'ticket.question.1', header: 'Why?', text: '' },
+      ],
+    });
+
+    expect(screen.getAllByRole('term').map((e) => e.textContent)).toEqual(['Ticket', 'Extras', 'Why?']);
+    expect(screen.getAllByRole('definition').map((e) => e.textContent)).toEqual(['Student', 'Dinner', '-']);
+    expect(screen.getByRole('button', { name: /rating\.invite/ })).toBeInTheDocument();
+  });
+
   it('offers to invite again once an invitation has expired', () => {
     const onRenewInvitation = jest.fn();
     renderDetails({
