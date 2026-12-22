@@ -1,4 +1,4 @@
--- A course's Ticket (ADR 0010, issue #2333): what one person buys when
+-- A course's Ticket (ADR 0015, issue #2333): what one person buys when
 -- registering. Tiers now; add-ons (#2335) share the option table, Ticket
 -- Questions (#2336) will hang off "Ticket" too.
 
@@ -22,7 +22,7 @@ CREATE TABLE "public"."Ticket" (
   CONSTRAINT "Ticket_courseId_key" UNIQUE ("courseId"),
   CONSTRAINT "Ticket_maxPerOrder_check" CHECK ("maxPerOrder" > 0)
 );
-COMMENT ON TABLE "public"."Ticket" IS E'A course''s Ticket: its tiers, add-ons and questions (ADR 0010). At most one per course.';
+COMMENT ON TABLE "public"."Ticket" IS E'A course''s Ticket: its tiers, add-ons and questions (ADR 0015). At most one per course.';
 
 ALTER TABLE "public"."Ticket"
   ADD CONSTRAINT "Ticket_courseId_fkey"

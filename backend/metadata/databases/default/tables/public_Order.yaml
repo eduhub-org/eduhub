@@ -1,7 +1,7 @@
 table:
   name: Order
   schema: public
-# A buyer's checkout for a course (ADR 0010). Written only by buyTicket and the Stripe webhook
+# A buyer's checkout for a course (ADR 0015). Written only by buyTicket and the Stripe webhook
 # (admin secret); buyers read their own Orders, e.g. for the return address after checkout.
 object_relationships:
   # The buyer.

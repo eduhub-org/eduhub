@@ -1,7 +1,7 @@
 table:
   name: TicketQuestion
   schema: public
-# Ticket Questions (ADR 0010): same access as the Ticket. Everyone reads the questions of public
+# Ticket Questions (ADR 0015): same access as the Ticket. Everyone reads the questions of public
 # courses; buyers answer them through buyTicket, which stores the answers on the enrollment.
 object_relationships:
   - name: Ticket

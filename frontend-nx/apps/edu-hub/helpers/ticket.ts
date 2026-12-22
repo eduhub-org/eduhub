@@ -47,7 +47,7 @@ export interface TicketRow {
 }
 
 /**
- * Whether a course sells Tickets: every course with direct registration (ADR 0010). Paid courses
+ * Whether a course sells Tickets: every course with direct registration (ADR 0015). Paid courses
  * with selection follow with #2339; external registrations sell elsewhere.
  */
 export const sellsTickets = (registrationType: string | null | undefined): boolean =>

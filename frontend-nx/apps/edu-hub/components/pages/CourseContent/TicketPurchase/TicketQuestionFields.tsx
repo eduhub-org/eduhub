@@ -16,7 +16,7 @@ const inputClasses =
   'w-full rounded border border-border-primary bg-transparent px-3 py-2 text-sm text-label-primary focus:border-brand focus:outline-none disabled:opacity-60';
 
 /**
- * The Ticket Questions of one person on the buying page (ADR 0010, #2336): a field per question,
+ * The Ticket Questions of one person on the buying page (ADR 0015, #2336): a field per question,
  * of the question's type. Presentational: what counts as missing is the rules module's.
  */
 export const TicketQuestionFields: FC<TicketQuestionFieldsProps> = ({

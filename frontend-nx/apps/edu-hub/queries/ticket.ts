@@ -1,6 +1,6 @@
 import { gql } from '@apollo/client';
 
-// A course's Ticket (ADR 0010): tiers, add-ons and Ticket Questions. Read and written on the
+// A course's Ticket (ADR 0015): tiers, add-ons and Ticket Questions. Read and written on the
 // course's Ticket tab; prices are cents, gross.
 
 export const TICKET_OPTION_FRAGMENT = gql`
@@ -185,7 +185,7 @@ export const REORDER_TICKET_QUESTIONS = gql`
   }
 `;
 
-// What the buying page shows (ADR 0010, #2334): the options still offered, with the places taken
+// What the buying page shows (ADR 0015, #2334): the options still offered, with the places taken
 // by paid purchases and open checkouts. Readable without logging in, so no organizer-only columns.
 export const TICKET_PURCHASE = gql`
   ${TICKET_QUESTION_FRAGMENT}

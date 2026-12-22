@@ -79,7 +79,7 @@ export interface TicketPurchaseFormProps {
 }
 
 /**
- * The buying page (ADR 0010, variant D): per person the tiers under "Ticket", the add-ons offered
+ * The buying page (ADR 0015, variant D): per person the tiers under "Ticket", the add-ons offered
  * with the chosen tier under "Extras" and their questions under "About you"; the order summary
  * beside them. Presentational: what is chosen and what happens on Continue is the caller's. Shown
  * in the course page's dialog, on /course/{id}/ticket and as the Ticket tab's preview.

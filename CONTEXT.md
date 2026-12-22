@@ -92,7 +92,7 @@ Paying by SEPA Lastschrift: the course place or job posting is granted at checko
 _Avoid_: SEPA (on its own, in copy)
 
 **Ticket**:
-What is chosen for one person registering for a course, free or paid: exactly one **Ticket Tier**, any **Add-ons**, and answers to the **Ticket Questions**. Defined in EduHub, not in a questionnaire (ADR 0010).
+What is chosen for one person registering for a course, free or paid: exactly one **Ticket Tier**, any **Add-ons**, and answers to the **Ticket Questions**. Defined in EduHub, not in a questionnaire (ADR 0015).
 _Avoid_: Enrollment survey, questionnaire (for the ticket itself)
 
 **Ticket Tier**:
@@ -107,7 +107,7 @@ _Avoid_: Addon mapping (in copy), choice
 A question answered when buying a Ticket. It never changes the price (e.g. dietary needs, T-shirt size). Where organizers select participants, the Ticket Questions are the application, answered together with paying.
 
 **Order**:
-One checkout in which a buyer pays for one or more Tickets, their own and other people's, each other person named with at least name and email (ADR 0010).
+One checkout in which a buyer pays for one or more Tickets, their own and other people's, each other person named with at least name and email (ADR 0015).
 
 **Option Capacity**:
 The most times a Ticket Tier or Add-on can be sold. Paid purchases and open checkouts count; an open checkout releases its count when its payment session expires. An option at capacity is **sold out**: buyers still see it, greyed out.

@@ -6,7 +6,7 @@ import { Page } from '../../../components/layout/Page';
 import { TicketPurchase } from '../../../components/pages/CourseContent/TicketPurchase';
 
 /**
- * The buying page on its own (ADR 0010): what the course page shows as a dialog, at an address a
+ * The buying page on its own (ADR 0015): what the course page shows as a dialog, at an address a
  * visitor returns to after logging in and that other sites can link to (`?return=` their page).
  */
 export default function TicketPage() {

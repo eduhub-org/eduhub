@@ -1,5 +1,5 @@
 /**
- * The buyer's choice, kept in the tab while they log in (ADR 0010): Keycloak's redirect reloads
+ * The buyer's choice, kept in the tab while they log in (ADR 0015): Keycloak's redirect reloads
  * the page, and nothing is reserved before checkout, so the browser is the only place to keep it.
  */
 

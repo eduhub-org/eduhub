@@ -29,7 +29,7 @@ import { createHasuraClient } from '../lib/hasura.js';
 import * as config from '../lib/config.js';
 
 /**
- * Buying a Ticket (ADR 0010, issues #2334, #2335), called once when the buyer continues to
+ * Buying a Ticket (ADR 0015, issues #2334, #2335), called once when the buyer continues to
  * payment.
  *
  * Loads the course's Ticket with its live sold and in-checkout counts, checks the purchase with

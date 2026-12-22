@@ -1,7 +1,7 @@
 table:
   name: Ticket
   schema: public
-# A course's Ticket (ADR 0010): instructors of the course and org admins whose capability covers the
+# A course's Ticket (ADR 0015): instructors of the course and org admins whose capability covers the
 # course's program type edit it; everyone reads the Tickets of public courses. A Program's Ticket
 # Template (programId, #2340) is read and edited by those org admins only.
 object_relationships:

@@ -18,7 +18,7 @@ export interface BuyTicket_buyTicket {
 
 export interface BuyTicket {
   /**
-   * Buys the Tickets of one Order of a course (ADR 0010) and opens its Stripe checkout
+   * Buys the Tickets of one Order of a course (ADR 0015) and opens its Stripe checkout
    */
   buyTicket: BuyTicket_buyTicket;
 }

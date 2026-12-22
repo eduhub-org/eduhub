@@ -13,7 +13,7 @@ export interface ExportParticipant {
   email: string;
   status: string;
   userId?: string;
-  /** The Ticket bought (ADR 0010): tier and answers to the Ticket Questions. */
+  /** The Ticket bought (ADR 0015): tier and answers to the Ticket Questions. */
   ticketOptionId?: number | null;
   ticketAnswers?: unknown;
   /** Who bought the Ticket, when it was someone else (#2337); empty otherwise. */

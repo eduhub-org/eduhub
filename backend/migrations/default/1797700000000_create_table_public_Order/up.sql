@@ -1,4 +1,4 @@
--- Buying a Ticket (ADR 0010, issue #2334): an Order is one checkout of one
+-- Buying a Ticket (ADR 0015, issue #2334): an Order is one checkout of one
 -- buyer for one course. Each Ticket of it is a CourseEnrollment linked to the
 -- Order, carrying the chosen tier with its price and VAT at purchase. Add-ons
 -- (#2335), Ticket Questions (#2336) and several people per Order (#2337) hang
@@ -29,7 +29,7 @@ CREATE TABLE "public"."Order" (
   PRIMARY KEY ("id"),
   CONSTRAINT "Order_stripeCheckoutSessionId_key" UNIQUE ("stripeCheckoutSessionId")
 );
-COMMENT ON TABLE "public"."Order" IS E'One checkout of one buyer for one course (ADR 0010). Its Tickets are the CourseEnrollments with this orderId.';
+COMMENT ON TABLE "public"."Order" IS E'One checkout of one buyer for one course (ADR 0015). Its Tickets are the CourseEnrollments with this orderId.';
 COMMENT ON COLUMN "public"."Order"."userId" IS E'The buyer: who pays (their own Ticket is one of the Order''s enrollments when they take part).';
 COMMENT ON COLUMN "public"."Order"."expiresAt" IS E'When the Stripe checkout ends: an OPEN Order holds its places only until then, even if the expiry event never arrives.';
 COMMENT ON COLUMN "public"."Order"."returnUrl" IS E'Where the buyer came from, kept only when its origin is on the Program''s allowedReturnOrigins.';
@@ -64,7 +64,7 @@ ALTER TABLE "public"."CourseEnrollment"
   ADD COLUMN "priceAtPurchase" integer,
   ADD COLUMN "vatRateAtPurchase" numeric(5, 2),
   ADD CONSTRAINT "CourseEnrollment_priceAtPurchase_check" CHECK ("priceAtPurchase" IS NULL OR "priceAtPurchase" >= 0);
-COMMENT ON COLUMN "public"."CourseEnrollment"."orderId" IS E'The Order this Ticket was last bought through (ADR 0010).';
+COMMENT ON COLUMN "public"."CourseEnrollment"."orderId" IS E'The Order this Ticket was last bought through (ADR 0015).';
 COMMENT ON COLUMN "public"."CourseEnrollment"."ticketOptionId" IS E'The Ticket Tier chosen.';
 COMMENT ON COLUMN "public"."CourseEnrollment"."priceAtPurchase" IS E'Price of the chosen tier when bought, cents, gross.';
 COMMENT ON COLUMN "public"."CourseEnrollment"."vatRateAtPurchase" IS E'VAT rate of the chosen tier when bought, percent; 0 = exempt.';
@@ -96,12 +96,12 @@ ALTER TABLE "public"."TicketOption"
   ADD COLUMN "stripePriceId" text;
 
 -- The buyer's return address after checkout is followed only to these
--- origins (prepares the "Buy ticket" widget, ADR 0010).
+-- origins (prepares the "Buy ticket" widget, ADR 0015).
 ALTER TABLE "public"."Program"
   ADD COLUMN "allowedReturnOrigins" text[] NOT NULL DEFAULT '{}';
 COMMENT ON COLUMN "public"."Program"."allowedReturnOrigins" IS E'Origins (e.g. https://example.org) a buyer may be sent back to after a Ticket checkout.';
 
--- Places of an option that count against its capacity (ADR 0010): paid
+-- Places of an option that count against its capacity (ADR 0015): paid
 -- purchases and open checkouts. Read by the buying page and by buyTicket.
 CREATE FUNCTION "public"."ticket_option_sold_count"(option_row "public"."TicketOption")
 RETURNS integer

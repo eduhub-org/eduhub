@@ -21,7 +21,7 @@ export const takenOf = (option: TicketOptionRow) => (option.soldCount ?? 0) + (o
 export const onlyWithIds = (option: TicketOptionRow): number[] =>
   Array.isArray(option.onlyWith) ? option.onlyWith.map(Number).filter(Number.isInteger) : [];
 
-/** Sold, in checkout and left of an option (ADR 0010), once it has a capacity or a buyer. */
+/** Sold, in checkout and left of an option (ADR 0015), once it has a capacity or a buyer. */
 export const OptionCounts: FC<{ option: TicketOptionRow }> = ({ option }) => {
   const t = useTranslations('manageCourse.ticket');
   const sold = option.soldCount ?? 0;
@@ -43,7 +43,7 @@ interface Props {
 }
 
 /**
- * "More options" of a tier or add-on (ADR 0010): info for buyers, VAT, "only with" (add-ons) and
+ * "More options" of a tier or add-on (ADR 0015): info for buyers, VAT, "only with" (add-ons) and
  * hidden. Closed by default so the list stays short.
  */
 export const OptionMoreOptions: FC<Props> = ({ option, tiers, addons, onDescriptionChange, onCommit, onSettingsChange }) => {

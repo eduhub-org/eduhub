@@ -87,7 +87,7 @@ export const Registration: FC<RegistrationProps> = ({
   // COURSE_FULL.
   const isCourseFull = placesOpenForRegistration(course) === 0;
 
-  // A course with Ticket Tiers is joined by buying a Ticket (ADR 0010): the buying page opens
+  // A course with Ticket Tiers is joined by buying a Ticket (ADR 0015): the buying page opens
   // instead of the registration form, for visitors too (they log in there). Joining the waitlist
   // of a full course stays as it is. Courses without a Ticket keep the flow below untouched.
   const sellsTicket =

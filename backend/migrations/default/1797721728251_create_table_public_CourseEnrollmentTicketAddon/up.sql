@@ -1,4 +1,4 @@
--- Add-ons of a Ticket (ADR 0010, issue #2335): each add-on a person bought
+-- Add-ons of a Ticket (ADR 0015, issue #2335): each add-on a person bought
 -- with their Ticket, with its price and VAT at purchase. A row belongs to the
 -- Order it was bought through, so a later Order of the same enrollment (after
 -- an expired checkout, or a new purchase after a cancellation) never takes
@@ -17,7 +17,7 @@ CREATE TABLE "public"."CourseEnrollmentTicketAddon" (
   CONSTRAINT "CourseEnrollmentTicketAddon_unique" UNIQUE ("courseEnrollmentId", "orderId", "ticketOptionId"),
   CONSTRAINT "CourseEnrollmentTicketAddon_priceAtPurchase_check" CHECK ("priceAtPurchase" >= 0)
 );
-COMMENT ON TABLE "public"."CourseEnrollmentTicketAddon" IS E'An Add-on bought with a Ticket (ADR 0010), in the Order it was bought through.';
+COMMENT ON TABLE "public"."CourseEnrollmentTicketAddon" IS E'An Add-on bought with a Ticket (ADR 0015), in the Order it was bought through.';
 COMMENT ON COLUMN "public"."CourseEnrollmentTicketAddon"."priceAtPurchase" IS E'Price of the add-on when bought, cents, gross.';
 COMMENT ON COLUMN "public"."CourseEnrollmentTicketAddon"."vatRateAtPurchase" IS E'VAT rate of the add-on when bought, percent; 0 = exempt.';
 

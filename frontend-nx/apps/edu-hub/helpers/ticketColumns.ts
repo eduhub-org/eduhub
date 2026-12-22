@@ -1,5 +1,5 @@
 /**
- * The Ticket columns of the participant list and its CSV export (ADR 0010, #2336): the tier each
+ * The Ticket columns of the participant list and its CSV export (ADR 0015, #2336): the tier each
  * person bought and one column per Ticket Question with their answer, as text. Questions come in
  * their current order and wording; answers to deleted questions are kept but not shown.
  */

@@ -1,4 +1,4 @@
--- Several Tickets in one Order (ADR 0010, issue #2337): a buyer registers
+-- Several Tickets in one Order (ADR 0015, issue #2337): a buyer registers
 -- other people, each with an enrollment in the buyer's Order.
 
 -- The mail each other person gets once the Order is paid (or, when free, at

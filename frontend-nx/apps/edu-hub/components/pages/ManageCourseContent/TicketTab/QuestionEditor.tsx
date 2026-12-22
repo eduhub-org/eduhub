@@ -55,7 +55,7 @@ interface QuestionEditorProps extends QuestionActions {
 }
 
 /**
- * The Ticket Questions on the Ticket tab (ADR 0010, #2336): text, type, choices, required and
+ * The Ticket Questions on the Ticket tab (ADR 0015, #2336): text, type, choices, required and
  * "only with" certain tiers or add-ons. Presentational; saving is the caller's.
  */
 export const QuestionEditor: FC<QuestionEditorProps> = ({ questions, options, ...on }) => {

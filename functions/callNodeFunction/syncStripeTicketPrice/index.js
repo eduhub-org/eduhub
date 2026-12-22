@@ -5,7 +5,7 @@ import { createHasuraClient } from '../lib/hasura.js';
 import * as config from '../lib/config.js';
 
 /**
- * Keeps one Stripe product and its current price per Ticket Tier or Add-on (ADR 0010), from the
+ * Keeps one Stripe product and its current price per Ticket Tier or Add-on (ADR 0015), from the
  * `ticket_option_stripe_price` event trigger on TicketOption (insert, delete, and updates of name,
  * price and hidden). A changed price gets a new Stripe price and the old one is archived; a hidden
  * or deleted option has both archived; a free option has no price.

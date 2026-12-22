@@ -62,7 +62,7 @@ interface CourseManagementProps extends Props {
 
 // The tab holding participations and, with achievement certificates, the course's projects.
 const PARTICIPATIONS_TAB_INDEX = 3;
-// The course's Ticket (tiers and prices, ADR 0010). Tab indices are ids, not positions: it is shown
+// The course's Ticket (tiers and prices, ADR 0015). Tab indices are ids, not positions: it is shown
 // between the sessions and the registrations.
 const TICKET_TAB_INDEX = 5;
 

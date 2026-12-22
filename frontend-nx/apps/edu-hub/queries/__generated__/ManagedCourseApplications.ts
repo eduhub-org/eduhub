@@ -272,7 +272,7 @@ export interface ManagedCourseApplications_Course_by_pk_CourseEnrollments {
    */
   ticketOptionId: number | null;
   /**
-   * Answers to the Ticket Questions by question id: text, a choice, a list of choices or true (ADR 0010).
+   * Answers to the Ticket Questions by question id: text, a choice, a list of choices or true (ADR 0015).
    */
   ticketAnswers: any;
   /**

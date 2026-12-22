@@ -1,7 +1,7 @@
 table:
   name: CourseEnrollmentTicketAddon
   schema: public
-# Add-ons bought with a Ticket (ADR 0010). Written only by buyTicket (admin secret); buyers read
+# Add-ons bought with a Ticket (ADR 0015). Written only by buyTicket (admin secret); buyers read
 # their own, organizers those of their courses.
 object_relationships:
   - name: CourseEnrollment

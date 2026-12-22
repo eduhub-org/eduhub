@@ -116,7 +116,7 @@ export default async function sendEnrollmentEmail(req, logger) {
               }
             }
           }
-          # The Ticket's Order (ADR 0010): its buyer may be someone else (#2337).
+          # The Ticket's Order (ADR 0015): its buyer may be someone else (#2337).
           Order {
             userId
             status

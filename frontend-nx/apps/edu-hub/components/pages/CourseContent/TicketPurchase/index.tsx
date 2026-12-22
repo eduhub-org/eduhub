@@ -32,7 +32,7 @@ export const ticketPagePath = (courseId: number, returnUrl?: string | null) =>
   `/course/${courseId}/ticket${returnUrl ? `?return=${encodeURIComponent(returnUrl)}` : ''}`;
 
 /**
- * Buying a Ticket (ADR 0010, #2334, add-ons #2335, several people #2337): one component for the course page's dialog and the page
+ * Buying a Ticket (ADR 0015, #2334, add-ons #2335, several people #2337): one component for the course page's dialog and the page
  * /course/{id}/ticket. A visitor chooses first and logs in on Continue; the choice survives the
  * redirect. A logged-in buyer accepts the terms and is sent to Stripe Checkout by buyTicket.
  */

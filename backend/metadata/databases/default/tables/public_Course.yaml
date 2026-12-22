@@ -40,7 +40,7 @@ object_relationships:
   - name: Weekday
     using:
       foreign_key_constraint_on: weekDay
-  # The course's Ticket (ADR 0010), at most one; row-filtered by its own permissions.
+  # The course's Ticket (ADR 0015), at most one; row-filtered by its own permissions.
   - name: Ticket
     using:
       manual_configuration:

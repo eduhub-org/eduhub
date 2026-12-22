@@ -399,7 +399,7 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
                     ) : (
                       <CurrentDegreeCourses degreeCourses={course.DegreeCourses} />
                     )}
-                    {/* A course with Ticket Tiers lists their prices in its facts instead (ADR 0010). */}
+                    {/* A course with Ticket Tiers lists their prices in its facts instead (ADR 0015). */}
                     {!!(requiresPayment && !(course.Ticket?.TicketOptions?.length) && (course.basePrice || course.basePrice === 0 || course.basePrice === null || addonItems.length > 0)) && (
                       <div>
                         <span className="text-3xl font-semibold block mb-6">{tCoursePage('pricing_section_title')}</span>

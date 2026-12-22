@@ -9,7 +9,7 @@ import { TICKET_ORDER } from '../../../../queries/ticket';
 import { TicketOrder, TicketOrderVariables } from '../../../../queries/__generated__/TicketOrder';
 
 /**
- * "Back to {site}" after a Ticket checkout, for a buyer who came from another site (ADR 0010).
+ * "Back to {site}" after a Ticket checkout, for a buyer who came from another site (ADR 0015).
  * The address is the one buyTicket kept on the Order, which it only does for origins the Program
  * registered; nothing from the URL itself is followed.
  */

@@ -8,7 +8,7 @@ interface InfoTipProps {
 }
 
 /**
- * An optional explanation behind a small (i) (ADR 0010). Opens on hover and keyboard focus on a
+ * An optional explanation behind a small (i) (ADR 0015). Opens on hover and keyboard focus on a
  * computer, and by tap on a touch screen; a second tap, a tap elsewhere or Escape closes it.
  */
 export const InfoTip: FC<InfoTipProps> = ({ text, label }) => {

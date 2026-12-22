@@ -141,7 +141,7 @@ export const MANAGED_COURSE_APPLICATIONS = gql`
       guestRegistrationEnabled
       matrixRoomId
       maxParticipants
-      # The Ticket's tiers and questions, for the Ticket columns (ADR 0010, #2336).
+      # The Ticket's tiers and questions, for the Ticket columns (ADR 0015, #2336).
       Ticket {
         id
         TicketOptions {
@@ -1000,7 +1000,7 @@ export const MANAGED_COURSE_PARTICIPANT_EXPORT = gql`
     Course_by_pk(id: $id) {
       id
       title
-      # The Ticket's tiers and questions, for the Ticket columns (ADR 0010, #2336).
+      # The Ticket's tiers and questions, for the Ticket columns (ADR 0015, #2336).
       Ticket {
         id
         TicketOptions {

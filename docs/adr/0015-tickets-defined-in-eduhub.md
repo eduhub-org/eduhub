@@ -1,7 +1,7 @@
-# ADR 0010: Define Tickets in EduHub, not in a Formbricks questionnaire
+# ADR 0015: Define Tickets in EduHub, not in a Formbricks questionnaire
 
 ## Status
-Accepted (2026-12-08)
+Accepted (2026-12-08); paid applications and refunds added 2026-12-22
 
 ## Context
 
@@ -109,7 +109,7 @@ Public course page: every tier with its price when there are up to three,
 otherwise "from" the cheapest.
 
 Paid courses keep today's model for refusals: the buyer pays first, the
-organizers may decline the registration and refund the money in Stripe.
+organizers may decline the registration, and EduHub refunds the money.
 This also holds where organizers select participants (e.g. the coding
 courses, decided 2026-12-18): their questions are Ticket Questions, answered
 in the same step as choosing and paying, not a separate questionnaire before
@@ -117,6 +117,49 @@ or after. The AGB already allow this: § 4 lets the fee be taken with the
 application and promises a full, immediate refund to the original payment
 method if the application is not accepted; § 3 makes the contract start only
 with the organizer's confirmation.
+
+### Paid applications and refunds (decided 2026-12-22)
+
+Applying and paying, on courses where organizers select participants:
+
+- These courses have their own registration type,
+  `APPROVAL_WITH_INPUT_AND_PAYMENT`. Free application courses
+  (`APPROVAL_WITH_INPUT`) keep Formbricks. A Ticket Template is copied into a
+  course of the new type like into one with direct registration.
+- The Application stays open until the deadline, also when every place is
+  taken; there is no waitlist, as undecided applicants are the reserve. The
+  buying page says when all places are taken.
+- Only accepted people count towards Option Capacity and course places. The
+  organizer is warned before accepting someone beyond a limit.
+- Until accepted, an applicant can withdraw themselves and gets a full
+  refund: under AGB § 3 there is no contract yet. They can apply again while
+  applications are open. Once accepted, a paid Ticket is cancelled through a
+  cancellation request, as everywhere.
+
+Deciding:
+
+- Accepting confirms the applicant at once (`CONFIRMED`), without an
+  invitation or a deadline: they have paid already.
+- Declining refunds in full, always, and is final. The confirmation states how
+  many people are declined and the total refunded. A mistake is settled by
+  adding the person by hand, with the payment outside EduHub.
+- While a direct debit is still being collected, declining and withdrawing
+  take effect at once and the refund follows when the money arrives.
+- Organizers are reminded a week before the first Session about undecided
+  applications. On the day it starts, the rest are declined and refunded.
+  A course without a Session date gets only a reminder, two weeks after the
+  application deadline.
+
+When something goes wrong:
+
+- Every refund that fails is mailed to the organizers. The decline or
+  withdrawal stands; the applicant's row offers to try the refund again.
+- A credit note that cannot be issued is tried again hourly for a day, then
+  the organizers are mailed.
+- When the holder of a paid Ticket has their data deleted, the organizers are
+  mailed, without the person's name, and decide on a refund. An undecided
+  applicant who does so is refunded in full without asking, as if they had
+  withdrawn.
 
 Ready for buying from other websites: a later widget (a "Buy ticket" button
 on an organizer's own site) opens EduHub's buying page in a new tab or popup;
@@ -143,15 +186,16 @@ once ("None left" for the next person).
 
 ## To check before release
 
-- AGB § 4 promises an immediate refund when an application is not accepted,
-  but refunds are issued by hand in Stripe today. Declining a paid
-  registration should probably refund automatically.
+- AGB § 7 needs to say that applicants can withdraw free of charge until they
+  are accepted. The AGB are also copied in full into the
+  APPLICATION_RECEIVED_PAID mail; both change together.
 - AGB § 5 says registration and application data are collected with
   Formbricks; that no longer holds for Tickets. The privacy policy likely
   needs the same change.
 - The AGB speak only of "der/die Teilnehmende". With Orders they need to say
   who the contracting party is when a buyer pays for others, and the privacy
   policy needs to cover the names and emails a buyer enters for others.
+- All of these texts are checked legally before anything reaches `production`.
 
 ## Success criteria
 

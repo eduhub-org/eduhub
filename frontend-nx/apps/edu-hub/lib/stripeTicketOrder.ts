@@ -4,7 +4,7 @@ import type Stripe from 'stripe';
 import { generateInvoiceNumber, resolveStripeInvoice } from './stripeInvoice';
 
 /**
- * The Stripe webhook's part for Ticket Orders (ADR 0010, issue #2334). buyTicket puts the Order id
+ * The Stripe webhook's part for Ticket Orders (ADR 0015, issue #2334). buyTicket puts the Order id
  * into the checkout's metadata; these handlers move the Order and its enrollments along:
  *
  * Every status write names the status it leaves, so a late or repeated event never undoes a later

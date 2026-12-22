@@ -60,7 +60,7 @@ array_relationships:
         table:
           name: Invoice
           schema: public
-  # Add-ons bought with this Ticket, in every Order it was bought through (ADR 0010).
+  # Add-ons bought with this Ticket, in every Order it was bought through (ADR 0015).
   - name: TicketAddons
     using:
       foreign_key_constraint_on:

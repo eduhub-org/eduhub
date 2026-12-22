@@ -10,7 +10,7 @@ object_relationships:
     using:
       foreign_key_constraint_on: kind
 # Places that count against an option's capacity: paid purchases and open checkouts, of tiers and
-# add-ons alike (ADR 0010).
+# add-ons alike (ADR 0015).
 computed_fields:
   - name: soldCount
     definition:

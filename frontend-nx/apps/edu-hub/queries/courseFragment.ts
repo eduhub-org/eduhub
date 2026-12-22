@@ -138,7 +138,7 @@ export const COURSE_FRAGMENT = gql`
       validatedPrice
       currency
     }
-    # The tiers buyers can choose, for the price on the course page (ADR 0010).
+    # The tiers buyers can choose, for the price on the course page (ADR 0015).
     Ticket {
       id
       TicketOptions(where: { kind: { _eq: TIER }, hidden: { _eq: false } }, order_by: [{ sortOrder: asc }, { id: asc }]) {
@@ -317,7 +317,7 @@ export const COURSE_FRAGMENT_ANONYMOUS = gql`
       validatedPrice
       currency
     }
-    # The tiers buyers can choose, for the price on the course page (ADR 0010).
+    # The tiers buyers can choose, for the price on the course page (ADR 0015).
     Ticket {
       id
       TicketOptions(where: { kind: { _eq: TIER }, hidden: { _eq: false } }, order_by: [{ sortOrder: asc }, { id: asc }]) {

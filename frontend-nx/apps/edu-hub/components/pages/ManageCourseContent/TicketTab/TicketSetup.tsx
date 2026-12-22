@@ -64,7 +64,7 @@ const inputClasses =
   'rounded border border-border-primary bg-transparent px-2 py-1 text-sm text-label-primary focus:border-brand focus:outline-none';
 
 /**
- * The Ticket tab's layout A (ADR 0010): the tier and add-on editor on the left; beside it, staying
+ * The Ticket tab's layout A (ADR 0015): the tier and add-on editor on the left; beside it, staying
  * in view, the checklist, the publish button and a live preview of what buyers choose from. Every
  * edit shows at once on the right; saving is the caller's job.
  */
@@ -362,7 +362,7 @@ const PublishArea: FC<{
 };
 
 /**
- * The buying page as buyers will see it, live (ADR 0010). A tier and add-ons can be picked to see
+ * The buying page as buyers will see it, live (ADR 0015). A tier and add-ons can be picked to see
  * the summary; continuing is not possible here.
  */
 const TicketPreview: FC<{ ticket: Ticket }> = ({ ticket }) => {

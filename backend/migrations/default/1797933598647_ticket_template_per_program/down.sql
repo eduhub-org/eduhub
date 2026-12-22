@@ -12,4 +12,4 @@ ALTER TABLE "public"."Ticket"
   DROP CONSTRAINT IF EXISTS "Ticket_programId_fkey",
   DROP COLUMN IF EXISTS "programId",
   ALTER COLUMN "courseId" SET NOT NULL;
-COMMENT ON TABLE "public"."Ticket" IS E'A course''s Ticket: its tiers, add-ons and questions (ADR 0010). At most one per course.';
+COMMENT ON TABLE "public"."Ticket" IS E'A course''s Ticket: its tiers, add-ons and questions (ADR 0015). At most one per course.';

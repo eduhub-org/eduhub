@@ -107,7 +107,7 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
     ? (course.CourseAddonMappings ?? []).reduce((sum, addon) => sum + (addon.validatedPrice || 0), 0)
     : 0;
   const maxPrice = basePrice + addonsTotal;
-  // A course with Ticket Tiers states their prices instead (ADR 0010): each tier when there are
+  // A course with Ticket Tiers states their prices instead (ADR 0015): each tier when there are
   // up to three, otherwise "from" the cheapest.
   const tierPrices = useMemo(
     () => (sellsTickets(course.registrationType) ? tierPriceSummary(course.Ticket?.TicketOptions ?? []) : null),

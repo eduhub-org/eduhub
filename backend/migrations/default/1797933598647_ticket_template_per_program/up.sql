@@ -1,4 +1,4 @@
--- Ticket Template per Program (ADR 0010, issue #2340). A template is a
+-- Ticket Template per Program (ADR 0015, issue #2340). A template is a
 -- Ticket owned by a Program instead of a course, so its tiers, add-ons and
 -- questions use the same tables and the same editor as a course's Ticket.
 -- When a course of the Program first gets a direct registration type, the
@@ -13,7 +13,7 @@ ALTER TABLE "public"."Ticket"
   ADD CONSTRAINT "Ticket_programId_fkey"
     FOREIGN KEY ("programId") REFERENCES "public"."Program"("id")
     ON UPDATE RESTRICT ON DELETE CASCADE;
-COMMENT ON TABLE "public"."Ticket" IS E'A course''s Ticket (courseId), or a Program''s Ticket Template (programId): its tiers, add-ons and questions (ADR 0010). At most one per course and one per program.';
+COMMENT ON TABLE "public"."Ticket" IS E'A course''s Ticket (courseId), or a Program''s Ticket Template (programId): its tiers, add-ons and questions (ADR 0015). At most one per course and one per program.';
 COMMENT ON COLUMN "public"."Ticket"."programId" IS E'Set on a Program''s Ticket Template, copied into each course of the program when it first gets a direct registration type.';
 
 -- Option ids in an onlyWith list, mapped to the copied options' ids. Ids the

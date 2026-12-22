@@ -23,7 +23,7 @@ EduHub integrates with [Stripe](https://stripe.com) to handle course enrollment 
 - Handles base course pricing and selected add-ons
 - Returns checkout URL for redirect
 
-**`buyTicket/index.js`** (courses with a Ticket, ADR 0010)
+**`buyTicket/index.js`** (courses with a Ticket, ADR 0015)
 - Hasura action called once when a buyer continues on the buying page
 - Checks the course is on sale and its Ticket passes `publishProblems`, then the Order with the shared Ticket rules (capacity counts paid purchases and open checkouts)
 - Creates an `Order` (OPEN until `expiresAt`, the session's expiry) and the buyer's `CourseEnrollment` (APPLIED, tier with price and VAT at purchase, `termsAcceptedAt`), then the Checkout session from the rules' `lineItems`; metadata carries `orderId`, not `enrollmentId`

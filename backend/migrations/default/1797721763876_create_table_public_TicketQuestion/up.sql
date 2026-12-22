@@ -1,4 +1,4 @@
--- Ticket Questions (ADR 0010, issue #2336): what a buyer is asked about each
+-- Ticket Questions (ADR 0015, issue #2336): what a buyer is asked about each
 -- person on the buying page. They hang off the course's Ticket; the answers
 -- belong to each person's CourseEnrollment, keyed by question id.
 
@@ -54,4 +54,4 @@ EXECUTE PROCEDURE "public"."set_current_timestamp_updated_at"();
 ALTER TABLE "public"."CourseEnrollment"
   ADD COLUMN "ticketAnswers" jsonb NOT NULL DEFAULT '{}'::jsonb,
   ADD CONSTRAINT "CourseEnrollment_ticketAnswers_check" CHECK (jsonb_typeof("ticketAnswers") = 'object');
-COMMENT ON COLUMN "public"."CourseEnrollment"."ticketAnswers" IS E'Answers to the Ticket Questions by question id: text, a choice, a list of choices or true (ADR 0010).';
+COMMENT ON COLUMN "public"."CourseEnrollment"."ticketAnswers" IS E'Answers to the Ticket Questions by question id: text, a choice, a list of choices or true (ADR 0015).';
