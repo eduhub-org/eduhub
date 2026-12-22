@@ -2,7 +2,8 @@ import { FC, MouseEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { MdHourglassEmpty, MdCancel, MdError, MdMailOutline, MdAccessTime } from 'react-icons/md';
 
-import { CourseEnrollmentStatus_enum } from '../../../../__generated__/globalTypes';
+import { CourseEnrollmentStatus_enum, InvoiceStatus_enum } from '../../../../__generated__/globalTypes';
+import { isApplicationWithPayment } from '../../../../helpers/ticket';
 import { getPaymentStatusFromInvoices } from '../../../../utils/invoicePaymentStatus';
 import { Course_Course_by_pk, Course_Course_by_pk_CourseLocations } from '../../../../queries/__generated__/Course';
 import { CourseWithEnrollment_Course_by_pk_CourseEnrollments } from '../../../../queries/__generated__/CourseWithEnrollment';
@@ -169,13 +170,40 @@ export const RegistrationStatus: FC<RegistrationStatusProps> = ({
 
   switch (status) {
     case CourseEnrollmentStatus_enum.ABORTED: {
+      // The direct debit bounced (its invoice is cancelled): not the applicant's own decision.
+      const isBouncedApplication =
+        isApplicationWithPayment(course.registrationType) &&
+        courseEnrollment.Invoices?.[0]?.status === InvoiceStatus_enum.CANCELLED;
       return (
         <StatusCard status="error" icon={<MdError />}>
-          {t('status.aborted')}
+          {t(isBouncedApplication ? 'status.application_payment_failed' : 'status.aborted')}
         </StatusCard>
       );
     }
     case CourseEnrollmentStatus_enum.APPLIED: {
+      // Applying with payment (#2361): applied once paid - a direct debit on its way counts - and
+      // before that only an unfinished checkout, also when the deadline ended the way back.
+      if (isApplicationWithPayment(course.registrationType)) {
+        if (!courseEnrollment.isUnpaidApplication) {
+          return (
+            <StatusCard status="pending" icon={<MdHourglassEmpty />}>
+              {t('status.applied')}
+            </StatusCard>
+          );
+        }
+        return (
+          <div className="flex flex-col space-y-4 w-full">
+            <StatusCard status="warning" icon={<MdHourglassEmpty />}>
+              {t(onRetryPayment ? 'status.application_unpaid' : 'status.application_unpaid_closed')}
+            </StatusCard>
+            {onRetryPayment && (
+              <Button onClick={onRetryPayment} filled className="w-full sm:w-auto px-6 py-3">
+                {t('registration.continue_application')}
+              </Button>
+            )}
+          </div>
+        );
+      }
       // Check if this is a payment-pending/failed enrollment (vs approval-based)
       if (
         paymentStatus === 'PENDING' ||

@@ -194,6 +194,9 @@ export const TICKET_PURCHASE = gql`
       id
       title
       registrationType
+      maxParticipants
+      activeParticipantCount
+      waitlistCount
     }
     Ticket(where: { courseId: { _eq: $courseId } }) {
       id

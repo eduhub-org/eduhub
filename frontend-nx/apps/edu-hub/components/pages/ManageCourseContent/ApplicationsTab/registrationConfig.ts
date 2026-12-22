@@ -2,6 +2,7 @@ import { CourseRegistrationType_enum } from '../../../../__generated__/globalTyp
 
 export interface RegistrationFeatures {
   hasQuestionnaire: boolean;      // Show Formbricks responses in expanded row
+  hasTicketAnswers: boolean;      // Show tier, add-ons and Ticket answers in expanded row
   hasApplicationProcess: boolean; // Show judgement/rating column and controls
   canDecideApplications: boolean; // Invite, reject and send by rating
   hasPayment: boolean;            // Show payment status column
@@ -15,6 +16,7 @@ export const getRegistrationFeatures = (
   if (!registrationType) {
     return {
       hasQuestionnaire: true,
+      hasTicketAnswers: false,
       hasApplicationProcess: true,
       canDecideApplications: true,
       hasPayment: false,
@@ -29,6 +31,7 @@ export const getRegistrationFeatures = (
   return {
     // The answers to an application with payment are the Ticket's, not Formbricks'.
     hasQuestionnaire: hasInput && !(isApproval && hasPayment),
+    hasTicketAnswers: isApproval && hasPayment,
     hasApplicationProcess: isApproval,
     // An application with payment is accepted or declined, never invited; both follow with #2364.
     canDecideApplications: isApproval && !hasPayment,

@@ -1,11 +1,14 @@
 /**
  * The Ticket columns of the participant list and its CSV export (ADR 0015, #2336): the tier each
- * person bought and one column per Ticket Question with their answer, as text. Questions come in
+ * person bought, in the list also their add-ons (#2361), and one column per Ticket Question with
+ * their answer, as text. Questions come in
  * their current order and wording; answers to deleted questions are kept but not shown.
  */
 
 interface TicketOptionName {
   id: number;
+  /** TIER or ADDON; needed for the add-ons column only. */
+  kind?: string;
   name: string;
 }
 
@@ -25,6 +28,9 @@ export interface TicketColumnsEnrollment {
   ticketOptionId?: number | null;
   /** jsonb: answers by question id. */
   ticketAnswers?: unknown;
+  orderId?: number | null;
+  /** Of every Order the person was in; only those of the current one were bought. */
+  TicketAddons?: ReadonlyArray<{ orderId: number; ticketOptionId: number }>;
 }
 
 export interface TicketColumn {
@@ -42,7 +48,7 @@ const answerText = (answer: unknown, yes: string): string => {
 
 export const ticketColumns = (
   ticket: TicketColumnsSource | null | undefined,
-  labels: { tier: string; yes: string; unlabelled: string }
+  labels: { tier: string; yes: string; unlabelled: string; addons?: string }
 ): TicketColumn[] => {
   if (!ticket) return [];
   const names = new Map(ticket.TicketOptions.map((o) => [o.id, o.name]));
@@ -53,6 +59,20 @@ export const ticketColumns = (
       header: labels.tier,
       value: (e) => (e.ticketOptionId != null ? names.get(e.ticketOptionId) ?? '' : ''),
     },
+    ...(labels.addons && ticket.TicketOptions.some((o) => o.kind === 'ADDON')
+      ? [
+          {
+            id: 'ticket.addons',
+            header: labels.addons,
+            value: (e: TicketColumnsEnrollment) =>
+              (e.TicketAddons ?? [])
+                .filter((a) => e.orderId != null && a.orderId === e.orderId)
+                .map((a) => names.get(a.ticketOptionId) ?? '')
+                .filter(Boolean)
+                .join(', '),
+          },
+        ]
+      : []),
     ...questions.map((q) => ({
       id: `ticket.question.${q.id}`,
       header: q.label.trim() || labels.unlabelled,

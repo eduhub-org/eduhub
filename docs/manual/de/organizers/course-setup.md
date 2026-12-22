@@ -38,7 +38,7 @@ Auf dem Reiter **Beschreibung** der Verwaltungsseite füllst Du aus:
 
 Weitere Einstellungen ändern Org-Admins und Admins in der aufgeklappten Zeile des Kurses unter **Kurse verwalten**:
 
-- **Anmeldeart**: Schalte **Externe Anmeldung**, **Bewerbungsprozess**, **Fragebogen** oder **Zahlung** ein. Ein Bewerbungsprozess enthält immer einen Fragebogen. Du kannst ihn mit Zahlung kombinieren, aber Bewerbungen sind bei einem solchen Kurs noch nicht möglich: siehe [Bewerbungen mit Zahlung](paid-applications.md). Die Zeile **Anmeldeart** fasst das Ergebnis zusammen, zum Beispiel „Direkte Zulassung ohne Fragebogen“.
+- **Anmeldeart**: Schalte **Externe Anmeldung**, **Bewerbungsprozess**, **Fragebogen** oder **Zahlung** ein. Ein Bewerbungsprozess enthält immer einen Fragebogen. Kombinierst Du ihn mit Zahlung, bezahlen die Leute gleich bei der Bewerbung: siehe [Bewerbungen mit Zahlung](paid-applications.md). Die Zeile **Anmeldeart** fasst das Ergebnis zusammen, zum Beispiel „Direkte Zulassung ohne Fragebogen“.
 - **Preiseinstellungen** für kostenpflichtige Kurse, mit dem **Grundpreis (in Cent)**.
 - **Teilnehmenden-Chat**: ob der Kurs einen Kurs-Chat hat.
 - **Freie Plätze auf der Seite des Angebots anzeigen**.

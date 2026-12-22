@@ -146,6 +146,7 @@ export const MANAGED_COURSE_APPLICATIONS = gql`
         id
         TicketOptions {
           id
+          kind
           name
         }
         TicketQuestions {
@@ -179,22 +180,30 @@ export const MANAGED_COURSE_APPLICATIONS = gql`
         id
         startDateTime
       }
+      # Someone who left the checkout unpaid has not applied (#2361): in no list, count or bulk action.
       CourseEnrollments(
         limit: $limit
         offset: $offset
-        where: { _and: [{ isTest: { _eq: false } }, $filter] }
+        where: { _and: [{ isTest: { _eq: false }, isUnpaidApplication: { _eq: false } }, $filter] }
         order_by: $order_by
       ) {
         ...AdminEnrollmentFragment
         questionnaireResponse
+        orderId
         ticketOptionId
         ticketAnswers
+        # Add-ons of every Order this person was in; those of orderId count.
+        TicketAddons {
+          id
+          orderId
+          ticketOptionId
+        }
         # Who bought the Ticket, when it is someone else (#2337).
         buyerName
         buyerEmail
         User {
           ...UserFragment
-          CourseEnrollments(where: { isTest: { _eq: false } }) {
+          CourseEnrollments(where: { isTest: { _eq: false }, isUnpaidApplication: { _eq: false } }) {
             ...EnrollmentHistoryFragment
           }
           status
@@ -205,18 +214,20 @@ export const MANAGED_COURSE_APPLICATIONS = gql`
           }
         }
       }
-      CourseEnrollments_aggregate(where: { _and: [{ isTest: { _eq: false } }, $filter] }) {
+      CourseEnrollments_aggregate(where: { _and: [{ isTest: { _eq: false }, isUnpaidApplication: { _eq: false } }, $filter] }) {
         aggregate {
           count
         }
       }
-      TotalCourseEnrollments: CourseEnrollments_aggregate(where: { isTest: { _eq: false } }) {
+      TotalCourseEnrollments: CourseEnrollments_aggregate(
+        where: { isTest: { _eq: false }, isUnpaidApplication: { _eq: false } }
+      ) {
         aggregate {
           count
         }
       }
       ApprovedCourseEnrollments: CourseEnrollments_aggregate(
-        where: { isTest: { _eq: false }, motivationRating: { _eq: INVITE } }
+        where: { isTest: { _eq: false }, isUnpaidApplication: { _eq: false }, motivationRating: { _eq: INVITE } }
       ) {
         aggregate {
           count
@@ -286,7 +297,7 @@ export const MANAGED_COURSE_APPLICATIONS = gql`
         }
       }
       PendingCourseEnrollments: CourseEnrollments_aggregate(
-        where: { isTest: { _eq: false }, status: { _in: [APPLIED, INVITED] } }
+        where: { isTest: { _eq: false }, isUnpaidApplication: { _eq: false }, status: { _in: [APPLIED, INVITED] } }
       ) {
         aggregate {
           count
@@ -328,9 +339,10 @@ export const MANAGED_COURSE_APPLICATION_RECIPIENTS = gql`
           count
         }
       }
+      # Someone who left the checkout unpaid has not applied (#2361): in no list, count or bulk action.
       CourseEnrollments(
         limit: $limit
-        where: { _and: [{ isTest: { _eq: false } }, $filter] }
+        where: { _and: [{ isTest: { _eq: false }, isUnpaidApplication: { _eq: false } }, $filter] }
         order_by: [{ User: { lastName: asc } }, { User: { firstName: asc } }, { id: asc }]
       ) {
         id
@@ -344,7 +356,7 @@ export const MANAGED_COURSE_APPLICATION_RECIPIENTS = gql`
           email
         }
       }
-      CourseEnrollments_aggregate(where: { _and: [{ isTest: { _eq: false } }, $filter] }) {
+      CourseEnrollments_aggregate(where: { _and: [{ isTest: { _eq: false }, isUnpaidApplication: { _eq: false } }, $filter] }) {
         aggregate {
           count
         }

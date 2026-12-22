@@ -27,8 +27,8 @@
  * @property {string} description
  * @property {number} price cents, gross
  * @property {number | null} capacity null = unlimited
- * @property {number} sold paid purchases
- * @property {number} inCheckout open checkouts
+ * @property {number} sold paid purchases; on a course with selection only those of accepted people
+ * @property {number} inCheckout open checkouts; none on a course with selection
  * @property {boolean} hidden not offered to buyers any more
  * @property {Vat} vat
  * @property {boolean} [freeConfirmed] the organizer confirmed a price of 0 on a paid course
@@ -291,7 +291,8 @@ function answerProblem(q, answer) {
 
 /**
  * What keeps an Order from going to checkout, per person where it applies.
- * On a course with selection an Order holds only the buyer.
+ * On a course with selection an Order holds only the buyer, and a taken option can still be
+ * applied for: undecided applicants are the reserve (ADR 0015).
  * @param {Ticket} ticket
  * @param {Order} order
  * @param {{ selection: boolean }} course
@@ -301,6 +302,8 @@ export function orderProblems(ticket, order, { selection }) {
   /** @type {Problem[]} */
   const out = [];
   const { people } = order;
+  /** @param {string} optionId @param {number} personIndex */
+  const soldOut = (optionId, personIndex) => !selection && placesLeftFor(ticket, order, optionId, personIndex) === 0;
 
   if (people.length === 0) out.push({ code: 'noPeople' });
   if (people.length > ticket.maxPerOrder) out.push({ code: 'tooManyTickets' });
@@ -314,12 +317,12 @@ export function orderProblems(ticket, order, { selection }) {
 
     const tier = selectableTier(ticket, person.tierId);
     if (!tier) add({ code: 'tierMissing' });
-    else if (placesLeftFor(ticket, order, tier.id, personIndex) === 0) add({ code: 'soldOut', optionId: tier.id });
+    else if (soldOut(tier.id, personIndex)) add({ code: 'soldOut', optionId: tier.id });
 
     const offered = new Set(visibleAddons(ticket, person).map((a) => a.id));
     for (const id of new Set(person.addonIds)) {
       if (!offered.has(id)) add({ code: 'addonNotAvailable', optionId: id });
-      else if (placesLeftFor(ticket, order, id, personIndex) === 0) add({ code: 'soldOut', optionId: id });
+      else if (soldOut(id, personIndex)) add({ code: 'soldOut', optionId: id });
     }
 
     for (const q of visibleQuestions(ticket, person)) {

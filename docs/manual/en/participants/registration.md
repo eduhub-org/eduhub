@@ -30,7 +30,13 @@ The Organizers then decide. When they accept you, you get an **invitation** that
 
 ## Applying with payment
 
-Some courses take applications together with payment: you will choose a Ticket and pay when you apply. This is not possible yet. The course page shows the prices and says **Applications for this offering can't be submitted yet.**
+On some courses you apply and pay in one step. **Apply now** opens the buying page: you choose a Ticket, answer the questions and pay, as described under [Buying a Ticket](#buying-a-ticket), but only for yourself. The button there reads **Apply and pay**, or **Apply** for a free ticket type.
+
+- You have applied once you have paid. The course page then says **Your application is under review**, and the Organizers decide whether you get a place.
+- If you are not accepted, you get the full amount back.
+- **You didn't finish the payment**: then you have not applied yet. The course page says so, and **Continue application** takes you back to the buying page until the application deadline.
+- You can also apply when all places are taken; the page tells you so. You then get a place only if one becomes free.
+- If you pay by direct debit and it bounces later, your application ends and you get an email.
 
 ## After registering directly
 

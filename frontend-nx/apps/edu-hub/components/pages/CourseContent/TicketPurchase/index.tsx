@@ -6,11 +6,12 @@ import { buyerOnlyOrder, tidy, type Order } from '@opencampus/ticket-rules';
 import { useRoleQuery } from '../../../../hooks/authedQuery';
 import { useRoleMutation } from '../../../../hooks/authedMutation';
 import { useIsLoggedIn } from '../../../../hooks/authentication';
-import { canBuyTickets, canOrderForOthers, toRulesTicket } from '../../../../helpers/ticket';
+import { canOrderForOthers, isApplicationWithPayment, sellsTickets, toRulesTicket } from '../../../../helpers/ticket';
 import { BUY_TICKET, TICKET_PURCHASE } from '../../../../queries/ticket';
 import { TicketPurchase as TicketPurchaseQuery, TicketPurchaseVariables } from '../../../../queries/__generated__/TicketPurchase';
 import { BuyTicket, BuyTicketVariables } from '../../../../queries/__generated__/BuyTicket';
 import { TicketPurchaseForm } from './TicketPurchaseForm';
+import { placesOpenForRegistration } from '../Registration/types';
 import { clearTicketChoice, loadTicketChoice, saveTicketChoice } from './ticketChoice';
 
 interface TicketPurchaseProps {
@@ -40,7 +41,7 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
   const t = useTranslations('ticketPurchase');
   const isLoggedIn = useIsLoggedIn();
   // Everyone the buyer buys for and what each chose (#2337); at first just the buyer.
-  const [order, setOrder] = useState<Order>(() => buyerOnlyOrder(null));
+  const [chosenOrder, setOrder] = useState<Order>(() => buyerOnlyOrder(null));
   const [errorPersonIndex, setErrorPersonIndex] = useState<number | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
@@ -51,6 +52,17 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
     { variables: { courseId }, fetchPolicy: 'network-only' }
   );
   const [buyTicket, { loading: buying }] = useRoleMutation<BuyTicket, BuyTicketVariables>(BUY_TICKET);
+
+  const course = data?.Course_by_pk ?? null;
+  // Others can be added on courses without selection, i.e. with direct registration. To a course
+  // with selection everyone applies for themselves, also when a choice kept from before holds others.
+  const allowOthers = canOrderForOthers(course?.registrationType);
+  const selection = isApplicationWithPayment(course?.registrationType);
+  const order = useMemo(() => {
+    if (!selection || (chosenOrder.buyerAttends && chosenOrder.people.length === 1)) return chosenOrder;
+    const [first] = chosenOrder.people;
+    return buyerOnlyOrder(first?.tierId ?? null, first?.addonIds ?? [], first?.answers ?? {});
+  }, [selection, chosenOrder]);
 
   const ticketRow = data?.Ticket[0] ?? null;
   const ticket = useMemo(
@@ -84,9 +96,6 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
     setErrorKey(null);
     setErrorPersonIndex(null);
   };
-
-  // Others can be added on courses without selection, i.e. with direct registration.
-  const allowOthers = canOrderForOthers(data?.Course_by_pk?.registrationType);
 
   const onContinue = async () => {
     if (order.people.length === 0) return;
@@ -131,12 +140,12 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
 
   if (loading && !data) return <p className="text-label-secondary">{t('loading')}</p>;
   if (error) return <p role="alert">{t('load_failed')}</p>;
-  if (!canBuyTickets(data?.Course_by_pk?.registrationType) || !ticketRow || ticket.tiers.length === 0) return <p>{t('not_on_sale')}</p>;
+  if (!sellsTickets(course?.registrationType) || !ticketRow || ticket.tiers.length === 0) return <p>{t('not_on_sale')}</p>;
 
   return (
     <>
-      {showCourseTitle && data?.Course_by_pk?.title && (
-        <h1 className="mb-6 text-2xl font-bold text-label-primary">{data.Course_by_pk.title}</h1>
+      {showCourseTitle && course?.title && (
+        <h1 className="mb-6 text-2xl font-bold text-label-primary">{course.title}</h1>
       )}
       <TicketPurchaseForm
       ticket={ticket}
@@ -144,6 +153,8 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
       order={order}
       onOrderChange={changeOrder}
       allowOthers={allowOthers}
+      selection={selection}
+      coursePlacesTaken={!!course && placesOpenForRegistration(course) === 0}
       errorPersonIndex={errorPersonIndex}
       account={isLoggedIn ? 'loggedIn' : 'loggedOut'}
       termsAccepted={termsAccepted}

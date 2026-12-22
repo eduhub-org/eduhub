@@ -457,6 +457,18 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     () => getRegistrationFeatures(course.registrationType),
     [course.registrationType]
   );
+  const ticketDetails = useMemo(
+    () =>
+      ticketColumns(course.Ticket, {
+        tier: tTicket('column_tier'),
+        // Choosing applicants takes everything they bought; the list of direct registrations and
+        // its CSV export keep the same columns.
+        addons: features.hasTicketAnswers ? tTicket('column_addons') : undefined,
+        yes: tTicket('answer_yes'),
+        unlabelled: tTicket('unlabelled_question'),
+      }),
+    [course.Ticket, features.hasTicketAnswers, tTicket]
+  );
 
   
   // Evaluated fresh on every render (not memoized) so opening the modal after the first
@@ -1465,8 +1477,8 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         });
       }
 
-      // On a course that sells Tickets: the tier bought and the answer to each Ticket Question.
-      ticketColumns(course.Ticket, { tier: tTicket('column_tier'), yes: tTicket('answer_yes'), unlabelled: tTicket('unlabelled_question') }).forEach((column, index) => {
+      // On a course that sells Tickets: tier, add-ons and the answer to each Ticket Question.
+      ticketDetails.forEach((column, index) => {
         baseColumns.push({
           id: column.id,
           header: column.header,
@@ -1498,7 +1510,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
 
       return baseColumns;
     },
-    [t, tTicket, ratingSortFn, statusSortFn, features, displayDate, course.Ticket, hasBuyers]
+    [t, ratingSortFn, statusSortFn, features, displayDate, ticketDetails, hasBuyers]
   );
 
   // Effective Formbricks survey URL: the course setting overrides the program default.
@@ -1541,6 +1553,11 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       enrollment={enrollment}
       features={features}
       surveyUrl={effectiveSurveyUrl}
+      ticketDetails={
+        features.hasTicketAnswers && enrollment.ticketOptionId != null
+          ? ticketDetails.map(({ id, header, value }) => ({ id, header, text: value(enrollment) }))
+          : undefined
+      }
       onRate={(rating) => setEnrollmentRating(enrollment, rating)}
       onRenewInvitation={
         canDecideRegistrations && (features.canDecideApplications || !features.hasApplicationProcess) && canRenewInvitation(enrollment)

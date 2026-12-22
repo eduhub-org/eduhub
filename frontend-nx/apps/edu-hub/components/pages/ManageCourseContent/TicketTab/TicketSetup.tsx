@@ -58,6 +58,8 @@ export interface TicketSetupProps {
   onMaxPerOrderChange?: (maxPerOrder: number) => void;
   /** The field lost focus: save the maximum. */
   onMaxPerOrderCommit?: () => void;
+  /** People apply and are chosen (#2361): the preview shows the page as applicants see it. */
+  selection?: boolean;
 }
 
 const inputClasses =
@@ -146,7 +148,7 @@ export const TicketSetup: FC<TicketSetupProps> = (props) => {
             onPublish={props.onPublish}
           />
         )}
-        <TicketPreview ticket={ticket} />
+        <TicketPreview ticket={ticket} selection={props.selection} />
       </aside>
       <QuestionConfirmationDialog
         open={removing !== null}
@@ -365,7 +367,7 @@ const PublishArea: FC<{
  * The buying page as buyers will see it, live (ADR 0015). A tier and add-ons can be picked to see
  * the summary; continuing is not possible here.
  */
-const TicketPreview: FC<{ ticket: Ticket }> = ({ ticket }) => {
+const TicketPreview: FC<{ ticket: Ticket; selection?: boolean }> = ({ ticket, selection }) => {
   const t = useTranslations('manageCourse.ticket');
   const [tierId, setTierId] = useState<string | null>(null);
   const [addonIds, setAddonIds] = useState<string[]>([]);
@@ -385,6 +387,7 @@ const TicketPreview: FC<{ ticket: Ticket }> = ({ ticket }) => {
             onAddonsChange={setAddonIds}
             answers={answers}
             onAnswerChange={(id, answer) => setAnswers((current) => ({ ...current, [id]: answer }))}
+            selection={selection}
             account="preview"
             termsAccepted={false}
             layout="stacked"

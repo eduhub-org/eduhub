@@ -17,6 +17,18 @@ export interface TicketPurchase_Course_by_pk {
    */
   title: string;
   registrationType: CourseRegistrationType_enum | null;
+  /**
+   * Participant limit; NULL means no limit (0 or less is stored as NULL)
+   */
+  maxParticipants: number | null;
+  /**
+   * A computed field, executes function "course_active_participant_count"
+   */
+  activeParticipantCount: any | null;
+  /**
+   * People on the waitlist of a course (preview enrollments excluded). Free places are reserved for them: new registrations need maxParticipants > active participants + this count.
+   */
+  waitlistCount: any | null;
 }
 
 export interface TicketPurchase_Ticket_TicketOptions {
@@ -32,11 +44,11 @@ export interface TicketPurchase_Ticket_TicketOptions {
   onlyWith: any;
   sortOrder: number;
   /**
-   * Tickets of this option in completed Orders that still hold their place
+   * Tickets of this option in completed Orders that still hold their place (not of undecided applications)
    */
   soldCount: number | null;
   /**
-   * Tickets of this option in Orders whose checkout is still open
+   * Tickets of this option in Orders whose checkout is still open (none for applications)
    */
   inCheckoutCount: number | null;
 }

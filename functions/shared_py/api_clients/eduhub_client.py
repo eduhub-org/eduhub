@@ -233,7 +233,7 @@ class EduHubClient:
         query = """query($program_id:Int!) {
             Program_by_pk(id: $program_id) {
                 Courses {
-                    CourseEnrollments(where: {isTest: {_eq: false}}) {
+                    CourseEnrollments(where: {isTest: {_eq: false}, isUnpaidApplication: {_eq: false}}) {
                         achievementCertificateURL
                         attendanceCertificateURL
                         courseId

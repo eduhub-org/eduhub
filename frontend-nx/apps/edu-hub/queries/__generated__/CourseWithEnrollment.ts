@@ -654,6 +654,10 @@ export interface CourseWithEnrollment_Course_by_pk_CourseEnrollments {
    * Whether money was taken for this enrollment, also when someone else bought its Ticket
    */
   isPaid: boolean | null;
+  /**
+   * Whether this is an unfinished checkout of an application with payment
+   */
+  isUnpaidApplication: boolean | null;
 }
 
 export interface CourseWithEnrollment_Course_by_pk {

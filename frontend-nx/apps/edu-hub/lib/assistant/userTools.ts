@@ -60,6 +60,7 @@ const MY_REGISTRATIONS = `
     CourseEnrollment(where: $where, order_by: { created_at: desc }, limit: 100) {
       status
       created_at
+      isUnpaidApplication
       invitationExpirationDate
       achievementCertificateURL
       attendanceCertificateURL
@@ -120,7 +121,8 @@ export const createUserTools = (caller: HasuraCaller, stripSchemaKeys: string[] 
       description:
         'The asker\'s own Registrations: status (e.g. APPLIED, INVITED, CONFIRMED, WAITLIST, REJECTED), the ' +
         'Invitation deadline, the course\'s waitlist size, and whether attendance or achievement certificates ' +
-        'are available (download them on the course page).',
+        'are available (download them on the course page). APPLIED with applicationNotPaidYet means the checkout ' +
+        'was left unpaid: no application was made yet; it can be continued on the course page.',
       schema: z.object({ courseId: courseIdArg }).strict(),
       run: async ({ courseId }: { courseId?: number }) => {
         const where = courseId ? { _and: [own, { courseId: { _eq: courseId } }] } : own;
@@ -131,6 +133,8 @@ export const createUserTools = (caller: HasuraCaller, stripSchemaKeys: string[] 
             course: e.Course?.title ?? null,
             program: e.Course?.Program?.title ?? null,
             status: e.status,
+            // The checkout was left unpaid: not applied until it is paid (#2361).
+            applicationNotPaidYet: e.isUnpaidApplication || undefined,
             registeredAt: e.created_at,
             invitationDeadline: e.invitationExpirationDate ?? null,
             applicationEnd: e.Course?.applicationEnd ?? null,

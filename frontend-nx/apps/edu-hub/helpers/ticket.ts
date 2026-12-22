@@ -48,19 +48,19 @@ export interface TicketRow {
 }
 
 /**
+ * Whether people apply by buying a Ticket and are chosen afterwards (#2361): everyone for
+ * themselves, also when the places are taken, as only accepted people hold one.
+ */
+export const isApplicationWithPayment = (registrationType: string | null | undefined): boolean =>
+  registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT;
+
+/**
  * Whether a course sells Tickets, and so has a Ticket tab, publish checks and tier prices: every
  * course with direct registration (ADR 0015) and applications with payment (#2339). Free
  * applications have no Ticket; external registrations sell elsewhere.
  */
 export const sellsTickets = (registrationType: string | null | undefined): boolean =>
-  canBuyTickets(registrationType) || registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT;
-
-/**
- * Whether the Ticket can be bought by now. Applying with a Ticket follows with #2361; until then
- * `buyTicket` refuses applications with payment, so the pages offer no way in.
- */
-export const canBuyTickets = (registrationType: string | null | undefined): boolean =>
-  !!registrationType?.startsWith('DIRECT');
+  !!registrationType?.startsWith('DIRECT') || isApplicationWithPayment(registrationType);
 
 /**
  * Whether one order may hold Tickets for other people: only on courses without selection, as
@@ -91,7 +91,7 @@ export const coursesWithTicketProblems = (
     .filter(({ id, registrationType }) => {
       if (!sellsTickets(registrationType)) return false;
       const ticket = tickets.find(({ courseId }) => courseId === id);
-      if (!ticket && registrationType !== CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT) return false;
+      if (!ticket && !isApplicationWithPayment(registrationType)) return false;
       return publishProblems(toRulesTicket(ticket)).length > 0;
     })
     .map(({ id }) => id);

@@ -25,7 +25,7 @@ Under **Extras**, **Add extra** adds an extra with a name and a price, edited li
 
 ## Places per option
 
-The **Places** field next to the price limits how many of a ticket type or an extra can be sold, for example 40 dinner seats. Leave it empty for no limit. Once an option has a limit or a buyer, the row shows how many are **sold**, how many are **in checkout** (held by buyers who are paying right now) and how many are still **left**. Buyers see **Only 3 left** when few remain and **Sold out** once none are left.
+The **Places** field next to the price limits how many of a ticket type or an extra can be sold, for example 40 dinner seats. Leave it empty for no limit. Once an option has a limit or a buyer, the row shows how many are **sold**, how many are **in checkout** (held by buyers who are paying right now) and how many are still **left**. Buyers see **Only 3 left** when few remain and **Sold out** once none are left. On courses with application and payment these limits don't stop anyone from applying: see [Places and limits](paid-applications.md#places-and-limits).
 
 ## More options
 

@@ -1,0 +1,91 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import '@testing-library/jest-dom';
+
+import { TicketPurchase } from '..';
+import { saveTicketChoice } from '../ticketChoice';
+
+let mockRegistrationType = 'APPROVAL_WITH_INPUT_AND_PAYMENT';
+let mockCourseFields: Record<string, unknown> = {};
+const mockBuy = jest.fn();
+
+jest.mock('next-auth/react', () => ({ signIn: jest.fn() }));
+jest.mock('next-intl', () => ({
+  useTranslations: () => {
+    const t = (key: string) => key;
+    t.rich = (key: string) => key;
+    t.has = () => true;
+    return t;
+  },
+  useLocale: () => 'en',
+}));
+jest.mock('../../../../../hooks/authentication', () => ({ useIsLoggedIn: () => true }));
+jest.mock('../../../../../hooks/authedMutation', () => ({ useRoleMutation: () => [mockBuy, { loading: false }] }));
+jest.mock('../../../../../hooks/authedQuery', () => {
+  const Ticket = [
+    {
+      id: 5,
+      maxPerOrder: 10,
+      TicketOptions: [
+        { id: 1, kind: 'TIER', name: 'Regular', description: '', price: 4900, capacity: null, vat: 'org', hidden: false, onlyWith: [], sortOrder: 0, soldCount: 0, inCheckoutCount: 0 },
+      ],
+      TicketQuestions: [],
+    },
+  ];
+  return {
+    useRoleQuery: () => ({
+      data: { Course_by_pk: { id: 42, title: 'Coding', registrationType: mockRegistrationType, ...mockCourseFields }, Ticket },
+      loading: false,
+      refetch: jest.fn(),
+    }),
+  };
+});
+
+const person = (name: string) => ({ tierId: '1', addonIds: [], answers: {}, name, email: name && `${name}@example.org` });
+
+beforeEach(() => {
+  window.sessionStorage.clear();
+  mockRegistrationType = 'APPROVAL_WITH_INPUT_AND_PAYMENT';
+  mockCourseFields = {};
+  mockBuy.mockReset().mockResolvedValue({ data: { buyTicket: { success: false, messageKey: 'ALREADY_APPLIED' } } });
+});
+
+describe('TicketPurchase on a course with application and payment (#2361)', () => {
+  it('lets nobody be added', () => {
+    render(<TicketPurchase courseId={42} />);
+
+    expect(screen.queryByText('add_person')).not.toBeInTheDocument();
+    expect(screen.queryByText('buyer_attends')).not.toBeInTheDocument();
+    expect(screen.getByText('refund_promise')).toBeInTheDocument();
+  });
+
+  it('orders only for the buyer, also when a kept choice holds others', async () => {
+    saveTicketChoice(42, {
+      tierId: '1',
+      addonIds: [],
+      order: { buyerAttends: false, people: [person('bo'), person('cy')] },
+    });
+    render(<TicketPurchase courseId={42} />);
+
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'apply_and_pay' }));
+
+    await waitFor(() => expect(mockBuy).toHaveBeenCalled());
+    expect(mockBuy.mock.calls[0][0].variables.order).toEqual({ buyerAttends: true, people: [person('')] });
+    expect(await screen.findByRole('alert')).toHaveTextContent('errors.ALREADY_APPLIED');
+  });
+
+  it('announces a full course', () => {
+    mockCourseFields = { maxParticipants: 2, activeParticipantCount: 2, waitlistCount: 0 };
+    render(<TicketPurchase courseId={42} />);
+
+    expect(screen.getByText('selection_course_full')).toBeInTheDocument();
+  });
+
+  it('still lets a buyer add people on direct registration', () => {
+    mockRegistrationType = 'DIRECT_CONFIRMATION_AND_PAYMENT';
+    render(<TicketPurchase courseId={42} />);
+
+    expect(screen.getByText('buyer_attends')).toBeInTheDocument();
+    expect(screen.queryByText('refund_promise')).not.toBeInTheDocument();
+  });
+});

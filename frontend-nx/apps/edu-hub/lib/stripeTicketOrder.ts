@@ -1,6 +1,7 @@
 import { GraphQLClient, gql } from 'graphql-request';
 import type Stripe from 'stripe';
 
+import { isApplicationWithPayment } from '../helpers/ticket';
 import { generateInvoiceNumber, resolveStripeInvoice } from './stripeInvoice';
 
 /**
@@ -13,10 +14,12 @@ import { generateInvoiceNumber, resolveStripeInvoice } from './stripeInvoice';
  * - completed: the Order is COMPLETED, its enrollments CONFIRMED, and one invoice is written for
  *   the Order. A direct debit gets its place now and its invoice ISSUED until the money arrives
  *   (async_payment_succeeded -> PAID), as for registrations without a Ticket.
+ *   On a course with application and payment (#2361) the enrollments stay APPLIED: paying completes
+ *   the application, and the organizer decides about it.
  * - expired: an OPEN Order is EXPIRED, which releases its places. The enrollment stays APPLIED,
  *   so the buyer can buy again and no cancellation mail goes out.
- * - async_payment_failed: the debit bounced; the Order FAILED, its enrollments ABORTED and its
- *   invoice CANCELLED, as for registrations without a Ticket.
+ * - async_payment_failed: the debit bounced; the Order FAILED, its enrollments ABORTED (an
+ *   undecided application too) and its invoice CANCELLED, as for registrations without a Ticket.
  *
  * - a checkout paid after buyTicket released its Order (issue #2338): the Order stays FAILED, its
  *   places may be sold again, so the whole payment is refunded. A direct debit is refunded once
@@ -33,6 +36,7 @@ const GET_TICKET_ORDER_FOR_WEBHOOK = gql`
       status
       userId
       Course {
+        registrationType
         Program {
           organizationId
           Organization {
@@ -58,6 +62,7 @@ type TicketOrderForWebhook = {
     status: string;
     userId: string;
     Course: {
+      registrationType: string | null;
       Program: { organizationId: number | null; Organization: { invoiceNumberPrefix: string | null } | null } | null;
     } | null;
     CourseEnrollments: Array<{ id: number; userId: string; status: string }>;
@@ -71,6 +76,22 @@ const COMPLETE_TICKET_ORDER = gql`
       affected_rows
     }
     update_CourseEnrollment(where: { orderId: { _eq: $orderId }, status: { _eq: APPLIED } }, _set: { status: CONFIRMED }) {
+      affected_rows
+    }
+  }
+`;
+
+const COMPLETE_TICKET_APPLICATION = gql`
+  mutation CompleteTicketApplication($orderId: Int!) {
+    update_Order(where: { id: { _eq: $orderId }, status: { _in: [OPEN, EXPIRED] } }, _set: { status: COMPLETED }) {
+      affected_rows
+    }
+  }
+`;
+
+const RELEASE_TICKET_ORDER = gql`
+  mutation ReleaseTicketOrder($orderId: Int!) {
+    update_Order(where: { id: { _eq: $orderId }, status: { _in: [OPEN, EXPIRED] } }, _set: { status: FAILED }) {
       affected_rows
     }
   }
@@ -136,12 +157,19 @@ const SET_TICKET_ORDER_INVOICE_STATUS = gql`
   }
 `;
 
+// The enrollments first: a paid application is told from an open checkout by its completed Order.
 const FAIL_TICKET_ORDER = gql`
   mutation FailTicketOrder($orderId: Int!, $sessionId: String!) {
-    update_Order(where: { id: { _eq: $orderId }, status: { _eq: COMPLETED } }, _set: { status: FAILED }) {
+    update_CourseEnrollment(
+      where: {
+        orderId: { _eq: $orderId }
+        _or: [{ status: { _eq: CONFIRMED } }, { status: { _eq: APPLIED }, Order: { status: { _eq: COMPLETED } } }]
+      }
+      _set: { status: ABORTED }
+    ) {
       affected_rows
     }
-    update_CourseEnrollment(where: { orderId: { _eq: $orderId }, status: { _eq: CONFIRMED } }, _set: { status: ABORTED }) {
+    update_Order(where: { id: { _eq: $orderId }, status: { _eq: COMPLETED } }, _set: { status: FAILED }) {
       affected_rows
     }
     update_Invoice(where: { stripeCheckoutSessionId: { _eq: $sessionId } }, _set: { status: CANCELLED }) {
@@ -260,6 +288,13 @@ export async function handleTicketOrderCompleted(
   if (!order) throw new Error(`Order ${orderId} of checkout ${session.id} not found`);
   const organizationId = order.Course?.Program?.organizationId;
   if (organizationId == null) throw new Error(`Order ${orderId} has no organization (Program.organizationId is null)`);
+  const isApplication = isApplicationWithPayment(order.Course?.registrationType);
+  // Two checkouts of one applicant were paid: another Order took over the enrollment, so this one
+  // is released, and its payment goes back.
+  if (isApplication && order.CourseEnrollments.length === 0 && (order.status === 'OPEN' || order.status === 'EXPIRED')) {
+    await client.request(RELEASE_TICKET_ORDER, { orderId });
+    order.status = 'FAILED';
+  }
   // buyTicket released this Order (its places may be sold again) but its checkout was paid all
   // the same. Confirming it could overbook, so the payment goes back.
   if (order.status === 'FAILED') {
@@ -268,7 +303,7 @@ export async function handleTicketOrderCompleted(
     return;
   }
 
-  await client.request(COMPLETE_TICKET_ORDER, { orderId });
+  await client.request(isApplication ? COMPLETE_TICKET_APPLICATION : COMPLETE_TICKET_ORDER, { orderId });
   if (existingInvoices.length > 0) return;
 
   // Course prices are gross (inclusive tax rates): amount_total is the gross total,

@@ -303,6 +303,14 @@ def test_the_registrations_query_asks_for_the_certificate_timestamps():
         assert field in query
 
 
+def test_the_registrations_query_leaves_out_unpaid_applications():
+    # Someone who left the checkout of an application with payment has not applied.
+    client, _ = instances_of([course(7)])
+    fetch_registrations(client, 7)
+    [query] = [q for q, _ in client.queries if "GetCourseRegistrations" in q]
+    assert "isUnpaidApplication: {_eq: false}" in query
+
+
 def test_the_schema_requires_the_certificate_list_and_rejects_unknown_types():
     reg = with_certificates(registration(7), attendance=(ISSUED, None))
     report = report_of(generate_course_hash_id(7), [course(7)], [reg])

@@ -6335,6 +6335,7 @@ export interface CourseEnrollment_bool_exp {
   invitationExpirationDate?: date_comparison_exp | null;
   isPaid?: Boolean_comparison_exp | null;
   isTest?: Boolean_comparison_exp | null;
+  isUnpaidApplication?: Boolean_comparison_exp | null;
   location?: LocationOption_enum_comparison_exp | null;
   motivationLetter?: String_comparison_exp | null;
   motivationRating?: MotivationRating_enum_comparison_exp | null;
@@ -6503,6 +6504,7 @@ export interface CourseEnrollment_order_by {
   invitationExpirationDate?: order_by | null;
   isPaid?: order_by | null;
   isTest?: order_by | null;
+  isUnpaidApplication?: order_by | null;
   location?: order_by | null;
   motivationLetter?: order_by | null;
   motivationRating?: order_by | null;

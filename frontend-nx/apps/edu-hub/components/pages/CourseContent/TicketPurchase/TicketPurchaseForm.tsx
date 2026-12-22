@@ -64,6 +64,13 @@ export interface TicketPurchaseFormProps {
   onOrderChange?: (order: Order) => void;
   /** "+ Add a person" and "I'm taking part myself": courses without selection. */
   allowOthers?: boolean;
+  /**
+   * People apply and are chosen afterwards (#2361): taken options can still be applied for, and
+   * the page promises the money back to whoever is not accepted.
+   */
+  selection?: boolean;
+  /** Every place of the course is taken; said on a course with selection. */
+  coursePlacesTaken?: boolean;
   /** A visitor logs in first; `preview` is the Ticket tab's view, which cannot be submitted. */
   account: 'loggedOut' | 'loggedIn' | 'preview';
   termsAccepted: boolean;
@@ -95,6 +102,8 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
   order: givenOrder,
   onOrderChange,
   allowOthers = false,
+  selection = false,
+  coursePlacesTaken = false,
   account,
   termsAccepted,
   onTermsChange,
@@ -111,6 +120,7 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
   const tiers = ticket.tiers.filter((tier) => !tier.hidden);
   const everyoneHasTier = order.people.length > 0 && order.people.every((p) => tiers.some((tier) => tier.id === p.tierId));
   const total = orderTotal(ticket, order);
+  const isFree = total === 0 && everyoneHasTier;
   // What is billed: add-ons that no longer fit are dropped (the caller hears of it on the next change).
   const items = lineItems(ticket, order, 0);
   const price = (cents: number) => (cents === 0 ? t('free') : formatCents(cents, locale));
@@ -156,7 +166,7 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
     }
     return t.has(`missing.${problem.code}`) ? t(`missing.${problem.code}`) : null;
   };
-  const missing: string[] = orderProblems(ticket, order, { selection: !allowOthers })
+  const missing: string[] = orderProblems(ticket, order, { selection })
     .flatMap((problem) => {
       const text = describe(problem);
       if (text === null) return [];
@@ -171,6 +181,9 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
   return (
     <div className={`grid gap-6 text-label-primary ${layout === 'wide' ? 'md:grid-cols-[1fr_18rem]' : ''}`}>
       <section>
+        {selection && coursePlacesTaken && (
+          <p className="mb-4 rounded-lg bg-warning/20 p-3 text-sm">{t('selection_course_full')}</p>
+        )}
         <h3 className="mb-2 text-lg font-semibold">{t('section_ticket')}</h3>
         {allowOthers && onOrderChange && (
           <label className="mb-3 flex cursor-pointer items-center gap-2 text-sm">
@@ -210,7 +223,7 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
               <div role="radiogroup" aria-label={t('section_ticket')}>
                 {tiers.map((tier) => {
                   const left = placesLeftFor(ticket, order, tier.id, personIndex);
-                  const soldOut = left === 0 && tier.id !== person.tierId;
+                  const soldOut = !selection && left === 0 && tier.id !== person.tierId;
                   return (
                     <label
                       key={tier.id}
@@ -230,7 +243,11 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
                       <span className="flex-1">
                         <span className="font-medium">{tier.name}</span>
                         <InfoTip text={tier.description} label={t('more_info', { name: tier.name })} />{' '}
-                        <PlacesLeft left={left} goneForAll={placesLeftFor(ticket, { ...order, people: [] }, tier.id, 0) === 0} />
+                        <PlacesLeft
+                          left={left}
+                          goneForAll={placesLeftFor(ticket, { ...order, people: [] }, tier.id, 0) === 0}
+                          selection={selection}
+                        />
                       </span>
                       <span className="whitespace-nowrap">{price(tier.price)}</span>
                     </label>
@@ -248,6 +265,7 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
                         addon={addon}
                         left={placesLeftFor(ticket, order, addon.id, personIndex)}
                         goneForAll={placesLeftFor(ticket, { ...order, people: [] }, addon.id, 0) === 0}
+                        selection={selection}
                         checked={chosenAddonIds.includes(addon.id)}
                         disabled={!canChooseAddons}
                         price={price(addon.price)}
@@ -307,6 +325,10 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
           <span>{formatCents(total, locale)}</span>
         </p>
 
+        {selection && !isFree && (
+          <p className="mt-3 rounded-lg border border-border-primary p-3 text-sm">{t('refund_promise')}</p>
+        )}
+
         {account !== 'loggedOut' && (
           <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm">
             <input
@@ -360,16 +382,16 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
         >
           {account === 'loggedOut'
             ? t('login_to_continue')
-            : total === 0 && everyoneHasTier
-            ? t('register_free')
-            : t('continue_to_payment')}
+            : isFree
+            ? t(selection ? 'apply_free' : 'register_free')
+            : t(selection ? 'apply_and_pay' : 'continue_to_payment')}
         </Button>
         <p className="mt-2 text-xs text-label-secondary">
           {account === 'preview'
             ? t('preview_note')
             : account === 'loggedOut'
             ? t('login_hint')
-            : total > 0 || !everyoneHasTier
+            : !isFree
             ? t('payment_hint')
             : null}
         </p>
@@ -379,19 +401,23 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
 };
 
 /**
- * "Sold out", or "None left" when earlier people of the Order took the last places (#2337), or
+ * On a course with selection only that every place is taken. Else "Sold out", or "None left" when earlier people of the Order took the last places (#2337), or
  * "Only N left" when few places remain; nothing for plenty or no limit.
  */
-const PlacesLeft: FC<{ left: number | null; goneForAll?: boolean }> = ({ left, goneForAll = true }) => {
+const PlacesLeft: FC<{ left: number | null; goneForAll: boolean; selection: boolean }> = ({
+  left,
+  goneForAll,
+  selection,
+}) => {
   const t = useTranslations('ticketPurchase');
   if (left === 0) {
     return (
       <span className="rounded bg-fill-disabled px-2 py-0.5 text-xs text-label-secondary">
-        {goneForAll ? t('sold_out') : t('none_left')}
+        {t(selection ? 'places_taken' : goneForAll ? 'sold_out' : 'none_left')}
       </span>
     );
   }
-  if (left !== null && left <= FEW_PLACES_LEFT) {
+  if (!selection && left !== null && left <= FEW_PLACES_LEFT) {
     return <span className="text-xs font-semibold">{t('only_left', { count: left })}</span>;
   }
   return null;
@@ -402,13 +428,14 @@ const AddonChoice: FC<{
   addon: Option;
   left: number | null;
   goneForAll: boolean;
+  selection: boolean;
   checked: boolean;
   disabled: boolean;
   price: string;
   onChange: (on: boolean) => void;
-}> = ({ addon, left, goneForAll, checked, disabled, price, onChange }) => {
+}> = ({ addon, left, goneForAll, selection, checked, disabled, price, onChange }) => {
   const t = useTranslations('ticketPurchase');
-  const soldOut = left === 0 && !checked;
+  const soldOut = !selection && left === 0 && !checked;
   return (
     <label
       className={`flex items-center gap-3 border-b border-border-primary py-3 ${
@@ -426,7 +453,7 @@ const AddonChoice: FC<{
       <span className="flex-1">
         <span className="font-medium">{addon.name}</span>
         <InfoTip text={addon.description} label={t('more_info', { name: addon.name })} />{' '}
-        <PlacesLeft left={left} goneForAll={goneForAll} />
+        <PlacesLeft left={left} goneForAll={goneForAll} selection={selection} />
       </span>
       <span className="whitespace-nowrap">+ {price}</span>
     </label>

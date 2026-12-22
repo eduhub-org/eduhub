@@ -43,4 +43,25 @@ describe('ticketColumns', () => {
     expect(values(columns, { ticketOptionId: null, ticketAnswers: null })).toEqual(['', '', '', '']);
     expect(values(columns, { ticketOptionId: 99, ticketAnswers: { 12: false, 11: [] } })).toEqual(['', '', '', '']);
   });
+
+  it('lists the add-ons of the current Order when asked for, after the tier', () => {
+    const withAddons = {
+      ...ticket,
+      TicketOptions: [...ticket.TicketOptions, { id: 5, kind: 'ADDON', name: 'Dinner' }, { id: 6, kind: 'ADDON', name: 'Shirt' }],
+    };
+    const columns = ticketColumns(withAddons, { ...labels, addons: 'Extras' });
+
+    expect(columns.map((c) => c.header)).toEqual(['Ticket', 'Extras', 'City', 'Food', 'Photos']);
+    expect(
+      columns[1].value({
+        orderId: 8,
+        TicketAddons: [
+          { orderId: 7, ticketOptionId: 6 },
+          { orderId: 8, ticketOptionId: 5 },
+        ],
+      })
+    ).toBe('Dinner');
+    expect(columns[1].value({ orderId: null, TicketAddons: [{ orderId: 7, ticketOptionId: 6 }] })).toBe('');
+    expect(ticketColumns(ticket, { ...labels, addons: 'Extras' })).toHaveLength(4);
+  });
 });

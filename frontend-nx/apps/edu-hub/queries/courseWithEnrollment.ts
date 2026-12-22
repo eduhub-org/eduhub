@@ -24,6 +24,8 @@ export const COURSE_WITH_ENROLLMENT = gql`
         cancellationRequestedAt
         # Also true for a paid Ticket someone else bought, whose invoice is the buyer's (#2338).
         isPaid
+        # The checkout of an application with payment was left unpaid: not applied yet (#2361).
+        isUnpaidApplication
       }
       CourseLocations {
         id

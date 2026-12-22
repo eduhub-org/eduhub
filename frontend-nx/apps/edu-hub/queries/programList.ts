@@ -49,7 +49,7 @@ export const PROGRAM_STATISTICS = gql`
         PreviewEnrollments: CourseEnrollments(where: { isTest: { _eq: true } }) {
           userId
         }
-        CourseEnrollments(where: { isTest: { _eq: false } }) {
+        CourseEnrollments(where: { isTest: { _eq: false }, isUnpaidApplication: { _eq: false } }) {
           id
           status
           attendanceCertificateURL
