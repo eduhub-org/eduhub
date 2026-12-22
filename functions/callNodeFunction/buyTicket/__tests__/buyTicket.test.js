@@ -290,6 +290,12 @@ describe('buyTicket: what the server refuses', () => {
       'NOT_ON_SALE',
     ],
     [
+      'a course with application and payment (until #2361)',
+      { courseRow: course({ registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT' }) },
+      {},
+      'NOT_ON_SALE',
+    ],
+    [
       'a Ticket that would not pass the publish checks',
       { courseRow: course({ Ticket: { id: 5, maxPerOrder: 10, TicketOptions: [tier(1, { name: ' ' })] } }) },
       {},

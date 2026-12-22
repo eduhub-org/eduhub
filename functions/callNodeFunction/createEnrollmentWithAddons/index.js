@@ -2,8 +2,17 @@ import { isCourseRegistrationClosed } from '../lib/guestRegistration.js';
 import { validateAndExtractFormbricksSurvey, buildLabelToChoiceIdMap, matchAddonsFromResponse, fetchAllFormbricksResponses } from '../lib/formbricks.js';
 import * as config from '../lib/config.js';
 import { createHasuraClient } from '../lib/hasura.js';
+import { APPLICATION_WITH_PAYMENT } from '../lib/registrationTypes.js';
 
 const normalizeUserId = (value) => String(value ?? '').trim().toLowerCase();
+
+const GET_COURSE_REGISTRATION_TYPE = `
+  query GetCourseRegistrationType($courseId: Int!) {
+    Course_by_pk(id: $courseId) {
+      registrationType
+    }
+  }
+`;
 
 const GET_COURSE_ADDONS = `
   query GetCourseAddons($courseId: Int!) {
@@ -363,9 +372,10 @@ async function fetchFormbricksResponseWithRetry(
  * 
  * @param {Object} req - Request object containing body with courseId, userId, motivationLetter, formbricksSurveyUrl
  * @param {Object} logger - Winston logger instance
+ * @param {{ client?: { request: Function } }} [deps]
  * @returns {Object} Result with success, enrollmentId, selectedAddons, or error
  */
-export default async function createEnrollmentWithAddons(req, logger) {
+export default async function createEnrollmentWithAddons(req, logger, { client: providedClient } = {}) {
   logger.info("########## Create Enrollment With Addons ##########");
   logger.debug(`Request body: ${JSON.stringify(req.body)}`);
 
@@ -414,7 +424,19 @@ export default async function createEnrollmentWithAddons(req, logger) {
     const effectiveUserId = normalizedSessionUserId;
 
     // Create Hasura GraphQL client
-    const client = createHasuraClient();
+    const client = providedClient ?? createHasuraClient();
+
+    // This action writes with the admin secret, so the guard trigger does not see it.
+    const { Course_by_pk: course } = await client.request(GET_COURSE_REGISTRATION_TYPE, { courseId });
+    if (course?.registrationType === APPLICATION_WITH_PAYMENT) {
+      return {
+        success: false,
+        error: 'Applying to this course needs a Ticket',
+        messageKey: 'TICKET_REQUIRED',
+        enrollmentId: null,
+        selectedAddons: []
+      };
+    }
 
     // Step 1: Create CourseEnrollment with status APPLIED (an existing row keeps its status).
     // termsAcceptedAt is set later, by a separate mutation, when the user

@@ -12,12 +12,14 @@ import {
 import { MIN_SESSION_MS, checkoutAccess, placesOpenForRegistration } from '../lib/checkoutAccess.js';
 import { createHasuraClient } from '../lib/hasura.js';
 import * as config from '../lib/config.js';
+import { APPLICATION_WITH_PAYMENT } from '../lib/registrationTypes.js';
 
 const GET_COURSE_AND_ADDONS = `
   query GetCourseAndAddons($courseId: Int!) {
     Course_by_pk(id: $courseId) {
       id
       title
+      registrationType
       basePrice
       currency
       stripeProductId
@@ -93,9 +95,10 @@ const GET_ENROLLMENT_ADDONS = `
  * @param {Object} req - Request object containing body with courseId, enrollmentId, formbricksResponseId
  *   (a userEmail in the input is ignored; the enrolled user's email is used)
  * @param {Object} logger - Winston logger instance
+ * @param {{ client?: { request: Function } }} [deps]
  * @returns {Object} Checkout session URL
  */
-export default async function createStripeCheckout(req, logger) {
+export default async function createStripeCheckout(req, logger, { client: providedClient } = {}) {
   logger.info("########## Create Stripe Checkout ##########");
   logger.debug(`Request body: ${JSON.stringify(req.body)}`);
 
@@ -159,7 +162,7 @@ export default async function createStripeCheckout(req, logger) {
     const stripe = new Stripe(stripeSecretKey);
 
     // Fetch course and addon mappings from Hasura
-    const client = createHasuraClient();
+    const client = providedClient ?? createHasuraClient();
 
     const courseData = await client.request(GET_COURSE_AND_ADDONS, { courseId });
     const course = courseData.Course_by_pk;
@@ -169,6 +172,15 @@ export default async function createStripeCheckout(req, logger) {
         success: false,
         error: 'Course not found',
         messageKey: 'COURSE_NOT_FOUND'
+      };
+    }
+
+    // Its price is the Ticket's, never the base price.
+    if (course.registrationType === APPLICATION_WITH_PAYMENT) {
+      return {
+        success: false,
+        error: 'Applying to this course needs a Ticket',
+        messageKey: 'TICKET_REQUIRED'
       };
     }
 
