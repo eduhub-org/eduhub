@@ -3,7 +3,7 @@
 // @generated
 // This file was automatically generated and should not be edited.
 
-import { EnrollmentCancellationStatus } from "./../../__generated__/globalTypes";
+import { EnrollmentCancellationStatus, RefundAmountInput } from "./../../__generated__/globalTypes";
 
 // ====================================================
 // GraphQL mutation operation: CancelEnrollments
@@ -41,4 +41,5 @@ export interface CancelEnrollmentsVariables {
   enrollmentIds: number[];
   status: EnrollmentCancellationStatus;
   refund: boolean;
+  refundAmounts?: RefundAmountInput[] | null;
 }

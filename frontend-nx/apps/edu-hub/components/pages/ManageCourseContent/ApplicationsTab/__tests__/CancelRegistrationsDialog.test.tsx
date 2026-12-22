@@ -71,8 +71,31 @@ describe('CancelRegistrationsDialog', () => {
 
     await waitFor(() => expect(onCancelled).toHaveBeenCalledWith(outcome().data.cancelEnrollments));
     expect(mockCancel).toHaveBeenCalledWith({
-      variables: { courseId: 42, enrollmentIds: [102], status: 'CANCELLED', refund: true },
+      variables: { courseId: 42, enrollmentIds: [102], status: 'CANCELLED', refund: true, refundAmounts: null },
     });
+  });
+
+  it('keeps a cancellation fee when the organizer lowers the amount', async () => {
+    renderDialog({ participantNames: { 102: 'Gabi Guest' } });
+
+    const field = screen.getByRole('textbox');
+    expect(field).toHaveValue('29');
+    expect(screen.getByText(/refund_amount_label.*Gabi Guest/)).toBeInTheDocument();
+    fireEvent.change(field, { target: { value: '20,50' } });
+    expect(screen.getByText(/bulk_actions\.refund_fee_kept/)).toHaveTextContent('8,50');
+    fireEvent.click(confirmButton());
+
+    await waitFor(() => expect(mockCancel).toHaveBeenCalled());
+    expect(mockCancel.mock.calls[0][0].variables.refundAmounts).toEqual([{ enrollmentId: 102, amount: 2050 }]);
+  });
+
+  it.each(['29,01', 'abc', '-1'])('does not cancel with the amount %p', (value) => {
+    renderDialog();
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value } });
+
+    expect(screen.getByText(/bulk_actions\.refund_amount_invalid/)).toBeInTheDocument();
+    expect(confirmButton()).toBeDisabled();
   });
 
   it('cancels without a refund when the organizer unticks it', async () => {

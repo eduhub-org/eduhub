@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { QuestionConfirmationDialog } from '../../../common/dialogs/QuestionConfirmationDialog';
 import { useRoleQuery } from '../../../../hooks/authedQuery';
 import { useRoleMutation } from '../../../../hooks/authedMutation';
-import { formatCents } from '../../../../helpers/ticket';
+import { centsToEuroInput, formatCents, parseEuroToCents } from '../../../../helpers/ticket';
 import { CANCEL_ENROLLMENTS, ENROLLMENT_REFUNDS } from '../../../../queries/ticketRefunds';
 import {
   CancelEnrollments,
@@ -15,28 +15,37 @@ import { EnrollmentRefunds, EnrollmentRefundsVariables } from '../../../../queri
 import { EnrollmentCancellationStatus, RefundBlockReason } from '../../../../__generated__/globalTypes';
 
 /**
- * Confirms cancelling registrations and, for paid Tickets, whether to refund them (issue #2338).
- * The refund is the organizer's decision: cancellation fees are not computed, it is all of each
- * Ticket's amount or nothing. Registrations without a Ticket are refunded in Stripe by hand.
+ * Confirms cancelling registrations and, for paid Tickets, whether and how much to refund (issue
+ * #2338). The refund is the organizer's decision: cancellation fees are not computed. Each Ticket is
+ * refunded in full unless the organizer lowers its amount, keeping the rest as a fee; the server
+ * checks the amount again. Registrations without a Ticket are refunded in Stripe by hand.
  */
 export const CancelRegistrationsDialog: FC<{
   courseId: number;
   /** The registrations to cancel; null while the dialog is closed. */
   enrollmentIds: number[] | null;
+  /** Whose registration each is, to label its refund amount. */
+  participantNames?: Record<number, string>;
   /** Closed without cancelling. */
   onClose: () => void;
   onCancelled: (result: CancelEnrollments_cancelEnrollments) => void;
   onError: (message: string) => void;
   /** Below the refund, e.g. the mail the cancellation sends. */
   children?: ReactNode;
-}> = ({ courseId, enrollmentIds, onClose, onCancelled, onError, children }) => {
+}> = ({ courseId, enrollmentIds, participantNames = {}, onClose, onCancelled, onError, children }) => {
   const t = useTranslations('manageCourse');
   const locale = useLocale();
   const [refund, setRefund] = useState(true);
   const [isCancelling, setIsCancelling] = useState(false);
 
+  // The euro text typed per Ticket; none means its full amount.
+  const [amountTexts, setAmountTexts] = useState<Record<number, string>>({});
+
   useEffect(() => {
-    if (enrollmentIds) setRefund(true);
+    if (enrollmentIds) {
+      setRefund(true);
+      setAmountTexts({});
+    }
   }, [enrollmentIds]);
 
   const preview = useRoleQuery<EnrollmentRefunds, EnrollmentRefundsVariables>(ENROLLMENT_REFUNDS, {
@@ -57,12 +66,32 @@ export const CancelRegistrationsDialog: FC<{
   const asksRefund = paid.length > 0;
   const wantsRefund = asksRefund && refund;
 
+  // What each refundable Ticket gets back: null while its text is not an amount up to its price.
+  const refundChoices = refunds
+    .filter((r) => r.refundable)
+    .map((r) => {
+      const text = amountTexts[r.enrollmentId];
+      const cents = text == null ? r.amount : parseEuroToCents(text);
+      return { ...r, chosen: cents != null && cents <= r.amount ? cents : null };
+    });
+  const amountsInvalid = wantsRefund && refundChoices.some((r) => r.chosen == null);
+  const refundTotal = refundChoices.reduce((sum, r) => sum + (r.chosen ?? 0), 0);
+  const refundAmounts = refundChoices
+    .filter((r) => r.chosen != null && r.chosen < r.amount)
+    .map((r) => ({ enrollmentId: r.enrollmentId, amount: r.chosen as number }));
+
   const handleConfirm = async () => {
     if (!enrollmentIds || isCancelling) return;
     setIsCancelling(true);
     try {
       const result = await cancelEnrollments({
-        variables: { courseId, enrollmentIds, status: EnrollmentCancellationStatus.CANCELLED, refund: wantsRefund },
+        variables: {
+          courseId,
+          enrollmentIds,
+          status: EnrollmentCancellationStatus.CANCELLED,
+          refund: wantsRefund,
+          refundAmounts: wantsRefund && refundAmounts.length > 0 ? refundAmounts : null,
+        },
       });
       const outcome = result.data?.cancelEnrollments;
       if (!outcome?.success) {
@@ -89,7 +118,9 @@ export const CancelRegistrationsDialog: FC<{
       onClose={() => !isCancelling && onClose()}
       onConfirm={handleConfirm}
       // Without the preview nobody knows whether paid Tickets are among them.
-      confirmDisabled={isCancelling || preview.loading || !!previewError || (wantsRefund && notCollected > 0)}
+      confirmDisabled={
+        isCancelling || preview.loading || !!previewError || amountsInvalid || (wantsRefund && notCollected > 0)
+      }
       confirmationText={t('bulk_actions.cancel_registrations_confirm')}
       question={t('bulk_actions.cancel_registrations_question', { count: enrollmentIds?.length ?? 0 })}
     >
@@ -113,6 +144,44 @@ export const CancelRegistrationsDialog: FC<{
               <span className="block text-label-secondary">{t('bulk_actions.refund_tickets_hint')}</span>
             </span>
           </label>
+        )}
+        {wantsRefund && refundChoices.length > 0 && (
+          <div className="space-y-2 pl-6">
+            {refundChoices.map((r) => (
+              <label key={r.enrollmentId} className="flex flex-wrap items-center gap-2">
+                <span className="min-w-[8rem]">
+                  {t('bulk_actions.refund_amount_label', {
+                    name: participantNames[r.enrollmentId] ?? `#${r.enrollmentId}`,
+                  })}
+                </span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  className="w-24 rounded border border-border-primary bg-fill-primary p-1 text-right text-label-primary"
+                  value={amountTexts[r.enrollmentId] ?? centsToEuroInput(r.amount, locale)}
+                  disabled={isCancelling}
+                  aria-invalid={r.chosen == null}
+                  onChange={(e) => setAmountTexts((texts) => ({ ...texts, [r.enrollmentId]: e.target.value }))}
+                />
+                <span className="text-label-secondary">
+                  {t('bulk_actions.refund_amount_of', { amount: formatCents(r.amount, locale) })}
+                </span>
+                {r.chosen == null && (
+                  <span className="w-full text-error">
+                    {t('bulk_actions.refund_amount_invalid', { amount: formatCents(r.amount, locale) })}
+                  </span>
+                )}
+              </label>
+            ))}
+            {refundTotal < paidTotal && !amountsInvalid && notCollected === 0 && (
+              <p className="text-label-secondary">
+                {t('bulk_actions.refund_fee_kept', {
+                  refund: formatCents(refundTotal, locale),
+                  fee: formatCents(paidTotal - refundTotal, locale),
+                })}
+              </p>
+            )}
+          </div>
         )}
         {wantsRefund && notCollected > 0 && (
           <p className="text-warning">{t('bulk_actions.refund_not_collected', { count: notCollected })}</p>

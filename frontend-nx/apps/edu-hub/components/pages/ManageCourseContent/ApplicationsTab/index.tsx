@@ -827,6 +827,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
   const [cancelEnrollmentIds, setCancelEnrollmentIds] = useState<number[] | null>(null);
   // How many of them are not cancelled yet and get the cancellation mail.
   const [cancelMailCount, setCancelMailCount] = useState(0);
+  const [cancelNames, setCancelNames] = useState<Record<number, string>>({});
   const [cancelError, setCancelError] = useState<string | null>(null);
 
   const handleCloseCancelDialog = useCallback(() => {
@@ -1042,6 +1043,11 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
           return false;
         }
         setCancelMailCount(toCancel.length);
+        setCancelNames(
+          Object.fromEntries(
+            [...toCancel, ...cancelled].map((e) => [e.id, `${e.User.firstName} ${e.User.lastName}`.trim()])
+          )
+        );
         setCancelEnrollmentIds([...toCancel, ...cancelled].map((e) => e.id));
         // CancelRegistrationsDialog settles the action once the dialog is confirmed.
         return dialogBulkAction.start();
@@ -1879,6 +1885,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       <CancelRegistrationsDialog
         courseId={course.id}
         enrollmentIds={cancelEnrollmentIds}
+        participantNames={cancelNames}
         onClose={handleCloseCancelDialog}
         onCancelled={handleRegistrationsCancelled}
         onError={handleCancelRegistrationsError}

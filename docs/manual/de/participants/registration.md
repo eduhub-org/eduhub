@@ -62,6 +62,10 @@ Bei Kursen, in denen alle, die sich anmelden, einen Platz bekommen, kannst Du in
 
 Jede weitere Person wird mit ihrem Namen und ihrer E-Mail-Adresse angemeldet: mit ihrem Konto, wenn sie eins hat, sonst als Gast ohne Konto. Sobald die Bestellung bezahlt ist, bekommt sie eine E-Mail, dass Du sie angemeldet hast, mit Termin und Ort. Ist eine der Personen schon angemeldet, sagt Dir das der Kauf und nennt sie. Damit niemand das missbraucht, kann ein Konto pro Stunde nur eine begrenzte Zahl anderer Personen anmelden, und eine Adresse bekommt pro Stunde nur eine begrenzte Zahl E-Mails von EduHub; ist eine Grenze erreicht, versuche es eine Stunde später noch einmal.
 
+Storniert eine der Personen ihre Anmeldung später, bekommst Du eine E-Mail. Ihr Geld wird nicht automatisch erstattet: Über eine Erstattung entscheiden die Organisator:innen nach den Stornobedingungen, wende Dich also an sie. Eine Erstattung geht an die Zahlungsart zurück, mit der Du bezahlt hast, und dafür wird eine Gutschrift ausgestellt.
+
+Platzt die Lastschrift für die Bestellung, werden alle Anmeldungen darin storniert, und jede Person bekommt eine E-Mail, dass die Zahlung fehlgeschlagen ist.
+
 Sobald die Zahlung abgeschlossen ist, ist Dein Platz bestätigt, und Deine Rechnung kommt per E-Mail. Bei einer Lastschrift ist Dein Platz sofort bestätigt, und die Rechnung gilt als bezahlt, sobald das Geld eingezogen ist. Während Du auswählst, wird kein Platz für Dich reserviert: Erst nach **Weiter zur Bezahlung** wird er für Dich freigehalten, etwa 30 Minuten lang. Brichst Du die Zahlung ab oder schließt sie nicht rechtzeitig ab, geht der Platz zurück in den Verkauf, und Du kannst auf der Kursseite erneut kaufen.
 
 ## Wenn der Kurs voll ist

@@ -1,5 +1,6 @@
 import { gql } from 'graphql-request';
-import { createEnrollmentVariableReplacer } from '../lib/emailTemplateVariables.js';
+import { createEnrollmentVariableReplacer, createRefundVariableReplacer } from '../lib/emailTemplateVariables.js';
+import { queueEmail } from '../lib/queueEmail.js';
 import { appendGuestMailFooter, guestSafeCopyRecipients } from '../lib/guestRegistration.js';
 import { isDeclinedByParticipant, notifyOrganizersOfDecline } from './invitationDeclined.js';
 import { buildCourseCalendar } from '../lib/courseCalendar.js';
@@ -118,9 +119,13 @@ export default async function sendEnrollmentEmail(req, logger) {
           # The Ticket's Order (ADR 0010): its buyer may be someone else (#2337).
           Order {
             userId
+            status
             User {
+              id
               firstName
               lastName
+              email
+              status
             }
           }
           CourseEnrollmentAddons {
@@ -162,6 +167,14 @@ export default async function sendEnrollmentEmail(req, logger) {
         message: 'Ticket bought by someone else is not paid yet - no mail sent'
       };
     }
+
+    if (boughtByOther && isCancelledByHolder(event, enrollmentDetails.User?.status)) {
+      await notifyBuyerOfCancellation(enrollmentDetails, client, logger);
+    }
+    // The direct debit of the Order bounced after its places were confirmed (FailTicketOrder):
+    // everyone in it hears that, not that their participation was marked unsuccessful.
+    const paymentFailed =
+      !!enrollmentDetails.Order && enrollmentDetails.Order.status === 'FAILED' && enrollment.status === 'ABORTED';
 
     // Get appropriate email template based on status
     // First try course-specific template, then fall back to default template
@@ -221,7 +234,9 @@ export default async function sendEnrollmentEmail(req, logger) {
       // On a paid course an invitation is accepted by paying, whoever it went to.
       const paidCourse = PAID_REGISTRATION_TYPES.includes(enrollmentDetails.Course?.registrationType);
 
-      if (paidCourse && enrollment.status === 'INVITED') {
+      if (paymentFailed) {
+        baseTemplateType = 'TICKET_PAYMENT_FAILED';
+      } else if (paidCourse && enrollment.status === 'INVITED') {
         baseTemplateType = 'WAITLIST_PROMOTED_PAYMENT';
       } else if (fromWaitlist && enrollment.status === 'INVITED') {
         baseTemplateType = 'WAITLIST_PROMOTED';
@@ -494,5 +509,49 @@ export default async function sendEnrollmentEmail(req, logger) {
       error: error.message,
       messageKey: 'EMAIL_PROCESSING_FAILED'
     };
+  }
+}
+
+/** Statuses that hold or wait for a place: leaving them is giving the Ticket up. */
+const HOLDING_STATUSES = ['APPLIED', 'WAITLIST', 'INVITED', 'CONFIRMED', 'REGISTERED'];
+
+/**
+ * Whether the holder gave their Ticket up themself: from their own session, or - for a guest -
+ * through the manage link, which writes with the admin secret and no user. Organizers act as
+ * themselves (the cancelEnrollments action passes the organizer's id). A write without a user to
+ * an account holder's Ticket (a console edit, a job) is nobody's cancellation to report.
+ */
+export const isCancelledByHolder = (event, holderStatus) => {
+  const { op, data, session_variables: session } = event ?? {};
+  if (op !== 'UPDATE' || !['CANCELLED', 'ABORTED'].includes(data?.new?.status)) return false;
+  if (!HOLDING_STATUSES.includes(data?.old?.status)) return false;
+  const actor = session?.['x-hasura-user-id'];
+  if (!actor) return holderStatus === 'GUEST';
+  return String(actor).toLowerCase() === String(data.new.userId ?? '').toLowerCase();
+};
+
+/**
+ * Tells the buyer that the person they bought a Ticket for cancelled it (#2338). The money is not
+ * refunded by this: refunds are the organizers' decision, which the mail says. Never throws.
+ */
+async function notifyBuyerOfCancellation(enrollmentDetails, client, logger) {
+  const buyer = enrollmentDetails.Order?.User;
+  if (enrollmentDetails.Order?.status === 'FAILED' || !buyer?.email || buyer.status === 'DELETED') return;
+  try {
+    const holder = enrollmentDetails.User;
+    const result = await queueEmail({
+      templateType: 'TICKET_CANCELLED_BUYER_NOTICE',
+      variableReplacer: createRefundVariableReplacer(buyer, enrollmentDetails.Course, {
+        participantName: [holder?.firstName, holder?.lastName].filter(Boolean).join(' '),
+      }),
+      recipientEmail: buyer.email,
+      recipientUser: buyer,
+      courseId: enrollmentDetails.Course?.id ?? null,
+      client,
+      logger,
+    });
+    if (!result.success) logger.error('Could not queue the buyer notice of a cancelled Ticket', { enrollmentId: enrollmentDetails.id, error: result.error });
+  } catch (error) {
+    logger.error(`Could not notify the buyer of a cancelled Ticket: ${error.message}`, { enrollmentId: enrollmentDetails.id });
   }
 }

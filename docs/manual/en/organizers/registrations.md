@@ -96,15 +96,19 @@ Print the PDF at **actual size** (100 %), not "fit to page", or the tags won't l
 
 ## Cancelling a paid Ticket with a refund
 
-When you cancel registrations with **Cancel selected registrations**, the dialog shows which of them are paid Tickets and their amount. With the box **Refund the paid Ticket** ticked (the default), EduHub pays back each Ticket's full amount to the original payment method through Stripe. Only that Ticket is refunded: other Tickets of the same purchase stay valid. The refund is recorded with the purchase's invoice; once every Ticket of a purchase is refunded, the invoice counts as refunded.
+When you cancel registrations with **Cancel selected registrations**, the dialog shows which of them are paid Tickets and their amount. With the box **Refund the paid Ticket** ticked (the default), EduHub pays back each Ticket's amount (its ticket type and extras) to the original payment method through Stripe. Only that Ticket is refunded: other Tickets of the same purchase stay valid.
 
-- Cancellation fees are not deducted. Under the cancellation terms you decide per case: refund in full, or untick the box and cancel without a refund.
+- Cancellation fees are not computed. Under the cancellation terms you decide per case: refund in full (the default), lower the amount under **Refund for …** to keep the rest as a fee, or untick the box and cancel without a refund. The dialog shows what is refunded and what you keep. An amount above what the Ticket cost is not accepted.
+- Each refund produces a **credit note** (Gutschrift) on the purchase's invoice in Stripe, with its own number, the refunded amount and the VAT per rate. You find it in Stripe with the invoice; Stripe emails it to the buyer if credit note emails are switched on in its settings. Once every Ticket of a purchase is refunded in full, the invoice counts as refunded.
+- If Stripe accepts a refund but reports later that it failed (for example because the card was closed), the course's instructors and org admins get an email with the buyer, the amount and Stripe's reason. Settle the money with the buyer then, for example by bank transfer.
 - Free Tickets are cancelled without a refund.
 - A direct debit that has not been collected yet can't be refunded. Cancel without a refund for now, or wait until the money is in.
 - To refund later (a debit collected since, or a refund that failed), select the cancelled registration and cancel it again with the box ticked. Nothing else changes and no second email is sent.
 - A Ticket is never refunded twice.
 - Registrations paid without a Ticket are refunded in Stripe, as before.
 - If Stripe does not accept a refund, the registration is cancelled all the same and you are told. Try again as above; don't refund it in Stripe by hand, or the buyer is paid twice.
+
+If a person cancels a Ticket someone else bought for them (from their account, or as a guest with the link in their emails), the buyer is told by email. The money is not refunded automatically; the buyer is asked to contact you, and you decide as above (select the cancelled registration and cancel it again with the box ticked).
 
 If someone pays a checkout after EduHub had already given up its places (rare: a payment completed just after a failure), the payment goes back automatically.
 

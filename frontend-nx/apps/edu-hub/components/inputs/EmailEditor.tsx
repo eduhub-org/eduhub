@@ -47,6 +47,9 @@ export function getTemplateCategory(templateType?: string): string {
   // Cancellation request of a paid enrollment: [User:*] is the recipient, the
   // participant has their own [Cancellation:*] placeholders.
   const cancellationRequestTemplates = ['CANCELLATION_REQUEST_ORGANIZER', 'CANCELLATION_REQUEST_CONFIRMATION'];
+  // Ticket refunds and cancellations (#2338): [User:*] is the organizer or the buyer, the Ticket's
+  // holder and the money have their own [Refund:*] placeholders.
+  const refundTemplates = ['REFUND_FAILED_ORGANIZER', 'TICKET_CANCELLED_BUYER_NOTICE'];
   // StuJo job board mails address employers, not participants, so none of the
   // enrollment placeholders apply to them.
   const jobPostingTemplates = [
@@ -68,6 +71,7 @@ export function getTemplateCategory(templateType?: string): string {
   if (generalTemplates.includes(templateType)) return 'general';
   if (organizerTemplates.includes(templateType)) return 'organizer';
   if (cancellationRequestTemplates.includes(templateType)) return 'cancellationrequest';
+  if (refundTemplates.includes(templateType)) return 'refund';
   if (jobPostingTemplates.includes(templateType)) return 'jobposting';
   if (organizationClaimTemplates.includes(templateType)) return 'organizationclaim';
 
@@ -109,9 +113,9 @@ export const INSTRUCTOR_CERTIFICATE_HTML_VARIABLES: EditorVariable[] = [
 ];
 
 const EMAIL_PLACEHOLDERS: EditorVariable[] = [
-  { text: '[User:FirstName]', label: 'User Firstname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest'] },
-  { text: '[User:LastName]', label: 'User Lastname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest'] },
-  { text: '[Enrollment:CourseId--Course:Name]', label: 'Course Name', categories: ['enrollment', 'session', 'organizer', 'cancellationrequest'] },
+  { text: '[User:FirstName]', label: 'User Firstname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest', 'refund'] },
+  { text: '[User:LastName]', label: 'User Lastname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest', 'refund'] },
+  { text: '[Enrollment:CourseId--Course:Name]', label: 'Course Name', categories: ['enrollment', 'session', 'organizer', 'cancellationrequest', 'refund'] },
   { text: '[Course:StartTime]', label: 'Course Start', categories: ['enrollment'] },
   { text: '[Course:EndTime]', label: 'Course End', categories: ['enrollment'] },
   { text: '[Course:DateTime]', label: 'Course Date & Time', categories: ['enrollment'] },
@@ -123,7 +127,7 @@ const EMAIL_PLACEHOLDERS: EditorVariable[] = [
   { text: '[Enrollment:CreatedAt]', label: 'Application Date', categories: ['enrollment'] },
   { text: '[Order:BuyerName]', label: 'Ticket Buyer', categories: ['enrollment'] },
   { text: '[Enrollment:ExpirationDate]', label: 'Expiration Date', categories: ['enrollment'] },
-  { text: '[Enrollment:CourseLink]', label: 'Course Link', categories: ['enrollment', 'session', 'organizer'] },
+  { text: '[Enrollment:CourseLink]', label: 'Course Link', categories: ['enrollment', 'session', 'organizer', 'refund'] },
   { text: '[Session:Title]', label: 'Session Title', categories: ['session'] },
   { text: '[Session:StartDateTime]', label: 'Session Start', categories: ['session'] },
   { text: '[Session:DateTimeRange]', label: 'Session Date & Time', categories: ['session'] },
@@ -174,6 +178,12 @@ const EMAIL_PLACEHOLDERS: EditorVariable[] = [
   { text: '[Cancellation:RequestedAt]', label: 'Request Date', categories: ['cancellationrequest'] },
   { text: '[Cancellation:Reason]', label: 'Reason (block)', categories: ['cancellationrequest'] },
   { text: '[Cancellation:ManageLink]', label: 'Course Management Link', categories: ['cancellationrequest'] },
+  { text: '[Refund:BuyerName]', label: 'Buyer Name', categories: ['refund'] },
+  { text: '[Refund:BuyerEmail]', label: 'Buyer Email', categories: ['refund'] },
+  { text: '[Refund:ParticipantName]', label: 'Ticket Holder Name', categories: ['refund'] },
+  { text: '[Refund:Amount]', label: 'Refund Amount', categories: ['refund'] },
+  { text: '[Refund:FailureReason]', label: 'Stripe Failure Reason', categories: ['refund'] },
+  { text: '[Refund:ManageLink]', label: 'Course Management Link', categories: ['refund'] },
 ];
 
 const sanitizeEmailHtml = (content: string): string =>

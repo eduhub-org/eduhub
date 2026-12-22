@@ -327,6 +327,17 @@ export const EMAIL_VARIABLES = {
     '[Cancellation:RequestedAt]': { description: 'When the cancellation was requested', example: '29.09.2026', categories: ['cancellationrequest'] },
     '[Cancellation:Reason]': { description: 'Labelled block with the reason the participant gave; empty when they gave none', example: 'Begründung / Reason: ...', categories: ['cancellationrequest'] },
     '[Cancellation:ManageLink]': { description: 'Link to the course management page with the applications', example: 'https://edu.opencampus.sh/manage/course/123', categories: ['cancellationrequest'] }
+  },
+
+  // Ticket refunds and cancellations (#2338): REFUND_FAILED_ORGANIZER to the organizers and
+  // TICKET_CANCELLED_BUYER_NOTICE to a buyer. [User:*] is the recipient.
+  REFUND: {
+    '[Refund:BuyerName]': { description: 'Who bought and paid for the Ticket', example: 'Bea Buyer', categories: ['refund'] },
+    '[Refund:BuyerEmail]': { description: 'The buyer\'s email address', example: 'bea@beispiel.de', categories: ['refund'] },
+    '[Refund:ParticipantName]': { description: 'Whose Ticket it is', example: 'Gabi Guest', categories: ['refund'] },
+    '[Refund:Amount]': { description: 'The amount to refund, with currency', example: '49,00 €', categories: ['refund'] },
+    '[Refund:FailureReason]': { description: 'Why Stripe could not refund, as Stripe gives it', example: 'expired_or_canceled_card', categories: ['refund'] },
+    '[Refund:ManageLink]': { description: 'Link to the course management page with the applications', example: 'https://edu.opencampus.sh/manage/course/123', categories: ['refund'] }
   }
 };
 
@@ -465,6 +476,18 @@ export function createVariableReplacer(data, formatDate) {
     // Who bought the Ticket (#2337): a name the buyer typed into their account.
     const buyerName = [data.orderBuyer?.firstName, data.orderBuyer?.lastName].filter(Boolean).join(' ');
     result = result.replaceAll('[Order:BuyerName]', escape(buyerName));
+
+    // Ticket refunds and cancellations (#2338). The names and Stripe's reason are not ours, so
+    // they are escaped like any personal data.
+    if (data.refund) {
+      result = result
+        .replaceAll('[Refund:BuyerName]', escape(data.refund.buyerName || ''))
+        .replaceAll('[Refund:BuyerEmail]', escape(data.refund.buyerEmail || ''))
+        .replaceAll('[Refund:ParticipantName]', escape(data.refund.participantName || ''))
+        .replaceAll('[Refund:Amount]', escape(data.refund.amount || ''))
+        .replaceAll('[Refund:FailureReason]', escape(data.refund.failureReason || ''))
+        .replaceAll('[Refund:ManageLink]', data.refund.manageLink || '');
+    }
 
     // Enrollment variables - always attempt replacement
     result = result
@@ -649,6 +672,17 @@ export function createCancellationRequestVariableReplacer(recipientUser, course,
     course,
     cancellation,
   }, formatDate);
+}
+
+/**
+ * Convenience function for the Ticket refund mails
+ * @param {Object} recipientUser - Recipient ({ firstName, lastName }): an organizer, or the buyer
+ * @param {Object} course - Course data ({ id, title })
+ * @param {Object} refund - ({ buyerName, buyerEmail, participantName, amount, failureReason, manageLink }), amount formatted
+ * @returns {Function} Variable replacement function
+ */
+export function createRefundVariableReplacer(recipientUser, course, refund) {
+  return createVariableReplacer({ user: recipientUser, course, refund }, (value) => value);
 }
 
 /**

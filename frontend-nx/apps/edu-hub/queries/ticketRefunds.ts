@@ -5,8 +5,20 @@ import { gql } from '@apollo/client';
  * Stripe, each as a partial refund of its Order's payment; a decline always refunds.
  */
 export const CANCEL_ENROLLMENTS = gql`
-  mutation CancelEnrollments($courseId: Int!, $enrollmentIds: [Int!]!, $status: EnrollmentCancellationStatus!, $refund: Boolean!) {
-    cancelEnrollments(courseId: $courseId, enrollmentIds: $enrollmentIds, status: $status, refund: $refund) {
+  mutation CancelEnrollments(
+    $courseId: Int!
+    $enrollmentIds: [Int!]!
+    $status: EnrollmentCancellationStatus!
+    $refund: Boolean!
+    $refundAmounts: [RefundAmountInput!]
+  ) {
+    cancelEnrollments(
+      courseId: $courseId
+      enrollmentIds: $enrollmentIds
+      status: $status
+      refund: $refund
+      refundAmounts: $refundAmounts
+    ) {
       success
       changedCount
       refundedCount
