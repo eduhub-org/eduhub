@@ -73,6 +73,11 @@ const GET_COURSE = `
       published
       maxParticipants
       externalRegistrationLink
+      Ticket {
+        TicketOptions(where: { kind: { _eq: TIER }, hidden: { _eq: false } }) {
+          price
+        }
+      }
       RausgegangenListing {
         id
         enabled

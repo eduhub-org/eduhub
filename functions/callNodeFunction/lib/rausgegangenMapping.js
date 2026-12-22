@@ -209,15 +209,23 @@ export const normalizeTags = (tags) =>
     MAX_TAGS
   );
 
+const centsToPrice = (cents) => (cents / 100).toFixed(2);
+
 /**
- * "12.50", "0.00" when free; null when only a free-text price is known, or when the prices are
- * those of the Ticket (application with payment).
+ * "12.50", "0.00" when free; null when only a free-text price is known. A course that sells
+ * Tickets costs what its visible Ticket Tiers say (ADR 0015): Rausgegangen takes a single price,
+ * so tiers with different prices give null, as neither would be true for everyone.
  */
 export const formatPrice = (course) => {
-  if (course.registrationType === APPLICATION_WITH_PAYMENT) return null;
+  const isApplicationWithPayment = course.registrationType === APPLICATION_WITH_PAYMENT;
+  if (isApplicationWithPayment || course.registrationType?.startsWith('DIRECT')) {
+    const prices = new Set((course.Ticket?.TicketOptions ?? []).map(({ price }) => price));
+    if (prices.size === 1) return centsToPrice([...prices][0]);
+    if (prices.size > 1 || isApplicationWithPayment) return null;
+  }
   if (course.basePrice !== null && course.basePrice !== undefined && course.basePrice !== '') {
-    const value = Number(course.basePrice);
-    if (Number.isFinite(value) && value >= 0) return value.toFixed(2);
+    const cents = Number(course.basePrice);
+    if (Number.isFinite(cents) && cents >= 0) return centsToPrice(cents);
   }
   return trimmed(course.cost) ? null : '0.00';
 };

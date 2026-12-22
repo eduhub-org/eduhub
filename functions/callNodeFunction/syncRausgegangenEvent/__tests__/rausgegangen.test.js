@@ -204,11 +204,33 @@ describe('mapping', () => {
   });
 
   it('formats prices and free events', () => {
-    expect(formatPrice({ basePrice: 12.5 })).toBe('12.50');
+    expect(formatPrice({ basePrice: 1250 })).toBe('12.50');
     expect(formatPrice({ basePrice: null, cost: null })).toBe('0.00');
     expect(formatPrice({ basePrice: null, cost: 'Spende erbeten' })).toBeNull();
     // Its Ticket has the prices, so it must not be listed as free.
     expect(formatPrice({ registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT', basePrice: null, cost: null })).toBeNull();
+  });
+
+  it('takes the price of direct registration from its Ticket, only when there is a single one', () => {
+    const direct = { registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', basePrice: 9900, cost: null };
+    const withTiers = (...prices) => ({ ...direct, Ticket: { TicketOptions: prices.map((price) => ({ price })) } });
+    expect(formatPrice(withTiers(1900))).toBe('19.00');
+    expect(formatPrice(withTiers(1900, 1900))).toBe('19.00');
+    expect(formatPrice(withTiers(0))).toBe('0.00');
+    // Neither "19.00" nor "free" would be true for everyone.
+    expect(formatPrice(withTiers(4900, 1900))).toBeNull();
+    expect(formatPrice(withTiers(4900, 0))).toBeNull();
+  });
+
+  it('keeps the base price for direct registration without a Ticket', () => {
+    const direct = { registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', basePrice: 2500, cost: null };
+    expect(formatPrice({ ...direct, Ticket: null })).toBe('25.00');
+    expect(formatPrice({ ...direct, Ticket: { TicketOptions: [] } })).toBe('25.00');
+  });
+
+  it('ignores a Ticket left over from another registration type', () => {
+    const course = { registrationType: 'EXTERNAL_REGISTRATION', basePrice: 2500, Ticket: { TicketOptions: [{ price: 1900 }] } };
+    expect(formatPrice(course)).toBe('25.00');
   });
 
   it('caps and normalizes tags', () => {
@@ -336,6 +358,21 @@ describe('syncCourse', () => {
   it('ignores courses without a listing', async () => {
     const client = graphql(baseCourse({ RausgegangenListing: null }));
     await expect(syncCourse({ client, courseId: 12, logger })).resolves.toBeNull();
+  });
+
+  it('sends the price of the visible Ticket Tier', async () => {
+    const client = graphql({
+      ...(await courseWith({})),
+      registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT',
+      Ticket: { TicketOptions: [{ price: 1900 }] },
+    });
+    const rg = fakeRausgegangen();
+    await syncCourse({ client, courseId: 12, logger, createClient: () => rg });
+    expect(rg.putEvent).toHaveBeenCalledWith(expect.objectContaining({ price: '19.00' }));
+    // Add-ons and hidden tiers are no price of the event.
+    expect(client.request.mock.calls[0][0]).toContain(
+      'TicketOptions(where: { kind: { _eq: TIER }, hidden: { _eq: false } })'
+    );
   });
 
   it('creates location, event and one show and records the result', async () => {
