@@ -13,12 +13,17 @@ import {
 } from '../lib/stripeTax.js';
 import { MIN_SESSION_MS, placesOpenForRegistration } from '../lib/checkoutAccess.js';
 import {
+  classifyGuestThrottle,
+  escapeLikePattern,
   findUsersByEmail,
+  GUEST_THROTTLE,
   isCourseRegistrationClosed,
   isValidEmail,
   isValidName,
   normalizeEmail,
   normalizeName,
+  THROTTLE_WINDOW_MS,
+  TICKET_ORDER_THROTTLE,
 } from '../lib/guestRegistration.js';
 import { createHasuraClient } from '../lib/hasura.js';
 import * as config from '../lib/config.js';
@@ -152,6 +157,24 @@ const GET_TICKET_PEOPLE_ENROLLMENTS = gql`
         expiresAt
         stripeCheckoutSessionId
       }
+    }
+  }
+`;
+
+// The other people in this account's recent Orders, and the mail to the addresses of this Order's
+// people (from anyone, as GUEST_THROTTLE.perAddressMail counts it). `mailWhere` matches any of
+// those addresses, case-insensitively, since the window.
+const COUNT_RECENT_TICKET_ORDER_ACTIVITY = gql`
+  query CountRecentTicketOrderActivity($buyerId: uuid!, $since: timestamptz!, $mailWhere: MailLog_bool_exp!) {
+    recentOthers: CourseEnrollment(
+      where: { userId: { _neq: $buyerId }, Order: { userId: { _eq: $buyerId }, created_at: { _gt: $since } } }
+    ) {
+      User {
+        email
+      }
+    }
+    recentMail: MailLog(where: $mailWhere) {
+      to
     }
   }
 `;
@@ -429,6 +452,38 @@ async function stripeLineItem(stripe, item, option, courseTitle, taxRateId, logg
 }
 
 /**
+ * Whether an Order would let this account put too many people into Orders, or mail one address
+ * too often, within the throttle window (#2337, like GUEST_THROTTLE for the guest forms).
+ *
+ * People are counted by address and once each, so trying again with the same people is not more
+ * people. The refusal is plain rather than a fake success, as a buyer must learn that nothing was
+ * bought; it does not say which address or which limit, so it tells little about an address.
+ */
+async function ticketOrderThrottled(client, logger, { buyerId, courseId, order, ticket, now }) {
+  const others = order.people.filter((_, index) => !(order.buyerAttends && index === 0));
+  if (others.length === 0) return false;
+  const since = new Date(now.getTime() - THROTTLE_WINDOW_MS).toISOString();
+  const emails = [...new Set(others.map((person) => person.email))];
+  const { recentOthers = [], recentMail = [] } = await client.request(COUNT_RECENT_TICKET_ORDER_ACTIVITY, {
+    buyerId,
+    since,
+    mailWhere: { created_at: { _gt: since }, _or: emails.map((email) => ({ to: { _ilike: escapeLikePattern(email) } })) },
+  });
+
+  const people = new Set([...recentOthers.map((e) => normalizeEmail(e.User?.email)), ...emails]);
+  // A course that allows bigger Orders still gets one full Order through.
+  const peopleLimit = Math.max(TICKET_ORDER_THROTTLE.othersPerBuyer, ticket.maxPerOrder);
+  const perAddressMail = Math.max(0, ...emails.map((email) => recentMail.filter((m) => normalizeEmail(m.to) === email).length));
+  if (people.size <= peopleLimit && !classifyGuestThrottle({ perAddressMail })) return false;
+
+  logger.warn(
+    `Ticket Order throttled for course ${courseId} ` +
+      `(people=${people.size}/${peopleLimit}, mail to one address=${perAddressMail}/${GUEST_THROTTLE.perAddressMail})`
+  );
+  return true;
+}
+
+/**
  * @param {import('express').Request} req
  * @param {import('winston').Logger} logger
  * @param {{ client?: { request: Function }, stripe?: any, now?: () => Date }} [deps]
@@ -490,6 +545,11 @@ export default async function buyTicket(req, logger, { client: providedClient, s
       const person = order.people[badPersonIndex];
       return refuse(isValidName(person.name) ? 'EMAIL_INVALID' : 'NAME_INVALID', 'A person is not valid', badPersonIndex);
     }
+
+    // Not too many people, nor mail to one address, in an hour, before anyone is looked up or made a
+    // guest. Paid tiers too: their guests are created before payment.
+    const throttled = await ticketOrderThrottled(client, logger, { buyerId, courseId, order, ticket, now: now() });
+    if (throttled) return refuse('TOO_MANY_PEOPLE_RECENTLY', 'Too many people put into Orders, or mailed, lately');
 
     // Who each Ticket is for: the buyer, or the User with the person's email.
     const participantIds = [];

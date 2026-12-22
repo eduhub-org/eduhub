@@ -28,6 +28,7 @@ EduHub integrates with [Stripe](https://stripe.com) to handle course enrollment 
 - Checks the course is on sale and its Ticket passes `publishProblems`, then the Order with the shared Ticket rules (capacity counts paid purchases and open checkouts)
 - Creates an `Order` (OPEN until `expiresAt`, the session's expiry) and the buyer's `CourseEnrollment` (APPLIED, tier with price and VAT at purchase, `termsAcceptedAt`), then the Checkout session from the rules' `lineItems`; metadata carries `orderId`, not `enrollmentId`
 - Several Tickets in one Order (#2337): the browser posts the rules' `Order`; every other person becomes the `User` with their email (account, guest record or new `GUEST`) with an enrollment in the same Order, the buyer may take no place, and one checkout and one invoice cover all. The other people get `TICKET_BOUGHT_FOR_YOU` from `sendEnrollmentEmail` once the Order is CONFIRMED, nothing while it is APPLIED
+- Throttled like the guest forms: at most `TICKET_ORDER_THROTTLE.othersPerBuyer` (30, or the course's `maxPerOrder` if higher) different people (by address) per buyer and hour, and no address with `GUEST_THROTTLE.perAddressMail` (5) mails in the last hour → `TOO_MANY_PEOPLE_RECENTLY`, logged, before any guest is created. Applies to paid tiers too, since guests are created before payment
 - Courses without a Ticket keep `createEnrollmentWithAddons` + `createStripeCheckout`
 
 **`cancelEnrollments/index.js`** and **`enrollmentRefunds/index.js`** (issue #2338, core in `lib/ticketRefunds.js`)

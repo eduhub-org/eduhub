@@ -78,10 +78,19 @@ function createClient({
   openTicketCheckouts = 0,
   usersByEmail = {},
   peopleEnrollments = [],
+  recentOthers = 0,
+  recentMailTo = [],
 } = {}) {
   let guestCount = 0;
   const request = jest.fn(async (document, variables) => {
     switch (operationName(document)) {
+      case 'CountRecentTicketOrderActivity':
+        return {
+          recentOthers: (Array.isArray(recentOthers) ? recentOthers : Array.from({ length: recentOthers }, (_, i) => `old${i}@example.org`)).map(
+            (email) => ({ User: { email } })
+          ),
+          recentMail: recentMailTo.map((to) => ({ to })),
+        };
       case 'FindGuestUsersByEmail': {
         const email = variables.email.replace(/\\(.)/g, '$1');
         return { User: usersByEmail[email] ?? [] };
@@ -969,5 +978,90 @@ describe('buyTicket: several Tickets in one Order', () => {
 
     expect(result).toMatchObject({ success: false, messageKey: 'INVALID_INPUT' });
     expect(client.request).not.toHaveBeenCalled();
+  });
+});
+
+// The guest forms are throttled (GUEST_THROTTLE); an Order must not be the way around that: any
+// account could otherwise make EduHub mail, or register as guests, people of its choosing.
+describe('buyTicket: throttling the people put into Orders', () => {
+  const person = (fields = {}) => ({ tierId: '1', addonIds: [], answers: {}, name: '', email: '', ...fields });
+  const others = (count) =>
+    Array.from({ length: count }, (_, i) => person({ name: `Person ${i}`, email: `p${i}@example.org` }));
+  const orderOf = (people, buyerAttends = true) => ({ buyerAttends, people });
+
+  beforeEach(() => logger.warn.mockClear());
+
+  it('counts the other people this account put into Orders, and the mail to each address, in the last hour', async () => {
+    const client = createClient();
+
+    const result = await buy({ order: orderOf([person(), ...others(2)]) }, { client });
+
+    expect(result.success).toBe(true);
+    const [variables] = variablesOf(client, 'CountRecentTicketOrderActivity');
+    expect(variables.buyerId).toBe(BUYER_ID);
+    expect(new Date(variables.since)).toEqual(new Date(NOW.getTime() - 60 * 60 * 1000));
+    expect(variables.mailWhere).toEqual({
+      created_at: { _gt: variables.since },
+      _or: [{ to: { _ilike: 'p0@example.org' } }, { to: { _ilike: 'p1@example.org' } }],
+    });
+  });
+
+  it.each([
+    ['a free tier', 0],
+    ['a paid tier', 4900],
+  ])('refuses an account that put too many people into Orders lately, on %s', async (_label, price) => {
+    const client = createClient({
+      courseRow: course({ Ticket: { id: 5, maxPerOrder: 10, TicketOptions: [tier(1, { price })] } }),
+      recentOthers: 28,
+    });
+
+    const result = await buy({ order: orderOf([person(), ...others(3)]) }, { client });
+
+    expect(result).toMatchObject({ success: false, messageKey: 'TOO_MANY_PEOPLE_RECENTLY' });
+    expect(operations(client)).not.toContain('FindGuestUsersByEmail');
+    expect(operations(client)).not.toContain('InsertTicketOrder');
+    expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('Ticket Order throttled'));
+  });
+
+  it('counts the same people once when the buyer tries again', async () => {
+    // A cancelled checkout of the same 29 people: trying again is not 58 people.
+    const same = others(29);
+    const client = createClient({
+      courseRow: course({ Ticket: { id: 5, maxPerOrder: 30, TicketOptions: [tier(1)] } }),
+      recentOthers: same.map((p) => p.email.toUpperCase()),
+    });
+
+    const result = await buy({ order: orderOf([person(), ...same]) }, { client });
+
+    expect(result.success).toBe(true);
+  });
+
+  it('lets one full Order through even when the course allows more per Order than the hourly limit', async () => {
+    const client = createClient({
+      courseRow: course({ Ticket: { id: 5, maxPerOrder: 40, TicketOptions: [tier(1)] } }),
+    });
+
+    const result = await buy({ order: orderOf([person(), ...others(39)]) }, { client });
+
+    expect(result.success).toBe(true);
+  });
+
+  it('refuses an address that has had a lot of mail from EduHub lately, whoever sent it', async () => {
+    const client = createClient({ recentMailTo: Array(5).fill('P1@Example.org') });
+
+    const result = await buy({ order: orderOf([person(), ...others(2)]) }, { client });
+
+    expect(result).toMatchObject({ success: false, messageKey: 'TOO_MANY_PEOPLE_RECENTLY' });
+    // Which address, or which limit, is not said: that would tell how much mail it got.
+    expect(result.personIndex).toBeUndefined();
+    expect(operations(client)).not.toContain('InsertTicketOrder');
+  });
+
+  it('counts nothing for an Order of the buyer alone', async () => {
+    const client = createClient();
+
+    await buy({}, { client });
+
+    expect(operations(client)).not.toContain('CountRecentTicketOrderActivity');
   });
 });

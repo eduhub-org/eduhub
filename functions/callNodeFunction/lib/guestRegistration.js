@@ -395,6 +395,20 @@ export const GUEST_THROTTLE = {
 };
 
 /**
+ * Hourly ceiling on the different people one account puts into Ticket Orders (buyTicket, #2337).
+ * Each becomes a guest (or is matched to an account) and is mailed once the Order is paid, at
+ * once on a free tier, so an Order would otherwise be a way around GUEST_THROTTLE. Three full
+ * Orders of the default size an hour; a course that allows more per Order still gets one full
+ * Order through. Per address, buyTicket reuses `GUEST_THROTTLE.perAddressMail`.
+ */
+export const TICKET_ORDER_THROTTLE = {
+  othersPerBuyer: 30,
+};
+
+/** The window every throttle here counts over. */
+export const THROTTLE_WINDOW_MS = 60 * 60 * 1000;
+
+/**
  * Matches no row. Hasura treats `{_eq: null}` as "no condition", so counting by
  * a null user id would silently return the unfiltered total; a sentinel that
  * cannot occur (gen_random_uuid never produces the nil UUID) keeps the count

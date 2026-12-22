@@ -60,7 +60,7 @@ On courses where everyone who registers gets a place, you can buy Tickets for ot
 - Places that earlier people in your order chose count for the next person: a ticket type whose last places you already chose reads **None left**.
 - **Your order** lists every person's ticket and extras and the total. You pay once for everyone and get one invoice.
 
-Each other person is registered under their name and email: with their account if they have one, otherwise as a guest without an account. Once the order is paid, they get an email saying that you registered them, with the date and place. If one of them is already registered, checking out tells you who.
+Each other person is registered under their name and email: with their account if they have one, otherwise as a guest without an account. Once the order is paid, they get an email saying that you registered them, with the date and place. If one of them is already registered, checking out tells you who. To prevent misuse, one account can register only a limited number of other people per hour, and one address gets only a limited number of emails from EduHub per hour; if you reach a limit, try again an hour later.
 
 Once the payment is completed your place is confirmed, and your invoice comes by email. With a direct debit your place is confirmed straight away and the invoice is marked paid once the money has been collected. No place is held for you while you choose: only after **Continue to payment** is it kept for you, for about 30 minutes. If you cancel the payment or don't finish it in time, the place goes back on sale and you can buy again from the course page.
 

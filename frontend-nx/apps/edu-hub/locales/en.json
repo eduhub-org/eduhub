@@ -4635,6 +4635,7 @@
       "ALREADY_ENROLLED": "You are already registered.",
       "SOLD_OUT": "Something you chose was sold out just now. Check your choice.",
       "TIER_MISSING": "This ticket type is no longer offered. Choose another one.",
+      "TOO_MANY_PEOPLE_RECENTLY": "Too many registrations in a short time. Please try again in an hour.",
       "PERSON_ALREADY_ENROLLED": "This person is already registered or in someone else's checkout.",
       "TOO_MANY_TICKETS": "Too many tickets for one order.",
       "NAME_MISSING": "Enter the name.",

@@ -4620,6 +4620,7 @@
       "ALREADY_ENROLLED": "Du bist schon angemeldet.",
       "SOLD_OUT": "Etwas, das Du gewählt hast, ist gerade ausverkauft. Prüfe Deine Auswahl.",
       "TIER_MISSING": "Diese Ticketart wird nicht mehr angeboten. Wähle eine andere.",
+      "TOO_MANY_PEOPLE_RECENTLY": "Zu viele Anmeldungen in kurzer Zeit. Bitte versuche es in einer Stunde noch einmal.",
       "PERSON_ALREADY_ENROLLED": "Diese Person ist schon angemeldet oder steckt in der Bezahlung von jemand anderem.",
       "TOO_MANY_TICKETS": "Zu viele Tickets für eine Bestellung.",
       "NAME_MISSING": "Gib den Namen ein.",
