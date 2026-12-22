@@ -2662,7 +2662,12 @@
       "delete_tier_bought": "This ticket type has already been bought, so it can't be deleted any more.",
       "ready_to_publish": "Ready to publish",
       "template_ready": "The template is complete",
-      "template_note": "Courses and events of this program get a copy of this template once, when they are set to direct registration and have no Ticket yet. Changes here don't change Tickets already copied.",
+      "template_problems_heading": "{count, plural, one {One thing} other {# things}} to fix in the template",
+      "template_note": {
+        "other": "This program's offerings get a copy of this template once, when they are set to direct registration and have no Ticket yet. Changes here don't change Tickets already copied.",
+        "courses": "This program's courses get a copy of this template once, when they are set to direct registration and have no Ticket yet. Changes here don't change Tickets already copied.",
+        "events": "This program's events get a copy of this template once, when they are set to direct registration and have no Ticket yet. Changes here don't change Tickets already copied."
+      },
       "problems_heading": "{count, plural, one {One thing} other {# things}} to fix before publishing",
       "problems": {
         "noTier": "Add at least one ticket type.",
@@ -2826,7 +2831,7 @@
     },
     "ticket_template": {
       "title": "Ticket template",
-      "help_text": "Ticket types, extras and questions that new courses and events of this program start with. Edit the Ticket afterwards on the course's Ticket tab."
+      "help_text": "Ticket types, extras and questions that courses and events of this program get as their Ticket when they are set to direct registration. Edit the Ticket afterwards on the course's Ticket tab."
     },
     "add_program_button": "Add Program",
     "bulk_action": {

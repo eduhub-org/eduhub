@@ -133,10 +133,10 @@ export const TicketSetup: FC<TicketSetupProps> = (props) => {
           problems={problems}
           options={options}
           questions={props.questions ?? []}
-          readyText={t(props.template ? 'template_ready' : 'ready_to_publish')}
+          template={props.template}
         />
         {props.template ? (
-          <p className="text-sm text-label-secondary">{t('template_note')}</p>
+          <TemplateNote programType={props.programType} />
         ) : (
           <PublishArea
             programType={props.programType}
@@ -304,13 +304,14 @@ const Checklist: FC<{
   problems: Problem[];
   options: TicketOptionRow[];
   questions: QuestionDraft[];
-  readyText: string;
-}> = ({ problems, options, questions, readyText }) => {
+  /** A template is never published, so the list speaks of the template instead. */
+  template?: boolean;
+}> = ({ problems, options, questions, template }) => {
   const t = useTranslations('manageCourse.ticket');
   if (problems.length === 0) {
     return (
       <p className="flex items-center gap-2 rounded border border-brand p-3 text-sm">
-        <MdCheckCircle className="text-brand" /> {readyText}
+        <MdCheckCircle className="text-brand" /> {t(template ? 'template_ready' : 'ready_to_publish')}
       </p>
     );
   }
@@ -325,7 +326,9 @@ const Checklist: FC<{
   };
   return (
     <div className="rounded border border-warning p-3 text-sm" role="status">
-      <p className="font-semibold">{t('problems_heading', { count: problems.length })}</p>
+      <p className="font-semibold">
+        {t(template ? 'template_problems_heading' : 'problems_heading', { count: problems.length })}
+      </p>
       <ul className="mt-1 list-disc pl-5">
         {problems.map((problem, i) => (
           <li key={i}>{describe(problem)}</li>
@@ -333,6 +336,12 @@ const Checklist: FC<{
       </ul>
     </div>
   );
+};
+
+/** Where a Program's Ticket Template goes (#2340), worded for the program's type. */
+const TemplateNote: FC<{ programType?: string | null }> = ({ programType }) => {
+  const t = useProgramTypeTranslations('manageCourse.ticket', programType);
+  return <p className="text-sm text-label-secondary">{t('template_note')}</p>;
 };
 
 const PublishArea: FC<{

@@ -88,15 +88,18 @@ END;
 $$;
 
 -- A course gets the template when its registration type becomes direct
--- (DIRECT_*, the types that sell Tickets) from something else, or when it is
--- created with one.
+-- (DIRECT_*, the types that sell Tickets) from something else, when it is
+-- created with one, or when a direct course moves to another program. The
+-- copy itself skips courses that already have a Ticket.
 CREATE FUNCTION "public"."course_copy_ticket_template"()
 RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
   IF COALESCE(NEW."registrationType", '') LIKE 'DIRECT%'
-     AND (TG_OP = 'INSERT' OR COALESCE(OLD."registrationType", '') NOT LIKE 'DIRECT%')
-     AND NEW."programId" IS NOT NULL THEN
+     AND NEW."programId" IS NOT NULL
+     AND (TG_OP = 'INSERT'
+          OR COALESCE(OLD."registrationType", '') NOT LIKE 'DIRECT%'
+          OR OLD."programId" IS DISTINCT FROM NEW."programId") THEN
     PERFORM "public"."copy_program_ticket_template"(NEW."id", NEW."programId");
   END IF;
   RETURN NULL;
@@ -104,6 +107,6 @@ END;
 $$;
 
 CREATE TRIGGER "course_copy_ticket_template"
-AFTER INSERT OR UPDATE OF "registrationType" ON "public"."Course"
+AFTER INSERT OR UPDATE OF "registrationType", "programId" ON "public"."Course"
 FOR EACH ROW
 EXECUTE PROCEDURE "public"."course_copy_ticket_template"();

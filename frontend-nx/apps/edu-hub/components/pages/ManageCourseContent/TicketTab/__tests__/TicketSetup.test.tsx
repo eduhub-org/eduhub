@@ -381,6 +381,7 @@ describe('TicketSetup as a Program\'s Ticket Template (#2340)', () => {
     setup({ template: true, tiers: [] });
 
     expect(screen.getByText('problems.noTier:{"number":0,"name":""}')).toBeInTheDocument();
+    expect(screen.getByText('template_problems_heading:{"count":1}')).toBeInTheDocument();
   });
 
   it('shows no sold or in-checkout counts, since a template sells nothing', () => {
