@@ -49,7 +49,13 @@ export function getTemplateCategory(templateType?: string): string {
   const cancellationRequestTemplates = ['CANCELLATION_REQUEST_ORGANIZER', 'CANCELLATION_REQUEST_CONFIRMATION'];
   // Ticket refunds and cancellations (#2338): [User:*] is the organizer or the buyer, the Ticket's
   // holder and the money have their own [Refund:*] placeholders.
-  const refundTemplates = ['REFUND_FAILED_ORGANIZER', 'TICKET_CANCELLED_BUYER_NOTICE', 'CREDIT_NOTE_ISSUED'];
+  const refundTemplates = [
+    'REFUND_FAILED_ORGANIZER',
+    'TICKET_CANCELLED_BUYER_NOTICE',
+    'CREDIT_NOTE_ISSUED',
+    'CREDIT_NOTE_FAILED_ORGANIZER',
+    'TICKET_HOLDER_DELETED_ORGANIZER',
+  ];
   // StuJo job board mails address employers, not participants, so none of the
   // enrollment placeholders apply to them.
   const jobPostingTemplates = [

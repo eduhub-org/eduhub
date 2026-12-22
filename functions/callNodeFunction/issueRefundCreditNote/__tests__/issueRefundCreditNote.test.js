@@ -36,6 +36,13 @@ function createClient(row) {
         return { CourseEnrollment: [row] };
       case 'RecordRefundCreditNote':
         return { update_Refund: { affected_rows: 1 } };
+      case 'GetFailedRefundDetails':
+        return {
+          Refund_by_pk: {
+            id: 501, amount: 5900, currency: 'EUR', CourseEnrollment: { User: row.User },
+            Order: { User: BUYER, Course: { id: 42, title: 'Design Thinking', CourseInstructors: [{ User: { id: 'i', firstName: 'Ines', email: 'ines@example.com' } }] } },
+          },
+        };
       case 'GetEmailTemplate':
         return { MailTemplate: [{ subject: 'Gutschrift [CreditNote:Number]', content: '<p>[User:FirstName]: [Refund:Amount] for [Refund:ParticipantName], [CreditNote:PdfUrl]</p>', from: 'noreply@example.com' }] };
       case 'InsertMailLog':
@@ -135,5 +142,32 @@ describe('issueRefundCreditNote', () => {
     const stripe = createStripe();
     expect((await issueRefundCreditNote(event('PENDING', 'SUCCEEDED'), logger, { client, stripe })).messageKey).toBe('NO_ACTION_NEEDED');
     expect(stripe.creditNotes.create).not.toHaveBeenCalled();
+  });
+
+  describe('when Stripe refuses the credit note', () => {
+    const failing = () => {
+      const stripe = createStripe();
+      stripe.creditNotes.create.mockRejectedValue(new Error('Stripe is down'));
+      return stripe;
+    };
+    const delivery = (current_retry) => {
+      const ev = event('PENDING', 'SUCCEEDED');
+      return { body: { ...ev.body, delivery_info: { current_retry, max_retries: 24 } } };
+    };
+
+    it('asks Hasura to try again and mails nobody yet', async () => {
+      const { client, mails } = createClient(enrollment());
+      const result = await issueRefundCreditNote(delivery(23), logger, { client, stripe: failing() });
+      expect(result).toMatchObject({ success: false, retryable: true, messageKey: 'CREDIT_NOTE_FAILED' });
+      expect(mails).toEqual([]);
+    });
+
+    it('mails the organizers when the last try fails too', async () => {
+      const { client, mails } = createClient(enrollment());
+      await issueRefundCreditNote(delivery(24), logger, { client, stripe: failing() });
+      expect(mails.map((m) => m.to)).toEqual(['ines@example.com']);
+      const template = client.request.mock.calls.find(([d]) => operationName(d) === 'GetEmailTemplate')[1];
+      expect(Object.values(template)).toContain('CREDIT_NOTE_FAILED_ORGANIZER');
+    });
   });
 });

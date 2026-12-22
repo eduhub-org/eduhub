@@ -8,6 +8,7 @@ import { deactivateMatrixUser, getMatrixDeactivationConfig, toMatrixUserId } fro
 import { http } from '../lib/http.js';
 import path from 'node:path';
 import { GET_DELETION_DATA, ERASE_PERSONAL_DATA, getErasureVariables } from './personalData.js';
+import { notifyOrganizersOfErasedTickets, paidTicketsHeld } from '../lib/erasedTicketNotice.js';
 import * as appConfig from '../lib/config.js';
 
 // Stay below the 180 s action/function limit, so the caller gets the retryable
@@ -128,7 +129,11 @@ async function eraseAccount(req, logger, userId) {
     // One Hasura mutation is one database transaction. Keep anonymous historical
     // rows and financial documents, but remove personal fields and access grants.
     checkpoint();
+    const client = { request: query };
+    const paidTickets = await paidTicketsHeld(client, logger, userId);
     await query(ERASE_PERSONAL_DATA, getErasureVariables(data, userId));
+    // Right after the erasure: a retry of a later step finds the Tickets cancelled already.
+    await notifyOrganizersOfErasedTickets(client, logger, userId, paidTickets);
     result.steps.user_data_anonymization = true;
     result.steps.motivation_letter_anonymization = true;
 

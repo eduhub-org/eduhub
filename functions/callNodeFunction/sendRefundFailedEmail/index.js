@@ -76,6 +76,45 @@ const GET_REFUND_DETAILS = gql`
 `;
 
 /**
+ * Mails `templateType` about a refund to every organizer of its course.
+ * @returns {Promise<number | null>} mails queued, or null when the refund does not exist
+ */
+export async function mailOrganizersAboutRefund({ client, logger, refundId, templateType }) {
+  const { Refund_by_pk: refund } = await client.request(GET_REFUND_DETAILS, { refundId });
+  const course = refund?.Order?.Course;
+  if (!course) return null;
+
+  const buyer = refund.Order.User;
+  const details = {
+    buyerName: personName(buyer),
+    buyerEmail: buyer?.email ?? '',
+    // A released Order's refund pays back the whole checkout, nobody's Ticket in particular.
+    participantName: refund.CourseEnrollment ? personName(refund.CourseEnrollment.User) : personName(buyer),
+    amount: formatRefundAmount(refund.amount, refund.currency),
+    failureReason: refund.failureMessage || '-',
+    manageLink: `${config.frontendUrl()}/manage/course/${course.id}`,
+  };
+
+  let queued = 0;
+  for (const organizer of collectOrganizerRecipients(course, null)) {
+    const result = await queueEmail({
+      templateType,
+      variableReplacer: createRefundVariableReplacer(organizer, course, details),
+      recipientEmail: organizer.email,
+      courseId: course.id,
+      // One event, several organizers: the template's own copies go out once.
+      includeTemplateCopies: queued === 0,
+      client,
+      logger,
+    });
+    if (result.success) queued += 1;
+    else logger.error('Could not queue a refund mail to an organizer', { refundId: refund.id, recipientUserId: organizer.id, error: result.error });
+  }
+  if (queued === 0) logger.error('No organizer could be mailed about a Ticket refund', { refundId: refund.id, templateType, courseId: course.id });
+  return queued;
+}
+
+/**
  * @param {import('express').Request} req
  * @param {import('winston').Logger} logger
  * @param {{ client?: { request: Function } }} [deps]
@@ -90,37 +129,8 @@ export default async function sendRefundFailedEmail(req, logger, { client: provi
 
   try {
     const client = providedClient ?? createHasuraClient();
-    const { Refund_by_pk: refund } = await client.request(GET_REFUND_DETAILS, { refundId: data.new.id });
-    const course = refund?.Order?.Course;
-    if (!course) return { success: false, messageKey: 'REFUND_NOT_FOUND', error: `Refund ${data.new.id} not found` };
-
-    const buyer = refund.Order.User;
-    const details = {
-      buyerName: personName(buyer),
-      buyerEmail: buyer?.email ?? '',
-      // A released Order's refund pays back the whole checkout, nobody's Ticket in particular.
-      participantName: refund.CourseEnrollment ? personName(refund.CourseEnrollment.User) : personName(buyer),
-      amount: formatRefundAmount(refund.amount, refund.currency),
-      failureReason: refund.failureMessage || '-',
-      manageLink: `${config.frontendUrl()}/manage/course/${course.id}`,
-    };
-
-    let queued = 0;
-    for (const organizer of collectOrganizerRecipients(course, null)) {
-      const result = await queueEmail({
-        templateType: 'REFUND_FAILED_ORGANIZER',
-        variableReplacer: createRefundVariableReplacer(organizer, course, details),
-        recipientEmail: organizer.email,
-        courseId: course.id,
-        // One event, several organizers: the template's own copies go out once.
-        includeTemplateCopies: queued === 0,
-        client,
-        logger,
-      });
-      if (result.success) queued += 1;
-      else logger.error('Could not queue the failed refund mail', { refundId: refund.id, recipientUserId: organizer.id, error: result.error });
-    }
-    if (queued === 0) logger.error('A Ticket refund failed and no organizer could be mailed', { refundId: refund.id, courseId: course.id });
+    const queued = await mailOrganizersAboutRefund({ client, logger, refundId: data.new.id, templateType: 'REFUND_FAILED_ORGANIZER' });
+    if (queued === null) return { success: false, messageKey: 'REFUND_NOT_FOUND', error: `Refund ${data.new.id} not found` };
     return { success: true, messageKey: 'EMAIL_QUEUED_SUCCESS', queued };
   } catch (error) {
     logger.error(`Could not mail the organizers about a failed refund: ${error.message}`, { refundId: data.new.id });

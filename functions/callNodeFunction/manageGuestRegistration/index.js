@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { gql } from 'graphql-request';
 import { verifyManageToken } from '../lib/guestRegistration.js';
 import { createHasuraClient } from '../lib/hasura.js';
+import { notifyOrganizersOfErasedTickets, paidTicketsHeld } from '../lib/erasedTicketNotice.js';
 
 /**
  * Token-authenticated self-service for guests.
@@ -287,6 +288,7 @@ export default async function manageGuestRegistration(req, logger, { client: pro
       // below, so it queues nothing usable -- and sendEnrollmentEmail now skips
       // anonymized recipients outright. Someone who asked to be forgotten should
       // not be mailed on the way out anyway.
+      const paidTickets = await paidTicketsHeld(client, logger, userId);
       const cancelled = await client.request(CANCEL_ALL_ENROLLMENTS, { userId });
       logger.info(
         `Cancelled ${cancelled?.update_CourseEnrollment?.affected_rows ?? 0} ` +
@@ -303,6 +305,8 @@ export default async function manageGuestRegistration(req, logger, { client: pro
 
       await client.request(ANONYMIZE_GUEST, { userId, email: anonymizedEmail() });
       await client.request(DELETE_TOKENS, { userId });
+
+      await notifyOrganizersOfErasedTickets(client, logger, userId, paidTickets);
 
       logger.info(`Guest data erased on self-service request for user ${userId}`);
 
