@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { jest } from '@jest/globals';
 
 const { default: refundOwedTicket } = await import('../index.js');
@@ -57,9 +58,12 @@ function createStripe({ made = [], createError = null } = {}) {
   };
 }
 
-const event = (oldStatus = 'OWED', newStatus = 'REQUESTED') => ({
-  body: { event: { op: 'UPDATE', data: { old: { id: 501, status: oldStatus }, new: { id: 501, status: newStatus } } } },
+const event = (oldStatus = 'OWED', newStatus = 'REQUESTED', retry = 0) => ({
+  body: { delivery_info: { current_retry: retry, max_retries: 12 }, event: { op: 'UPDATE', data: { old: { id: 501, status: oldStatus }, new: { id: 501, status: newStatus } } } },
 });
+
+/** How Stripe says no, as opposed to not answering. */
+const refusal = (message) => Object.assign(new Error(message), { type: 'StripeInvalidRequestError' });
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -105,10 +109,43 @@ describe('refundOwedTicket', () => {
 
   it('records a refund Stripe refuses as FAILED', async () => {
     const { client, state } = createClient(owedRefund());
-    const result = await refundOwedTicket(event(), logger, { client, stripe: createStripe({ createError: new Error('charge_disputed') }) });
+    const result = await refundOwedTicket(event(), logger, { client, stripe: createStripe({ createError: refusal('charge_disputed') }) });
     expect(result).toMatchObject({ success: false, messageKey: 'REFUND_FAILED' });
     expect(result.retryable).toBeFalsy();
     expect(state).toMatchObject({ refund: { status: 'FAILED', failureMessage: 'charge_disputed' }, invoiceRefunded: false });
+  });
+
+  it('stays due while Stripe cannot be reached, and is made at the next delivery', async () => {
+    const { client, state } = createClient(owedRefund());
+    const down = createStripe({ createError: Object.assign(new Error('ECONNRESET'), { type: 'StripeConnectionError' }) });
+    expect(await refundOwedTicket(event(), logger, { client, stripe: down })).toMatchObject({ success: false, retryable: true });
+    expect(state.refund.status).toBe('REQUESTED');
+
+    expect((await refundOwedTicket(event('OWED', 'REQUESTED', 1), logger, { client, stripe: createStripe() })).messageKey).toBe('REFUND_MADE');
+  });
+
+  it('is FAILED when Stripe cannot be reached at the last delivery either', async () => {
+    const { client, state } = createClient(owedRefund());
+    const down = createStripe({ createError: new Error('ECONNRESET') });
+    await refundOwedTicket(event('OWED', 'REQUESTED', 12), logger, { client, stripe: down });
+    expect(state.refund).toMatchObject({ status: 'FAILED', failureMessage: 'ECONNRESET' });
+  });
+
+  it('keeps a refund Stripe made but Hasura did not record, and records it at the next delivery', async () => {
+    const { client, state } = createClient(owedRefund());
+    const stripe = createStripe();
+    const answer = client.request.getMockImplementation();
+    client.request.mockImplementation(async (document, variables) => {
+      if (operationName(document) === 'RecordStripeRefund') throw new Error('timeout');
+      return answer(document, variables);
+    });
+    expect(await refundOwedTicket(event(), logger, { client, stripe })).toMatchObject({ retryable: true });
+    expect(state.refund.status).toBe('REQUESTED');
+
+    client.request.mockImplementation(answer);
+    await refundOwedTicket(event('OWED', 'REQUESTED', 1), logger, { client, stripe });
+    expect(stripe.refunds.create).toHaveBeenCalledTimes(1);
+    expect(state.refund).toMatchObject({ status: 'PENDING', stripeRefundId: 're_1' });
   });
 
   it('asks Hasura to try again when nothing could be read or recorded', async () => {
@@ -133,4 +170,10 @@ describe('refundOwedTicket', () => {
     expect((await refundOwedTicket(ev, logger, { client, stripe })).messageKey).toBe('NO_ACTION_NEEDED');
     expect(stripe.refunds.create).not.toHaveBeenCalled();
   });
+});
+
+// Whichever comes second, the decline or the money, settles the refund: with one rule.
+it('settles owed refunds as the Stripe webhook does', () => {
+  const mutationIn = (path) => readFileSync(new URL(path, import.meta.url), 'utf8').match(/mutation SettleOwedRefunds[\s\S]*?`/)[0];
+  expect(mutationIn('../../lib/ticketRefunds.js')).toBe(mutationIn('../../../../frontend-nx/apps/edu-hub/lib/stripeTicketOrder.ts'));
 });

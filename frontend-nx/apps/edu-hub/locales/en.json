@@ -1734,7 +1734,7 @@
       "refund_tickets": "Refund {count, plural, one {the paid Ticket} other {the # paid Tickets}} ({amount})",
       "refund_tickets_hint": "The money goes back to the original payment method, and a credit note is issued for it. Cancellation fees are not computed: under the cancellation terms you decide how much to refund. Lower an amount to keep the rest as a fee.",
       "refund_undecided": "{count, plural, one {One application has} other {# applications have}} not been accepted yet and {count, plural, one {is} other {are}} always refunded in full ({amount}).",
-      "refund_undecided_not_collected": "{count, plural, one {One of them was} other {# of them were}} paid by direct debit, and the money hasn't arrived yet. The cancellation takes effect at once; the refund follows by itself when the money arrives.",
+      "refund_undecided_not_collected": "{count, plural, one {An application that has not been accepted was} other {# applications that have not been accepted were}} paid by direct debit, and the money hasn't arrived yet. The cancellation takes effect at once; the refund follows by itself when the money arrives.",
       "refund_amount_label": "Refund for {name}",
       "refund_amount_of": "of {amount}",
       "refund_amount_invalid": "Enter an amount from 0 to {amount}.",

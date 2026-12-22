@@ -57,6 +57,7 @@ function createClient({ rows, instructor = true, changedIds, refundRowIds = [501
           update_CourseEnrollment: {
             returning: (changedIds ?? variables.enrollmentIds).filter((id) => variables.enrollmentIds.includes(id)).map((id) => ({ id })),
           },
+          insert_Refund: { returning: variables.owed.map(({ orderId, courseEnrollmentId, amount }) => ({ orderId, courseEnrollmentId, amount })) },
         };
       case 'UpsertTicketRefund':
         return { insert_Refund: { returning: [{ id: ids.shift() }] } };
@@ -474,7 +475,10 @@ describe('applications with payment (#2364)', () => {
         owedRefundTotal: 5900,
         messageKey: null,
       });
-      expect(calls(client, 'UpsertTicketRefund')).toEqual([
+      // In the same write as the status: neither can happen without the other.
+      const [write] = calls(client, 'CancelEnrollmentsWithRefund');
+      expect(write).toMatchObject({ enrollmentIds: [201], status, owedOrderIds: [1], owedEnrollmentIds: [201] });
+      expect(write.owed).toEqual([
         {
           orderId: 1,
           courseEnrollmentId: 201,
@@ -486,7 +490,6 @@ describe('applications with payment (#2364)', () => {
           ],
           createdById: ORGANIZER_ID,
           status: 'OWED',
-          from: ['OWED'],
         },
       ]);
       expect(stripe.refunds.create).not.toHaveBeenCalled();
@@ -510,14 +513,15 @@ describe('applications with payment (#2364)', () => {
       const client = createClient({ rows: [applicant(201, { Order: collecting(201) })], changedIds: [] });
       const result = await cancelEnrollments(request({ enrollmentIds: [201], status: 'REJECTED' }), logger, { client, stripe: createStripe() });
       expect(result).toEqual(expect.objectContaining({ changedCount: 0, owedRefundCount: 0 }));
-      expect(calls(client, 'UpsertTicketRefund')).toEqual([]);
+      // Nor asks whether anything is due; the write itself drops the row again.
+      expect(calls(client, 'SettleOwedRefunds')).toEqual([]);
     });
 
     it('owes nothing to an accepted person cancelled without a refund', async () => {
       const client = createClient({ rows: [applicant(201, { status: 'CONFIRMED', Order: collecting(201) })] });
       const result = await cancelEnrollments(request({ enrollmentIds: [201], refund: false }), logger, { client, stripe: createStripe() });
       expect(result).toEqual(expect.objectContaining({ changedCount: 1, owedRefundCount: 0 }));
-      expect(calls(client, 'UpsertTicketRefund')).toEqual([]);
+      expect(calls(client, 'CancelEnrollmentsWithRefund')[0].owed).toEqual([]);
     });
 
     it('still refuses to refund an accepted person before the money is in', async () => {
@@ -527,19 +531,15 @@ describe('applications with payment (#2364)', () => {
       expect(calls(client, 'CancelEnrollmentsWithRefund')).toEqual([]);
     });
 
-    it('tells that a refund could not be recorded, and records it when the person is declined again', async () => {
+    it('ends nobody when the owed refund cannot be recorded with it', async () => {
       const client = createClient({ rows: [applicant(201, { Order: collecting(201) })] });
       const answer = client.request.getMockImplementation();
       client.request.mockImplementation(async (document, variables, headers) => {
-        if (operationName(document) === 'UpsertTicketRefund') throw new Error('timeout');
+        if (operationName(document) === 'CancelEnrollmentsWithRefund') throw new Error('timeout');
         return answer(document, variables, headers);
       });
       const failed = await cancelEnrollments(request({ enrollmentIds: [201], status: 'REJECTED' }), logger, { client, stripe: createStripe() });
-      expect(failed).toEqual(expect.objectContaining({ changedCount: 1, failedRefundCount: 1, owedRefundCount: 0, messageKey: 'REFUND_FAILED' }));
-
-      const again = createClient({ rows: [applicant(201, { status: 'REJECTED', Order: collecting(201) })] });
-      const result = await cancelEnrollments(request({ enrollmentIds: [201], status: 'REJECTED' }), logger, { client: again, stripe: createStripe() });
-      expect(result).toEqual(expect.objectContaining({ changedCount: 0, owedRefundCount: 1 }));
+      expect(failed).toEqual(expect.objectContaining({ success: false, messageKey: 'CANCELLATION_ERROR' }));
     });
 
     it('leaves a refund alone that is owed already, and never lets it be lowered', async () => {

@@ -1,15 +1,14 @@
 import Stripe from 'stripe';
-import { gql } from 'graphql-request';
 
 import {
   CANCEL_FROM,
   DECLINE_FROM,
   GET_ENROLLMENTS_FOR_REFUND,
   callerOf,
+  endEnrollments,
   isUnpaidApplication,
   issueMissingCreditNotes,
   organizerRefusal,
-  recordOwedRefunds,
   refundAwaitingCreditNote,
   refundPlanOf,
   refundTickets,
@@ -51,24 +50,6 @@ const FROM_BY_STATUS = { CANCELLED: CANCEL_FROM, REJECTED: DECLINE_FROM };
 
 const isRefundAmount = (entry) =>
   Number.isInteger(entry?.enrollmentId) && Number.isInteger(entry?.amount) && entry.amount >= 0;
-
-const SET_ENROLLMENT_STATUS = gql`
-  mutation CancelEnrollmentsWithRefund(
-    $courseId: Int!
-    $enrollmentIds: [Int!]!
-    $from: [CourseEnrollmentStatus_enum!]!
-    $status: CourseEnrollmentStatus_enum!
-  ) {
-    update_CourseEnrollment(
-      where: { id: { _in: $enrollmentIds }, courseId: { _eq: $courseId }, status: { _in: $from } }
-      _set: { status: $status }
-    ) {
-      returning {
-        id
-      }
-    }
-  }
-`;
 
 /**
  * @param {import('express').Request} req
@@ -132,16 +113,17 @@ export default async function cancelEnrollments(req, logger, { client: providedC
       stripe = new Stripe(stripeSecretKey, { timeout: 10000 });
     }
 
-    let changedIds = [];
-    if (toChange.length > 0) {
-      const { update_CourseEnrollment } = await client.request(
-        SET_ENROLLMENT_STATUS,
-        { courseId, enrollmentIds: toChange.map((row) => row.id), from, status },
-        // Admin secret plus the organizer as the session user: the mail trigger sees who it was.
-        { 'x-hasura-user-id': caller.userId, 'x-hasura-refunds-ticket': 'true' }
-      );
-      changedIds = (update_CourseEnrollment?.returning ?? []).map((row) => row.id);
-    }
+    // Admin secret plus the organizer as the session user: the mail trigger sees who it was.
+    const { changedIds, ...owed } = await endEnrollments({
+      client,
+      logger,
+      courseId,
+      enrollmentIds: toChange.map((row) => row.id),
+      from,
+      status,
+      owing: toRefund.filter((row) => isOwedLater(plans.get(row.id))),
+      userId: caller.userId,
+    });
 
     // A row that moved on between reading and writing is not refunded.
     const settled = new Set([...changedIds, ...rows.filter((row) => row.status === status).map((row) => row.id)]);
@@ -149,13 +131,7 @@ export default async function cancelEnrollments(req, logger, { client: providedC
     const refunds = refundable.length
       ? await refundTickets({ client, stripe, logger, enrollments: refundable, createdById: caller.userId, amounts: chosenAmounts })
       : { refundedCount: 0, refundTotal: 0, failedRefundCount: 0 };
-    const owed = await recordOwedRefunds({
-      client,
-      logger,
-      enrollments: toRefund.filter((row) => settled.has(row.id) && isOwedLater(plans.get(row.id))),
-      createdById: caller.userId,
-    });
-    const outcome = { ...refunds, ...owed, failedRefundCount: refunds.failedRefundCount + owed.failedRefundCount };
+    const outcome = { ...refunds, ...owed };
     if (stripe) {
       const earlier = rows.filter((row) => settled.has(row.id) && !refundable.includes(row));
       await issueMissingCreditNotes({ client, stripe, logger, enrollments: earlier });

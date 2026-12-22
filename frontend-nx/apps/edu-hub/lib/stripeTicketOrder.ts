@@ -166,7 +166,7 @@ const SET_TICKET_ORDER_INVOICE_STATUS = gql`
 
 // Refunds owed on these Orders: due once the invoice is paid, dropped once the debit bounced. Its own
 // request, after the one that recorded the payment: a decline at the same moment writes its refund
-// first and then checks the payment (recordOwedRefunds in the node functions' lib/ticketRefunds.js,
+// first and then checks the payment (endEnrollments in the node functions' lib/ticketRefunds.js,
 // keep in step), so one of the two always sees the other.
 const SETTLE_OWED_REFUNDS = gql`
   mutation SettleOwedRefunds($orderIds: [Int!]!) {

@@ -881,6 +881,34 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     [acceptedNotices, dialogBulkAction, qResult, showBulkNotice]
   );
 
+  /** What was paid back, and what follows once its direct debit is collected. */
+  const refundNotices = useCallback(
+    (result: Pick<
+        CancelEnrollments_cancelEnrollments,
+        'refundedCount' | 'refundTotal' | 'owedRefundCount' | 'owedRefundTotal'
+      >) => {
+      const notices: string[] = [];
+      if (result.refundedCount) {
+        notices.push(
+          t('bulk_actions.tickets_refunded', {
+            count: result.refundedCount,
+            amount: formatCents(result.refundTotal ?? 0, locale),
+          })
+        );
+      }
+      if (result.owedRefundCount) {
+        notices.push(
+          t('bulk_actions.refunds_follow', {
+            count: result.owedRefundCount,
+            amount: formatCents(result.owedRefundTotal ?? 0, locale),
+          })
+        );
+      }
+      return notices;
+    },
+    [locale, t]
+  );
+
   // Declining applicants with a full refund: the ids waiting for confirmation (row or selection),
   // null while no dialog is open, and the dialog that decides on everyone rated green or red.
   const [declineEnrollmentIds, setDeclineEnrollmentIds] = useState<number[] | null>(null);
@@ -912,22 +940,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
           })
         );
       }
-      if (result.refundedCount > 0) {
-        notices.push(
-          t('bulk_actions.tickets_refunded', {
-            count: result.refundedCount,
-            amount: formatCents(result.refundTotal, locale),
-          })
-        );
-      }
-      if (result.owedRefundCount > 0) {
-        notices.push(
-          t('bulk_actions.refunds_follow', {
-            count: result.owedRefundCount,
-            amount: formatCents(result.owedRefundTotal, locale),
-          })
-        );
-      }
+      notices.push(...refundNotices(result));
       if (result.leftAlone > 0) {
         notices.push(t('bulk_actions.applications_not_declined', { count: result.leftAlone }));
       }
@@ -938,7 +951,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         console.error('ApplicationsTab: refetch after declining applications failed', refetchError);
       }
     },
-    [locale, qResult, showBulkNotice, t, tCommon, templateLabel]
+    [qResult, refundNotices, showBulkNotice, t, tCommon, templateLabel]
   );
 
   const handleApplicationsDeclined = useCallback(
@@ -1014,22 +1027,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
           })
         );
       }
-      if (refundedCount > 0) {
-        notices.push(
-          t('bulk_actions.tickets_refunded', {
-            count: refundedCount,
-            amount: formatCents(result.refundTotal ?? 0, locale),
-          })
-        );
-      }
-      if (owedRefundCount > 0) {
-        notices.push(
-          t('bulk_actions.refunds_follow', {
-            count: owedRefundCount,
-            amount: formatCents(result.owedRefundTotal ?? 0, locale),
-          })
-        );
-      }
+      notices.push(...refundNotices(result));
       showBulkNotice(notices.join(' '), 5000);
       dialogBulkAction.succeed();
       try {
@@ -1038,7 +1036,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         console.error('ApplicationsTab: refetch after cancelling registrations failed', refetchError);
       }
     },
-    [showBulkNotice, t, tCommon, templateLabel, dialogBulkAction, qResult, locale]
+    [showBulkNotice, t, tCommon, templateLabel, dialogBulkAction, qResult, refundNotices]
   );
 
   // Moving one person up from the waitlist on a direct-registration course: confirmed straight away.

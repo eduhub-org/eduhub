@@ -13,6 +13,7 @@ import {
 } from '../../../../queries/__generated__/CancelEnrollments';
 import { EnrollmentRefunds, EnrollmentRefundsVariables } from '../../../../queries/__generated__/EnrollmentRefunds';
 import { EnrollmentCancellationStatus, RefundBlockReason } from '../../../../__generated__/globalTypes';
+import { isRefundedLater } from './useDeclineApplications';
 
 /**
  * Confirms cancelling registrations and, for paid Tickets, whether and how much to refund (issue
@@ -63,7 +64,7 @@ export const CancelRegistrationsDialog: FC<{
   const allPaid = refunds.filter((r) => r.refundable || r.reason === RefundBlockReason.NOT_COLLECTED);
   const undecided = allPaid.filter((r) => r.fullRefundOnly);
   const undecidedTotal = undecided.reduce((sum, r) => sum + r.amount, 0);
-  const undecidedNotCollected = undecided.filter((r) => r.reason === RefundBlockReason.NOT_COLLECTED).length;
+  const undecidedNotCollected = undecided.filter(isRefundedLater).length;
   // Whose refund the organizer decides about.
   const paid = allPaid.filter((r) => !r.fullRefundOnly);
   const paidTotal = paid.reduce((sum, r) => sum + r.amount, 0);

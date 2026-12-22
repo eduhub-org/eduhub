@@ -11,8 +11,9 @@ import * as config from '../lib/config.js';
  * recorded (OWED). Now the money is in and the row is REQUESTED: the refund is made, in full.
  *
  * Safe to repeat: a refund under way is left alone, and one Stripe made before is found by the row's
- * id. One Stripe refuses is recorded FAILED and not tried again by itself; only when nothing could
- * be read or recorded is the event `retryable`.
+ * id. One Stripe refuses is recorded FAILED and not tried again by itself. While Stripe or Hasura
+ * can't be reached the row stays REQUESTED and the event is `retryable`: Hasura delivers it again
+ * for an hour (retry_conf). When the last delivery fails too, the row is FAILED.
  */
 
 /**
@@ -27,6 +28,7 @@ export default async function refundOwedTicket(req, logger, { client: providedCl
   }
 
   const refundId = data.new.id;
+  const { current_retry: retry = 0, max_retries: maxRetries = 0 } = req.body.delivery_info ?? {};
   try {
     let stripe = providedStripe ?? null;
     if (!stripe) {
@@ -35,7 +37,7 @@ export default async function refundOwedTicket(req, logger, { client: providedCl
       stripe = new Stripe(stripeSecretKey, { timeout: 20000 });
     }
     const client = providedClient ?? createHasuraClient();
-    const { outcome, recorded } = await makeRecordedRefund({ client, stripe, logger, refundId });
+    const { outcome, recorded } = await makeRecordedRefund({ client, stripe, logger, refundId, willRetry: retry < maxRetries });
     if (outcome === 'NOT_DUE') return { success: true, messageKey: 'NO_ACTION_NEEDED', message: 'The refund is under way already' };
     if (outcome === 'REFUNDED') return { success: true, messageKey: 'REFUND_MADE' };
     return { success: false, retryable: !recorded, messageKey: 'REFUND_FAILED', error: 'The refund could not be made; see the log' };

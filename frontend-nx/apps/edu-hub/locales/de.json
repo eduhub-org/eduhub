@@ -1716,7 +1716,7 @@
       "refund_tickets": "{count, plural, one {Das bezahlte Ticket} other {Die # bezahlten Tickets}} erstatten ({amount})",
       "refund_tickets_hint": "Das Geld geht an die ursprüngliche Zahlungsart zurück, und dafür wird eine Gutschrift ausgestellt. Stornogebühren werden nicht berechnet: Nach den Stornobedingungen entscheidest du, wie viel du erstattest. Senke einen Betrag, um den Rest als Gebühr zu behalten.",
       "refund_undecided": "{count, plural, one {Eine Bewerbung ist} other {# Bewerbungen sind}} noch nicht angenommen und {count, plural, one {wird} other {werden}} immer vollständig erstattet ({amount}).",
-      "refund_undecided_not_collected": "{count, plural, one {Eine davon wurde} other {# davon wurden}} per Lastschrift bezahlt, und das Geld ist noch nicht da. Die Stornierung gilt sofort; die Erstattung folgt von selbst, sobald das Geld da ist.",
+      "refund_undecided_not_collected": "{count, plural, one {Eine noch nicht angenommene Bewerbung wurde} other {# noch nicht angenommene Bewerbungen wurden}} per Lastschrift bezahlt, und das Geld ist noch nicht da. Die Stornierung gilt sofort; die Erstattung folgt von selbst, sobald das Geld da ist.",
       "refund_amount_label": "Erstattung für {name}",
       "refund_amount_of": "von {amount}",
       "refund_amount_invalid": "Gib einen Betrag von 0 bis {amount} ein.",

@@ -39,8 +39,8 @@ select_permissions:
 event_triggers:
   # Stripe reported a refund failed after accepting it (refund.updated): the
   # organizers are mailed. A refund Stripe refuses at once is shown to the
-  # organizer who asked for it and needs no mail; the handler tells them apart
-  # by the status the row leaves.
+  # organizer who asked for it and needs no mail (one owed on a direct debit is
+  # only logged until #2368); the handler tells them apart by stripeRefundId.
   - name: refund_failed_email
     definition:
       enable_manual: true

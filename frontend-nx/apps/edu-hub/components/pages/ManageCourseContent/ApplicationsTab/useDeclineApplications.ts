@@ -46,8 +46,9 @@ export const NOBODY_DECLINED: DeclineResult = {
 
 type Refund = EnrollmentRefunds_enrollmentRefunds_refunds;
 
-/** Its direct debit is still being collected: declined now, refunded by itself when the money arrives. */
-export const isRefundedLater = (refund: Refund) => refund.reason === RefundBlockReason.NOT_COLLECTED;
+/** Nobody accepted it and its direct debit is still being collected: refunded by itself when the money arrives. */
+export const isRefundedLater = (refund: Refund) =>
+  refund.fullRefundOnly && refund.reason === RefundBlockReason.NOT_COLLECTED;
 
 /** Whether declining pays anything back, now or later. */
 export const isRefundedByDeclining = (refund: Refund) => refund.refundable || isRefundedLater(refund);

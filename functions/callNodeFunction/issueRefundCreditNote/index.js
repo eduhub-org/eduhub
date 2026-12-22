@@ -1,7 +1,7 @@
 import Stripe from 'stripe';
 import { gql } from 'graphql-request';
 
-import { issueCreditNote } from '../lib/ticketRefunds.js';
+import { awaitsCreditNote, issueCreditNote } from '../lib/ticketRefunds.js';
 import { createHasuraClient } from '../lib/hasura.js';
 import { mailOrganizersAboutRefund } from '../sendRefundFailedEmail/index.js';
 import * as config from '../lib/config.js';
@@ -92,8 +92,7 @@ async function tryToIssue(req, logger, { client: providedClient, stripe: provide
     const { Refund_by_pk: refund } = await client.request(GET_REFUND_TICKET, { refundId: data.new.id });
     if (!refund?.Order) return { success: false, messageKey: 'REFUND_NOT_FOUND', error: `Refund ${data.new.id} not found` };
 
-    const awaiting = refund.CourseEnrollment && refund.status === 'SUCCEEDED' && refund.stripeRefundId && !refund.stripeCreditNoteId;
-    if (!awaiting) {
+    if (!refund.CourseEnrollment || !awaitsCreditNote(refund)) {
       return { success: true, messageKey: 'NO_ACTION_NEEDED', message: 'The refund has its credit note already' };
     }
 
