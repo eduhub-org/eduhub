@@ -18,6 +18,13 @@ export const REGISTRATION_TYPE_CONFIG: Record<CourseRegistrationType_enum, Regis
     isExternal: false,
     isDirect: false,
   },
+  [CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT]: {
+    requiresInput: true,
+    requiresApproval: true,
+    requiresPayment: true,
+    isExternal: false,
+    isDirect: false,
+  },
   [CourseRegistrationType_enum.EXTERNAL_REGISTRATION]: {
     requiresInput: false,
     requiresApproval: false,

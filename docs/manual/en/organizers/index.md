@@ -18,7 +18,7 @@ summary: Who Organizers are, what instructors, Org Admins and Admins can each do
 You manage courses in two places:
 
 - **Manage Courses** (menu item **Courses**, Org Admins and Admins): the list of all courses of a program. Here you create, copy and publish courses and change settings such as the registration type, price and certificates. Click a row to expand it.
-- **The manage page of a course**: opened from the list or from the course page. It has the tabs **Description**, **Dates** (for events: **Programme**), **Ticket** (courses with direct registration, see [Setting up a Ticket](ticket.md)), the registrations tab (**Applications**, **Registrations** or **Registrations and Payments**) and **Participations**.
+- **The manage page of a course**: opened from the list or from the course page. It has the tabs **Description**, **Dates** (for events: **Programme**), **Ticket** (courses with direct registration or with application and payment, see [Setting up a Ticket](ticket.md)), the registrations tab (**Applications**, **Registrations** or **Registrations and Payments**) and **Participations**.
 
 Admins, and Org Admins who manage courses or events, also find the projects of all their courses in one list under the menu item **Projects** (see [Projects overview](projects-overview.md)).
 

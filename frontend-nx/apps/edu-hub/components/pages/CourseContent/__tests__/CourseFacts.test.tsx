@@ -184,4 +184,16 @@ describe('CourseFacts price from Ticket Tiers', () => {
 
     expect(priceFact()).toHaveTextContent('99,00 EUR');
   });
+
+  it('states the tier prices of an application with payment', () => {
+    render(<CourseFacts course={{ ...withTiers(['Regular', 2500]), registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT' }} />);
+
+    expect(priceFact()).toHaveTextContent('Regular: 25,00 EUR');
+  });
+
+  it('states no price for an application with payment without tiers, least of all "free"', () => {
+    render(<CourseFacts course={course({ registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT', Ticket: null })} />);
+
+    expect(screen.queryByText('info.price')).not.toBeInTheDocument();
+  });
 });

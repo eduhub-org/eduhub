@@ -18,7 +18,7 @@ summary: Wer Organisator:innen sind, was Kursleitungen, Org-Admins und Admins je
 Kurse verwaltest Du an zwei Stellen:
 
 - **Kurse verwalten** (Menüpunkt **Kurse**, für Org-Admins und Admins): die Liste aller Kurse eines Programms. Hier legst Du Kurse an, kopierst und veröffentlichst sie und änderst Einstellungen wie Anmeldeart, Preis und Zertifikate. Klicke auf eine Zeile, um sie aufzuklappen.
-- **Die Verwaltungsseite eines Kurses**: erreichbar aus der Liste oder von der Kursseite. Sie hat die Reiter **Beschreibung**, **Termine** (bei Events: **Programm**), **Ticket** (Kurse mit direkter Anmeldung, siehe [Ein Ticket einrichten](ticket.md)), den Anmeldereiter (**Bewerbungen**, **Registrierungen** oder **Registrierungen und Zahlungen**) und **Teilnahmen**.
+- **Die Verwaltungsseite eines Kurses**: erreichbar aus der Liste oder von der Kursseite. Sie hat die Reiter **Beschreibung**, **Termine** (bei Events: **Programm**), **Ticket** (Kurse mit direkter Anmeldung oder mit Bewerbung und Zahlung, siehe [Ein Ticket einrichten](ticket.md)), den Anmeldereiter (**Bewerbungen**, **Registrierungen** oder **Registrierungen und Zahlungen**) und **Teilnahmen**.
 
 Admins und Org-Admins, die Kurse oder Events verwalten, finden die Projekte all ihrer Kurse außerdem in einer Liste unter dem Menüpunkt **Projekte** (siehe [Projektübersicht](projects-overview.md)).
 

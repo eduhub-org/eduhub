@@ -32,6 +32,15 @@ export function getEditableEmailTemplateTypes(course: EditableEmailTemplateCours
       // WAITLIST_PROMOTED_PAYMENT: an organizer invited them from the waitlist to pay for a place.
       registrationTemplates = ['REGISTRATION_CONFIRMED_PAID', 'WAITLIST_PROMOTED_PAYMENT'];
       break;
+    case CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT:
+      // Paid when applying: nobody is invited, and there is no waitlist.
+      registrationTemplates = [
+        'APPLICATION_RECEIVED',
+        'APPLICATION_RECEIVED_PAID',
+        'DECLINE',
+        'APPLICATION_CONFIRMED',
+      ];
+      break;
     default:
       // APPROVAL_WITH_INPUT, also the column default when the type is missing
       registrationTemplates = [
@@ -45,7 +54,7 @@ export function getEditableEmailTemplateTypes(course: EditableEmailTemplateCours
 
   return [
     ...registrationTemplates,
-    'WAITLIST_NOTICE',
+    ...(registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT ? [] : ['WAITLIST_NOTICE']),
     'SESSION_REMINDER',
     ...(course.attendanceCertificatePossible ? ['CERTIFICATE_ATTENDANCE_READY'] : []),
     ...(course.achievementCertificatePossible ? ['CERTIFICATE_ACHIEVEMENT_READY'] : []),

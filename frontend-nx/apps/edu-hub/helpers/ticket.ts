@@ -47,10 +47,18 @@ export interface TicketRow {
 }
 
 /**
- * Whether a course sells Tickets: every course with direct registration (ADR 0015). Paid courses
- * with selection follow with #2339; external registrations sell elsewhere.
+ * Whether a course sells Tickets, and so has a Ticket tab, publish checks and tier prices: every
+ * course with direct registration (ADR 0015) and applications with payment (#2339). Free
+ * applications have no Ticket; external registrations sell elsewhere.
  */
 export const sellsTickets = (registrationType: string | null | undefined): boolean =>
+  canBuyTickets(registrationType) || registrationType === 'APPROVAL_WITH_INPUT_AND_PAYMENT';
+
+/**
+ * Whether the Ticket can be bought by now. Applying with a Ticket follows with #2361; until then
+ * `buyTicket` refuses applications with payment, so the pages offer no way in.
+ */
+export const canBuyTickets = (registrationType: string | null | undefined): boolean =>
   !!registrationType?.startsWith('DIRECT');
 
 export { DEFAULT_MAX_PER_ORDER } from '@opencampus/ticket-rules';
@@ -62,11 +70,23 @@ export { DEFAULT_MAX_PER_ORDER } from '@opencampus/ticket-rules';
 export const toRulesTicket = (ticket: TicketRow | null | undefined): Ticket => ticketFromRow(ticket);
 
 /**
- * The courses whose Ticket still has problems, so they may not be published. A course without a
- * Ticket is not checked: it registers as before until the buying page replaces that (#2334).
+ * The courses whose Ticket still has problems, so they may not be published. Only courses that
+ * sell Tickets are checked; one left over from an earlier registration type does not matter.
+ * Direct registration without a Ticket is not checked either: it registers as before. An
+ * application with payment has no other way in, so there a missing Ticket is a problem.
  */
-export const coursesWithTicketProblems = (tickets: ReadonlyArray<TicketRow & { courseId: number }>): number[] =>
-  tickets.filter((ticket) => publishProblems(toRulesTicket(ticket)).length > 0).map((ticket) => ticket.courseId);
+export const coursesWithTicketProblems = (
+  courses: ReadonlyArray<{ id: number; registrationType: string | null }>,
+  tickets: ReadonlyArray<TicketRow & { courseId: number | null }>
+): number[] =>
+  courses
+    .filter(({ id, registrationType }) => {
+      if (!sellsTickets(registrationType)) return false;
+      const ticket = tickets.find(({ courseId }) => courseId === id);
+      if (!ticket && registrationType !== 'APPROVAL_WITH_INPUT_AND_PAYMENT') return false;
+      return publishProblems(toRulesTicket(ticket)).length > 0;
+    })
+    .map(({ id }) => id);
 
 /**
  * Cents from what an organizer typed in a euro field: "12", "12,5", "12.50". Null when it is not

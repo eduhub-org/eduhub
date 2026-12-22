@@ -114,7 +114,7 @@ The most times a Ticket Tier or Add-on can be sold. Paid purchases and open chec
 _Avoid_: Stock, inventory
 
 **Ticket Template**:
-A Program's default Ticket. It is copied into a course once, when the course first gets a direct registration type; after that the course's Ticket is its own, and changes to the template do not reach it.
+A Program's default Ticket. It is copied into a course once, when the course first gets a direct registration type or application with payment; after that the course's Ticket is its own, and changes to the template do not reach it.
 
 ### Organizers
 

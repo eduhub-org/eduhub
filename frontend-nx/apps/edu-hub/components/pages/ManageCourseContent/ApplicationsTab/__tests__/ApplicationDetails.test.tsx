@@ -82,6 +82,12 @@ describe('ApplicationDetails', () => {
     expect(expandNext).toHaveBeenCalled();
   });
 
+  it('keeps the rating on wide screens when there is no questionnaire beside it', () => {
+    renderDetails({ features: getRegistrationFeatures(CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT) });
+    // jsdom applies no Tailwind, so the class that hides the panel on desktop is what can be checked.
+    expect(screen.getByRole('button', { name: /rating\.reject/ }).closest('.lg\\:hidden')).toBeNull();
+  });
+
   it('offers to invite again once an invitation has expired', () => {
     const onRenewInvitation = jest.fn();
     renderDetails({

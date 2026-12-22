@@ -6,7 +6,7 @@ import { buyerOnlyOrder, tidy, type Order } from '@opencampus/ticket-rules';
 import { useRoleQuery } from '../../../../hooks/authedQuery';
 import { useRoleMutation } from '../../../../hooks/authedMutation';
 import { useIsLoggedIn } from '../../../../hooks/authentication';
-import { toRulesTicket } from '../../../../helpers/ticket';
+import { canBuyTickets, toRulesTicket } from '../../../../helpers/ticket';
 import { BUY_TICKET, TICKET_PURCHASE } from '../../../../queries/ticket';
 import { TicketPurchase as TicketPurchaseQuery, TicketPurchaseVariables } from '../../../../queries/__generated__/TicketPurchase';
 import { BuyTicket, BuyTicketVariables } from '../../../../queries/__generated__/BuyTicket';
@@ -86,7 +86,7 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
   };
 
   // Others can be added on courses without selection, i.e. with direct registration.
-  const allowOthers = String(data?.Course_by_pk?.registrationType ?? '').startsWith('DIRECT');
+  const allowOthers = canBuyTickets(data?.Course_by_pk?.registrationType);
 
   const onContinue = async () => {
     if (order.people.length === 0) return;
@@ -131,7 +131,7 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
 
   if (loading && !data) return <p className="text-label-secondary">{t('loading')}</p>;
   if (error) return <p role="alert">{t('load_failed')}</p>;
-  if (!ticketRow || ticket.tiers.length === 0) return <p>{t('not_on_sale')}</p>;
+  if (!canBuyTickets(data?.Course_by_pk?.registrationType) || !ticketRow || ticket.tiers.length === 0) return <p>{t('not_on_sale')}</p>;
 
   return (
     <>

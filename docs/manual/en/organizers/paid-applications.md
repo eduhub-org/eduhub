@@ -4,56 +4,29 @@ slug: organizers/paid-applications
 audience: [organizer, admin]
 order: 35
 language: en
-summary: Courses where people apply and pay in one step - how applying, accepting and declining work, when money is refunded automatically, and what happens with undecided applications, withdrawals, failed refunds and deleted data.
+summary: Setting up a course where people apply with a Ticket and pay when they apply - the registration type, the Ticket and its questions, publishing, and what is not possible yet.
 ---
 
-On a course with application and payment, people choose a [Ticket](ticket.md), answer your questions and pay when they apply. You then accept or decline. Anyone who doesn't get a place gets their money back in full.
+On a course with application and payment, people choose a [Ticket](ticket.md), answer its questions and pay when they apply; the Organizers then decide who takes part. You can set up and publish such a course already. **Applying is not possible yet**: until it is, the course page says **Applications for this offering can't be submitted yet.** and offers no other way to register.
 
-## The process
+## Setting the registration type
 
-1. **Applying**: the applicant chooses a ticket type and extras, answers the questions, accepts the terms and pays by card or direct debit. Each application is for one person. Before paying they see that the payment is refunded in full if they are not accepted.
-2. **Under review**: after the payment, the applicant gets an email that the application was received, with the amount. You see the application with its answers. Someone who left the payment unfinished does not appear.
-3. **Decision**: you accept or decline, one by one or several at once.
-4. **Accepted**: the place is confirmed at once. There is no invitation and no deadline, since the person has paid already.
-5. **Declined**: the person is told and gets the full amount back. A credit note follows by email.
+Under **Manage Courses**, expand the course's row and switch on **Application process** and **Payment**. The line **Registration type** then reads "Approval Required with Application Process and Payment".
 
-## Places and limits
+- **Questionnaire** stays on and can't be changed: the questions are those of the Ticket, not a Formbricks survey. The **Base Price** doesn't apply either; the Ticket's prices do.
+- Switching **Payment** off again gives you a free application course with its questionnaire, as before. The Ticket stays stored and is there again when you switch **Payment** back on.
+- People who applied before you switched **Payment** on stay in the list with their status. They have not paid, and the course page doesn't ask them to.
 
-- People can apply until the application deadline, even when all places are taken. The buying page says so. There is no waitlist: undecided applicants are your reserve.
-- Only accepted people count towards the places of the course and of a ticket type or extra. EduHub warns you before you accept more people than there are places.
+## The Ticket
 
-## Accepting and declining
+The course gets the **Ticket** tab. If its program has a [ticket template](ticket.md#ticket-template-per-program), the course gets a copy of it, unless it already has a Ticket. Set up ticket types, extras and questions there as described under [Setting up a Ticket](ticket.md). **Most tickets per order** is missing, because everyone applies only for themselves.
 
-- Before declining, EduHub shows how many people you are declining and how much is refunded in total.
-- A decline always refunds in full. You can't keep a fee.
-- A decline is final. If it was a mistake, add the person by hand and settle the payment outside EduHub.
+## Publishing
 
-## Undecided applications
+The course can only be published with a complete Ticket, that is, with at least one ticket type and no open points in the checklist. The course page then shows the prices of the ticket types.
 
-- A week before the first Session, instructors and org admins get an email if applications are still undecided.
-- On the day of the first Session, EduHub declines everyone still undecided and refunds them in full.
-- If the course has no Session date, there is only the reminder, two weeks after the application deadline. Nobody is declined automatically.
+## The Applications tab
 
-## Who gets money back
+The registrations tab is called **Applications**. You can rate applications there, cancel registrations and email people. Inviting, rejecting and **Send Invitations and Rejections by Rating** are not offered on these courses, and there is no waitlist.
 
-| What happens | Status | Money | Who acts |
-|---|---|---|---|
-| Payment not finished | No application | Nothing was paid | Nobody |
-| You accept | Confirmed | You keep it | You |
-| You decline | Declined | Refunded in full | You; the refund is automatic |
-| Applicant withdraws before you decide | Withdrawn | Refunded in full | The applicant; the refund is automatic |
-| Nobody decides by the first Session | Declined | Refunded in full | EduHub |
-| Accepted person wants to cancel | Confirmed until you agree | You decide: in full, in part or nothing | You, after a [cancellation request](registrations.md#cancelling-a-paid-ticket-with-a-refund) |
-| Direct debit bounces | Cancelled | Nothing to refund | EduHub |
-| Undecided applicant has their data deleted | Cancelled | Refunded in full | EduHub |
-| Accepted person has their data deleted | Cancelled | You decide | You; you get an email |
-
-Someone who withdrew can apply again while applications are open.
-
-## When a refund takes longer or fails
-
-- **Direct debit not collected yet**: a decline or withdrawal takes effect at once. The refund follows as soon as the money has arrived.
-- **The refund fails**, for example because the card was closed: the decline or withdrawal stands. Instructors and org admins get an email, and the application shows that the refund failed. You can try again there, or settle the money with the person directly.
-- **The credit note can't be issued**: EduHub tries again for a day and then emails instructors and org admins. The refund itself is not affected.
-
-Don't refund in Stripe by hand while EduHub can still do it, or the person is paid twice.
+With **Add or Edit Participants** you can add people as confirmed. They take part without paying.

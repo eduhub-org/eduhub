@@ -30,14 +30,7 @@ The Organizers then decide. When they accept you, you get an **invitation** that
 
 ## Applying with payment
 
-On some courses you apply and pay in one step. You choose a Ticket, answer the questions and pay on the buying page, as described under [Buying a Ticket](#buying-a-ticket), but only for yourself.
-
-- Your application is received once you have paid. You get an email with the amount, and the Organizers then decide.
-- **You are accepted**: your place is confirmed at once. You don't have to confirm anything.
-- **You are not accepted**: you get the full amount back automatically, to the payment method you paid with. The credit note comes by email. If nobody has decided by the first Session, the same happens.
-- **You change your mind** before the decision: withdraw your application yourself and get the full amount back. You can apply again while applications are open. Once you are accepted, you ask the Organizers to cancel, and they decide on a refund under the cancellation terms.
-- **You paid by direct debit** and it has not been collected yet: the refund follows once it has been.
-- You can also apply when all places are taken; the page tells you so. You then get a place only if one becomes free.
+Some courses take applications together with payment: you will choose a Ticket and pay when you apply. This is not possible yet. The course page shows the prices and says **Applications for this offering can't be submitted yet.**
 
 ## After registering directly
 

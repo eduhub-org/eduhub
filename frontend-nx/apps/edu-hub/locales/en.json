@@ -667,6 +667,7 @@
       "application_deadline": "Application deadline: ",
       "registration_deadline": "Registration deadline: ",
       "apply_now": "Apply now",
+      "paid_applications_not_open": "Applications for this offering can't be submitted yet.",
       "join_waitlist": "Join Waitlist",
       "register_external": "Register via External Link",
       "register_with_payment": "Register Now",
@@ -1336,6 +1337,7 @@
       "label": "Registration Type",
       "options": {
         "APPROVAL_WITH_INPUT": "Approval Required with Questionnaire and Application Process",
+        "APPROVAL_WITH_INPUT_AND_PAYMENT": "Approval Required with Application Process and Payment",
         "DIRECT_CONFIRMATION": "Direct Confirmation without Questionnaire",
         "DIRECT_WITH_INPUT": "Direct Confirmation with Questionnaire",
         "EXTERNAL_REGISTRATION": "External Registration",
@@ -1543,7 +1545,8 @@
         "label": "Payment",
         "help_text": "Taking part costs a fee that is paid when registering."
       },
-      "application_locks_hint": "An application process always includes a questionnaire and cannot be combined with payment.",
+      "application_locks_hint": "An application process always includes a questionnaire.",
+      "application_payment_hint": "Set up questions and prices on the Ticket tab. People cannot apply with this registration type yet.",
       "summary": "Registration type: {mode}"
     },
     "registration_button_label": {
@@ -2668,9 +2671,9 @@
       "template_ready": "The template is complete",
       "template_problems_heading": "{count, plural, one {One thing} other {# things}} to fix in the template",
       "template_note": {
-        "other": "This program's offerings get a copy of this template once, when they are set to direct registration and have no Ticket yet. Changes here don't change Tickets already copied.",
-        "courses": "This program's courses get a copy of this template once, when they are set to direct registration and have no Ticket yet. Changes here don't change Tickets already copied.",
-        "events": "This program's events get a copy of this template once, when they are set to direct registration and have no Ticket yet. Changes here don't change Tickets already copied."
+        "other": "This program's offerings get a copy of this template once, when they are set to direct registration or to application with payment and have no Ticket yet. Changes here don't change Tickets already copied.",
+        "courses": "This program's courses get a copy of this template once, when they are set to direct registration or to application with payment and have no Ticket yet. Changes here don't change Tickets already copied.",
+        "events": "This program's events get a copy of this template once, when they are set to direct registration or to application with payment and have no Ticket yet. Changes here don't change Tickets already copied."
       },
       "problems_heading": "{count, plural, one {One thing} other {# things}} to fix before publishing",
       "problems": {
@@ -2835,7 +2838,7 @@
     },
     "ticket_template": {
       "title": "Ticket template",
-      "help_text": "Ticket types, extras and questions that courses and events of this program get as their Ticket when they are set to direct registration. Edit the Ticket afterwards on the course's Ticket tab."
+      "help_text": "Ticket types, extras and questions that courses and events of this program get as their Ticket when they are set to direct registration or to application with payment. Edit the Ticket afterwards on the course's Ticket tab."
     },
     "add_program_button": "Add Program",
     "bulk_action": {

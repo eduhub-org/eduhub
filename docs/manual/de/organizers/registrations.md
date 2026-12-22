@@ -20,7 +20,7 @@ Bei einem Kurs mit Bewerbung bewertest Du jede Bewerbung in der Spalte **Beurtei
 
 Die Bewertung allein verschickt nichts. Du entscheidest, wann die Bewerber:innen informiert werden.
 
-Bei Kursen, bei denen schon mit der Bewerbung bezahlt wird, laufen Annehmen und Ablehnen anders ab: siehe [Bewerbungen mit Zahlung](paid-applications.md).
+Bei Kursen mit Bewerbung und Zahlung kannst Du bewerten, aber nicht einladen oder ablehnen: siehe [Bewerbungen mit Zahlung](paid-applications.md).
 
 ## Einladungen und Absagen senden
 

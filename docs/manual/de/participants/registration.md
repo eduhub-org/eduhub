@@ -30,14 +30,7 @@ Dann entscheiden die Organisator:innen. Nehmen sie Dich an, bekommst Du eine **E
 
 ## Bewerben mit Zahlung
 
-Bei manchen Kursen bewirbst Du Dich und bezahlst in einem Schritt. Du wählst ein Ticket, beantwortest die Fragen und bezahlst auf der Kaufseite, wie unter [Ein Ticket kaufen](#ein-ticket-kaufen) beschrieben, aber nur für Dich selbst.
-
-- Deine Bewerbung ist eingegangen, sobald Du bezahlt hast. Du bekommst eine E-Mail mit dem Betrag, danach entscheiden die Organisator:innen.
-- **Du wirst angenommen**: Dein Platz ist sofort bestätigt. Du musst nichts weiter bestätigen.
-- **Du wirst nicht angenommen**: Du bekommst den vollen Betrag automatisch zurück, an die Zahlungsart, mit der Du bezahlt hast. Die Gutschrift kommt per E-Mail. Dasselbe passiert, wenn bis zur ersten Session niemand entschieden hat.
-- **Du überlegst es Dir anders**, bevor entschieden ist: Zieh Deine Bewerbung selbst zurück und Du bekommst den vollen Betrag zurück. Solange Bewerbungen möglich sind, kannst Du Dich wieder bewerben. Bist Du schon angenommen, fragst Du bei den Organisator:innen eine Stornierung an, und sie entscheiden nach den Stornobedingungen über eine Erstattung.
-- **Du hast per Lastschrift bezahlt**, und sie ist noch nicht eingezogen: Die Erstattung folgt, sobald das geschehen ist.
-- Du kannst Dich auch bewerben, wenn alle Plätze vergeben sind; die Seite weist Dich darauf hin. Einen Platz bekommst Du dann nur, wenn einer frei wird.
+Manche Kurse nehmen Bewerbungen zusammen mit der Zahlung an: Du wählst dann ein Ticket und bezahlst gleich bei der Bewerbung. Das ist noch nicht möglich. Die Kursseite zeigt die Preise und den Hinweis **Bewerbungen für dieses Angebot sind noch nicht möglich.**
 
 ## Nach der direkten Registrierung
 

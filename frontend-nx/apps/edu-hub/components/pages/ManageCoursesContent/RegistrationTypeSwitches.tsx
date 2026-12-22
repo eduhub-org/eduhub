@@ -15,7 +15,7 @@ interface RegistrationTypeSwitchesProps {
 }
 
 /**
- * The registration type as independent on/off switches instead of one list of six combined
+ * The registration type as independent on/off switches instead of one list of combined
  * types. The switches are written back as the matching CourseRegistrationType value.
  */
 const RegistrationTypeSwitches: FC<RegistrationTypeSwitchesProps> = ({ courseId, registrationType }) => {
@@ -76,9 +76,11 @@ const RegistrationTypeSwitches: FC<RegistrationTypeSwitchesProps> = ({ courseId,
         <>
           {renderSwitch('application', flags.application)}
           {renderSwitch('questionnaire', flags.questionnaire, flags.application)}
-          {renderSwitch('payment', flags.payment, flags.application)}
+          {renderSwitch('payment', flags.payment)}
           {flags.application && (
-            <p className="text-xs italic text-label-secondary">{t('registration_switches.application_locks_hint')}</p>
+            <p className="text-xs italic text-label-secondary">
+              {t(`registration_switches.${flags.payment ? 'application_payment_hint' : 'application_locks_hint'}`)}
+            </p>
           )}
         </>
       )}

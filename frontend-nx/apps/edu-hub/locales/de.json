@@ -667,6 +667,7 @@
       "application_deadline": "Bewerbungsschluss: ",
       "registration_deadline": "Anmeldeschluss: ",
       "apply_now": "Jetzt bewerben",
+      "paid_applications_not_open": "Bewerbungen für dieses Angebot sind noch nicht möglich.",
       "join_waitlist": "Auf die Warteliste setzen",
       "register_external": "Über externen Link registrieren",
       "register_with_payment": "Jetzt Registrieren",
@@ -1320,6 +1321,7 @@
       "label": "Anmeldeart",
       "options": {
         "APPROVAL_WITH_INPUT": "Zulassung mit Fragebogen und Bewerbungsprozess",
+        "APPROVAL_WITH_INPUT_AND_PAYMENT": "Zulassung mit Bewerbungsprozess und Zahlung",
         "DIRECT_CONFIRMATION": "Direkte Zulassung ohne Fragebogen",
         "DIRECT_WITH_INPUT": "Direkte Zulassung mit Fragebogen",
         "EXTERNAL_REGISTRATION": "Externe Anmeldung",
@@ -1525,7 +1527,8 @@
         "label": "Zahlung",
         "help_text": "Die Teilnahme ist kostenpflichtig und wird bei der Anmeldung bezahlt."
       },
-      "application_locks_hint": "Ein Bewerbungsprozess enthält immer einen Fragebogen und lässt sich nicht mit einer Zahlung kombinieren.",
+      "application_locks_hint": "Ein Bewerbungsprozess enthält immer einen Fragebogen.",
+      "application_payment_hint": "Fragen und Preise legst Du im Ticket-Reiter fest. Bewerbungen sind mit dieser Anmeldeart noch nicht möglich.",
       "summary": "Anmeldeart: {mode}"
     },
     "registration_button_label": {
@@ -2653,9 +2656,9 @@
       "template_ready": "Die Vorlage ist vollständig",
       "template_problems_heading": "{count, plural, one {Eine Sache} other {# Dinge}} in der Vorlage zu klären",
       "template_note": {
-        "other": "Die Angebote dieses Programms bekommen einmal eine Kopie dieser Vorlage, sobald sie auf direkte Anmeldung gestellt werden und noch kein Ticket haben. Änderungen hier ändern keine Tickets, die schon kopiert wurden.",
-        "courses": "Die Kurse dieses Programms bekommen einmal eine Kopie dieser Vorlage, sobald sie auf direkte Anmeldung gestellt werden und noch kein Ticket haben. Änderungen hier ändern keine Tickets, die schon kopiert wurden.",
-        "events": "Die Events dieses Programms bekommen einmal eine Kopie dieser Vorlage, sobald sie auf direkte Anmeldung gestellt werden und noch kein Ticket haben. Änderungen hier ändern keine Tickets, die schon kopiert wurden."
+        "other": "Die Angebote dieses Programms bekommen einmal eine Kopie dieser Vorlage, sobald sie auf direkte Anmeldung oder auf Bewerbung mit Zahlung gestellt werden und noch kein Ticket haben. Änderungen hier ändern keine Tickets, die schon kopiert wurden.",
+        "courses": "Die Kurse dieses Programms bekommen einmal eine Kopie dieser Vorlage, sobald sie auf direkte Anmeldung oder auf Bewerbung mit Zahlung gestellt werden und noch kein Ticket haben. Änderungen hier ändern keine Tickets, die schon kopiert wurden.",
+        "events": "Die Events dieses Programms bekommen einmal eine Kopie dieser Vorlage, sobald sie auf direkte Anmeldung oder auf Bewerbung mit Zahlung gestellt werden und noch kein Ticket haben. Änderungen hier ändern keine Tickets, die schon kopiert wurden."
       },
       "problems_heading": "{count, plural, one {Eine Sache} other {# Dinge}} vor der Veröffentlichung zu klären",
       "problems": {
@@ -2820,7 +2823,7 @@
     },
     "ticket_template": {
       "title": "Ticket-Vorlage",
-      "help_text": "Ticketarten, Extras und Fragen, die Kurse und Events dieses Programms als Ticket bekommen, sobald sie auf direkte Anmeldung gestellt werden. Bearbeite das Ticket danach im Ticket-Reiter des Kurses."
+      "help_text": "Ticketarten, Extras und Fragen, die Kurse und Events dieses Programms als Ticket bekommen, sobald sie auf direkte Anmeldung oder auf Bewerbung mit Zahlung gestellt werden. Bearbeite das Ticket danach im Ticket-Reiter des Kurses."
     },
     "add_program_button": "Programm hinzufügen",
     "bulk_action": {

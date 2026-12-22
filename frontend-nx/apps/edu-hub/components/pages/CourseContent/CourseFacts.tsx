@@ -113,7 +113,9 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
     () => (sellsTickets(course.registrationType) ? tierPriceSummary(course.Ticket?.TicketOptions ?? []) : null),
     [course.registrationType, course.Ticket]
   );
-  const showPrice = !isExternalRegistration || basePrice > 0;
+  // An application with payment costs what its Ticket says; without one no price is known yet.
+  const isPriceUnknown = !tierPrices && requiresPayment && !!registrationConfig?.requiresApproval;
+  const showPrice = !isPriceUnknown && (!isExternalRegistration || basePrice > 0);
 
   // Get next upcoming session (or last session if no future sessions) when weekday is NONE
   const relevantSession = useMemo(() => {

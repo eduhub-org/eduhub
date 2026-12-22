@@ -28,7 +28,7 @@ import { ApplicationsTab } from './ApplicationsTab';
 import { CourseParticipationsTab } from './CourseParticipationsTab';
 import { DegreeParticipationsTab } from './DegreeParticipationsTab';
 import { TicketTab } from './TicketTab';
-import { sellsTickets } from '../../../helpers/ticket';
+import { canBuyTickets, sellsTickets } from '../../../helpers/ticket';
 import { ParticipantPreviewButton } from './ParticipantPreviewButton';
 import { PublicEventNotice } from './PublicEventNotice';
 import { RausgegangenEventSection } from './RausgegangenEventSection';
@@ -365,6 +365,7 @@ const CourseManagement: FC<CourseManagementProps> = ({
           programType={course.Program.type}
           published={course.published}
           canPublish={isAdmin || manageAsOrgAdmin}
+          allowOthers={canBuyTickets(course.registrationType)}
           onPublished={() => qResult.refetch()}
         />
       )}

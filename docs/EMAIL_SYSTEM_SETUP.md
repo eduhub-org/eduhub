@@ -353,6 +353,10 @@ The system supports different registration workflows based on the `Course.regist
 - Multi-step process: `APPLIED` → `INVITED`/`REJECTED` → `CONFIRMED`
 - Suitable for selective courses, workshops with limited capacity
 
+### Applications with Payment (`APPROVAL_WITH_INPUT_AND_PAYMENT`)
+- Users apply by buying a Ticket (being built, #2339; applying is not possible yet)
+- No invitations and no waitlist: `APPLIED` → `CONFIRMED`/`REJECTED`
+
 ### Direct Registration Courses (`DIRECT_WITH_INPUT`, `DIRECT_CONFIRMATION`)
 - Users register directly without admin approval
 - Single-step process: `REGISTERED` (immediate confirmation)

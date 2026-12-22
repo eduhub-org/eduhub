@@ -8,6 +8,7 @@ const DIRECT_REGISTRATION_TYPES: string[] = [
 ];
 
 const PAID_REGISTRATION_TYPES: string[] = [
+  CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT,
   CourseRegistrationType_enum.DIRECT_CONFIRMATION_AND_PAYMENT,
   CourseRegistrationType_enum.DIRECT_WITH_INPUT_AND_PAYMENT,
 ];

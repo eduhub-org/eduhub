@@ -103,11 +103,15 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
     : CourseEnrollmentStatus_enum.CANCELLED;
   const dropoutLabel = hasCourseStarted ? t('add_as_aborted') : t('add_as_cancelled');
 
+  const isPaidRegistration = !!registrationType?.includes('PAYMENT');
+  // Applying to a paid course means buying a Ticket, so nobody is added as applied or invited.
+  const canAddApplicants = hasApplicationProcess && !isPaidRegistration;
+
   // State hooks
   const [mode, setMode] = useState<AddMode>(canAddAccounts ? 'account' : 'guest');
   const [selectedUserIds, setSelectedUserIds] = useState<{ id: string; name: string }[]>([]);
   const [selectedStatus, setSelectedStatus] = useState(
-    hasApplicationProcess && !confirmedOnly ? CourseEnrollmentStatus_enum.APPLIED : CourseEnrollmentStatus_enum.CONFIRMED
+    canAddApplicants && !confirmedOnly ? CourseEnrollmentStatus_enum.APPLIED : CourseEnrollmentStatus_enum.CONFIRMED
   );
   const [userSelectionError, setUserSelectionError] = useState<string | null>(null);
 
@@ -132,10 +136,10 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
   }, [data, loading, error]);
 
   // Enum to radio button options. Applied/invited only make sense when the course/event
-  // has an approval-based application process; direct registrations only ever go
+  // has a free approval-based application process; direct registrations only ever go
   // straight to confirmed (or later get cancelled/aborted).
   const radioOptions = [
-    ...(hasApplicationProcess
+    ...(canAddApplicants
       ? [
           { value: CourseEnrollmentStatus_enum.APPLIED, label: t('add_as_applied') },
           { value: CourseEnrollmentStatus_enum.INVITED, label: t('add_as_invited') },
@@ -185,11 +189,6 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
     ? selectedUserIds.filter((user) => !PLACE_TAKING_STATUSES.includes(currentStatusOf.get(user.id) ?? '')).length
     : 0;
   const overbooking = freePlaces != null ? Math.max(0, newPlaces - freePlaces) : 0;
-
-  // An organizer's override: someone confirmed here takes part without the checkout.
-  const isPaidRegistration =
-    registrationType === CourseRegistrationType_enum.DIRECT_CONFIRMATION_AND_PAYMENT ||
-    registrationType === CourseRegistrationType_enum.DIRECT_WITH_INPUT_AND_PAYMENT;
 
   // Event handlers
   const handleUserSelection = (newUserIds: { id: string; name: string }[]) => setSelectedUserIds(newUserIds);
@@ -303,6 +302,7 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
           refetchQueries={[]}
         />
       )}
+      {/* An organizer's override: someone confirmed here takes part without the checkout. */}
       {isPaidRegistration && selectedStatus === CourseEnrollmentStatus_enum.CONFIRMED && (
         <p className="mt-4 text-sm text-label-secondary">{t('add_paid_no_payment_hint')}</p>
       )}
