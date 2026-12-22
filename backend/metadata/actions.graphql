@@ -102,6 +102,7 @@ type Mutation {
   buyTicket(
     courseId: Int!
     tierId: Int!
+    addonIds: [Int!]
     acceptTerms: Boolean!
     returnUrl: String
   ): BuyTicketResult!

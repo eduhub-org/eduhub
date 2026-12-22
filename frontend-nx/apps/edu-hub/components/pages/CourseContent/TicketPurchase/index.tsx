@@ -1,6 +1,7 @@
-import { FC, useEffect, useMemo, useState } from 'react';
+import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
+import { buyerOnlyOrder, tidy } from '@opencampus/ticket-rules';
 
 import { useRoleQuery } from '../../../../hooks/authedQuery';
 import { useRoleMutation } from '../../../../hooks/authedMutation';
@@ -25,7 +26,7 @@ export const ticketPagePath = (courseId: number, returnUrl?: string | null) =>
   `/course/${courseId}/ticket${returnUrl ? `?return=${encodeURIComponent(returnUrl)}` : ''}`;
 
 /**
- * Buying a Ticket (ADR 0010, #2334): one component for the course page's dialog and the page
+ * Buying a Ticket (ADR 0010, #2334, add-ons #2335): one component for the course page's dialog and the page
  * /course/{id}/ticket. A visitor chooses first and logs in on Continue; the choice survives the
  * redirect. A logged-in buyer accepts the terms and is sent to Stripe Checkout by buyTicket.
  */
@@ -33,6 +34,7 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
   const t = useTranslations('ticketPurchase');
   const isLoggedIn = useIsLoggedIn();
   const [tierId, setTierId] = useState<string | null>(null);
+  const [addonIds, setAddonIds] = useState<string[]>([]);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [redirecting, setRedirecting] = useState(false);
@@ -59,25 +61,45 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
   useEffect(() => {
     const saved = loadTicketChoice(courseId);
     if (saved?.tierId) setTierId(saved.tierId);
+    if (saved) setAddonIds(saved.addonIds);
   }, [courseId]);
 
+  // Kept for the way back from logging in, once the buyer changed something.
+  const changed = useRef(false);
+  useEffect(() => {
+    if (changed.current) saveTicketChoice(courseId, { tierId, addonIds });
+  }, [courseId, tierId, addonIds]);
+
   const chooseTier = (id: string) => {
+    changed.current = true;
     setTierId(id);
     setErrorKey(null);
-    saveTicketChoice(courseId, { tierId: id });
+  };
+
+  const chooseAddons = (ids: string[]) => {
+    changed.current = true;
+    setAddonIds(ids);
+    setErrorKey(null);
   };
 
   const onContinue = async () => {
     if (!tierId) return;
     if (!isLoggedIn) {
-      saveTicketChoice(courseId, { tierId });
+      saveTicketChoice(courseId, { tierId, addonIds });
       signIn('keycloak', { callbackUrl: `${window.location.origin}${ticketPagePath(courseId, returnUrl)}` });
       return;
     }
     setErrorKey(null);
     try {
       const { data: result } = await buyTicket({
-        variables: { courseId, tierId: Number(tierId), acceptTerms: termsAccepted, returnUrl },
+        variables: {
+          courseId,
+          tierId: Number(tierId),
+          // Only what still fits the tier: a saved choice may hold add-ons gone since.
+          addonIds: tidy(ticket, buyerOnlyOrder(tierId, addonIds).people[0]).addonIds.map(Number),
+          acceptTerms: termsAccepted,
+          returnUrl,
+        },
       });
       const answer = result?.buyTicket;
       if (answer?.success && answer.checkoutUrl) {
@@ -108,6 +130,8 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
       ticket={ticket}
       tierId={tierId}
       onTierChange={chooseTier}
+      addonIds={addonIds}
+      onAddonsChange={chooseAddons}
       account={isLoggedIn ? 'loggedIn' : 'loggedOut'}
       termsAccepted={termsAccepted}
       onTermsChange={setTermsAccepted}

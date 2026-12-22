@@ -29,6 +29,13 @@ array_relationships:
         table:
           name: Invoice
           schema: public
+  - name: TicketAddons
+    using:
+      foreign_key_constraint_on:
+        column: orderId
+        table:
+          name: CourseEnrollmentTicketAddon
+          schema: public
 select_permissions:
   - role: user_access
     permission:

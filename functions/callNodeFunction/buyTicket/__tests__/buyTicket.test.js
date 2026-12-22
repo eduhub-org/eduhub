@@ -36,6 +36,8 @@ const tier = (id, fields = {}) => ({
   ...fields,
 });
 
+const addon = (id, fields = {}) => tier(id, { kind: 'ADDON', name: `Add-on ${id}`, price: 1500, ...fields });
+
 const course = (fields = {}) => ({
   id: COURSE_ID,
   title: 'Design Thinking',
@@ -66,11 +68,16 @@ const course = (fields = {}) => ({
 });
 
 /**
- * A Hasura stand-in that answers by operation name. `takenAfterInsert` is what the recount after
- * creating the Order sees (places taken up to and including this Order).
+ * A Hasura stand-in that answers by operation name. `taken` is what the recount after creating
+ * the Order sees per option id (every place taken, this Order's included; 1 when not given).
  */
-function createClient({ courseRow = course(), takenAfterInsert = 1, upsertedRows = 1, openTicketCheckouts = 0 } = {}) {
-  const request = jest.fn(async (document) => {
+function createClient({
+  courseRow = course(),
+  taken = {},
+  upsertedRows = 1,
+  openTicketCheckouts = 0,
+} = {}) {
+  const request = jest.fn(async (document, variables) => {
     switch (operationName(document)) {
       case 'GetTicketPurchase':
         return {
@@ -87,7 +94,16 @@ function createClient({ courseRow = course(), takenAfterInsert = 1, upsertedRows
           },
         };
       case 'CountTakenTicketPlaces':
-        return { CourseEnrollment_aggregate: { aggregate: { count: takenAfterInsert } } };
+        return {
+          TicketOption: variables.optionIds.map((id) => ({
+            id,
+            capacity: courseRow.Ticket.TicketOptions.find((o) => o.id === id).capacity,
+            soldCount: 0,
+            inCheckoutCount: taken[id] ?? 1,
+          })),
+        };
+      case 'InsertTicketAddons':
+        return { insert_CourseEnrollmentTicketAddon: { affected_rows: variables.addons.length } };
       case 'SetTicketOrderStatus':
         return { update_Order_by_pk: { id: ORDER_ID } };
       case 'SetTicketOrderSession':
@@ -121,7 +137,7 @@ function createStripe({ prices = {}, failCreate = false, earlierSessionStatus = 
     },
     taxRates: {
       list: jest.fn(async () => ({ data: [{ id: 'txr_19', percentage: 19, inclusive: true, country: 'DE' }] })),
-      create: jest.fn(),
+      create: jest.fn(async ({ percentage }) => ({ id: `txr_${percentage}` })),
     },
     customers: {
       list: jest.fn(async () => ({ data: [{ id: 'cus_1', preferred_locales: ['de'] }] })),
@@ -316,13 +332,13 @@ describe('buyTicket: capacity', () => {
     expect(operations(client)).not.toContain('InsertTicketOrder');
   });
 
-  it('gives the last place to the earlier of two concurrent checkouts and releases its own Order', async () => {
-    // Both saw one place left; the recount finds the other, earlier Order holding it as well.
+  it('releases its own Order when a concurrent checkout took the last place meanwhile', async () => {
+    // Both saw one place left; the recount finds the other Order holding it as well.
     const client = createClient({
       courseRow: course({
         Ticket: { id: 5, maxPerOrder: 10, TicketOptions: [tier(1, { capacity: 3, soldCount: 2 })] },
       }),
-      takenAfterInsert: 4,
+      taken: { 1: 4 },
     });
     const stripe = createStripe();
 
@@ -330,7 +346,7 @@ describe('buyTicket: capacity', () => {
 
     expect(result).toMatchObject({ success: false, messageKey: 'SOLD_OUT' });
     expect(variablesOf(client, 'SetTicketOrderStatus')).toEqual([{ id: ORDER_ID, status: 'FAILED' }]);
-    expect(variablesOf(client, 'CountTakenTicketPlaces')[0]).toMatchObject({ optionId: 1, orderId: ORDER_ID });
+    expect(variablesOf(client, 'CountTakenTicketPlaces')[0]).toEqual({ optionIds: [1] });
     expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
   });
 });
@@ -458,5 +474,113 @@ describe('buyTicket: return address', () => {
 
     expect(result.success).toBe(true);
     expect(variablesOf(client, 'InsertTicketOrder')[0].returnUrl).toBeNull();
+  });
+});
+
+describe('buyTicket: add-ons', () => {
+  const withAddons = (...addons) =>
+    course({ Ticket: { id: 5, maxPerOrder: 10, TicketOptions: [tier(1), tier(2, { price: 2900 }), ...addons] } });
+
+  it('stores each add-on with its price and VAT at purchase and bills it with its own VAT', async () => {
+    const client = createClient({ courseRow: withAddons(addon(10, { vat: '7' }), addon(11, { price: 800 })) });
+    const stripe = createStripe();
+
+    const result = await buy({ addonIds: [10, 11] }, { client, stripe });
+
+    expect(result.success).toBe(true);
+    expect(variablesOf(client, 'InsertTicketAddons')).toEqual([
+      {
+        addons: [
+          { courseEnrollmentId: ENROLLMENT_ID, orderId: ORDER_ID, ticketOptionId: 10, priceAtPurchase: 1500, vatRateAtPurchase: 7 },
+          { courseEnrollmentId: ENROLLMENT_ID, orderId: ORDER_ID, ticketOptionId: 11, priceAtPurchase: 800, vatRateAtPurchase: 19 },
+        ],
+      },
+    ]);
+    const [config] = stripe.checkout.sessions.create.mock.calls[0];
+    expect(config.line_items.map((item) => [item.price_data.product_data.name, item.price_data.unit_amount, item.tax_rates])).toEqual([
+      ['Design Thinking: Tier 1', 4900, ['txr_19']],
+      ['Design Thinking: Add-on 10', 1500, ['txr_7']],
+      ['Design Thinking: Add-on 11', 800, ['txr_19']],
+    ]);
+  });
+
+  it('stores no add-ons when none were chosen', async () => {
+    const client = createClient({ courseRow: withAddons(addon(10)) });
+
+    await buy({}, { client });
+
+    expect(operations(client)).not.toContain('InsertTicketAddons');
+  });
+
+  it('refuses an add-on that is not offered with the chosen tier', async () => {
+    const client = createClient({ courseRow: withAddons(addon(10, { onlyWith: [2] })) });
+
+    const result = await buy({ tierId: 1, addonIds: [10] }, { client });
+
+    expect(result).toMatchObject({ success: false, messageKey: 'ADDON_NOT_AVAILABLE' });
+    expect(operations(client)).not.toContain('InsertTicketOrder');
+  });
+
+  it('refuses add-ons that are not a list of ids', async () => {
+    const client = createClient({ courseRow: withAddons(addon(10)) });
+
+    const result = await buy({ addonIds: ['10'] }, { client });
+
+    expect(result).toMatchObject({ success: false, messageKey: 'INVALID_INPUT' });
+    expect(client.request).not.toHaveBeenCalled();
+  });
+
+  it('refuses an add-on whose places are all sold or held by open checkouts', async () => {
+    const client = createClient({ courseRow: withAddons(addon(10, { capacity: 2, soldCount: 1, inCheckoutCount: 1 })) });
+
+    const result = await buy({ addonIds: [10] }, { client });
+
+    expect(result).toMatchObject({ success: false, messageKey: 'SOLD_OUT' });
+    expect(operations(client)).not.toContain('InsertTicketOrder');
+  });
+
+  it('releases its own Order when a concurrent checkout took the last place of an add-on', async () => {
+    // Both saw one dinner seat left; the recount, made after this Order's rows are written,
+    // finds the other open Order holding it too.
+    const client = createClient({
+      courseRow: withAddons(addon(10, { capacity: 5, soldCount: 4 })),
+      taken: { 10: 6 },
+    });
+    const stripe = createStripe();
+
+    const result = await buy({ addonIds: [10] }, { client, stripe });
+
+    expect(result).toMatchObject({ success: false, messageKey: 'SOLD_OUT' });
+    expect(variablesOf(client, 'CountTakenTicketPlaces')[0]).toEqual({ optionIds: [10] });
+    expect(operations(client).indexOf('InsertTicketAddons')).toBeLessThan(operations(client).indexOf('CountTakenTicketPlaces'));
+    expect(variablesOf(client, 'SetTicketOrderStatus')).toEqual([{ id: ORDER_ID, status: 'FAILED' }]);
+    expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('keeps the place when the recount finds every place within the capacity', async () => {
+    const client = createClient({
+      courseRow: withAddons(addon(10, { capacity: 5, soldCount: 4 })),
+      taken: { 10: 5 },
+    });
+
+    const result = await buy({ addonIds: [10] }, { client });
+
+    expect(result.success).toBe(true);
+  });
+
+  it('recounts only the options that have a capacity', async () => {
+    const client = createClient({ courseRow: withAddons(addon(10), addon(11, { capacity: 9 })) });
+
+    await buy({ addonIds: [10, 11] }, { client });
+
+    expect(variablesOf(client, 'CountTakenTicketPlaces')).toEqual([{ optionIds: [11] }]);
+  });
+
+  it('recounts nothing when no chosen option has a capacity', async () => {
+    const client = createClient({ courseRow: withAddons(addon(10)) });
+
+    await buy({ addonIds: [10] }, { client });
+
+    expect(operations(client)).not.toContain('CountTakenTicketPlaces');
   });
 });

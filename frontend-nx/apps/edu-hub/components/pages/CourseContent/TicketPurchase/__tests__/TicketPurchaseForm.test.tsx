@@ -138,6 +138,109 @@ describe('TicketPurchaseForm', () => {
   it('shows why the server refused', () => {
     renderForm({ tierId: '1', termsAccepted: true, errorKey: 'SOLD_OUT' });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('This ticket type was sold out just now');
+    expect(screen.getByRole('alert')).toHaveTextContent('Something you chose was sold out just now');
+  });
+});
+
+describe('TicketPurchaseForm: add-ons', () => {
+  const addon = (id: string, fields: Partial<Option> = {}): Option => tier(id, { name: `Add-on ${id}`, price: 1500, ...fields });
+  const withAddons = (...addons: Option[]): Ticket => ({
+    tiers: [tier('1', { name: 'Student', price: 2900 }), tier('2', { name: 'Regular' })],
+    addons,
+    questions: [],
+    maxPerOrder: 10,
+  });
+  const renderWithAddons = (addons: Option[], props: Partial<TicketPurchaseFormProps> = {}) => {
+    const onAddonsChange = jest.fn();
+    const onTierChange = jest.fn();
+    render(
+      <TicketPurchaseForm
+        ticket={withAddons(...addons)}
+        tierId="2"
+        onTierChange={onTierChange}
+        addonIds={[]}
+        onAddonsChange={onAddonsChange}
+        account="loggedIn"
+        termsAccepted
+        onTermsChange={jest.fn()}
+        {...props}
+      />
+    );
+    return { onAddonsChange, onTierChange };
+  };
+
+  it('offers the add-ons under "Extras" and reports a ticked one', () => {
+    const { onAddonsChange } = renderWithAddons([addon('10', { name: 'Dinner' })]);
+
+    expect(screen.getByRole('heading', { name: 'Extras' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Dinner/ }));
+
+    expect(onAddonsChange).toHaveBeenCalledWith(['10']);
+  });
+
+  it('shows only the add-ons offered with the chosen tier', () => {
+    renderWithAddons([addon('10', { name: 'Dinner', onlyWith: ['2'] }), addon('11', { name: 'Mug', onlyWith: ['1'] })]);
+
+    expect(screen.getByRole('checkbox', { name: /Dinner/ })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Mug/ })).not.toBeInTheDocument();
+  });
+
+  it('drops chosen add-ons that do not fit a newly chosen tier', () => {
+    const { onAddonsChange, onTierChange } = renderWithAddons(
+      [addon('10', { name: 'Dinner', onlyWith: ['2'] }), addon('11', { name: 'Mug' })],
+      { addonIds: ['10', '11'] }
+    );
+
+    fireEvent.click(screen.getByRole('radio', { name: /Student/ }));
+
+    expect(onTierChange).toHaveBeenCalledWith('1');
+    expect(onAddonsChange).toHaveBeenCalledWith(['11']);
+  });
+
+  it('drops an add-on that depended on an add-on being unticked', () => {
+    const { onAddonsChange } = renderWithAddons(
+      [addon('10', { name: 'Dinner' }), addon('11', { name: 'Wine', onlyWith: ['10'] })],
+      { addonIds: ['10', '11'] }
+    );
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Dinner/ }));
+
+    expect(onAddonsChange).toHaveBeenCalledWith([]);
+  });
+
+  it('adds chosen add-ons to the summary and the total', () => {
+    renderWithAddons([addon('10', { name: 'Dinner', price: 1500 })], { addonIds: ['10'] });
+
+    expect(screen.getByText('+ Dinner')).toBeInTheDocument();
+    expect(screen.getByText('€64.00')).toBeInTheDocument(); // 49 + 15
+  });
+
+  it('greys out a sold-out add-on and warns when few are left', () => {
+    renderWithAddons([
+      addon('10', { name: 'Dinner', capacity: 20, sold: 20 }),
+      addon('11', { name: 'Boat trip', capacity: 10, sold: 6, inCheckout: 2 }),
+    ]);
+
+    expect(screen.getByRole('checkbox', { name: /Dinner/ })).toBeDisabled();
+    expect(screen.getByText('Sold out')).toBeInTheDocument();
+    expect(screen.getByText('Only 2 left')).toBeInTheDocument();
+  });
+
+  it('asks to remove a chosen add-on that sold out meanwhile', () => {
+    renderWithAddons([addon('10', { name: 'Dinner', capacity: 20, sold: 20 })], { addonIds: ['10'] });
+
+    expect(screen.getByRole('checkbox', { name: /Dinner/ })).toBeEnabled();
+    expect(screen.getByText('Dinner is sold out. Remove it to continue.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
+  });
+
+  it('opens the explanation of an add-on on click, without ticking it', () => {
+    const { onAddonsChange } = renderWithAddons([addon('10', { name: 'Dinner', description: 'Three courses' })]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'More about Dinner' }));
+
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Three courses');
+    fireEvent.click(screen.getByRole('tooltip'));
+    expect(onAddonsChange).not.toHaveBeenCalled();
   });
 });

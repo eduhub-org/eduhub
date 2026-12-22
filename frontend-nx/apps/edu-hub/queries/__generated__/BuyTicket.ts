@@ -25,6 +25,7 @@ export interface BuyTicket {
 export interface BuyTicketVariables {
   courseId: number;
   tierId: number;
+  addonIds?: number[] | null;
   acceptTerms: boolean;
   returnUrl?: string | null;
 }
