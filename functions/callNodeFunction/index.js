@@ -7,6 +7,7 @@ import updateKeycloakUser from "./updateKeycloakUser/index.js";
 import updateAdminUser from "./updateAdminUser/index.js";
 import getAdminUsers from "./getAdminUsers/index.js";
 import sendEnrollmentEmail from "./sendEnrollmentEmail/index.js";
+import sendApplicationReceivedEmail from "./sendApplicationReceivedEmail/index.js";
 import sendOrganizerAddedEmail from "./sendOrganizerAddedEmail/index.js";
 import sendInstructorCertificateEmail from "./sendInstructorCertificateEmail/index.js";
 import sendSpeakerAddedEmail from "./sendSpeakerAddedEmail/index.js";
@@ -132,6 +133,7 @@ export const mediaHandlers = {
  */
 export const callNodeFunctionHandlers = {
   sendEnrollmentEmail,
+  sendApplicationReceivedEmail,
   sendOrganizerAddedEmail,
   sendInstructorCertificateEmail,
   sendSpeakerAddedEmail,

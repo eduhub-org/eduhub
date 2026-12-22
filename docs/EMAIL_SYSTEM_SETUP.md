@@ -14,13 +14,21 @@ The email system consists of:
 ### Automated Registration Process Emails
 - **Trigger**: Database event triggers on `CourseEnrollment` table
 - **Function**: `sendEnrollmentEmail` function in `callNodeFunction`
-- **Templates**: `APPLICATION_RECEIVED`, `APPLICATION_CONFIRMED`, `INVITE`, `DECLINE`, `REGISTRATION_CONFIRMED`
+- **Templates**: `APPLICATION_RECEIVED`, `APPLICATION_RECEIVED_PAID`, `APPLICATION_CONFIRMED`, `INVITE`, `DECLINE`, `REGISTRATION_CONFIRMED`
 - **Status Changes**: 
-  - `APPLIED` → Sends `APPLICATION_RECEIVED` email
+  - `APPLIED` → Sends `APPLICATION_RECEIVED` email; on a course with application and payment nothing yet, see below
   - `CONFIRMED` → Sends `APPLICATION_CONFIRMED` email
   - `INVITED` → Sends `INVITE` email
   - `REJECTED` → Sends `DECLINE` email
   - `REGISTERED` → Sends `REGISTRATION_CONFIRMED` email
+
+### Application Received on Courses with Payment
+- **Trigger**: `application_received_email` on `Order.status`. On `APPROVAL_WITH_INPUT_AND_PAYMENT` the enrollment is written when the checkout opens, so only the `COMPLETED` Order says that someone has applied
+- **Function**: `sendApplicationReceivedEmail` in `callNodeFunction`
+- **When**: the checkout is paid, a direct debit is confirmed at checkout (its invoice is still `ISSUED`), or a free tier is chosen. Never for a checkout that is open, abandoned or released, nor for an applicant decided about before the event arrives
+- **Templates**: `APPLICATION_RECEIVED_PAID` when the Ticket costs something, otherwise `APPLICATION_RECEIVED`
+- **Amounts**: the prices stored with the Ticket at purchase. `[Course:BasePrice]` is the tier's price, `[Enrollment:Addons]` its add-ons, `[Enrollment:TotalCost]` their sum. `[Enrollment:CreatedAt]` is the date of the Order
+- **Once per Order**: `MailLog.metadata` holds `{ "type": "APPLICATION_RECEIVED", "orderId": 700 }`; an event delivered again finds it, and the unique index `MailLog_application_received_order_unique` stops two deliveries at the same moment. If the mail can't be queued, Hasura tries again every minute, up to 10 times
 
 ### Session Reminder Emails
 - **Trigger**: Hasura scheduled event (every 15 minutes) or manual Hasura action
@@ -51,6 +59,13 @@ User applies (APPLIED)
     ├── ✅ Automatic: SESSION_REMINDER emails (24h, 1h, 15min before)
     └── ✅ Triggered by Hasura scheduled event every 15 minutes
 
+Course Registration Type: APPROVAL_WITH_INPUT_AND_PAYMENT (Application with payment)
+User opens the checkout (APPLIED, Order OPEN)
+├── No email, also when the checkout is left unpaid
+│
+└── Order COMPLETED (paid, direct debit confirmed, or free tier)
+    └── ✅ Automatic: APPLICATION_RECEIVED_PAID or, when the Ticket costs nothing, APPLICATION_RECEIVED
+
 Course Registration Type: DIRECT_WITH_INPUT / DIRECT_CONFIRMATION (Direct Registration)
 User registers (REGISTERED)
 ├── ✅ Automatic: REGISTRATION_CONFIRMED email sent
@@ -65,7 +80,8 @@ User registers (REGISTERED)
 The system includes the following email templates:
 
 ### Registration Templates
-- **`APPLICATION_RECEIVED`**: Sent when a user applies for a course (status: `APPLIED`)
+- **`APPLICATION_RECEIVED`**: Sent when a user applies for a course (status: `APPLIED`), or with a Ticket that costs nothing on a course with application and payment
+- **`APPLICATION_RECEIVED_PAID`**: Sent when a user has applied with a paid Ticket, with the Ticket's total
 - **`APPLICATION_CONFIRMED`**: Sent when a user's participation is confirmed (status: `CONFIRMED`)
 - **`INVITE`**: Sent when admin invites users (status: `INVITED`)
 - **`DECLINE`**: Sent when admin rejects applications (status: `REJECTED`)
@@ -152,6 +168,7 @@ The scheduled event will automatically call the `sendSessionReminders` function 
 The email templates are automatically inserted via migration. You can customize them by updating the `MailTemplate` table:
 
 - `APPLICATION_RECEIVED`: Sent when a user applies for a course
+- `APPLICATION_RECEIVED_PAID`: Sent when a user has applied with a paid Ticket
 - `APPLICATION_CONFIRMED`: Sent when a user's participation is confirmed
 - `SESSION_REMINDER`: Sent before sessions start
 
@@ -355,6 +372,7 @@ The system supports different registration workflows based on the `Course.regist
 
 ### Applications with Payment (`APPROVAL_WITH_INPUT_AND_PAYMENT`)
 - Users apply by buying a Ticket: they pay when they apply and stay `APPLIED`, also on a free ticket type
+- The application-received email goes out when the Order is `COMPLETED`, not when the enrollment is written
 - No invitations and no waitlist: `APPLIED` → `CONFIRMED`/`REJECTED` (accepting and declining are being built, #2339)
 
 ### Direct Registration Courses (`DIRECT_WITH_INPUT`, `DIRECT_CONFIRMATION`)

@@ -15,12 +15,18 @@ covers the email handlers and the test setup.
 Automatically sends emails when course enrollment status changes. Triggered by Hasura event triggers.
 
 **Supported Status Changes:**
-- `APPLIED` → APPLICATION_RECEIVED email
+- `APPLIED` → APPLICATION_RECEIVED email (not on courses with application and
+  payment, see sendApplicationReceivedEmail)
 - `CONFIRMED` → REGISTRATION_CONFIRMED for direct registration;
   APPLICATION_CONFIRMED for application workflows
 - `INVITED` → INVITE email
 - `REJECTED` → DECLINE email
 - `REGISTERED` → REGISTRATION_CONFIRMED email
+
+### sendApplicationReceivedEmail
+Mails an applicant on a course with application and payment once their Order is
+`COMPLETED` (event trigger on `Order.status`): APPLICATION_RECEIVED_PAID with
+the Ticket's total, or APPLICATION_RECEIVED when it costs nothing. Once per Order.
 
 ### sendSessionReminders
 Sends automated session reminder emails for the **first session only** of each course.

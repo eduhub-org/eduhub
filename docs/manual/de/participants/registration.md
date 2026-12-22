@@ -32,9 +32,10 @@ Dann entscheiden die Organisator:innen. Nehmen sie Dich an, bekommst Du eine **E
 
 Bei manchen Kursen bewirbst Du Dich und bezahlst in einem Schritt. **Jetzt bewerben** öffnet die Kaufseite: Du wählst ein Ticket, beantwortest die Fragen und bezahlst, wie unter [Ein Ticket kaufen](#ein-ticket-kaufen) beschrieben, aber nur für Dich selbst. Der Button heißt dort **Bewerben und bezahlen** oder, bei einer kostenfreien Ticketart, **Bewerben**.
 
-- Beworben hast Du Dich, sobald Du bezahlt hast. Auf der Kursseite steht dann **Deine Bewerbung ist in der Prüfung**, und die Organisator:innen entscheiden, ob Du einen Platz bekommst.
+- Beworben hast Du Dich, sobald Du bezahlt hast. Du bekommst eine E-Mail, dass Deine Bewerbung eingegangen ist, mit den gewählten Extras und dem Gesamtbetrag. Bei einer Lastschrift kommt sie, sobald Du den Bezahlvorgang abgeschlossen hast, auch wenn der Betrag erst später eingezogen wird; gab es nichts zu bezahlen, nennt sie keinen Betrag.
+- Auf der Kursseite steht dann **Deine Bewerbung ist in der Prüfung**, und die Organisator:innen entscheiden, ob Du einen Platz bekommst.
 - Wirst Du nicht angenommen, bekommst Du den vollen Betrag zurück.
-- **Du hast die Zahlung nicht abgeschlossen**: Dann hast Du Dich noch nicht beworben. Die Kursseite weist Dich darauf hin, und **Bewerbung fortsetzen** führt Dich bis zum Bewerbungsschluss zurück zur Kaufseite.
+- **Du hast die Zahlung nicht abgeschlossen**: Dann hast Du Dich noch nicht beworben und bekommst keine E-Mail. Die Kursseite weist Dich darauf hin, und **Bewerbung fortsetzen** führt Dich bis zum Bewerbungsschluss zurück zur Kaufseite.
 - Du kannst Dich auch bewerben, wenn alle Plätze vergeben sind; die Seite sagt es Dir. Einen Platz bekommst Du dann nur, wenn einer frei wird.
 - Bezahlst Du per Lastschrift und sie platzt später, endet Deine Bewerbung, und Du bekommst eine E-Mail.
 

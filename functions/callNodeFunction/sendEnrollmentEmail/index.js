@@ -163,15 +163,18 @@ export default async function sendEnrollmentEmail(req, logger) {
 
     const enrollmentDetails = enrollmentData.CourseEnrollment_by_pk;
 
-    // A Ticket someone else bought for this person (#2337) is theirs only once it is paid: until
-    // then (APPLIED) they hear nothing, and the mail that it is paid names the buyer.
+    // Two kinds of APPLIED Tickets send nothing here. One that someone else bought (#2337) is
+    // announced when it is paid, by the mail that names the buyer. On a course with application and payment
+    // (#2362) the completed Order sends the application-received mail (sendApplicationReceivedEmail).
     const boughtByOther =
       !!enrollmentDetails.Order && enrollmentDetails.Order.userId !== enrollmentDetails.User?.id;
-    if (boughtByOther && enrollment.status === 'APPLIED') {
+    const applicationWithPayment =
+      !!enrollmentDetails.Order && enrollmentDetails.Course?.registrationType === APPLICATION_WITH_PAYMENT;
+    if (enrollment.status === 'APPLIED' && (boughtByOther || applicationWithPayment)) {
       return {
         success: true,
         messageKey: 'NO_ACTION_NEEDED',
-        message: 'Ticket bought by someone else is not paid yet - no mail sent'
+        message: 'The Ticket of this enrollment is announced once its Order is completed - no mail sent'
       };
     }
 

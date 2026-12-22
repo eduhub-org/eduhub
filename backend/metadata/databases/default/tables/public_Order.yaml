@@ -56,3 +56,24 @@ select_permissions:
       filter:
         userId:
           _eq: X-Hasura-User-Id
+event_triggers:
+  # An Order was completed: on a course with application and payment the applicant is mailed that
+  # the application was received (issue #2362). The handler ignores every other status and course.
+  # It answers non-2xx when the mail could not be queued, and mails once per Order, so trying
+  # again is safe.
+  - name: application_received_email
+    definition:
+      enable_manual: true
+      update:
+        columns:
+          - status
+    retry_conf:
+      interval_sec: 60
+      num_retries: 10
+      timeout_sec: 120
+    webhook_from_env: CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION
+    headers:
+      - name: Function-Name
+        value: sendApplicationReceivedEmail
+      - name: Hasura-Secret
+        value_from_env: HASURA_CLOUD_FUNCTION_SECRET
