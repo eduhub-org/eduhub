@@ -91,6 +91,31 @@ _Avoid_: Receipt, Beleg (for the invoice itself)
 Paying by SEPA Lastschrift: the course place or job posting is granted at checkout, but the money is collected days later, and the invoice is sent separately once it is.
 _Avoid_: SEPA (on its own, in copy)
 
+**Ticket**:
+What is chosen for one person registering for a course, free or paid: exactly one **Ticket Tier**, any **Add-ons**, and answers to the **Ticket Questions**. Defined in EduHub, not in a questionnaire (ADR 0010).
+_Avoid_: Enrollment survey, questionnaire (for the ticket itself)
+
+**Ticket Tier**:
+One of the mutually exclusive choices of a Ticket (e.g. student, regular, supporter), each with its own price, which may be 0. Its price replaces the base price. Eligibility is the buyer's own statement; nobody checks proof.
+_Avoid_: Discount, price level
+
+**Add-on**:
+An optional extra with its own price, bought on top of the Ticket Tier (e.g. a dinner or a certificate).
+_Avoid_: Addon mapping (in copy), choice
+
+**Ticket Question**:
+A question answered when buying a Ticket. It never changes the price (e.g. dietary needs, T-shirt size). Where organizers select participants, the Ticket Questions are the application, answered together with paying.
+
+**Order**:
+One checkout in which a buyer pays for one or more Tickets, their own and other people's, each other person named with at least name and email (ADR 0010).
+
+**Option Capacity**:
+The most times a Ticket Tier or Add-on can be sold. Paid purchases and open checkouts count; an open checkout releases its count when its payment session expires. An option at capacity is **sold out**: buyers still see it, greyed out.
+_Avoid_: Stock, inventory
+
+**Ticket Template**:
+A Program's default Ticket. It is copied into a course once, when the course first gets a direct registration type; after that the course's Ticket is its own, and changes to the template do not reach it.
+
 ### Organizers
 
 **Organizer**:
