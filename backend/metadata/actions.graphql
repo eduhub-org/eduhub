@@ -115,7 +115,7 @@ type Mutation {
     courseId: Int!
     enrollmentIds: [Int!]!
     status: EnrollmentCancellationStatus!
-    """Refund paid Tickets. A decline always refunds."""
+    """Refund paid Tickets. Applications not accepted yet are always refunded, in full."""
     refund: Boolean!
     """
     What to refund per Ticket, in cents, when less than it cost: the organizer
@@ -819,6 +819,11 @@ type EnrollmentRefund {
   refundable: Boolean!
   """Why not, when it is not refundable."""
   reason: RefundBlockReason
+  """
+  The application was paid and never accepted: it is refunded in full, whatever
+  the organizer chooses.
+  """
+  fullRefundOnly: Boolean!
 }
 
 """How an organizer ends a registration: cancelled, or declined (REJECTED)."""

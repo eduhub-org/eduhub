@@ -4,6 +4,7 @@ import { ORG_ADMIN_ROLES, isOrgAdminOfCourse } from './orgAdminScope.js';
 import { getOrCreateTaxRate } from './stripeTax.js';
 import { createRefundVariableReplacer } from './emailTemplateVariables.js';
 import { queueEmail } from './queueEmail.js';
+import { APPLICATION_WITH_PAYMENT } from './registrationTypes.js';
 
 /**
  * Refunding one Ticket (issue #2338). An organizer cancels or declines a registration; when it is
@@ -73,6 +74,7 @@ export const GET_ENROLLMENTS_FOR_REFUND = gql`
         Course {
           id
           title
+          registrationType
         }
         Invoices(order_by: { created_at: desc }, limit: 1) {
           id
@@ -247,16 +249,30 @@ export function refundByVatRate(parts, amount) {
 }
 
 /**
- * What cancelling or declining this registration would pay back now.
- * @returns {{ enrollmentId: number, amount: number, refundable: boolean, reason: string | null }}
+ * Whether this is the unfinished checkout of an application with payment (as the computed field
+ * isUnpaidApplication): no application yet, and it can still be paid. Declining it would leave a
+ * payment that arrives later without a refund.
+ */
+export const isUnpaidApplication = ({ status, Order: order }) =>
+  status === 'APPLIED' && order?.Course?.registrationType === APPLICATION_WITH_PAYMENT && order.status !== 'COMPLETED';
+
+/** Undecided or declined: until the organizers accept someone there is no contract to keep a fee from. */
+const REFUNDED_IN_FULL = [...DECLINE_FROM, 'REJECTED'];
+
+/**
+ * What cancelling or declining this registration would pay back now. `fullRefundOnly`: money was
+ * paid and the person was not accepted, so it goes back in full, whatever the organizer chooses
+ * (AGB § 4, ADR 0015).
+ * @returns {{ enrollmentId: number, amount: number, refundable: boolean, reason: string | null, fullRefundOnly: boolean }}
  */
 export function refundPlanOf(enrollment) {
   const order = enrollment.Order;
   const amount = ticketAmount(enrollment);
-  const plan = (refundable, reason) => ({ enrollmentId: enrollment.id, amount, refundable, reason });
+  const fullRefundOnly = REFUNDED_IN_FULL.includes(enrollment.status);
+  const plan = (refundable, reason) => ({ enrollmentId: enrollment.id, amount, refundable, reason, fullRefundOnly });
   // A free Ticket, a registration without a Ticket (its refund is issued in Stripe by hand, as
   // before), or a checkout never paid.
-  if (!order || order.status !== 'COMPLETED' || amount <= 0) return { ...plan(false, 'NOTHING_PAID'), amount: 0 };
+  if (!order || order.status !== 'COMPLETED' || amount <= 0) return { ...plan(false, 'NOTHING_PAID'), amount: 0, fullRefundOnly: false };
   const invoice = order.Invoices?.[0];
   // Paying back, or settled: a credit note stays even when its refund failed later (see UPSERT_REFUND).
   const paidBack = (order.Refunds ?? []).some(

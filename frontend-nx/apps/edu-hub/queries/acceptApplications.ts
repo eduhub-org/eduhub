@@ -4,30 +4,59 @@ import { TICKET_OPTION_FRAGMENT } from './ticket';
 
 // Accepting applicants on a course with application and payment (ADR 0015, #2363).
 
+/** The places of a course and its Ticket options, of which only accepted people hold any. */
+export const COURSE_PLACES_FRAGMENT = gql`
+  ${TICKET_OPTION_FRAGMENT}
+  fragment CoursePlacesFragment on Course {
+    id
+    maxParticipants
+    TakenPlaces: CourseEnrollments_aggregate(
+      where: { isTest: { _eq: false }, status: { _in: [CONFIRMED, INVITED, REGISTERED] } }
+    ) {
+      aggregate {
+        count
+      }
+    }
+    Ticket {
+      id
+      maxPerOrder
+      TicketOptions {
+        ...TicketOptionFragment
+      }
+    }
+  }
+`;
+
+/** Who applied, and with which Ticket options. */
+export const APPLICATION_CHOICE_FRAGMENT = gql`
+  fragment ApplicationChoiceFragment on CourseEnrollment {
+    id
+    orderId
+    ticketOptionId
+    # Add-ons of every Order this person was in; those of orderId count.
+    TicketAddons {
+      id
+      orderId
+      ticketOptionId
+    }
+    User {
+      id
+      firstName
+      lastName
+    }
+  }
+`;
+
 /**
  * What the accept dialog checks when it opens: which of the chosen people can still be accepted,
- * and the places of the course and its Ticket options, of which only accepted people hold any.
+ * and the places left.
  */
 export const APPLICATIONS_TO_ACCEPT = gql`
-  ${TICKET_OPTION_FRAGMENT}
+  ${COURSE_PLACES_FRAGMENT}
+  ${APPLICATION_CHOICE_FRAGMENT}
   query ApplicationsToAccept($courseId: Int!, $enrollmentIds: [Int!]!) {
     Course_by_pk(id: $courseId) {
-      id
-      maxParticipants
-      TakenPlaces: CourseEnrollments_aggregate(
-        where: { isTest: { _eq: false }, status: { _in: [CONFIRMED, INVITED, REGISTERED] } }
-      ) {
-        aggregate {
-          count
-        }
-      }
-      Ticket {
-        id
-        maxPerOrder
-        TicketOptions {
-          ...TicketOptionFragment
-        }
-      }
+      ...CoursePlacesFragment
       CourseEnrollments(
         where: {
           id: { _in: $enrollmentIds }
@@ -37,20 +66,7 @@ export const APPLICATIONS_TO_ACCEPT = gql`
         }
         order_by: { id: asc }
       ) {
-        id
-        orderId
-        ticketOptionId
-        # Add-ons of every Order this person was in; those of orderId count.
-        TicketAddons {
-          id
-          orderId
-          ticketOptionId
-        }
-        User {
-          id
-          firstName
-          lastName
-        }
+        ...ApplicationChoiceFragment
       }
     }
   }

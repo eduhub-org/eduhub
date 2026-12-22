@@ -4,10 +4,10 @@ slug: organizers/paid-applications
 audience: [organizer, admin]
 order: 35
 language: en
-summary: Courses where people apply with a Ticket and pay in the same step - the registration type, the Ticket and its questions, publishing, how applying works, places and limits, unfinished payments, accepting applications, the Applications tab, and what is not possible yet.
+summary: Courses where people apply with a Ticket and pay in the same step - the registration type, the Ticket and its questions, publishing, how applying works, places and limits, unfinished payments, accepting and declining applications, deciding by rating, automatic refunds, and the Applications tab.
 ---
 
-On a course with application and payment, people choose a [Ticket](ticket.md), answer its questions and pay when they apply; the Organizers then decide who takes part. You accept applications one by one or several at once. **Declining applications in EduHub is not possible yet.**
+On a course with application and payment, people choose a [Ticket](ticket.md), answer its questions and pay when they apply; the Organizers then decide who takes part. You accept or decline applications one by one, several at once, or by rating. Anyone you decline gets their money back in full.
 
 ## Setting the registration type
 
@@ -32,10 +32,11 @@ The course can only be published with a complete Ticket, that is, with at least 
 1. **Apply now** on the course page opens the buying page. Applicants choose a ticket type and extras and answer the questions. Each application is for one person.
 2. Before paying they read: **You pay now to apply. If you're not accepted, you get the full amount back.** With **Apply and pay** they continue to the payment by card or direct debit. For a free ticket type the button reads **Apply**, and nothing is paid.
 3. After that the course page says **Your application is under review**, and you see the application. Paying or choosing a free ticket type doesn't confirm anyone.
+4. The applicant gets an email that the application was received, with any extras and the total. With direct debit it goes out once the person has confirmed the debit.
 
 - **Payment not finished**: this is not an application. The person doesn't appear in the Applications tab, isn't counted and gets no emails you send from there. The course page tells them that the payment is missing, and **Continue application** lets them try again until the application deadline.
 - **Direct debit**: the application counts from the moment the person confirms the direct debit. If the debit bounces later, the application ends and the person gets an email that the payment failed.
-- Nobody can apply and pay twice, and someone who was rejected can't apply again.
+- Nobody can apply and pay twice, and someone who was declined can't apply again.
 
 ## Places and limits
 
@@ -44,7 +45,7 @@ The course can only be published with a complete Ticket, that is, with at least 
 
 ## Accepting applications
 
-Expand the person's row and click **Accept**, or select several people and choose **Accept Selected**. The rating doesn't matter for this. Before you confirm, the dialog shows whom, or how many people, you are accepting and which email they get.
+Expand the person's row and click **Accept**, or select several people and choose **Accept Selected**. The rating doesn't matter for this; to go by it, see [Deciding by rating](#deciding-by-rating). Before you confirm, the dialog shows whom, or how many people, you are accepting and which email they get.
 
 - The place is confirmed at once. There is no invitation and no deadline, since the person has paid already. They get the confirmation email **Application Confirmed**.
 - If that is more people than there are places, the dialog warns you: for the course and for each ticket type and extra, it says how many places are missing. You can accept them anyway.
@@ -52,8 +53,30 @@ Expand the person's row and click **Accept**, or select several people and choos
 - People who applied before you switched **Payment** on have not paid, but can be accepted too. The dialog points them out.
 - Accepted people who paid can't cancel by themselves. They send you a [cancellation request](registrations.md#cancelling-a-paid-ticket-with-a-refund), and you decide about the refund.
 
+## Declining applications
+
+Expand the person's row and click **Decline**, or select several people and choose **Decline Selected**. The dialog shows whom, or how many people, you are declining, how much is refunded in total and which email they get. **Decline** confirms.
+
+- Everyone gets back the full amount they paid, for the ticket type and the extras, to the original payment method. You can't keep a fee. After a free ticket type there is nothing to refund.
+- The person gets the email that the application was declined. Once the refund is completed, the credit note follows by email.
+- A decline can't be undone, and the person can't apply again. If it was a mistake, add them with **Add or Edit Participants** and settle the payment outside EduHub.
+- Only open applications can be declined. Someone you have accepted already is [cancelled](registrations.md#cancelling-a-paid-ticket-with-a-refund) instead.
+- **Direct debit not collected yet**: these applications stay open, and the dialog says how many. Decline them once the money has arrived.
+- **A refund can't be started**: the application is declined all the same, the others are not affected, and EduHub tells you. Select the person and decline them again to try once more. Don't refund in Stripe by hand, or the person is paid twice.
+- With many people this takes a while. Keep the page open until it is done.
+
+If you cancel an application you haven't decided on with **Cancel selected registrations**, it is refunded in full as well. You can't lower the amount or leave the refund out there.
+
+## Deciding by rating
+
+On these courses green stands for **Accept** and red for **Decline**. **Accept and Decline by Rating** decides on everyone rated green or red whose application is still open:
+
+- Green applications are accepted, but only as many as the course has free places, earlier applications first. The dialog says how many were held back; they stay open. If a ticket type or an extra has too few places, the dialog warns you, but doesn't hold anyone back.
+- Red applications are declined and refunded in full. The dialog shows how many there are and the total refund.
+- Undecided and unrated applications stay open.
+
 ## The Applications tab
 
-The registrations tab is called **Applications**. Expand a row to see the ticket type, the extras and all answers under **Application**, next to the rating; on wide screens the table shows them as columns too. You can rate and accept applications there, cancel registrations and email people. Declining follows later: until then, rejecting and **Send Invitations and Rejections by Rating** are not offered on these courses. Nobody is invited here.
+The registrations tab is called **Applications**. Expand a row to see the ticket type, the extras and all answers under **Application**, next to the rating; on wide screens the table shows them as columns too. You can rate, accept and decline applications there, cancel registrations and email people. Nobody is invited here.
 
-With **Add or Edit Participants** you can add people as confirmed. They take part without paying.
+With **Add or Edit Participants** you can add people as confirmed, including someone you declined. They take part without paying.

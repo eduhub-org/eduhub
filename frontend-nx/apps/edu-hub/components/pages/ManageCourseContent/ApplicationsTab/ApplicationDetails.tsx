@@ -23,6 +23,13 @@ export const RATING_OPTIONS: { value: MotivationRating_enum; color: DotColor; la
   { value: MotivationRating_enum.UNRATED, color: 'grey', labelKey: 'rating.not_rated', shortcut: '0' },
 ];
 
+/** What a rating is called on this course: with payment people are accepted or declined, never invited. */
+export const ratingLabelKey = (rating: MotivationRating_enum, features: RegistrationFeatures) => {
+  if (features.canAcceptApplications && rating === MotivationRating_enum.INVITE) return 'rating.accept';
+  if (features.canAcceptApplications && rating === MotivationRating_enum.DECLINE) return 'rating.decline';
+  return RATING_OPTIONS.find(({ value }) => value === rating)?.labelKey ?? 'rating.not_rated';
+};
+
 /** Typing in a field must never rate or jump. */
 const isTypingTarget = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -55,6 +62,8 @@ interface Props extends Omit<ExpandedRowProps<ApplicationEnrollment>, 'row'> {
    * with the application), confirms them from the waitlist on a direct-registration one. Omitted when it does not apply.
    */
   onPromote?: () => void;
+  /** Declines this person with a full refund; omitted when it does not apply. */
+  onDecline?: () => void;
   promoteLabelKey?: string;
   /** 1-based place on the waitlist, for people on it. */
   waitlistPosition?: number;
@@ -75,6 +84,7 @@ export const ApplicationDetails: FC<Props> = ({
   onRate,
   onRenewInvitation,
   onPromote,
+  onDecline,
   promoteLabelKey,
   waitlistPosition,
   isInvitationExpired = false,
@@ -108,7 +118,7 @@ export const ApplicationDetails: FC<Props> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isActive, hasRating, onRate, expandNext, expandPrevious]);
 
-  const promotion = (onPromote || waitlistPosition != null) && (
+  const promotion = (onPromote || onDecline || waitlistPosition != null) && (
     <div className="space-y-2 text-sm">
       {waitlistPosition != null && (
         <div className="flex items-center gap-2 font-medium">
@@ -123,6 +133,15 @@ export const ApplicationDetails: FC<Props> = ({
           className="flex min-h-11 w-full items-center justify-center rounded-lg border border-label-primary bg-label-primary px-3 text-sm font-semibold text-fill-primary hover:opacity-90"
         >
           {t(promoteLabelKey)}
+        </button>
+      )}
+      {onDecline && (
+        <button
+          type="button"
+          onClick={onDecline}
+          className="flex min-h-11 w-full items-center justify-center rounded-lg border border-border-primary bg-fill-primary px-3 text-sm font-semibold hover:bg-bg-secondary"
+        >
+          {t('application_details.decline_single')}
         </button>
       )}
     </div>
@@ -242,7 +261,7 @@ export const ApplicationDetails: FC<Props> = ({
                     <span className="text-[10px]">
                       <Dot color={option.color} className="block" />
                     </span>
-                    {t(option.labelKey)}
+                    {t(ratingLabelKey(option.value, features))}
                   </span>
                   <kbd className="hidden h-5 w-5 items-center justify-center rounded border border-current text-[10px] font-bold opacity-60 lg:inline-flex">
                     {option.shortcut}

@@ -2,7 +2,8 @@ import { gql } from '@apollo/client';
 
 /**
  * An organizer cancels or declines registrations (issue #2338). Paid Tickets are refunded through
- * Stripe, each as a partial refund of its Order's payment; a decline always refunds.
+ * Stripe, each as a partial refund of its Order's payment; an application nobody accepted is always
+ * refunded in full.
  */
 export const CANCEL_ENROLLMENTS = gql`
   mutation CancelEnrollments(
@@ -42,6 +43,7 @@ export const ENROLLMENT_REFUNDS = gql`
         amount
         refundable
         reason
+        fullRefundOnly
       }
     }
   }

@@ -20,12 +20,19 @@ jest.mock('../../../../../hooks/authedMutation', () => ({
   useRoleMutation: () => [mockCancel, { loading: false }],
 }));
 
-const refund = (enrollmentId: number, amount: number, refundable: boolean, reason: string | null = null) => ({
+const refund = (
+  enrollmentId: number,
+  amount: number,
+  refundable: boolean,
+  reason: string | null = null,
+  fullRefundOnly = false
+) => ({
   __typename: 'EnrollmentRefund',
   enrollmentId,
   amount,
   refundable,
   reason,
+  fullRefundOnly,
 });
 
 const previewOf = (refunds: ReturnType<typeof refund>[]) => ({
@@ -128,6 +135,35 @@ describe('CancelRegistrationsDialog', () => {
 
     fireEvent.click(screen.getByRole('checkbox'));
     expect(confirmButton()).toBeEnabled();
+  });
+
+  it('refunds an undecided application in full, with nothing to untick or lower', async () => {
+    mockPreview = previewOf([refund(102, 2900, true, null, true)]);
+    renderDialog();
+
+    expect(screen.getByText(/bulk_actions\.refund_undecided /)).toHaveTextContent('29,00');
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    fireEvent.click(confirmButton());
+    await waitFor(() => expect(mockCancel).toHaveBeenCalled());
+  });
+
+  it('lets the organizer decide only about the confirmed one of a mixed selection', () => {
+    mockPreview = previewOf([refund(101, 4900, true), refund(102, 2900, true, null, true)]);
+    renderDialog({ enrollmentIds: [101, 102] });
+
+    expect(screen.getByText(/bulk_actions\.refund_tickets .*"count":1/)).toHaveTextContent('49,00');
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(screen.getByText(/bulk_actions\.refund_undecided /)).toBeInTheDocument();
+  });
+
+  it('cannot cancel an undecided application while its direct debit is being collected', () => {
+    mockPreview = previewOf([refund(102, 2900, false, 'NOT_COLLECTED', true)]);
+    renderDialog();
+
+    expect(screen.getByText(/bulk_actions\.refund_undecided_not_collected/)).toBeInTheDocument();
+    expect(confirmButton()).toBeDisabled();
   });
 
   it('does not cancel while it cannot tell what would be refunded', () => {

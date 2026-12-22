@@ -1,37 +1,15 @@
-import { FC, ReactNode, useEffect, useState } from 'react';
+import { FC, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { MdWarningAmber } from 'react-icons/md';
-import { capacityExceededBy } from '@opencampus/ticket-rules';
 
 import { QuestionConfirmationDialog } from '../../../common/dialogs/QuestionConfirmationDialog';
 import { StatusChangeEmailNotice } from '../../../common/StatusChangeEmailNotice';
 import { useRoleQuery } from '../../../../hooks/authedQuery';
 import { useRoleMutation } from '../../../../hooks/authedMutation';
 import { enrollmentStatusMailTemplate } from '../../../../helpers/enrollmentStatusEmail';
-import { toRulesTicket } from '../../../../helpers/ticket';
 import { ACCEPT_APPLICATIONS, APPLICATIONS_TO_ACCEPT } from '../../../../queries/acceptApplications';
 import { AcceptApplications, AcceptApplicationsVariables } from '../../../../queries/__generated__/AcceptApplications';
-import {
-  ApplicationsToAccept,
-  ApplicationsToAcceptVariables,
-  ApplicationsToAccept_Course_by_pk_CourseEnrollments,
-} from '../../../../queries/__generated__/ApplicationsToAccept';
-import { freePlacesOf, overbookingOf } from './overbooking';
-
-/** What someone bought, for the Ticket rules: the add-ons of their current Order only. */
-const choiceOf = (application: ApplicationsToAccept_Course_by_pk_CourseEnrollments) => ({
-  tierId: application.ticketOptionId == null ? null : String(application.ticketOptionId),
-  addonIds: application.TicketAddons.filter((addon) => addon.orderId === application.orderId).map((addon) =>
-    String(addon.ticketOptionId)
-  ),
-});
-
-const Warning: FC<{ children: ReactNode }> = ({ children }) => (
-  <p className="flex items-start gap-2 text-warning" role="alert">
-    <MdWarningAmber className="mt-0.5 flex-shrink-0" aria-hidden="true" />
-    <span>{children}</span>
-  </p>
-);
+import { ApplicationsToAccept, ApplicationsToAcceptVariables } from '../../../../queries/__generated__/ApplicationsToAccept';
+import { AcceptanceNotices } from './AcceptanceNotices';
 
 /**
  * Accepts applicants on a course with application and payment (issue #2363): confirmed at once,
@@ -71,12 +49,6 @@ export const AcceptApplicationsDialog: FC<{
   const applications = course?.CourseEnrollments ?? [];
   const chosenCount = enrollmentIds?.length ?? 0;
   const count = applications.length;
-
-  // Applied before the course asked for payment: a real application, but nothing was paid.
-  const notPaidCount = applications.filter(({ orderId }) => orderId == null).length;
-  const freePlaces = freePlacesOf(course);
-  const overbooking = overbookingOf(freePlaces, count);
-  const exceededOptions = capacityExceededBy(toRulesTicket(course?.Ticket), applications.map(choiceOf));
 
   const handleConfirm = async () => {
     if (count === 0 || isAccepting) return;
@@ -118,30 +90,13 @@ export const AcceptApplicationsDialog: FC<{
           {t(error ? 'bulk_actions.accept_load_error' : 'bulk_actions.accept_loading')}
         </p>
       )}
-      {count > 0 && (
+      {course && count > 0 && (
         <>
           <div className="mt-3 space-y-2 text-sm">
             {chosenCount > count && (
               <p className="text-label-secondary">{t('bulk_actions.accept_skipped', { count: chosenCount - count })}</p>
             )}
-            {notPaidCount > 0 && <Warning>{t('bulk_actions.accept_not_paid', { count: notPaidCount })}</Warning>}
-            {freePlaces != null && (
-              <p className="text-label-secondary">{t('bulk_actions.free_places', { count: freePlaces })}</p>
-            )}
-            {overbooking > 0 && course?.maxParticipants != null && (
-              <Warning>
-                {t('bulk_actions.overbook_warning', {
-                  count: overbooking,
-                  taken: (course.TakenPlaces.aggregate?.count ?? 0) + count,
-                  max: course.maxParticipants,
-                })}
-              </Warning>
-            )}
-            {exceededOptions.map(({ optionId, name, exceededBy, taken, capacity }) => (
-              <Warning key={optionId}>
-                {t('bulk_actions.accept_capacity_warning', { name, count: exceededBy, taken, capacity })}
-              </Warning>
-            ))}
+            <AcceptanceNotices course={course} applications={applications} />
           </div>
           <StatusChangeEmailNotice
             courseId={courseId}
