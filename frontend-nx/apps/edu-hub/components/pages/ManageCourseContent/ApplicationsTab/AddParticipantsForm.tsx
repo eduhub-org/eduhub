@@ -211,7 +211,10 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
     // A failed request is no success either: those accounts stay selected for another try.
     const skippedUsers: { id: string; name: string }[] = [];
     const failedUsers: { id: string; name: string }[] = [];
+    // Ending a paid application without its refund is refused by the database.
+    const paidApplicants: { id: string; name: string }[] = [];
     for (const user of selectedUserIds) {
+      let isPaidApplication = false;
       const result = await insertEnrollment({
         variables: {
           courseId,
@@ -219,20 +222,26 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
           motivationLetter: 'Manually added user.',
           status: selectedStatus as CourseEnrollmentStatus_enum,
         },
-      }).catch((err) => console.error(`Failed to insert for user ${user.id}: ${err}`));
-      if (!result) {
+      }).catch((err) => {
+        isPaidApplication = String(err?.message).includes('together with its refund');
+        console.error(`Failed to insert for user ${user.id}: ${err}`);
+      });
+      if (isPaidApplication) {
+        paidApplicants.push(user);
+      } else if (!result) {
         failedUsers.push(user);
       } else if (!result.data?.insert_CourseEnrollment?.affected_rows) {
         skippedUsers.push(user);
       }
     }
 
-    if (skippedUsers.length > 0 || failedUsers.length > 0) {
+    if (skippedUsers.length > 0 || failedUsers.length > 0 || paidApplicants.length > 0) {
       const names = (users: { name: string }[]) => users.map((user) => user.name).join(', ');
-      setSelectedUserIds([...failedUsers, ...skippedUsers]);
+      setSelectedUserIds([...failedUsers, ...paidApplicants, ...skippedUsers]);
       setUserSelectionError(
         [
           failedUsers.length > 0 && t('add_user_failed', { names: names(failedUsers) }),
+          paidApplicants.length > 0 && t('add_user_paid_application', { names: names(paidApplicants) }),
           skippedUsers.length > 0 && t('add_user_preview_conflict', { names: names(skippedUsers) }),
         ]
           .filter(Boolean)

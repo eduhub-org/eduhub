@@ -313,6 +313,171 @@ describe('cancelEnrollments', () => {
   });
 });
 
+describe('applications with payment (#2364)', () => {
+  const PAID_APPLICATION = 'APPROVAL_WITH_INPUT_AND_PAYMENT';
+  const applicationOrder = (id, fields = {}) =>
+    order({
+      id,
+      Course: { id: COURSE_ID, title: 'Design Thinking', registrationType: PAID_APPLICATION },
+      Invoices: [{ id: id * 10, status: 'PAID', grossTotal: 4900, stripePaymentIntentId: `pi_${id}`, stripeInvoiceId: `in_${id}` }],
+      ...fields,
+    });
+  /** Everyone applies with their own Order: enrollment 201 has Order 1, 202 has Order 2 and so on. */
+  const applicant = (id, fields = {}) => enrollment(id, { status: 'APPLIED', Order: applicationOrder(id - 200), ...fields });
+  const collecting = (id) =>
+    applicationOrder(id - 200, { Invoices: [{ id: 1, status: 'ISSUED', grossTotal: 4900, stripePaymentIntentId: `pi_${id - 200}` }] });
+
+  it('declines several and refunds each in full; one refund failing does not stop the others', async () => {
+    const dinner = { orderId: 3, priceAtPurchase: 1000, vatRateAtPurchase: '7.00', TicketOption: { name: 'Dinner' } };
+    const client = createClient({ rows: [applicant(201), applicant(202), applicant(203, { TicketAddons: [dinner] })] });
+    const stripe = createStripe();
+    const accept = stripe.refunds.create.getMockImplementation();
+    stripe.refunds.create.mockImplementation(async (params) => {
+      if (params.payment_intent === 'pi_2') throw new Error('charge_disputed');
+      return accept(params);
+    });
+
+    const result = await cancelEnrollments(
+      request({ enrollmentIds: [201, 202, 203], status: 'REJECTED', refund: true }),
+      logger,
+      { client, stripe }
+    );
+
+    expect(result).toEqual({
+      success: true,
+      changedCount: 3,
+      refundedCount: 2,
+      refundTotal: 4900 + 5900,
+      failedRefundCount: 1,
+      messageKey: 'REFUND_FAILED',
+    });
+    expect(calls(client, 'RecordFailedRefund')).toEqual([{ id: 502, failureMessage: 'charge_disputed' }]);
+  });
+
+  it.each(['UpsertTicketRefund', 'MarkTicketInvoiceRefunded'])('goes on with the others when Hasura fails at %s', async (operation) => {
+    const client = createClient({ rows: [applicant(201), applicant(202)] });
+    const answer = client.request.getMockImplementation();
+    let failures = 0;
+    client.request.mockImplementation(async (document, variables, headers) => {
+      if (operationName(document) === operation && failures++ === 0) throw new Error('timeout');
+      return answer(document, variables, headers);
+    });
+    const stripe = createStripe();
+
+    const result = await cancelEnrollments(request({ enrollmentIds: [201, 202], status: 'REJECTED' }), logger, { client, stripe });
+
+    // Without its row a refund is not made, and told as failed; the invoice mark only follows the money.
+    const failed = operation === 'UpsertTicketRefund' ? 1 : 0;
+    expect(result).toEqual(
+      expect.objectContaining({ success: true, changedCount: 2, refundedCount: 2 - failed, failedRefundCount: failed })
+    );
+    expect(stripe.refunds.create).toHaveBeenCalledTimes(2 - failed);
+  });
+
+  it('still owes the full amount when the refund of a cancelled application failed', async () => {
+    const failed = applicationOrder(1, { Refunds: [{ id: 501, courseEnrollmentId: 201, amount: 4900, status: 'FAILED' }] });
+    const rows = [applicant(201, { status: 'CANCELLED', Order: failed })];
+
+    const lowered = await cancelEnrollments(
+      request({ enrollmentIds: [201], refundAmounts: [{ enrollmentId: 201, amount: 2000 }] }),
+      logger,
+      { client: createClient({ rows }), stripe: createStripe() }
+    );
+    expect(lowered.messageKey).toBe('UNDECIDED_REFUNDS_IN_FULL');
+
+    const retried = await cancelEnrollments(request({ enrollmentIds: [201], refund: false }), logger, {
+      client: createClient({ rows }),
+      stripe: createStripe(),
+    });
+    expect(retried).toEqual(expect.objectContaining({ changedCount: 0, refundedCount: 1, refundTotal: 4900 }));
+  });
+
+  it('leaves an unfinished checkout alone after payment was switched off for the course', async () => {
+    const Course = { title: 'Design Thinking', registrationType: 'APPROVAL_WITH_INPUT' };
+    const client = createClient({ rows: [applicant(201, { Order: applicationOrder(1, { status: 'OPEN', Invoices: [], Course }) })] });
+    const result = await cancelEnrollments(request({ enrollmentIds: [201], status: 'REJECTED' }), logger, {
+      client,
+      stripe: createStripe(),
+    });
+    expect(result.changedCount).toBe(0);
+  });
+
+  it('declines a free tier, and someone who applied before payment was switched on, without a refund call', async () => {
+    const free = applicant(201, { priceAtPurchase: 0, Order: applicationOrder(1, { Invoices: [] }) });
+    const beforePayment = applicant(202, { priceAtPurchase: null, Order: null });
+    const client = createClient({ rows: [free, beforePayment] });
+    const stripe = createStripe();
+
+    const result = await cancelEnrollments(request({ enrollmentIds: [201, 202], status: 'REJECTED' }), logger, { client, stripe });
+
+    expect(result).toEqual(expect.objectContaining({ success: true, changedCount: 2, refundedCount: 0, failedRefundCount: 0 }));
+    expect(stripe.refunds.list).not.toHaveBeenCalled();
+    expect(stripe.refunds.create).not.toHaveBeenCalled();
+  });
+
+  it('refunds an undecided application in full when it is cancelled without a refund', async () => {
+    const client = createClient({ rows: [applicant(201), buyerTicket()] });
+    const stripe = createStripe();
+
+    const result = await cancelEnrollments(request({ enrollmentIds: [201, 101], refund: false }), logger, { client, stripe });
+
+    // The confirmed one is the organizer's decision; the undecided one is not.
+    expect(result).toEqual(expect.objectContaining({ changedCount: 2, refundedCount: 1, refundTotal: 4900 }));
+    expect(calls(client, 'UpsertTicketRefund')).toEqual([expect.objectContaining({ courseEnrollmentId: 201, amount: 4900 })]);
+  });
+
+  it.each([[0], [2000]])('refuses to refund an undecided application only %p cents', async (amount) => {
+    const client = createClient({ rows: [applicant(201)] });
+    const result = await cancelEnrollments(
+      request({ enrollmentIds: [201], refundAmounts: [{ enrollmentId: 201, amount }] }),
+      logger,
+      { client, stripe: createStripe() }
+    );
+    expect(result).toEqual(expect.objectContaining({ success: false, messageKey: 'UNDECIDED_REFUNDS_IN_FULL' }));
+    expect(calls(client, 'CancelEnrollmentsWithRefund')).toEqual([]);
+  });
+
+  it('does not cancel an undecided application without a refund while its direct debit is being collected', async () => {
+    const client = createClient({ rows: [applicant(201, { Order: collecting(201) })] });
+    const result = await cancelEnrollments(request({ enrollmentIds: [201], refund: false }), logger, {
+      client,
+      stripe: createStripe(),
+    });
+    expect(result.messageKey).toBe('NOT_COLLECTED');
+    expect(calls(client, 'CancelEnrollmentsWithRefund')).toEqual([]);
+  });
+
+  it.each(['REJECTED', 'CANCELLED'])('leaves an unfinished checkout alone (%s): it can still be paid', async (status) => {
+    const client = createClient({ rows: [applicant(201), applicant(202, { Order: applicationOrder(2, { status: 'OPEN', Invoices: [] }) })] });
+
+    await cancelEnrollments(request({ enrollmentIds: [201, 202], status }), logger, { client, stripe: createStripe() });
+
+    expect(calls(client, 'CancelEnrollmentsWithRefund')).toEqual([expect.objectContaining({ enrollmentIds: [201] })]);
+  });
+
+  it('tells the database guard that the refund is taken care of', async () => {
+    const client = createClient({ rows: [applicant(201)] });
+    await cancelEnrollments(request({ enrollmentIds: [201], status: 'REJECTED' }), logger, { client, stripe: createStripe() });
+
+    const write = client.request.mock.calls.find(([doc]) => operationName(doc) === 'CancelEnrollmentsWithRefund');
+    expect(write[2]).toEqual({ 'x-hasura-user-id': ORGANIZER_ID, 'x-hasura-refunds-ticket': 'true' });
+  });
+
+  it('tells the dialog who can only be refunded in full', async () => {
+    const free = applicant(203, { priceAtPurchase: 0, Order: applicationOrder(3, { Invoices: [] }) });
+    const client = createClient({ rows: [buyerTicket(), applicant(201), applicant(202, { Order: collecting(202) }), free] });
+
+    const { refunds } = await enrollmentRefunds(request({ enrollmentIds: [101, 201, 202, 203] }), logger, { client });
+
+    expect(refunds.map(({ enrollmentId, fullRefundOnly }) => [enrollmentId, fullRefundOnly])).toEqual([
+      [101, false],
+      [201, true],
+      [202, true],
+      [203, false],
+    ]);
+  });
+});
+
 describe('cancellation fee and credit note', () => {
   const withAddon = (fields = {}) =>
     buyerTicket({
@@ -359,7 +524,7 @@ describe('cancellation fee and credit note', () => {
       logger,
       { client: createClient({ rows: [applied()] }), stripe: createStripe() }
     );
-    expect(refused).toEqual(expect.objectContaining({ success: false, messageKey: 'DECLINE_REFUNDS_IN_FULL' }));
+    expect(refused).toEqual(expect.objectContaining({ success: false, messageKey: 'UNDECIDED_REFUNDS_IN_FULL' }));
 
     const client = createClient({ rows: [applied()] });
     const declined = await cancelEnrollments(
@@ -459,7 +624,7 @@ describe('cancellation fee and credit note', () => {
     await cancelEnrollments(request({ enrollmentIds: [101], refund: false }), logger, { client, stripe: createStripe() });
 
     const [, , headers] = client.request.mock.calls.find(([doc]) => operationName(doc) === 'CancelEnrollmentsWithRefund');
-    expect(headers).toEqual({ 'x-hasura-user-id': ORGANIZER_ID });
+    expect(headers).toEqual(expect.objectContaining({ 'x-hasura-user-id': ORGANIZER_ID }));
   });
 });
 
@@ -479,10 +644,10 @@ describe('enrollmentRefunds', () => {
     expect(result).toEqual({
       success: true,
       refunds: [
-        { enrollmentId: 101, amount: 4900, refundable: true, reason: null },
-        { enrollmentId: 102, amount: 2900, refundable: false, reason: 'ALREADY_REFUNDED' },
-        { enrollmentId: 103, amount: 0, refundable: false, reason: 'NOTHING_PAID' },
-        { enrollmentId: 104, amount: 4900, refundable: false, reason: 'NOT_COLLECTED' },
+        { enrollmentId: 101, amount: 4900, refundable: true, reason: null, fullRefundOnly: false },
+        { enrollmentId: 102, amount: 2900, refundable: false, reason: 'ALREADY_REFUNDED', fullRefundOnly: false },
+        { enrollmentId: 103, amount: 0, refundable: false, reason: 'NOTHING_PAID', fullRefundOnly: false },
+        { enrollmentId: 104, amount: 4900, refundable: false, reason: 'NOT_COLLECTED', fullRefundOnly: false },
       ],
     });
   });

@@ -18,7 +18,8 @@ import { EnrollmentCancellationStatus, RefundBlockReason } from '../../../../__g
  * Confirms cancelling registrations and, for paid Tickets, whether and how much to refund (issue
  * #2338). The refund is the organizer's decision: cancellation fees are not computed. Each Ticket is
  * refunded in full unless the organizer lowers its amount, keeping the rest as a fee; the server
- * checks the amount again. Registrations without a Ticket are refunded in Stripe by hand.
+ * checks the amount again. An application nobody has accepted yet is the exception: it is refunded in
+ * full, whatever the organizer chooses (#2364). Registrations without a Ticket are refunded in Stripe by hand.
  */
 export const CancelRegistrationsDialog: FC<{
   courseId: number;
@@ -59,15 +60,20 @@ export const CancelRegistrationsDialog: FC<{
   const previewError = preview.error?.message ?? (answer && !answer.success ? answer.error ?? answer.messageKey : null);
   const refunds = answer?.refunds ?? [];
   // Paid Tickets: refundable now, or once their direct debit is collected.
-  const paid = refunds.filter((r) => r.refundable || r.reason === RefundBlockReason.NOT_COLLECTED);
+  const allPaid = refunds.filter((r) => r.refundable || r.reason === RefundBlockReason.NOT_COLLECTED);
+  const undecided = allPaid.filter((r) => r.fullRefundOnly);
+  const undecidedTotal = undecided.reduce((sum, r) => sum + r.amount, 0);
+  const undecidedNotCollected = undecided.filter((r) => r.reason === RefundBlockReason.NOT_COLLECTED).length;
+  // Whose refund the organizer decides about.
+  const paid = allPaid.filter((r) => !r.fullRefundOnly);
   const paidTotal = paid.reduce((sum, r) => sum + r.amount, 0);
-  const notCollected = refunds.filter((r) => r.reason === RefundBlockReason.NOT_COLLECTED).length;
+  const notCollected = paid.filter((r) => r.reason === RefundBlockReason.NOT_COLLECTED).length;
   const alreadyRefunded = refunds.filter((r) => r.reason === RefundBlockReason.ALREADY_REFUNDED).length;
   const asksRefund = paid.length > 0;
   const wantsRefund = asksRefund && refund;
 
   // What each refundable Ticket gets back: null while its text is not an amount up to its price.
-  const refundChoices = refunds
+  const refundChoices = paid
     .filter((r) => r.refundable)
     .map((r) => {
       const text = amountTexts[r.enrollmentId];
@@ -97,7 +103,9 @@ export const CancelRegistrationsDialog: FC<{
       if (!outcome?.success) {
         onError(
           outcome?.messageKey === 'NOT_COLLECTED'
-            ? t('bulk_actions.refund_not_collected', { count: Math.max(notCollected, 1) })
+            ? undecidedNotCollected > 0
+              ? t('bulk_actions.refund_undecided_not_collected', { count: undecidedNotCollected })
+              : t('bulk_actions.refund_not_collected', { count: Math.max(notCollected, 1) })
             : t('bulk_actions.cancel_registrations_error', { error: outcome?.error ?? outcome?.messageKey ?? '' })
         );
         return;
@@ -119,7 +127,12 @@ export const CancelRegistrationsDialog: FC<{
       onConfirm={handleConfirm}
       // Without the preview nobody knows whether paid Tickets are among them.
       confirmDisabled={
-        isCancelling || preview.loading || !!previewError || amountsInvalid || (wantsRefund && notCollected > 0)
+        isCancelling ||
+        preview.loading ||
+        !!previewError ||
+        amountsInvalid ||
+        undecidedNotCollected > 0 ||
+        (wantsRefund && notCollected > 0)
       }
       confirmationText={t('bulk_actions.cancel_registrations_confirm')}
       question={t('bulk_actions.cancel_registrations_question', { count: enrollmentIds?.length ?? 0 })}
@@ -127,6 +140,19 @@ export const CancelRegistrationsDialog: FC<{
       <div className="mt-3 space-y-2 text-sm">
         {preview.loading && <p className="text-label-secondary">{t('bulk_actions.refund_loading')}</p>}
         {previewError && <p className="text-error">{t('bulk_actions.refund_preview_error', { error: previewError })}</p>}
+        {!preview.loading && undecided.length > 0 && (
+          <p>
+            {t('bulk_actions.refund_undecided', {
+              count: undecided.length,
+              amount: formatCents(undecidedTotal, locale),
+            })}
+          </p>
+        )}
+        {undecidedNotCollected > 0 && (
+          <p className="text-warning">
+            {t('bulk_actions.refund_undecided_not_collected', { count: undecidedNotCollected })}
+          </p>
+        )}
         {!preview.loading && asksRefund && (
           <label className="flex items-start gap-2">
             <input

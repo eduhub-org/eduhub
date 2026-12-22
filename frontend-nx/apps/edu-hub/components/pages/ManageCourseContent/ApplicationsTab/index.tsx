@@ -87,8 +87,11 @@ import { BulkAction, ExpandedRowProps } from '../../../common/TableGrid/types';
 import { ApolloError } from '@apollo/client';
 import { ErrorMessageDialog } from '../../../common/dialogs/ErrorMessageDialog';
 import { QuestionConfirmationDialog } from '../../../common/dialogs/QuestionConfirmationDialog';
-import { ApplicationDetails, RATING_OPTIONS } from './ApplicationDetails';
+import { ApplicationDetails, RATING_OPTIONS, ratingLabelKey } from './ApplicationDetails';
 import { AcceptApplicationsDialog } from './AcceptApplicationsDialog';
+import { DecideByRatingDialog, RatingDecisionResult } from './DecideByRatingDialog';
+import { DeclineApplicationsDialog } from './DeclineApplicationsDialog';
+import { DeclineResult } from './useDeclineApplications';
 import { CancelRegistrationsDialog } from './CancelRegistrationsDialog';
 import { formatCents } from '../../../../helpers/ticket';
 import { getRegistrationFeatures, RegistrationFeatures } from './registrationConfig';
@@ -482,13 +485,13 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       <div className="mb-1">{t('rating.label')}</div>
       <div className="flex gap-4 text-gray-400">
         <div className="flex items-center gap-1">
-          <Dot color="lightgreen" /> <span>{t('rating.invite')}</span>
+          <Dot color="lightgreen" /> <span>{t(ratingLabelKey(MotivationRating_enum.INVITE, features))}</span>
         </div>
         <div className="flex items-center gap-1">
           <Dot color="orange" /> <span>{t('rating.unclear')}</span>
         </div>
         <div className="flex items-center gap-1">
-          <Dot color="red" /> <span>{t('rating.reject')}</span>
+          <Dot color="red" /> <span>{t(ratingLabelKey(MotivationRating_enum.DECLINE, features))}</span>
         </div>
         <div className="flex items-center gap-1">
           <Dot color="grey" /> <span>{t('rating.not_rated')}</span>
@@ -824,6 +827,27 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     t,
   ]);
 
+  /** "3 applications accepted. 3 emails sent …" for the note after a decision. */
+  const acceptedNotices = useCallback(
+    (accepted: number, leftAlone: number) => {
+      const notices: string[] = [];
+      if (accepted > 0) {
+        const template = enrollmentStatusMailTemplate({
+          oldStatus: 'APPLIED',
+          newStatus: 'CONFIRMED',
+          registrationType: course.registrationType,
+        });
+        notices.push(t('bulk_actions.applications_accepted', { count: accepted }));
+        if (template) {
+          notices.push(tCommon('status_email.sent', { count: accepted, template: templateLabel(template) }));
+        }
+      }
+      if (leftAlone > 0) notices.push(t('bulk_actions.applications_left_alone', { count: leftAlone }));
+      return notices;
+    },
+    [course.registrationType, t, tCommon, templateLabel]
+  );
+
   // Accepting applicants who have paid already: the ids waiting for confirmation, null while no
   // dialog is open. From a row or for the selection, which is released once somebody was accepted.
   const [acceptEnrollmentIds, setAcceptEnrollmentIds] = useState<number[] | null>(null);
@@ -845,20 +869,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
   const handleApplicationsAccepted = useCallback(
     async ({ accepted, leftAlone }: { accepted: number; leftAlone: number }) => {
       setAcceptEnrollmentIds(null);
-      const notices: string[] = [];
-      if (accepted > 0) {
-        const template = enrollmentStatusMailTemplate({
-          oldStatus: 'APPLIED',
-          newStatus: 'CONFIRMED',
-          registrationType: course.registrationType,
-        });
-        notices.push(t('bulk_actions.applications_accepted', { count: accepted }));
-        if (template) {
-          notices.push(tCommon('status_email.sent', { count: accepted, template: templateLabel(template) }));
-        }
-      }
-      if (leftAlone > 0) notices.push(t('bulk_actions.applications_left_alone', { count: leftAlone }));
-      showBulkNotice(notices.join(' '), 6000);
+      showBulkNotice(acceptedNotices(accepted, leftAlone).join(' '), 6000);
       if (accepted > 0) dialogBulkAction.succeed();
       else dialogBulkAction.fail();
       try {
@@ -867,8 +878,85 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         console.error('ApplicationsTab: refetch after accepting applications failed', refetchError);
       }
     },
-    [course.registrationType, dialogBulkAction, qResult, showBulkNotice, t, tCommon, templateLabel]
+    [acceptedNotices, dialogBulkAction, qResult, showBulkNotice]
   );
+
+  // Declining applicants with a full refund: the ids waiting for confirmation (row or selection),
+  // null while no dialog is open, and the dialog that decides on everyone rated green or red.
+  const [declineEnrollmentIds, setDeclineEnrollmentIds] = useState<number[] | null>(null);
+  const [isRatingDialogOpen, setIsRatingDialogOpen] = useState(false);
+  const [declineError, setDeclineError] = useState<string | null>(null);
+
+  const handleCloseDeclineDialog = useCallback(() => {
+    setDeclineEnrollmentIds(null);
+    dialogBulkAction.fail();
+  }, [dialogBulkAction]);
+
+  /** Shows what a decline did, after `before`, and what went wrong; then reloads the list. */
+  const reportDecisions = useCallback(
+    async (result: DeclineResult, before: string[] = []) => {
+      const problems: string[] = [];
+      if (result.stopped) problems.push(t('bulk_actions.decline_error'));
+      if (result.failedRefundCount > 0) {
+        problems.push(t('bulk_actions.decline_refund_failed', { count: result.failedRefundCount }));
+      }
+      if (problems.length > 0) setDeclineError(problems.join(' '));
+
+      const notices = [...before];
+      if (result.declined > 0) {
+        notices.push(
+          t('bulk_actions.applications_declined', { count: result.declined }),
+          tCommon('status_email.sent', {
+            count: result.declined,
+            template: templateLabel(MailTemplateType_enum.DECLINE),
+          })
+        );
+      }
+      if (result.refundedCount > 0) {
+        notices.push(
+          t('bulk_actions.tickets_refunded', {
+            count: result.refundedCount,
+            amount: formatCents(result.refundTotal, locale),
+          })
+        );
+      }
+      if (result.leftAlone > 0) {
+        notices.push(t('bulk_actions.applications_not_declined', { count: result.leftAlone }));
+      }
+      if (notices.length > 0) showBulkNotice(notices.join(' '), 6000);
+      try {
+        await qResult.refetch();
+      } catch (refetchError) {
+        console.error('ApplicationsTab: refetch after declining applications failed', refetchError);
+      }
+    },
+    [locale, qResult, showBulkNotice, t, tCommon, templateLabel]
+  );
+
+  const handleApplicationsDeclined = useCallback(
+    async (result: DeclineResult) => {
+      setDeclineEnrollmentIds(null);
+      // Kept selected when something is left to try again.
+      const isDone = !result.stopped && result.failedRefundCount === 0;
+      if (isDone && (result.declined > 0 || result.refundedCount > 0)) dialogBulkAction.succeed();
+      else dialogBulkAction.fail();
+      await reportDecisions(result);
+    },
+    [dialogBulkAction, reportDecisions]
+  );
+
+  const handleDecidedByRating = useCallback(
+    async ({ accepted, acceptLeftAlone, declined }: RatingDecisionResult) => {
+      setIsRatingDialogOpen(false);
+      await reportDecisions(declined, acceptedNotices(accepted, acceptLeftAlone));
+    },
+    [acceptedNotices, reportDecisions]
+  );
+
+  const handleRatingDecisionError = useCallback((message: string) => {
+    setIsRatingDialogOpen(false);
+    setDeclineError(message);
+  }, []);
 
   // Cancelling registrations: the ids waiting for confirmation, null while no dialog is open.
   const [cancelEnrollmentIds, setCancelEnrollmentIds] = useState<number[] | null>(null);
@@ -1111,6 +1199,17 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         return dialogBulkAction.start();
       }
 
+      if (action === 'decline_applications_selected') {
+        // Nothing happened in this case, so the rows stay selected.
+        if (selectedRows.length === 0) {
+          setIsNoSelectionDialogOpen(true);
+          return false;
+        }
+        setDeclineEnrollmentIds(selectedRows.map((e) => e.id));
+        // DeclineApplicationsDialog settles the action once the dialog is confirmed.
+        return dialogBulkAction.start();
+      }
+
       if (action === 'send_invitations_selected' || action === 'send_rejections_selected') {
         // Nothing happened in these cases, so the rows stay selected.
         if (selectedRows.length === 0) {
@@ -1138,7 +1237,11 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
           email_status_APPLIED: t('bulk_actions.email_all_applied'),
           email_status_REJECTED: t('bulk_actions.email_all_rejected'),
           email_status_WAITLIST: t('bulk_actions.email_all_waitlist'),
-          email_rating_INVITE: t('bulk_actions.email_all_invite_rating'),
+          email_rating_INVITE: t(
+            features.canAcceptApplications
+              ? 'bulk_actions.email_all_accept_rating'
+              : 'bulk_actions.email_all_invite_rating'
+          ),
           email_rating_DECLINE: t('bulk_actions.email_all_decline_rating'),
           email_rating_REVIEW: t('bulk_actions.email_all_review_rating'),
         };
@@ -1222,6 +1325,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       buildMailtoUrl,
       course.id,
       dialogBulkAction,
+      features.canAcceptApplications,
       setCancelEnrollmentIds,
       loadBulkEmailRecipients,
       openMailtoOrShowFallback,
@@ -1312,14 +1416,24 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       );
     }
     if (features.canAcceptApplications) {
-      actions.push({
-        value: 'accept_applications_selected',
-        label: t('bulk_actions.accept_selected'),
-        group: t('bulk_actions.send_decisions'),
-        requiresSelection: true,
-        disabled: !canDecideRegistrations,
-        disabledReason: decisionDisabledReason,
-      });
+      actions.push(
+        {
+          value: 'accept_applications_selected',
+          label: t('bulk_actions.accept_selected'),
+          group: t('bulk_actions.send_decisions'),
+          requiresSelection: true,
+          disabled: !canDecideRegistrations,
+          disabledReason: decisionDisabledReason,
+        },
+        {
+          value: 'decline_applications_selected',
+          label: t('bulk_actions.decline_selected'),
+          group: t('bulk_actions.send_decisions'),
+          requiresSelection: true,
+          disabled: !canDecideRegistrations,
+          disabledReason: decisionDisabledReason,
+        }
+      );
     }
     actions.push(
       {
@@ -1349,7 +1463,9 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       },
       {
         value: 'email_rating_INVITE',
-        label: t('bulk_actions.email_all_invite_rating'),
+        label: t(
+          features.canAcceptApplications ? 'bulk_actions.email_all_accept_rating' : 'bulk_actions.email_all_invite_rating'
+        ),
         group: t('bulk_actions.email_all_by_rating'),
       },
       {
@@ -1509,9 +1625,9 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
             return (
               <div>
                 {rating === 'UNRATED' && <Dot color="grey" title={t('rating.not_rated')} />}
-                {rating === 'INVITE' && <Dot color="lightgreen" title={t('rating.invite')} />}
+                {rating === 'INVITE' && <Dot color="lightgreen" title={t(ratingLabelKey(rating, features))} />}
                 {rating === 'REVIEW' && <Dot color="orange" title={t('rating.unclear')} />}
-                {rating === 'DECLINE' && <Dot color="red" title={t('rating.reject')} />}
+                {rating === 'DECLINE' && <Dot color="red" title={t(ratingLabelKey(rating, features))} />}
               </div>
             );
           },
@@ -1615,6 +1731,14 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     };
   };
 
+  /** Declining with a full refund: until someone was accepted, on a course with application and payment. */
+  const canDecline = ({ status }: ApplicationEnrollment) =>
+    canDecideRegistrations &&
+    features.canAcceptApplications &&
+    (status === CourseEnrollmentStatus_enum.APPLIED ||
+      status === CourseEnrollmentStatus_enum.WAITLIST ||
+      status === CourseEnrollmentStatus_enum.INVITED);
+
   const ExpandableApplicationRow = ({ row: enrollment, ...navigation }: ExpandedRowProps<ApplicationEnrollment>) => (
     <ApplicationDetails
       enrollment={enrollment}
@@ -1633,6 +1757,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       }
       waitlistPosition={waitlistPositions.get(enrollment.id)}
       {...promotionOf(enrollment)}
+      onDecline={canDecline(enrollment) ? () => setDeclineEnrollmentIds([enrollment.id]) : undefined}
       isInvitationExpired={enrollment.status === 'EXPIRED' || isExpired(enrollment)}
       displayDate={displayDate}
       {...navigation}
@@ -1660,7 +1785,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
                   <span className="text-[10px]">
                     <Dot color={rating.color} className="block" />
                   </span>
-                  {t(rating.labelKey)}
+                  {t(ratingLabelKey(rating.value, features))}
                 </span>
               )}
               {features.hasPayment && (
@@ -1809,6 +1934,11 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
                 {features.canDecideApplications && canDecideRegistrations && (
                   <OldButton onClick={handleOpenDecisionsDialog} disabled={isLoadingInviteRecipients} filled>
                     {t('bulk_actions.send_decisions_by_rating')}
+                  </OldButton>
+                )}
+                {features.canAcceptApplications && canDecideRegistrations && (
+                  <OldButton onClick={() => setIsRatingDialogOpen(true)} filled>
+                    {t('bulk_actions.by_rating')}
                   </OldButton>
                 )}
                 <ParticipantExportMenu
@@ -1978,6 +2108,22 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         onClose={handleCloseAcceptDialog}
         onAccepted={handleApplicationsAccepted}
         onError={handleAcceptError}
+      />
+
+      <DeclineApplicationsDialog
+        courseId={course.id}
+        enrollmentIds={declineEnrollmentIds}
+        onClose={handleCloseDeclineDialog}
+        onDeclined={handleApplicationsDeclined}
+      />
+
+      <DecideByRatingDialog
+        courseId={course.id}
+        registrationType={course.registrationType}
+        open={isRatingDialogOpen}
+        onClose={() => setIsRatingDialogOpen(false)}
+        onDecided={handleDecidedByRating}
+        onError={handleRatingDecisionError}
       />
 
       <CancelRegistrationsDialog
@@ -2176,6 +2322,11 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         errorMessage={acceptError || ''}
         open={!!acceptError}
         onClose={() => setAcceptError(null)}
+      />
+      <ErrorMessageDialog
+        errorMessage={declineError || ''}
+        open={!!declineError}
+        onClose={() => setDeclineError(null)}
       />
       <ErrorMessageDialog
         errorMessage={cancelError || ''}

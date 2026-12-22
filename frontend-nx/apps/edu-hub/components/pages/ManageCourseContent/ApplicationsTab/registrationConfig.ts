@@ -5,7 +5,7 @@ export interface RegistrationFeatures {
   hasTicketAnswers: boolean;      // Show tier, add-ons and Ticket answers in expanded row
   hasApplicationProcess: boolean; // Show judgement/rating column and controls
   canDecideApplications: boolean; // Invite, reject and send by rating
-  canAcceptApplications: boolean; // Accept: confirmed at once, as the applicant has paid already
+  canAcceptApplications: boolean; // Accept (confirmed at once, already paid) and decline with a full refund
   hasPayment: boolean;            // Show payment status column
   tabNameKey: 'applications' | 'registrations' | 'registrations_and_payments';
 }
@@ -35,7 +35,7 @@ export const getRegistrationFeatures = (
     hasQuestionnaire: hasInput && !(isApproval && hasPayment),
     hasTicketAnswers: isApproval && hasPayment,
     hasApplicationProcess: isApproval,
-    // An application with payment is accepted, never invited; declining follows with #2364.
+    // An application with payment is accepted, never invited, and declined only with its refund.
     canDecideApplications: isApproval && !hasPayment,
     canAcceptApplications: isApproval && hasPayment,
     hasPayment,

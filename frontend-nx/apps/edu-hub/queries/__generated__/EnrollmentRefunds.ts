@@ -21,6 +21,11 @@ export interface EnrollmentRefunds_enrollmentRefunds_refunds {
    * Why not, when it is not refundable.
    */
   reason: RefundBlockReason | null;
+  /**
+   * The application was paid and never accepted: it is refunded in full, whatever
+   * the organizer chooses.
+   */
+  fullRefundOnly: boolean;
 }
 
 export interface EnrollmentRefunds_enrollmentRefunds {

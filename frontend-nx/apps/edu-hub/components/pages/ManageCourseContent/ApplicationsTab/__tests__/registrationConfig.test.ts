@@ -2,7 +2,7 @@ import { CourseRegistrationType_enum } from '../../../../../__generated__/global
 import { getRegistrationFeatures } from '../registrationConfig';
 
 describe('getRegistrationFeatures', () => {
-  it('accepts but neither invites nor rejects on an application with payment, whose answers are the Ticket\'s', () => {
+  it('accepts and declines, but invites nobody, on an application with payment, whose answers are the Ticket\'s', () => {
     expect(getRegistrationFeatures(CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT)).toEqual({
       hasQuestionnaire: false,
       hasTicketAnswers: true,

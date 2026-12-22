@@ -20,7 +20,7 @@ On an application course, rate each application in the **Evaluation** column:
 
 The rating alone sends nothing. You decide when the applicants are told.
 
-On courses with application and payment you accept people without an invitation, and rejecting is not possible yet: see [Applications with payment](paid-applications.md).
+On courses with application and payment, green reads **Accept** and red **Decline**: you accept people without an invitation, and declining refunds them. See [Applications with payment](paid-applications.md#deciding-by-rating).
 
 ## Sending invitations and rejections
 
@@ -106,6 +106,7 @@ When you cancel registrations with **Cancel selected registrations**, the dialog
 - If EduHub can't issue a credit note, it keeps trying for a day. After that, the course's instructors and org admins get an email that says what to do; the refund itself is not affected.
 - If a person with a paid Ticket has their data deleted, their registration is cancelled and nothing is refunded. The course's instructors and org admins get an email with the amount and the buyer, and decide on a refund. The registration is then listed without the person's name.
 - Free Tickets are cancelled without a refund.
+- An [application with payment](paid-applications.md#declining-applications) you haven't decided on yet is always refunded in full; there is no fee and no box to untick. If its direct debit has not been collected yet, wait until the money is in.
 - A direct debit that has not been collected yet can't be refunded. Cancel without a refund for now, or wait until the money is in.
 - To refund later (a debit collected since, or a refund that failed), select the cancelled registration and cancel it again with the box ticked. Nothing else changes and no second email is sent.
 - A Ticket is never refunded twice.

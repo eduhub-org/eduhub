@@ -6,6 +6,7 @@ import {
   DECLINE_FROM,
   GET_ENROLLMENTS_FOR_REFUND,
   callerOf,
+  isUnpaidApplication,
   issueMissingCreditNotes,
   organizerRefusal,
   refundAwaitingCreditNote,
@@ -26,12 +27,16 @@ import * as config from '../lib/config.js';
  * Paid Tickets are then refunded one by one (lib/ticketRefunds.js): a cancellation when the
  * organizer chose to refund - in full, or the amount the organizer entered per Ticket
  * (`refundAmounts`, 0 to the Ticket's amount; 0 refunds nothing) - and a decline always, in full.
+ * An application nobody has accepted yet is refunded in full too when it is cancelled (#2364). The
+ * unfinished checkout of an application with payment is left alone: it can still be paid.
  * Each refund gets a credit note once Stripe reports it succeeded. A registration already
  * cancelled or declined is not changed again, but its refund (or its credit note) is issued when
  * it has none yet - that is how a refund Stripe did not accept is tried again. Free Tickets and registrations without a Ticket never reach Stripe.
  *
  * The status change carries the organizer's user id as a session variable, so the enrollment
- * event says who cancelled (the buyer notice leaves out cancellations by the buyer).
+ * event says who cancelled (the buyer notice leaves out cancellations by the buyer). A second one
+ * lets the write pass course_enrollment_guard_paid_application, which refuses to end a paid
+ * application any other way.
  *
  * A refund needs the payment to be in: when a direct debit is still being collected, nothing
  * changes and the organizer can cancel without a refund or wait.
@@ -86,26 +91,27 @@ export default async function cancelEnrollments(req, logger, { client: providedC
   const chosenAmounts = new Map((refundAmounts ?? []).map((entry) => [entry.enrollmentId, entry.amount]));
   // An amount of 0 keeps the whole Ticket price: nothing goes to Stripe for it.
   const keepsAll = (enrollmentId) => chosenAmounts.get(enrollmentId) === 0;
-  // A declined application is always refunded, in full (AGB § 4).
-  const wantsRefund = status === 'REJECTED' || refund;
 
   try {
     const client = providedClient ?? createHasuraClient();
     const refusal = await organizerRefusal(client, caller, courseId);
     if (refusal) return refusal;
 
-    const { CourseEnrollment: rows } = await client.request(GET_ENROLLMENTS_FOR_REFUND, { courseId, enrollmentIds });
+    const { CourseEnrollment: found } = await client.request(GET_ENROLLMENTS_FOR_REFUND, { courseId, enrollmentIds });
+    const rows = found.filter((row) => !isUnpaidApplication(row));
     const toChange = rows.filter((row) => from.includes(row.status));
     // Already cancelled or declined: only a missing refund is issued.
-    const toRefund = wantsRefund ? [...toChange, ...rows.filter((row) => row.status === status)] : [];
-    const plans = new Map(toRefund.map((row) => [row.id, refundPlanOf(row)]));
+    const candidates = [...toChange, ...rows.filter((row) => row.status === status)];
+    const candidatePlans = new Map(candidates.map((row) => [row.id, refundPlanOf(row)]));
+    // Whoever was not accepted gets their money back in full, whatever `refund` says (AGB § 4).
+    const toRefund = candidates.filter((row) => refund || candidatePlans.get(row.id).fullRefundOnly);
+    const plans = new Map(toRefund.map((row) => [row.id, candidatePlans.get(row.id)]));
+    const lowered = (plan) => chosenAmounts.has(plan.enrollmentId) && chosenAmounts.get(plan.enrollmentId) < plan.amount;
+    if ([...plans.values()].some((plan) => plan.fullRefundOnly && lowered(plan))) {
+      return refuse('UNDECIDED_REFUNDS_IN_FULL', 'An application that was not accepted is refunded in full');
+    }
     if ([...plans.values()].some((plan) => plan.reason === 'NOT_COLLECTED' && !keepsAll(plan.enrollmentId))) {
       return refuse('NOT_COLLECTED', 'A payment to refund has not been collected yet');
-    }
-    // AGB § 4: a declined application gets its money back in full, never less.
-    const lowered = (plan) => chosenAmounts.has(plan.enrollmentId) && chosenAmounts.get(plan.enrollmentId) < plan.amount;
-    if (status === 'REJECTED' && [...plans.values()].some(lowered)) {
-      return refuse('DECLINE_REFUNDS_IN_FULL', 'A declined application is refunded in full');
     }
     // The server, not the dialog, keeps a refund within what the Ticket cost.
     const overpaid = [...plans.values()].find((plan) => (chosenAmounts.get(plan.enrollmentId) ?? 0) > plan.amount);
@@ -128,7 +134,7 @@ export default async function cancelEnrollments(req, logger, { client: providedC
         SET_ENROLLMENT_STATUS,
         { courseId, enrollmentIds: toChange.map((row) => row.id), from, status },
         // Admin secret plus the organizer as the session user: the mail trigger sees who it was.
-        { 'x-hasura-user-id': caller.userId }
+        { 'x-hasura-user-id': caller.userId, 'x-hasura-refunds-ticket': 'true' }
       );
       changedIds = (update_CourseEnrollment?.returning ?? []).map((row) => row.id);
     }

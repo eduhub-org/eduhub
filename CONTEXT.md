@@ -31,7 +31,7 @@ An organizer giving someone on the waitlist a place: confirmed straight away on 
 _Avoid_: Promotion (in copy), automatic moving up — it is always the organizer's decision
 
 **Declining**:
-An invited person giving up their invitation. Its place is free again and the organizers are told.
+An invited person giving up their invitation. Its place is free again and the organizers are told. On a course with application and payment nobody is invited; there, declining is the organizer's final "no" to an applicant, who always gets the full amount back.
 
 **Event**:
 A Course whose Program has type `EVENTS`. It follows every Course rule; it is not a separate concept.

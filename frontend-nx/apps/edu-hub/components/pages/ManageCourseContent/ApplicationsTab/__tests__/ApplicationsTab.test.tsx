@@ -17,10 +17,13 @@ jest.mock('../../../../../hooks/authedQuery', () => ({
       Course_by_pk: {
         ...mockCourse,
         Ticket: null,
+        ToAccept: [],
+        ToDecline: [],
         CourseEnrollments: (mockCourse.CourseEnrollments as { id: number; status: string }[])
           .filter(({ id, status }) => status === 'APPLIED' && options.variables?.enrollmentIds?.includes(id))
           .map((row) => ({ ...row, orderId: null, ticketOptionId: null, TicketAddons: [] })),
       },
+      enrollmentRefunds: { success: true, refunds: [] },
     },
     loading: false,
   }),
@@ -114,7 +117,13 @@ const renderTab = (
   render(<ApplicationsTab course={mockCourse as unknown as React.ComponentProps<typeof ApplicationsTab>['course']} />);
 };
 
-const ACCEPT = ['accept_applications_selected', 'application_details.accept_single'];
+const ACCEPT = [
+  'accept_applications_selected',
+  'application_details.accept_single',
+  'decline_applications_selected',
+  'application_details.decline_single',
+  'bulk_actions.by_rating',
+];
 const INVITE_OR_REJECT = [
   'send_invitations_selected',
   'send_rejections_selected',
@@ -132,10 +141,13 @@ describe('ApplicationsTab', () => {
     ACCEPT.forEach((action) => expect(screen.queryByText(action)).not.toBeInTheDocument());
   });
 
-  it('neither invites nor rejects on an application with payment, but still rates', () => {
+  it('accepts and declines on an application with payment, invites nobody, and names the ratings so', () => {
     renderTab('APPROVAL_WITH_INPUT_AND_PAYMENT');
+    ACCEPT.forEach((action) => expect(screen.getAllByText(action).length).toBeGreaterThan(0));
     INVITE_OR_REJECT.forEach((action) => expect(screen.queryByText(action)).not.toBeInTheDocument());
-    expect(screen.getAllByRole('button', { name: /rating\.reject/ })).toHaveLength(3);
+    expect(screen.getAllByRole('button', { name: /rating\.decline/ })).toHaveLength(3);
+    expect(screen.getAllByRole('button', { name: /rating\.accept/ })).toHaveLength(3);
+    expect(screen.queryByText('rating.invite')).not.toBeInTheDocument();
     expect(screen.getByText('cancel_registrations_selected')).toBeInTheDocument();
   });
 
@@ -177,6 +189,37 @@ describe('ApplicationsTab', () => {
 
     expect(await screen.findByText('bulk_actions.applications_left_alone')).toBeInTheDocument();
     await waitFor(() => expect(mockBulkAction.fail).toHaveBeenCalled());
+    expect(mockBulkAction.succeed).not.toHaveBeenCalled();
+  });
+
+  const declineOutcome = (fields = {}) => ({
+    data: {
+      cancelEnrollments: { success: true, changedCount: 1, refundedCount: 1, refundTotal: 4900, failedRefundCount: 0, ...fields },
+    },
+  });
+
+  it('declines an applicant from the row through the refunding action', async () => {
+    mockMutate.mockResolvedValue(declineOutcome());
+    renderTab('APPROVAL_WITH_INPUT_AND_PAYMENT', [enrollment(1, 'APPLIED'), enrollment(3, 'CONFIRMED')]);
+
+    fireEvent.click(screen.getByText('application_details.decline_single'));
+    fireEvent.click(screen.getByText('bulk_actions.decline_confirm'));
+
+    expect(await screen.findByText(/bulk_actions\.applications_declined/)).toHaveTextContent('tickets_refunded');
+    expect(mockMutate).toHaveBeenCalledWith({
+      variables: { courseId: 7, enrollmentIds: [1], status: 'REJECTED', refund: true, refundAmounts: null },
+    });
+  });
+
+  it('keeps the selection when a refund failed, so that it can be tried again', async () => {
+    mockMutate.mockResolvedValue(declineOutcome({ changedCount: 2, failedRefundCount: 1 }));
+    renderTab('APPROVAL_WITH_INPUT_AND_PAYMENT', [enrollment(1, 'APPLIED'), enrollment(4, 'APPLIED')]);
+
+    fireEvent.click(screen.getByText('decline_applications_selected'));
+    fireEvent.click(screen.getByText('bulk_actions.decline_confirm'));
+
+    expect(await screen.findByText('bulk_actions.decline_refund_failed')).toBeInTheDocument();
+    expect(mockBulkAction.fail).toHaveBeenCalled();
     expect(mockBulkAction.succeed).not.toHaveBeenCalled();
   });
 });

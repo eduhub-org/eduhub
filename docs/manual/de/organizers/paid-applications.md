@@ -4,10 +4,10 @@ slug: organizers/paid-applications
 audience: [organizer, admin]
 order: 35
 language: de
-summary: Kurse, bei denen man sich mit einem Ticket bewirbt und im selben Schritt bezahlt - die Anmeldeart, das Ticket und seine Fragen, das Veröffentlichen, wie Bewerben abläuft, Plätze und Grenzen, nicht abgeschlossene Zahlungen, Bewerbungen annehmen, der Reiter Bewerbungen und was noch nicht möglich ist.
+summary: Kurse, bei denen man sich mit einem Ticket bewirbt und im selben Schritt bezahlt - die Anmeldeart, das Ticket und seine Fragen, das Veröffentlichen, wie Bewerben abläuft, Plätze und Grenzen, nicht abgeschlossene Zahlungen, Bewerbungen annehmen und ablehnen, nach Bewertung entscheiden, automatische Erstattungen und der Reiter Bewerbungen.
 ---
 
-Bei einem Kurs mit Bewerbung und Zahlung wählen die Leute ein [Ticket](ticket.md), beantworten dessen Fragen und bezahlen gleich bei der Bewerbung; danach entscheiden die Organisator:innen, wer teilnimmt. Annehmen kannst Du Bewerbungen einzeln oder mehrere auf einmal. **Bewerbungen in EduHub ablehnen ist noch nicht möglich.**
+Bei einem Kurs mit Bewerbung und Zahlung wählen die Leute ein [Ticket](ticket.md), beantworten dessen Fragen und bezahlen gleich bei der Bewerbung; danach entscheiden die Organisator:innen, wer teilnimmt. Du nimmst Bewerbungen einzeln, mehrere auf einmal oder nach Bewertung an oder lehnst sie ab. Wer abgelehnt wird, bekommt das Geld vollständig zurück.
 
 ## Die Anmeldeart einstellen
 
@@ -32,6 +32,7 @@ Der Kurs lässt sich nur mit einem vollständigen Ticket veröffentlichen, also 
 1. **Jetzt bewerben** auf der Kursseite öffnet die Kaufseite. Dort wählen die Leute Ticketart und Extras und beantworten die Fragen. Jede Bewerbung gilt für eine Person.
 2. Vor dem Bezahlen steht dort: **Du bezahlst jetzt und bewirbst Dich damit. Wirst Du nicht angenommen, bekommst Du den vollen Betrag zurück.** Mit **Bewerben und bezahlen** geht es weiter zur Zahlung per Karte oder Lastschrift. Bei einer kostenfreien Ticketart heißt der Button **Bewerben**, und es wird nichts bezahlt.
 3. Danach steht auf der Kursseite **Deine Bewerbung ist in der Prüfung**, und Du siehst die Bewerbung. Bestätigt ist damit noch niemand, auch nicht mit einer kostenfreien Ticketart.
+4. Die Person bekommt eine E-Mail, dass die Bewerbung eingegangen ist, mit den gewählten Extras und dem Gesamtbetrag. Bei einer Lastschrift geht sie raus, sobald die Person die Lastschrift bestätigt hat.
 
 - **Zahlung nicht abgeschlossen**: Das ist keine Bewerbung. Die Person erscheint nicht im Reiter Bewerbungen, zählt nicht mit und bekommt keine E-Mails, die Du von dort verschickst. Die Kursseite sagt ihr, dass die Bezahlung fehlt, und über **Bewerbung fortsetzen** kann sie es bis zum Bewerbungsschluss erneut versuchen.
 - **Lastschrift**: Die Bewerbung zählt, sobald die Person die Lastschrift bestätigt hat. Platzt die Lastschrift später, endet die Bewerbung, und die Person bekommt eine E-Mail, dass die Zahlung fehlgeschlagen ist.
@@ -44,7 +45,7 @@ Der Kurs lässt sich nur mit einem vollständigen Ticket veröffentlichen, also 
 
 ## Bewerbungen annehmen
 
-Klappe die Zeile der Person auf und klicke auf **Annehmen**, oder wähle mehrere Personen aus und dann **Ausgewählte annehmen**. Die Bewertung spielt dabei keine Rolle. Bevor Du bestätigst, zeigt der Dialog, wen oder wie viele Personen Du annimmst und welche E-Mail verschickt wird.
+Klappe die Zeile der Person auf und klicke auf **Annehmen**, oder wähle mehrere Personen aus und dann **Ausgewählte annehmen**. Die Bewertung spielt dabei keine Rolle; danach gehst Du unter [Nach Bewertung entscheiden](#nach-bewertung-entscheiden). Bevor Du bestätigst, zeigt der Dialog, wen oder wie viele Personen Du annimmst und welche E-Mail verschickt wird.
 
 - Der Platz ist sofort bestätigt. Es gibt keine Einladung und keine Frist, denn bezahlt ist schon. Die Person bekommt die Bestätigung **Bewerbung bestätigt** per E-Mail.
 - Sind das mehr Personen, als Plätze da sind, warnt Dich der Dialog: Für den Kurs und für jede Ticketart und jedes Extra steht dort, wie viele Plätze fehlen. Du kannst sie trotzdem annehmen.
@@ -52,8 +53,30 @@ Klappe die Zeile der Person auf und klicke auf **Annehmen**, oder wähle mehrere
 - Wer sich beworben hat, bevor Du **Zahlung** eingeschaltet hast, hat nicht bezahlt, lässt sich aber auch annehmen. Der Dialog weist Dich darauf hin.
 - Angenommene, die bezahlt haben, können nicht selbst stornieren. Sie schicken Dir eine [Stornierungsanfrage](registrations.md#ein-bezahltes-ticket-mit-erstattung-stornieren), und Du entscheidest über die Erstattung.
 
+## Bewerbungen ablehnen
+
+Klappe die Zeile der Person auf und klicke auf **Ablehnen**, oder wähle mehrere Personen aus und dann **Ausgewählte ablehnen**. Der Dialog zeigt, wen oder wie viele Personen Du ablehnst, wie viel insgesamt erstattet wird und welche E-Mail verschickt wird. Mit **Ablehnen** bestätigst Du.
+
+- Alle bekommen den vollen Betrag zurück, den sie für Ticketart und Extras bezahlt haben, und zwar auf dem ursprünglichen Zahlungsweg. Eine Gebühr kannst Du nicht einbehalten. Bei einer kostenfreien Ticketart gibt es nichts zu erstatten.
+- Die Person bekommt die E-Mail, dass die Bewerbung abgelehnt wurde. Ist die Erstattung abgeschlossen, folgt die Gutschrift per E-Mail.
+- Eine Ablehnung lässt sich nicht rückgängig machen, und die Person kann sich nicht noch einmal bewerben. War sie ein Versehen, füge die Person über **Teilnehmende hinzufügen/bearbeiten** hinzu und kläre die Zahlung außerhalb von EduHub.
+- Ablehnen lassen sich nur offene Bewerbungen. Wen Du schon angenommen hast, [stornierst](registrations.md#ein-bezahltes-ticket-mit-erstattung-stornieren) Du stattdessen.
+- **Lastschrift noch nicht eingezogen**: Diese Bewerbungen bleiben offen, und der Dialog sagt, wie viele es sind. Lehne sie ab, sobald das Geld da ist.
+- **Eine Erstattung lässt sich nicht auslösen**: Die Bewerbung ist trotzdem abgelehnt, die anderen sind nicht betroffen, und EduHub sagt es Dir. Wähle die Person aus und lehne sie noch einmal ab, um es erneut zu versuchen. Erstatte nicht von Hand in Stripe, sonst bekommt die Person das Geld doppelt.
+- Bei vielen Personen dauert es eine Weile. Lass die Seite geöffnet, bis alles erledigt ist.
+
+Stornierst Du eine noch offene Bewerbung über **Ausgewählte Registrierungen stornieren**, wird sie ebenfalls vollständig erstattet. Den Betrag senken oder die Erstattung weglassen kannst Du dort nicht.
+
+## Nach Bewertung entscheiden
+
+Bei diesen Kursen steht Grün für **Annehmen** und Rot für **Ablehnen**. **Nach Bewertung annehmen und ablehnen** entscheidet über alle grün oder rot bewerteten Bewerbungen, die noch offen sind:
+
+- Grün bewertete werden angenommen, aber nur so viele, wie der Kurs freie Plätze hat; frühere Bewerbungen kommen zuerst. Der Dialog sagt, wie viele zurückgehalten wurden; sie bleiben offen. Hat eine Ticketart oder ein Extra zu wenige Plätze, warnt Dich der Dialog, hält aber niemanden zurück.
+- Rot bewertete werden abgelehnt und vollständig erstattet. Der Dialog zeigt, wie viele es sind und wie viel insgesamt erstattet wird.
+- Bewerbungen mit der Bewertung „Unklar“ und unbewertete bleiben offen.
+
 ## Der Reiter Bewerbungen
 
-Der Anmeldereiter heißt **Bewerbungen**. Klappe eine Zeile auf, um unter **Bewerbung** Ticketart, Extras und alle Antworten zu sehen, daneben die Bewertung; auf breiten Bildschirmen stehen sie auch als Spalten in der Tabelle. Dort kannst Du Bewerbungen bewerten und annehmen, Registrierungen stornieren und E-Mails schreiben. Ablehnen folgt später: Bis dahin gibt es Ablehnen und **Einladungen und Ablehnungen nach Bewertung senden** bei diesen Kursen nicht. Eingeladen wird hier niemand.
+Der Anmeldereiter heißt **Bewerbungen**. Klappe eine Zeile auf, um unter **Bewerbung** Ticketart, Extras und alle Antworten zu sehen, daneben die Bewertung; auf breiten Bildschirmen stehen sie auch als Spalten in der Tabelle. Dort kannst Du Bewerbungen bewerten, annehmen und ablehnen, Registrierungen stornieren und E-Mails schreiben. Eingeladen wird hier niemand.
 
-Über **Teilnehmende hinzufügen/bearbeiten** kannst Du Personen als bestätigt hinzufügen. Sie nehmen ohne Bezahlung teil.
+Über **Teilnehmende hinzufügen/bearbeiten** kannst Du Personen als bestätigt hinzufügen, auch jemanden, den Du abgelehnt hast. Sie nehmen ohne Bezahlung teil.
