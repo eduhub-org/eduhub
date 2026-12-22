@@ -131,6 +131,7 @@ context from this file by design.
 | `/release-workflow` | Promoting branches and reasoning about release impact |
 | `/cherrypick-hotfix` | Backporting a production fix to `develop`/`staging` |
 | `/version-update-summaries` | User-facing release notes for Slack/announcements |
+| `/run-tickets` | (User-only, desktop app) Building a chain of tickets, one session each, into an integration branch |
 | `/create-project-issue` | Filing a GitHub issue on the EduHub project board |
 | `/pencil-design` | Reading/editing `.pen` design files via the Pencil MCP |
 | `/update-manual` | Before a PR into `develop` (or a promotion): update `docs/manual` for user-visible changes |
