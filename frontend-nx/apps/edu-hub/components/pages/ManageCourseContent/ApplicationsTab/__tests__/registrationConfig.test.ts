@@ -2,12 +2,13 @@ import { CourseRegistrationType_enum } from '../../../../../__generated__/global
 import { getRegistrationFeatures } from '../registrationConfig';
 
 describe('getRegistrationFeatures', () => {
-  it('rates but neither invites nor rejects on an application with payment, whose answers are the Ticket\'s', () => {
+  it('accepts but neither invites nor rejects on an application with payment, whose answers are the Ticket\'s', () => {
     expect(getRegistrationFeatures(CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT)).toEqual({
       hasQuestionnaire: false,
       hasTicketAnswers: true,
       hasApplicationProcess: true,
       canDecideApplications: false,
+      canAcceptApplications: true,
       hasPayment: true,
       tabNameKey: 'applications',
     });
@@ -19,6 +20,7 @@ describe('getRegistrationFeatures', () => {
       hasTicketAnswers: false,
       hasApplicationProcess: true,
       canDecideApplications: true,
+      canAcceptApplications: false,
       hasPayment: false,
       tabNameKey: 'applications',
     });
@@ -30,6 +32,7 @@ describe('getRegistrationFeatures', () => {
       hasTicketAnswers: false,
       hasApplicationProcess: false,
       canDecideApplications: false,
+      canAcceptApplications: false,
       tabNameKey: 'registrations_and_payments',
     });
   });

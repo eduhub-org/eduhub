@@ -9,7 +9,7 @@ summary: Was eine Einladung ist, wie Du sie vor Ablauf annimmst oder ablehnst, w
 
 ## Einladungen
 
-Eine **Einladung** ist das Angebot eines Platzes, der bis zu einer Frist für Dich freigehalten wird, dem letzten Tag der Einladung. Du bekommst eine, wenn die Organisator:innen Deine Bewerbung annehmen oder Dich von der Warteliste nachrücken lassen. Du wirst per E-Mail benachrichtigt, und die Kursseite zeigt die Einladung an.
+Eine **Einladung** ist das Angebot eines Platzes, der bis zu einer Frist für Dich freigehalten wird, dem letzten Tag der Einladung. Du bekommst eine, wenn die Organisator:innen Deine Bewerbung annehmen oder Dich von der Warteliste nachrücken lassen. Du wirst per E-Mail benachrichtigt, und die Kursseite zeigt die Einladung an. Hast Du schon mit der Bewerbung bezahlt, gibt es keine Einladung: Nehmen die Organisator:innen Dich an, ist Dein Platz sofort bestätigt.
 
 Am letzten Tag bekommst Du eine Erinnerung per E-Mail. Nimmst Du die Einladung bis dahin nicht an, läuft sie ab, Du wirst per E-Mail informiert, und der Platz geht an jemand anderen. Auf der Kursseite steht dann **Deine Einladung ist abgelaufen**.
 

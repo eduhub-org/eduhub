@@ -23,7 +23,7 @@ The people who registered while no place was open to them, in the order they reg
 _Avoid_: Queue
 
 **Invitation**:
-An offer of a held place that the invited person accepts by a deadline (the invitation's last day). On an application course they confirm it; on a paid course they accept it by paying. An invitation that is not accepted in time expires and frees its place.
+An offer of a held place that the invited person accepts by a deadline (the invitation's last day). On an application course they confirm it; on a paid course they accept it by paying. An invitation that is not accepted in time expires and frees its place. On a course with application and payment nobody is invited: accepting an applicant confirms them at once, as they have paid already.
 _Avoid_: Offer, promotion (for the invitation itself)
 
 **Moving up**:

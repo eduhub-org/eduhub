@@ -4,10 +4,10 @@ slug: organizers/paid-applications
 audience: [organizer, admin]
 order: 35
 language: en
-summary: Courses where people apply with a Ticket and pay in the same step - the registration type, the Ticket and its questions, publishing, how applying works, places and limits, unfinished payments, the Applications tab, and what is not possible yet.
+summary: Courses where people apply with a Ticket and pay in the same step - the registration type, the Ticket and its questions, publishing, how applying works, places and limits, unfinished payments, accepting applications, the Applications tab, and what is not possible yet.
 ---
 
-On a course with application and payment, people choose a [Ticket](ticket.md), answer its questions and pay when they apply; the Organizers then decide who takes part. People can apply and pay already. **Accepting and declining applications in EduHub is not possible yet.**
+On a course with application and payment, people choose a [Ticket](ticket.md), answer its questions and pay when they apply; the Organizers then decide who takes part. You accept applications one by one or several at once. **Declining applications in EduHub is not possible yet.**
 
 ## Setting the registration type
 
@@ -40,10 +40,20 @@ The course can only be published with a complete Ticket, that is, with at least 
 ## Places and limits
 
 - People can apply until the application deadline, even when all places are taken. The course page and the buying page say so, and a ticket type or extra without free places is marked **All places taken** but can still be chosen. There is no waitlist: undecided applicants are your reserve.
-- Only accepted people count towards the places of the course and of a ticket type or extra. On the Ticket tab, **sold** therefore leaves out undecided applications, and nobody is counted as **in checkout**. A ticket type or extra that undecided applicants chose still can't be deleted; hide it instead.
+- Only accepted people count towards the places of the course and of a ticket type or extra. On the Ticket tab, **sold** therefore leaves out undecided applications, and nobody is counted as **in checkout**. EduHub warns you before you accept more people than there are places. A ticket type or extra that undecided applicants chose still can't be deleted; hide it instead.
+
+## Accepting applications
+
+Expand the person's row and click **Accept**, or select several people and choose **Accept Selected**. The rating doesn't matter for this. Before you confirm, the dialog shows whom, or how many people, you are accepting and which email they get.
+
+- The place is confirmed at once. There is no invitation and no deadline, since the person has paid already. They get the confirmation email **Application Confirmed**.
+- If that is more people than there are places, the dialog warns you: for the course and for each ticket type and extra, it says how many places are missing. You can accept them anyway.
+- Only open applications can be accepted. Selected people who already have a decision or have cancelled are left out; the dialog says how many. If an application is withdrawn or decided while the dialog is open, it stays as it is, and EduHub tells you afterwards how many were not accepted.
+- People who applied before you switched **Payment** on have not paid, but can be accepted too. The dialog points them out.
+- Accepted people who paid can't cancel by themselves. They send you a [cancellation request](registrations.md#cancelling-a-paid-ticket-with-a-refund), and you decide about the refund.
 
 ## The Applications tab
 
-The registrations tab is called **Applications**. Expand a row to see the ticket type, the extras and all answers under **Application**, next to the rating; on wide screens the table shows them as columns too. You can rate applications there, cancel registrations and email people. Accepting and declining follow later: until then, inviting, rejecting and **Send Invitations and Rejections by Rating** are not offered on these courses.
+The registrations tab is called **Applications**. Expand a row to see the ticket type, the extras and all answers under **Application**, next to the rating; on wide screens the table shows them as columns too. You can rate and accept applications there, cancel registrations and email people. Declining follows later: until then, rejecting and **Send Invitations and Rejections by Rating** are not offered on these courses. Nobody is invited here.
 
 With **Add or Edit Participants** you can add people as confirmed. They take part without paying.

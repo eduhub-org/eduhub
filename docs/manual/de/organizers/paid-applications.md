@@ -4,10 +4,10 @@ slug: organizers/paid-applications
 audience: [organizer, admin]
 order: 35
 language: de
-summary: Kurse, bei denen man sich mit einem Ticket bewirbt und im selben Schritt bezahlt - die Anmeldeart, das Ticket und seine Fragen, das Veröffentlichen, wie Bewerben abläuft, Plätze und Grenzen, nicht abgeschlossene Zahlungen, der Reiter Bewerbungen und was noch nicht möglich ist.
+summary: Kurse, bei denen man sich mit einem Ticket bewirbt und im selben Schritt bezahlt - die Anmeldeart, das Ticket und seine Fragen, das Veröffentlichen, wie Bewerben abläuft, Plätze und Grenzen, nicht abgeschlossene Zahlungen, Bewerbungen annehmen, der Reiter Bewerbungen und was noch nicht möglich ist.
 ---
 
-Bei einem Kurs mit Bewerbung und Zahlung wählen die Leute ein [Ticket](ticket.md), beantworten dessen Fragen und bezahlen gleich bei der Bewerbung; danach entscheiden die Organisator:innen, wer teilnimmt. Bewerben und bezahlen geht schon. **Bewerbungen in EduHub annehmen und ablehnen ist noch nicht möglich.**
+Bei einem Kurs mit Bewerbung und Zahlung wählen die Leute ein [Ticket](ticket.md), beantworten dessen Fragen und bezahlen gleich bei der Bewerbung; danach entscheiden die Organisator:innen, wer teilnimmt. Annehmen kannst Du Bewerbungen einzeln oder mehrere auf einmal. **Bewerbungen in EduHub ablehnen ist noch nicht möglich.**
 
 ## Die Anmeldeart einstellen
 
@@ -40,10 +40,20 @@ Der Kurs lässt sich nur mit einem vollständigen Ticket veröffentlichen, also 
 ## Plätze und Grenzen
 
 - Bewerben geht bis zum Bewerbungsschluss, auch wenn alle Plätze vergeben sind. Kursseite und Kaufseite weisen darauf hin, und eine Ticketart oder ein Extra ohne freie Plätze trägt den Hinweis **Alle Plätze vergeben**, lässt sich aber weiter wählen. Eine Warteliste gibt es nicht: Offene Bewerbungen sind Deine Reserve.
-- Nur Angenommene zählen für die Plätze des Kurses und einer Ticketart oder eines Extras. Im Ticket-Reiter sind offene Bewerbungen deshalb nicht unter **verkauft** enthalten, und **im Bezahlvorgang** steht niemand. Löschen lässt sich eine Ticketart oder ein Extra aus offenen Bewerbungen trotzdem nicht; blende sie stattdessen aus.
+- Nur Angenommene zählen für die Plätze des Kurses und einer Ticketart oder eines Extras. Im Ticket-Reiter sind offene Bewerbungen deshalb nicht unter **verkauft** enthalten, und **im Bezahlvorgang** steht niemand. EduHub warnt Dich, bevor Du mehr Personen annimmst, als Plätze da sind. Löschen lässt sich eine Ticketart oder ein Extra aus offenen Bewerbungen trotzdem nicht; blende sie stattdessen aus.
+
+## Bewerbungen annehmen
+
+Klappe die Zeile der Person auf und klicke auf **Annehmen**, oder wähle mehrere Personen aus und dann **Ausgewählte annehmen**. Die Bewertung spielt dabei keine Rolle. Bevor Du bestätigst, zeigt der Dialog, wen oder wie viele Personen Du annimmst und welche E-Mail verschickt wird.
+
+- Der Platz ist sofort bestätigt. Es gibt keine Einladung und keine Frist, denn bezahlt ist schon. Die Person bekommt die Bestätigung **Bewerbung bestätigt** per E-Mail.
+- Sind das mehr Personen, als Plätze da sind, warnt Dich der Dialog: Für den Kurs und für jede Ticketart und jedes Extra steht dort, wie viele Plätze fehlen. Du kannst sie trotzdem annehmen.
+- Annehmen lassen sich nur offene Bewerbungen. Ausgewählte Personen, über die schon entschieden ist oder die storniert haben, werden ausgelassen; der Dialog sagt, wie viele. Wird eine Bewerbung zurückgezogen oder entschieden, während der Dialog offen ist, bleibt sie, wie sie ist, und EduHub sagt Dir danach, wie viele nicht angenommen wurden.
+- Wer sich beworben hat, bevor Du **Zahlung** eingeschaltet hast, hat nicht bezahlt, lässt sich aber auch annehmen. Der Dialog weist Dich darauf hin.
+- Angenommene, die bezahlt haben, können nicht selbst stornieren. Sie schicken Dir eine [Stornierungsanfrage](registrations.md#ein-bezahltes-ticket-mit-erstattung-stornieren), und Du entscheidest über die Erstattung.
 
 ## Der Reiter Bewerbungen
 
-Der Anmeldereiter heißt **Bewerbungen**. Klappe eine Zeile auf, um unter **Bewerbung** Ticketart, Extras und alle Antworten zu sehen, daneben die Bewertung; auf breiten Bildschirmen stehen sie auch als Spalten in der Tabelle. Dort kannst Du Bewerbungen bewerten, Registrierungen stornieren und E-Mails schreiben. Annehmen und Ablehnen folgen später: Bis dahin gibt es Einladen, Ablehnen und **Einladungen und Ablehnungen nach Bewertung senden** bei diesen Kursen nicht.
+Der Anmeldereiter heißt **Bewerbungen**. Klappe eine Zeile auf, um unter **Bewerbung** Ticketart, Extras und alle Antworten zu sehen, daneben die Bewertung; auf breiten Bildschirmen stehen sie auch als Spalten in der Tabelle. Dort kannst Du Bewerbungen bewerten und annehmen, Registrierungen stornieren und E-Mails schreiben. Ablehnen folgt später: Bis dahin gibt es Ablehnen und **Einladungen und Ablehnungen nach Bewertung senden** bei diesen Kursen nicht. Eingeladen wird hier niemand.
 
 Über **Teilnehmende hinzufügen/bearbeiten** kannst Du Personen als bestätigt hinzufügen. Sie nehmen ohne Bezahlung teil.
