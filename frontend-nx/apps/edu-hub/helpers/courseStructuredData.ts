@@ -14,6 +14,7 @@
 import { CourseRegistrationType_enum } from '../__generated__/globalTypes';
 import { getPublicImageUrl } from './filehandling';
 import { courseUrl } from './coursePath';
+import { sellsTickets } from './ticket';
 import { firstSessionStart, lastSessionEnd, ScheduleSession } from './sessionSchedule';
 
 type SeoUser = { firstName: string | null; lastName: string | null } | null;
@@ -132,17 +133,21 @@ const locations = (course: StructuredDataCourse, siteUrl: string) =>
 
 /**
  * A paid course's offer carries its price, everything else is explicitly free,
- * which is what search results want to show. An application with payment costs
- * what its Ticket says, from the cheapest ticket type; without one it has no
- * offer yet.
+ * which is what search results want to show. A course that sells Tickets costs
+ * what its cheapest ticket type does (ADR 0015). Without one, direct registration
+ * keeps the base price and an application with payment has no offer yet.
  */
 const offers = (course: StructuredDataCourse, siteUrl: string) => {
-  let priceInCents = course.basePrice ?? 0;
-  if (course.registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT) {
-    const prices = (course.Ticket?.TicketOptions ?? []).map(({ price }) => price);
-    if (prices.length === 0) return undefined;
-    priceInCents = Math.min(...prices);
+  const tierPrices = sellsTickets(course.registrationType)
+    ? (course.Ticket?.TicketOptions ?? []).map(({ price }) => price)
+    : [];
+  if (
+    tierPrices.length === 0 &&
+    course.registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT
+  ) {
+    return undefined;
   }
+  const priceInCents = tierPrices.length > 0 ? Math.min(...tierPrices) : course.basePrice ?? 0;
   return compact({
     '@type': 'Offer',
     price: (priceInCents / 100).toFixed(2),

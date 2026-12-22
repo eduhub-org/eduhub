@@ -108,6 +108,32 @@ describe('buildCourseStructuredData - events', () => {
     expect(buildCourseStructuredData(withTiers, OPTIONS)!.offers.price).toBe('19.00');
     expect(buildCourseStructuredData(baseCourse({ ...paid, Ticket: null }), OPTIONS)!.offers).toBeUndefined();
   });
+
+  it('prices direct registration by its cheapest ticket type, not by a stale or empty base price', () => {
+    const TicketOptions = [{ price: 4900 }, { price: 1900 }];
+    for (const registrationType of ['DIRECT_CONFIRMATION', 'DIRECT_CONFIRMATION_AND_PAYMENT']) {
+      for (const basePrice of [null, 9900]) {
+        const course = baseCourse({ registrationType, basePrice, Ticket: { TicketOptions } });
+        expect(buildCourseStructuredData(course, OPTIONS)!.offers.price).toBe('19.00');
+      }
+    }
+  });
+
+  it('keeps the base price for direct registration without a ticket type to choose', () => {
+    const direct = { registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', basePrice: 2500 };
+    for (const Ticket of [null, { TicketOptions: [] }]) {
+      expect(buildCourseStructuredData(baseCourse({ ...direct, Ticket }), OPTIONS)!.offers.price).toBe('25.00');
+    }
+  });
+
+  it('ignores a Ticket left over from another registration type', () => {
+    const course = baseCourse({
+      registrationType: 'EXTERNAL_REGISTRATION',
+      basePrice: 2500,
+      Ticket: { TicketOptions: [{ price: 1900 }] },
+    });
+    expect(buildCourseStructuredData(course, OPTIONS)!.offers.price).toBe('25.00');
+  });
 });
 
 describe('buildCourseStructuredData - courses', () => {
