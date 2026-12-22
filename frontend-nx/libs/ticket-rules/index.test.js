@@ -393,6 +393,26 @@ describe('orderProblems', () => {
   }
 });
 
+describe('an application (course with selection) for options that are all taken', () => {
+  // Undecided applicants are the reserve: a taken option can still be applied for (ADR 0015).
+  const t = ticket({
+    tiers: [option('t1', { price: 4900, capacity: 2, sold: 2 })],
+    addons: [option('a1', { price: 1500, capacity: 1, sold: 1 })],
+  });
+  const order = { buyerAttends: true, people: [person({ tierId: 't1', addonIds: ['a1'] })] };
+
+  it('is accepted', () => assert.deepEqual(orderProblems(t, order, { selection: true }), []));
+
+  it('is still sold out with direct registration', () =>
+    assert.deepEqual(
+      orderProblems(t, order, { selection: false }).map((p) => [p.code, p.optionId]),
+      [
+        ['soldOut', 't1'],
+        ['soldOut', 'a1'],
+      ]
+    ));
+});
+
 describe('lineItems and orderTotal', () => {
   const t = ticket({
     tiers: [option('t1', { name: 'Student', price: 4900 }), option('t2', { name: 'Regular', price: 9900, vat: '7' })],

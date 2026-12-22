@@ -26,6 +26,7 @@ import {
   TICKET_ORDER_THROTTLE,
 } from '../lib/guestRegistration.js';
 import { createHasuraClient } from '../lib/hasura.js';
+import { APPLICATION_WITH_PAYMENT } from '../lib/registrationTypes.js';
 import * as config from '../lib/config.js';
 
 /**
@@ -36,7 +37,7 @@ import * as config from '../lib/config.js';
  * the shared Ticket rules, creates the Order, the buyer's enrollment (APPLIED, terms accepted
  * now) and its add-ons, each with price and VAT at purchase, and opens a Stripe Checkout from the
  * rules' line items. The Stripe webhook confirms the
- * enrollment and writes the invoice (frontend lib/stripeTicketOrder.ts).
+ * enrollment (direct registration) and writes the invoice (frontend lib/stripeTicketOrder.ts).
  *
  * Nothing the browser says is trusted beyond the buyer's choice: the course must be on sale and
  * its Ticket must pass the publish checks here, whatever the Ticket tab showed. The action runs
@@ -57,6 +58,11 @@ import * as config from '../lib/config.js';
  * their own. Unlike the guest registration forms (free event courses only), this makes guests on
  * any course that sells Tickets: the buyer, logged in, vouches for them. The mail "{buyer} has
  * registered you" goes out once the Order is paid (sendEnrollmentEmail).
+ *
+ * On a course with application and payment (#2361) the same call applies and pays in one step: only
+ * for the buyer, and a taken course or option doesn't refuse it, because undecided applicants are
+ * the reserve and only accepted people hold places. The enrollment stays APPLIED, paid or free,
+ * until the organizer decides.
  *
  * Courses without a Ticket keep the Formbricks flow (createEnrollmentWithAddons,
  * createStripeCheckout).
@@ -203,8 +209,8 @@ const INSERT_TICKET_ORDER = gql`
 `;
 
 // A new enrollment, or the buyer's earlier one that never got a place (APPLIED from an abandoned
-// checkout, or CANCELLED): the `where` keeps every other row - above all a paid one - untouched,
-// and then nothing is returned.
+// checkout, or CANCELLED): the `where` keeps every other row - above all a paid one, which on a
+// course with application is APPLIED too - untouched, and then nothing is returned.
 const UPSERT_TICKET_ENROLLMENT = gql`
   mutation UpsertTicketEnrollment(
     $userId: uuid!
@@ -244,7 +250,13 @@ const UPSERT_TICKET_ENROLLMENT = gql`
           cancellationRequestedAt
           cancellationRequestReason
         ]
-        where: { isTest: { _eq: false }, status: { _in: [APPLIED, CANCELLED] } }
+        where: {
+          isTest: { _eq: false }
+          _or: [
+            { status: { _eq: CANCELLED } }
+            { status: { _eq: APPLIED }, _not: { Order: { status: { _eq: COMPLETED } } } }
+          ]
+        }
       }
     ) {
       affected_rows
@@ -301,6 +313,15 @@ const COMPLETE_FREE_TICKET_ORDER = gql`
       affected_rows
     }
     update_CourseEnrollment(where: { orderId: { _eq: $orderId }, status: { _eq: APPLIED } }, _set: { status: CONFIRMED }) {
+      affected_rows
+    }
+  }
+`;
+
+// A free tier on a course with application: applied, and still undecided.
+const COMPLETE_FREE_TICKET_APPLICATION = gql`
+  mutation CompleteFreeTicketApplication($orderId: Int!) {
+    update_Order(where: { id: { _eq: $orderId }, status: { _eq: OPEN } }, _set: { status: COMPLETED }) {
       affected_rows
     }
   }
@@ -424,6 +445,18 @@ function enrollmentAllowsPurchase(enrollment) {
 }
 
 /**
+ * Why the buyer may not apply with payment, given their enrollment in the course (if any), or null.
+ * APPLIED without an Order is an application from before the course asked for payment: it counts,
+ * and is not replaced by a checkout.
+ */
+function applicationRefusal(enrollment) {
+  if (enrollment?.status === 'REJECTED') return refuse('APPLICATION_DECLINED', 'The application was declined');
+  const applied = enrollment?.status === 'APPLIED' && (!enrollment.Order || enrollment.Order.status === 'COMPLETED');
+  if (applied) return refuse('ALREADY_APPLIED', 'Already applied to this course');
+  return enrollmentAllowsPurchase(enrollment) ? null : refuse('ALREADY_ENROLLED', 'Already enrolled in this course');
+}
+
+/**
  * A Stripe line item for one of the rules' line items: the option's Stripe price while it still
  * charges exactly the stored price, otherwise the stored price itself (the price sync may lag).
  */
@@ -512,11 +545,12 @@ export default async function buyTicket(req, logger, { client: providedClient, s
     });
 
     if (!course) return refuse('COURSE_NOT_FOUND', 'Course not found');
-    // Direct registration only: application with payment is refused until #2361.
+    // People apply with payment and are chosen afterwards, or register directly.
+    const selection = course.registrationType === APPLICATION_WITH_PAYMENT;
     const onSale =
       course.published &&
       course.Program?.published &&
-      String(course.registrationType ?? '').startsWith('DIRECT') &&
+      (selection || String(course.registrationType ?? '').startsWith('DIRECT')) &&
       !course.externalRegistrationLink &&
       course.Ticket;
     if (!onSale) return refuse('NOT_ON_SALE', 'This course does not sell Tickets');
@@ -524,7 +558,8 @@ export default async function buyTicket(req, logger, { client: providedClient, s
     const ticket = ticketFromRow(course.Ticket);
     if (publishProblems(ticket).length > 0) return refuse('TICKET_NOT_READY', 'The Ticket is not ready for sale');
     if (isCourseRegistrationClosed(course.applicationEnd, now())) return refuse('REGISTRATION_CLOSED', 'Registration is closed');
-    const placesOpen = placesOpenForRegistration(course);
+    // Applying stays possible on a full course.
+    const placesOpen = selection ? null : placesOpenForRegistration(course);
     if (placesOpen !== null && placesOpen - (course.openTicketCheckouts?.aggregate?.count ?? 0) < Math.max(1, order.people.length)) {
       return refuse('COURSE_FULL', 'The course is full');
     }
@@ -532,9 +567,11 @@ export default async function buyTicket(req, logger, { client: providedClient, s
 
     // The buyer's own enrollment matters only when they take a place.
     const [enrollment] = order.buyerAttends ? course.CourseEnrollments ?? [] : [];
-    if (!enrollmentAllowsPurchase(enrollment)) return refuse('ALREADY_ENROLLED', 'Already enrolled in this course');
+    const refusal = selection ? applicationRefusal(enrollment) : null;
+    if (refusal) return refusal;
+    if (!selection && !enrollmentAllowsPurchase(enrollment)) return refuse('ALREADY_ENROLLED', 'Already enrolled in this course');
 
-    const [problem] = orderProblems(ticket, order, { selection: false });
+    const [problem] = orderProblems(ticket, order, { selection });
     if (problem) {
       return refuse(messageKeyOf(problem.code), `The Order cannot be bought: ${problem.code}`, problem.personIndex);
     }
@@ -601,6 +638,7 @@ export default async function buyTicket(req, logger, { client: providedClient, s
       stripe = new Stripe(stripeSecretKey, { timeout: 15000 });
     }
 
+    const alreadyIn = selection ? 'ALREADY_APPLIED' : 'ALREADY_ENROLLED';
     // Trying again: the earlier checkout must end first, or paying it later would take money for
     // an Order that no longer holds the place. A completed one was paid just now (its webhook is
     // on the way); one that cannot be ended may have been.
@@ -608,11 +646,11 @@ export default async function buyTicket(req, logger, { client: providedClient, s
       if (earlierOrder.stripeCheckoutSessionId) {
         try {
           const earlier = await stripe.checkout.sessions.retrieve(earlierOrder.stripeCheckoutSessionId);
-          if (earlier.status === 'complete') return refuse('ALREADY_ENROLLED', 'The earlier checkout was paid');
+          if (earlier.status === 'complete') return refuse(alreadyIn, 'The earlier checkout was paid');
           if (earlier.status === 'open') await stripe.checkout.sessions.expire(earlierOrder.stripeCheckoutSessionId);
         } catch (error) {
           logger.warn('Could not end the earlier checkout of a Ticket buyer', { orderId: earlierOrder.id, error: error.message });
-          return refuse('ALREADY_ENROLLED', 'The earlier checkout could not be ended');
+          return refuse(alreadyIn, 'The earlier checkout could not be ended');
         }
       }
       await client.request(SET_TICKET_ORDER_STATUS, { id: earlierOrder.id, status: 'EXPIRED' });
@@ -656,7 +694,7 @@ export default async function buyTicket(req, logger, { client: providedClient, s
         });
         if (!upserted.insert_CourseEnrollment?.affected_rows) {
           await release();
-          return refuse('ALREADY_ENROLLED', 'Already enrolled in this course', order.people.length > 1 ? personIndex : undefined);
+          return refuse(alreadyIn, 'Already enrolled in this course', order.people.length > 1 ? personIndex : undefined);
         }
 
         const addonItems = personItems.filter((item) => item.kind === 'addon');
@@ -674,7 +712,8 @@ export default async function buyTicket(req, logger, { client: providedClient, s
       }
 
       const options = [...ticket.tiers, ...ticket.addons];
-      const limited = items.filter((item) => options.find((o) => o.id === item.optionId)?.capacity != null);
+      // Applications are taken beyond the capacity: only accepted people count towards it.
+      const limited = selection ? [] : items.filter((item) => options.find((o) => o.id === item.optionId)?.capacity != null);
       if (limited.length > 0) {
         const { TicketOption: counted } = await client.request(COUNT_TAKEN_TICKET_PLACES, {
           optionIds: [...new Set(limited.map((item) => Number(item.optionId)))],
@@ -688,8 +727,8 @@ export default async function buyTicket(req, logger, { client: providedClient, s
       }
 
       if (total === 0) {
-        await client.request(COMPLETE_FREE_TICKET_ORDER, { orderId });
-        logger.info('Free Ticket confirmed', { orderId, courseId });
+        await client.request(selection ? COMPLETE_FREE_TICKET_APPLICATION : COMPLETE_FREE_TICKET_ORDER, { orderId });
+        logger.info(selection ? 'Free Ticket application received' : 'Free Ticket confirmed', { orderId, courseId });
         return { success: true, checkoutUrl: `${frontendUrl}/course/${courseId}/payment-success?order=${orderId}`, orderId };
       }
 
