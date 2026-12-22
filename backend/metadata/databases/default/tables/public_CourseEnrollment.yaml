@@ -102,6 +102,14 @@ computed_fields:
         name: course_enrollment_is_paid
         schema: public
     comment: Whether money was taken for this enrollment, also when someone else bought its Ticket
+  # The checkout of an application with payment was left unpaid (#2361): not an application yet, so
+  # lists, counts and bulk actions for organizers filter it out.
+  - name: isUnpaidApplication
+    definition:
+      function:
+        name: course_enrollment_is_unpaid_application
+        schema: public
+    comment: Whether this is an unfinished checkout of an application with payment
 insert_permissions:
   - role: user_access
     permission:
@@ -202,6 +210,8 @@ select_permissions:
         - achievementCertificateURL
         - created_at
         - updated_at
+      computed_fields:
+        - isUnpaidApplication
       filter:
         Course:
           Program:
@@ -237,11 +247,13 @@ select_permissions:
         - cancellationRequestedAt
         - cancellationRequestReason
         - questionnaireResponse
+        - orderId
         - ticketOptionId
         - ticketAnswers
       computed_fields:
         - buyerName
         - buyerEmail
+        - isUnpaidApplication
       filter: {}
       allow_aggregations: true
   - role: user_access
@@ -274,6 +286,7 @@ select_permissions:
         - ticketAnswers
       computed_fields:
         - isPaid
+        - isUnpaidApplication
       filter:
         _and:
           - userId:
@@ -318,11 +331,13 @@ select_permissions:
         - cancellationRequestedAt
         - cancellationRequestReason
         - questionnaireResponse
+        - orderId
         - ticketOptionId
         - ticketAnswers
       computed_fields:
         - buyerName
         - buyerEmail
+        - isUnpaidApplication
       filter:
         _or:
           - Course:

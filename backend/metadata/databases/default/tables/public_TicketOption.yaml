@@ -17,13 +17,13 @@ computed_fields:
       function:
         name: ticket_option_sold_count
         schema: public
-    comment: Tickets of this option in completed Orders that still hold their place
+    comment: Tickets of this option in completed Orders that still hold their place (not of undecided applications)
   - name: inCheckoutCount
     definition:
       function:
         name: ticket_option_in_checkout_count
         schema: public
-    comment: Tickets of this option in Orders whose checkout is still open
+    comment: Tickets of this option in Orders whose checkout is still open (none for applications)
 select_permissions:
   - role: anonymous
     permission:
