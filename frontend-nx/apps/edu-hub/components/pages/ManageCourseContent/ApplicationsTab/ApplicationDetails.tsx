@@ -51,8 +51,8 @@ interface Props extends Omit<ExpandedRowProps<ApplicationEnrollment>, 'row'> {
   /** Sends the invitation again with a new deadline; omitted when it cannot be renewed. */
   onRenewInvitation?: () => void;
   /**
-   * Gives this person a place: invites them on an application course, confirms them from the
-   * waitlist on a direct-registration one. Omitted when it does not apply.
+   * Gives this person a place: invites them on an application course (accepts them when they paid
+   * with the application), confirms them from the waitlist on a direct-registration one. Omitted when it does not apply.
    */
   onPromote?: () => void;
   promoteLabelKey?: string;

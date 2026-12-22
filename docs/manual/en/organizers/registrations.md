@@ -20,7 +20,7 @@ On an application course, rate each application in the **Evaluation** column:
 
 The rating alone sends nothing. You decide when the applicants are told.
 
-On courses with application and payment you can rate, but not invite or reject yet: see [Applications with payment](paid-applications.md).
+On courses with application and payment you accept people without an invitation, and rejecting is not possible yet: see [Applications with payment](paid-applications.md).
 
 ## Sending invitations and rejections
 

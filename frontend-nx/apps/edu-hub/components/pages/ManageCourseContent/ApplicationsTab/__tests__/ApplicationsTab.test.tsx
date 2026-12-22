@@ -1,27 +1,41 @@
 import { FC, ReactNode } from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { ApplicationsTab } from '..';
 
 let mockCourse: Record<string, unknown>;
+const mockMutate = jest.fn();
+const mockBulkAction = { start: jest.fn(() => Promise.resolve()), succeed: jest.fn(), fail: jest.fn() };
 
 jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key, useLocale: () => 'en' }));
 jest.mock('../../../../../hooks/authentication', () => ({ useIsInstructor: () => true, useIsAdmin: () => false }));
 jest.mock('../../../../../hooks/authedQuery', () => ({
-  useRoleQuery: () => ({ data: undefined, loading: false }),
+  // Only the accept dialog's query answers: Lena (1) and Jonas (4) can still be accepted.
+  useRoleQuery: (_: unknown, options?: { variables?: { enrollmentIds?: number[] } }) => ({
+    data: options?.variables?.enrollmentIds && {
+      Course_by_pk: {
+        ...mockCourse,
+        Ticket: null,
+        CourseEnrollments: (mockCourse.CourseEnrollments as { id: number; status: string }[])
+          .filter(({ id, status }) => status === 'APPLIED' && options.variables?.enrollmentIds?.includes(id))
+          .map((row) => ({ ...row, orderId: null, ticketOptionId: null, TicketAddons: [] })),
+      },
+    },
+    loading: false,
+  }),
   useLazyRoleQuery: () => [jest.fn(), {}],
 }));
 jest.mock('../../../../../hooks/authedMutation', () => ({
   identityEventMapper: jest.fn(),
   pickIdPkMapper: jest.fn(),
-  useRoleMutation: () => [jest.fn(), {}],
+  useRoleMutation: () => [mockMutate, {}],
   useUpdateCallback2: () => jest.fn(),
 }));
 jest.mock('../../../../../helpers/dateTimeHelpers', () => ({ useDisplayDate: () => (date: string) => date }));
 jest.mock('../../ParticipantExport/ParticipantExportMenu', () => ({ ParticipantExportMenu: () => null }));
 jest.mock('../../../../common/TableGrid/hooks', () => ({
-  useDeferredBulkAction: () => [null, jest.fn()],
+  useDeferredBulkAction: () => mockBulkAction,
   usePersistedPageSize: () => [20, jest.fn()],
   useTableGrid: () => ({
     data: { Course_by_pk: mockCourse },
@@ -35,18 +49,21 @@ jest.mock('../../../../common/TableGrid/hooks', () => ({
 
 interface TableProps {
   data: { id: number }[];
+  onBulkAction: (action: string, rows: { id: number }[]) => void;
   bulkActions: { value: string }[];
   toolbarActions: ReactNode;
   expandableRowComponent: FC<{ row: { id: number } }>;
 }
-// The table shows what the tab hands it: every bulk action, the toolbar and all rows opened.
+// The table shows what the tab hands it: every bulk action (run on all rows), the toolbar and all rows opened.
 jest.mock('../../../../common/TableGrid', () => ({
   __esModule: true,
-  default: ({ data, bulkActions, toolbarActions, expandableRowComponent: Row }: TableProps) => (
+  default: ({ data, bulkActions, onBulkAction, toolbarActions, expandableRowComponent: Row }: TableProps) => (
     <div>
       <ul>
         {bulkActions.map(({ value }) => (
-          <li key={value}>{value}</li>
+          <li key={value}>
+            <button onClick={() => onBulkAction(value, data)}>{value}</button>
+          </li>
         ))}
       </ul>
       {toolbarActions}
@@ -70,13 +87,16 @@ const enrollment = (id: number, status: string) => ({
   User: { firstName: 'Lena', lastName: 'Sommer', email: 'lena@example.com', CourseEnrollments: [] },
 });
 
-const renderTab = (registrationType: string) => {
+const renderTab = (
+  registrationType: string,
+  enrollments = [enrollment(1, 'APPLIED'), enrollment(2, 'INVITED'), enrollment(3, 'WAITLIST')]
+) => {
   mockCourse = {
     id: 7,
     registrationType,
     Sessions: [],
     maxParticipants: null,
-    CourseEnrollments: [enrollment(1, 'APPLIED'), enrollment(2, 'INVITED'), enrollment(3, 'WAITLIST')],
+    CourseEnrollments: enrollments,
     WaitlistOrder: [],
     CourseEnrollments_aggregate: count,
     TakenPlaces: count,
@@ -94,6 +114,7 @@ const renderTab = (registrationType: string) => {
   render(<ApplicationsTab course={mockCourse as unknown as React.ComponentProps<typeof ApplicationsTab>['course']} />);
 };
 
+const ACCEPT = ['accept_applications_selected', 'application_details.accept_single'];
 const INVITE_OR_REJECT = [
   'send_invitations_selected',
   'send_rejections_selected',
@@ -103,9 +124,12 @@ const INVITE_OR_REJECT = [
 ];
 
 describe('ApplicationsTab', () => {
+  beforeEach(() => jest.clearAllMocks());
+
   it('invites and rejects on a free application course', () => {
     renderTab('APPROVAL_WITH_INPUT');
     INVITE_OR_REJECT.forEach((action) => expect(screen.getAllByText(action).length).toBeGreaterThan(0));
+    ACCEPT.forEach((action) => expect(screen.queryByText(action)).not.toBeInTheDocument());
   });
 
   it('neither invites nor rejects on an application with payment, but still rates', () => {
@@ -118,5 +142,41 @@ describe('ApplicationsTab', () => {
   it('still invites from the waitlist on direct registration with payment', () => {
     renderTab('DIRECT_CONFIRMATION_AND_PAYMENT');
     expect(screen.getAllByText('application_details.invite_single')).toHaveLength(1);
+  });
+
+  it('accepts an applicant from the row on an application with payment', async () => {
+    mockMutate.mockResolvedValue({ data: { update_CourseEnrollment: { affected_rows: 1 } } });
+    renderTab('APPROVAL_WITH_INPUT_AND_PAYMENT');
+
+    // Only the undecided one of the three.
+    fireEvent.click(screen.getByText('application_details.accept_single'));
+    fireEvent.click(screen.getByText('bulk_actions.accept_confirm'));
+
+    expect(await screen.findByText(/bulk_actions\.applications_accepted/)).not.toHaveTextContent('left_alone');
+    expect(mockMutate).toHaveBeenCalledWith({ variables: { courseId: 7, enrollmentIds: [1] } });
+  });
+
+  it('accepts the selected applicants and says that some were left alone', async () => {
+    mockMutate.mockResolvedValue({ data: { update_CourseEnrollment: { affected_rows: 1 } } });
+    renderTab('APPROVAL_WITH_INPUT_AND_PAYMENT', [enrollment(1, 'APPLIED'), enrollment(3, 'CONFIRMED'), enrollment(4, 'APPLIED')]);
+
+    fireEvent.click(screen.getByText('accept_applications_selected'));
+    fireEvent.click(screen.getByText('bulk_actions.accept_confirm'));
+
+    expect(await screen.findByText(/bulk_actions\.applications_accepted/)).toHaveTextContent('applications_left_alone');
+    expect(mockMutate).toHaveBeenCalledWith({ variables: { courseId: 7, enrollmentIds: [1, 4] } });
+    expect(mockBulkAction.succeed).toHaveBeenCalled();
+  });
+
+  it('keeps the rows selected when nobody was accepted', async () => {
+    mockMutate.mockResolvedValue({ data: { update_CourseEnrollment: { affected_rows: 0 } } });
+    renderTab('APPROVAL_WITH_INPUT_AND_PAYMENT');
+
+    fireEvent.click(screen.getByText('accept_applications_selected'));
+    fireEvent.click(screen.getByText('bulk_actions.accept_confirm'));
+
+    expect(await screen.findByText('bulk_actions.applications_left_alone')).toBeInTheDocument();
+    await waitFor(() => expect(mockBulkAction.fail).toHaveBeenCalled());
+    expect(mockBulkAction.succeed).not.toHaveBeenCalled();
   });
 });

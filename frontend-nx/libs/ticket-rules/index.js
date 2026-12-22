@@ -259,6 +259,34 @@ export function placesLeftFor(ticket, order, optionId, personIndex) {
   return Math.max(0, option.capacity - option.sold - option.inCheckout - chosenEarlier);
 }
 
+/**
+ * An option that would be taken more often than its Option Capacity allows.
+ * @typedef {object} ExceededCapacity
+ * @property {string} optionId
+ * @property {string} name
+ * @property {number} exceededBy how many of the new people find no place left
+ * @property {number} taken all who would then have it
+ * @property {number} capacity
+ */
+
+/**
+ * Which options run over their Option Capacity when all these people get what they chose: an
+ * organizer accepting applicants is warned, not stopped. Hidden options count too, as the choice
+ * was made while they were offered. Unlimited options never run over.
+ * @param {Ticket} ticket
+ * @param {ReadonlyArray<Pick<Person, 'tierId' | 'addonIds'>>} people
+ * @returns {ExceededCapacity[]} tiers first, each in the Ticket's order
+ */
+export function capacityExceededBy(ticket, people) {
+  return [...ticket.tiers, ...ticket.addons].flatMap(({ id, name, capacity, sold, inCheckout }) => {
+    if (capacity === null) return [];
+    const chosen = people.filter((p) => p.tierId === id || p.addonIds.includes(id)).length;
+    const held = sold + inCheckout;
+    const exceededBy = chosen - Math.max(0, capacity - held);
+    return exceededBy > 0 ? [{ optionId: id, name, exceededBy, taken: held + chosen, capacity }] : [];
+  });
+}
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**

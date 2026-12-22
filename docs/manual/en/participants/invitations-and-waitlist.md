@@ -9,7 +9,7 @@ summary: What an invitation is, how to accept or decline it before it expires, h
 
 ## Invitations
 
-An **invitation** is the offer of a place that is held for you until a deadline, the last day of the invitation. You get one when the Organizers accept your application or move you up from the waitlist. You are told by email, and the course page shows the invitation.
+An **invitation** is the offer of a place that is held for you until a deadline, the last day of the invitation. You get one when the Organizers accept your application or move you up from the waitlist. You are told by email, and the course page shows the invitation. If you paid with your application, there is no invitation: once the Organizers accept you, your place is confirmed at once.
 
 On the last day you get a reminder email. If you do not accept the invitation by then, it expires, you are told by email, and the place goes to someone else. The course page then says **Your invitation has expired**.
 

@@ -88,9 +88,11 @@ import { ApolloError } from '@apollo/client';
 import { ErrorMessageDialog } from '../../../common/dialogs/ErrorMessageDialog';
 import { QuestionConfirmationDialog } from '../../../common/dialogs/QuestionConfirmationDialog';
 import { ApplicationDetails, RATING_OPTIONS } from './ApplicationDetails';
+import { AcceptApplicationsDialog } from './AcceptApplicationsDialog';
 import { CancelRegistrationsDialog } from './CancelRegistrationsDialog';
 import { formatCents } from '../../../../helpers/ticket';
-import { getRegistrationFeatures } from './registrationConfig';
+import { getRegistrationFeatures, RegistrationFeatures } from './registrationConfig';
+import { freePlacesOf, overbookingOf } from './overbooking';
 import { defaultInvitationDeadline } from './invitationDeadline';
 import NotificationSnackbar from '../../../common/dialogs/NotificationSnackbar';
 import Loading from '../../../common/Loading';
@@ -175,15 +177,15 @@ const statusDisplay = (
  * Status as icon and short label, followed by "· Guest" for guests and, while a paid participant's
  * cancellation request awaits the organizer, a "cancellation requested" pill.
  */
-const renderStatus = (enrollment: ApplicationEnrollment, t: (key: string) => string, hasApplicationProcess: boolean) => {
-  const { icon: Icon, color, labelKey, muted } = statusDisplay(enrollment, hasApplicationProcess);
+const renderStatus = (enrollment: ApplicationEnrollment, t: (key: string) => string, features: RegistrationFeatures) => {
+  const { icon: Icon, color, labelKey, muted } = statusDisplay(enrollment, features.hasApplicationProcess);
   const cancellationRequested =
     !!enrollment.cancellationRequestedAt && CANCELLATION_REQUEST_OPEN_STATUSES.includes(enrollment.status);
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
       <span
         className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold"
-        title={t(statusLabelKey(enrollment, hasApplicationProcess))}
+        title={t(statusLabelKey(enrollment, features))}
       >
         <Icon size="1.15em" style={{ color }} className="flex-shrink-0" aria-hidden="true" />
         <span className={muted ? 'font-normal text-label-secondary' : ''}>{t(labelKey)}</span>
@@ -210,7 +212,7 @@ const renderStatus = (enrollment: ApplicationEnrollment, t: (key: string) => str
   );
 };
 
-const statusLabelKey = (enrollment: ApplicationEnrollment, hasApplicationProcess: boolean): string => {
+const statusLabelKey = (enrollment: ApplicationEnrollment, features: RegistrationFeatures): string => {
   if (enrollment.status === 'EXPIRED' || (isExpired(enrollment) && enrollment.status === 'INVITED')) {
     return 'status.invitation_expired';
   }
@@ -225,7 +227,9 @@ const statusLabelKey = (enrollment: ApplicationEnrollment, hasApplicationProcess
     case 'COMPLETED':
     case 'REGISTERED':
       if (isGuest(enrollment)) return 'status.registered_guest';
-      return hasApplicationProcess ? 'status.invitation_confirmed' : 'status.registered_account';
+      // With payment applicants are accepted without an invitation.
+      if (features.canAcceptApplications) return 'status.confirmed_short';
+      return features.hasApplicationProcess ? 'status.invitation_confirmed' : 'status.registered_account';
     case 'ABORTED':
       return 'status.aborted';
     case 'REJECTED':
@@ -310,21 +314,6 @@ const UNDECIDED_RATED_FILTER = {
     { status: { _in: [CourseEnrollmentStatus_enum.APPLIED, CourseEnrollmentStatus_enum.WAITLIST] } },
   ],
 };
-
-/**
- * Places still free, or null when the course has no limit. Organizers may overbook: "send by
- * rating" stays within the free places, every other invitation or confirmation warns first.
- */
-const freePlacesOf = (
-  course: { maxParticipants: number | null; TakenPlaces: { aggregate: { count: number } | null } } | null
-): number | null => {
-  if (course?.maxParticipants == null) return null;
-  return Math.max(0, course.maxParticipants - (course.TakenPlaces.aggregate?.count ?? 0));
-};
-
-/** People an action places beyond the free places; 0 when it fits or the course has no limit. */
-const overbookingOf = (freePlaces: number | null, placesTaken: number) =>
-  freePlaces == null ? 0 : Math.max(0, placesTaken - freePlaces);
 
 /** Direct registration with payment: someone moved up is invited to pay by a deadline. */
 const isPaidDirectRegistration = (registrationType: string | null) =>
@@ -835,6 +824,52 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     t,
   ]);
 
+  // Accepting applicants who have paid already: the ids waiting for confirmation, null while no
+  // dialog is open. From a row or for the selection, which is released once somebody was accepted.
+  const [acceptEnrollmentIds, setAcceptEnrollmentIds] = useState<number[] | null>(null);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
+
+  const handleCloseAcceptDialog = useCallback(() => {
+    setAcceptEnrollmentIds(null);
+    dialogBulkAction.fail();
+  }, [dialogBulkAction]);
+
+  const handleAcceptError = useCallback(
+    (message: string) => {
+      setAcceptError(message);
+      handleCloseAcceptDialog();
+    },
+    [handleCloseAcceptDialog]
+  );
+
+  const handleApplicationsAccepted = useCallback(
+    async ({ accepted, leftAlone }: { accepted: number; leftAlone: number }) => {
+      setAcceptEnrollmentIds(null);
+      const notices: string[] = [];
+      if (accepted > 0) {
+        const template = enrollmentStatusMailTemplate({
+          oldStatus: 'APPLIED',
+          newStatus: 'CONFIRMED',
+          registrationType: course.registrationType,
+        });
+        notices.push(t('bulk_actions.applications_accepted', { count: accepted }));
+        if (template) {
+          notices.push(tCommon('status_email.sent', { count: accepted, template: templateLabel(template) }));
+        }
+      }
+      if (leftAlone > 0) notices.push(t('bulk_actions.applications_left_alone', { count: leftAlone }));
+      showBulkNotice(notices.join(' '), 6000);
+      if (accepted > 0) dialogBulkAction.succeed();
+      else dialogBulkAction.fail();
+      try {
+        await qResult.refetch();
+      } catch (refetchError) {
+        console.error('ApplicationsTab: refetch after accepting applications failed', refetchError);
+      }
+    },
+    [course.registrationType, dialogBulkAction, qResult, showBulkNotice, t, tCommon, templateLabel]
+  );
+
   // Cancelling registrations: the ids waiting for confirmation, null while no dialog is open.
   const [cancelEnrollmentIds, setCancelEnrollmentIds] = useState<number[] | null>(null);
   // How many of them are not cancelled yet and get the cancellation mail.
@@ -1065,6 +1100,17 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         return dialogBulkAction.start();
       }
 
+      if (action === 'accept_applications_selected') {
+        // Nothing happened in this case, so the rows stay selected.
+        if (selectedRows.length === 0) {
+          setIsNoSelectionDialogOpen(true);
+          return false;
+        }
+        setAcceptEnrollmentIds(selectedRows.map((e) => e.id));
+        // AcceptApplicationsDialog settles the action once the dialog is confirmed.
+        return dialogBulkAction.start();
+      }
+
       if (action === 'send_invitations_selected' || action === 'send_rejections_selected') {
         // Nothing happened in these cases, so the rows stay selected.
         if (selectedRows.length === 0) {
@@ -1265,6 +1311,16 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         }
       );
     }
+    if (features.canAcceptApplications) {
+      actions.push({
+        value: 'accept_applications_selected',
+        label: t('bulk_actions.accept_selected'),
+        group: t('bulk_actions.send_decisions'),
+        requiresSelection: true,
+        disabled: !canDecideRegistrations,
+        disabledReason: decisionDisabledReason,
+      });
+    }
     actions.push(
       {
         value: 'email_status_REGISTERED',
@@ -1309,7 +1365,13 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     );
 
     return actions;
-  }, [features.hasApplicationProcess, features.canDecideApplications, canDecideRegistrations, t]);
+  }, [
+    features.hasApplicationProcess,
+    features.canDecideApplications,
+    features.canAcceptApplications,
+    canDecideRegistrations,
+    t,
+  ]);
 
   // Rating sort function
   const ratingSortFn = useCallback((a: MotivationRating_enum, b: MotivationRating_enum) => {
@@ -1505,7 +1567,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         sortingFn: (rowA, rowB) => {
           return statusSortFn(rowA.original.status, rowB.original.status);
         },
-        cell: ({ row }) => renderStatus(row.original, t, features.hasApplicationProcess),
+        cell: ({ row }) => renderStatus(row.original, t, features),
       });
 
       return baseColumns;
@@ -1526,14 +1588,19 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
 
   /**
    * The row's way in: on an application course, invite someone who applied or waits (with a
-   * deadline); on a direct-registration course, give someone waiting a confirmed place, or on a
-   * paid one invite them to pay for it by a deadline.
+   * deadline), or accept them at once when they paid with the application; on a
+   * direct-registration course, give someone waiting a confirmed place, or on a paid one invite
+   * them to pay for it by a deadline.
    */
   const promotionOf = (enrollment: ApplicationEnrollment) => {
     if (!canDecideRegistrations) return {};
     const isWaiting = enrollment.status === CourseEnrollmentStatus_enum.WAITLIST;
     if (features.hasApplicationProcess) {
-      if (!features.canDecideApplications) return {};
+      if (features.canAcceptApplications) {
+        return enrollment.status === CourseEnrollmentStatus_enum.APPLIED
+          ? { onPromote: () => setAcceptEnrollmentIds([enrollment.id]), promoteLabelKey: 'application_details.accept_single' }
+          : {};
+      }
       return isWaiting || enrollment.status === CourseEnrollmentStatus_enum.APPLIED
         ? { onPromote: () => handleOpenSingleInviteDialog(enrollment), promoteLabelKey: 'application_details.invite_single' }
         : {};
@@ -1600,7 +1667,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
                 <span>{t(`payment_status_values.${getPaymentStatusFromInvoices(enrollment.Invoices)}`)}</span>
               )}
             </div>
-            {renderStatus(enrollment, t, features.hasApplicationProcess)}
+            {renderStatus(enrollment, t, features)}
           </div>
         </div>
       );
@@ -1904,6 +1971,15 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         </div>
       </Dialog>
 
+      <AcceptApplicationsDialog
+        courseId={course.id}
+        registrationType={course.registrationType}
+        enrollmentIds={acceptEnrollmentIds}
+        onClose={handleCloseAcceptDialog}
+        onAccepted={handleApplicationsAccepted}
+        onError={handleAcceptError}
+      />
+
       <CancelRegistrationsDialog
         courseId={course.id}
         enrollmentIds={cancelEnrollmentIds}
@@ -2095,6 +2171,11 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         errorMessage={waitlistConfirmError || ''}
         open={!!waitlistConfirmError}
         onClose={() => setWaitlistConfirmError(null)}
+      />
+      <ErrorMessageDialog
+        errorMessage={acceptError || ''}
+        open={!!acceptError}
+        onClose={() => setAcceptError(null)}
       />
       <ErrorMessageDialog
         errorMessage={cancelError || ''}

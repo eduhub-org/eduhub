@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 
 import {
   buyerOnlyOrder,
+  capacityExceededBy,
   isPaid,
   lineItems,
   orderProblems,
@@ -490,4 +491,48 @@ describe('buyerOnlyOrder', () => {
       ]
     );
   });
+});
+
+describe('capacityExceededBy', () => {
+  const dinner = option('dinner', { capacity: 5, sold: 4 });
+  const offer = (tier = {}) => ticket({ tiers: [option('t1', { capacity: 10, sold: 8, ...tier })], addons: [dinner] });
+  const choice = (tierId = 't1', addonIds = []) => ({ tierId, addonIds });
+
+  /** @type {[string, import('./index.js').Ticket, { tierId: string | null, addonIds: string[] }[], object[]][]} */
+  const cases = [
+    ['nobody', offer(), [], []],
+    ['exactly the places left', offer(), [choice(), choice()], []],
+    [
+      'one more than a tier has left',
+      offer(),
+      [choice(), choice(), choice()],
+      [{ optionId: 't1', name: 'Option t1', exceededBy: 1, taken: 11, capacity: 10 }],
+    ],
+    [
+      'a tier and an add-on at once',
+      offer(),
+      [choice('t1', ['dinner']), choice('t1', ['dinner']), choice('t1', ['dinner'])],
+      [
+        { optionId: 't1', name: 'Option t1', exceededBy: 1, taken: 11, capacity: 10 },
+        { optionId: 'dinner', name: 'Option dinner', exceededBy: 2, taken: 7, capacity: 5 },
+      ],
+    ],
+    ['an option without a limit', offer({ capacity: null }), [choice(), choice(), choice()], []],
+    [
+      'an option that is over its limit already: only the new people are counted',
+      offer({ sold: 12 }),
+      [choice()],
+      [{ optionId: 't1', name: 'Option t1', exceededBy: 1, taken: 13, capacity: 10 }],
+    ],
+    ['an overbooked option nobody here chose', offer({ sold: 12 }), [choice(null)], []],
+    [
+      'an option hidden since they bought it',
+      offer({ sold: 10, hidden: true }),
+      [choice()],
+      [{ optionId: 't1', name: 'Option t1', exceededBy: 1, taken: 11, capacity: 10 }],
+    ],
+  ];
+  for (const [name, offered, people, expected] of cases) {
+    it(name, () => assert.deepEqual(capacityExceededBy(offered, people), expected));
+  }
 });

@@ -59,6 +59,22 @@ describe('approval statistics', () => {
   });
 });
 
+describe('statistics of an application with payment', () => {
+  it('counts no invitations, as people are accepted without one', () => {
+    const data = course(CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT);
+    const labels = () => Array.from(document.querySelectorAll('.text-label-secondary')).map((el) => el.textContent);
+    const { rerender } = render(<CourseEnrollmentStatistics course={data} hasCourseStarted={false} />);
+    const beforeStart = [
+      'statistics_applications_total',
+      'statistics_applications_rejected',
+      'statistics_participation_confirmed',
+    ];
+    expect(labels()).toEqual(beforeStart);
+    rerender(<CourseEnrollmentStatistics course={data} hasCourseStarted />);
+    expect(labels()).toEqual([...beforeStart, 'statistics_participation_aborted']);
+  });
+});
+
 describe.each([
   CourseRegistrationType_enum.DIRECT_CONFIRMATION,
   CourseRegistrationType_enum.DIRECT_WITH_INPUT,
