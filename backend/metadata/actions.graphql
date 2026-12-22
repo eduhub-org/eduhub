@@ -995,6 +995,10 @@ type GuestRegistrationSummary {
   startTime: timestamptz
   endTime: timestamptz
   status: String!
+  """Money was taken for it: cancelling asks the organizers instead."""
+  paid: Boolean
+  """The guest asked the organizers to cancel it."""
+  cancellationRequested: Boolean
 }
 
 type ManageGuestRegistrationResult {

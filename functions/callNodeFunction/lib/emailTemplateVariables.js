@@ -337,7 +337,9 @@ export const EMAIL_VARIABLES = {
     '[Refund:ParticipantName]': { description: 'Whose Ticket it is', example: 'Gabi Guest', categories: ['refund'] },
     '[Refund:Amount]': { description: 'The amount to refund, with currency', example: '49,00 €', categories: ['refund'] },
     '[Refund:FailureReason]': { description: 'Why Stripe could not refund, as Stripe gives it', example: 'expired_or_canceled_card', categories: ['refund'] },
-    '[Refund:ManageLink]': { description: 'Link to the course management page with the applications', example: 'https://edu.opencampus.sh/manage/course/123', categories: ['refund'] }
+    '[Refund:ManageLink]': { description: 'Link to the course management page with the applications', example: 'https://edu.opencampus.sh/manage/course/123', categories: ['refund'] },
+    '[CreditNote:Number]': { description: 'Number of the credit note (Gutschrift) for a refund', example: 'OC-0001-CN-01', categories: ['refund'] },
+    '[CreditNote:PdfUrl]': { description: 'Link to the credit note PDF', example: 'https://pay.stripe.com/credit_notes/example/pdf', categories: ['refund'] }
   }
 };
 
@@ -486,7 +488,9 @@ export function createVariableReplacer(data, formatDate) {
         .replaceAll('[Refund:ParticipantName]', escape(data.refund.participantName || ''))
         .replaceAll('[Refund:Amount]', escape(data.refund.amount || ''))
         .replaceAll('[Refund:FailureReason]', escape(data.refund.failureReason || ''))
-        .replaceAll('[Refund:ManageLink]', data.refund.manageLink || '');
+        .replaceAll('[Refund:ManageLink]', data.refund.manageLink || '')
+        .replaceAll('[CreditNote:Number]', escape(data.refund.creditNoteNumber || ''))
+        .replaceAll('[CreditNote:PdfUrl]', data.refund.creditNotePdfUrl || '');
     }
 
     // Enrollment variables - always attempt replacement
@@ -678,7 +682,8 @@ export function createCancellationRequestVariableReplacer(recipientUser, course,
  * Convenience function for the Ticket refund mails
  * @param {Object} recipientUser - Recipient ({ firstName, lastName }): an organizer, or the buyer
  * @param {Object} course - Course data ({ id, title })
- * @param {Object} refund - ({ buyerName, buyerEmail, participantName, amount, failureReason, manageLink }), amount formatted
+ * @param {Object} refund - ({ buyerName, buyerEmail, participantName, amount, failureReason, manageLink,
+ *   creditNoteNumber, creditNotePdfUrl }), amount formatted
  * @returns {Function} Variable replacement function
  */
 export function createRefundVariableReplacer(recipientUser, course, refund) {

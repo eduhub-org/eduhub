@@ -23,6 +23,9 @@ jest.unstable_mockModule('../../lib/matrixInvite.js', () => ({
   getMatrixDeactivationConfig,
   toMatrixUserId: (handle, server) => `@${handle}:${server}`,
 }));
+const paidTicketsHeld = jest.fn();
+const notifyOrganizersOfErasedTickets = jest.fn();
+jest.unstable_mockModule('../../lib/erasedTicketNotice.js', () => ({ paidTicketsHeld, notifyOrganizersOfErasedTickets }));
 const { default: anonymizeUser, deleteMyAccount } = await import('../index.js');
 const { eraseRawAttendance } = await import('../personalData.js');
 const USER = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
@@ -72,6 +75,14 @@ it('always deletes the verified caller, ignoring an arbitrary input user ID', as
   expect(request.mock.calls[0][2]).toEqual({ userId: USER });
   expect(request.mock.calls[1][2].userId).toBe(USER);
   expect(deleteIdentity.mock.calls[0][0]).toContain(`/users/${USER}`);
+});
+
+it('tells the organizers of paid Tickets, read before the erasure cancels them', async () => {
+  paidTicketsHeld.mockResolvedValueOnce([{ id: 8 }]);
+  await deleteMyAccount(req(), logger);
+  expect(paidTicketsHeld.mock.invocationCallOrder[0]).toBeLessThan(request.mock.invocationCallOrder[1]);
+  expect(notifyOrganizersOfErasedTickets.mock.invocationCallOrder[0]).toBeGreaterThan(request.mock.invocationCallOrder[1]);
+  expect(notifyOrganizersOfErasedTickets).toHaveBeenCalledWith(expect.anything(), logger, USER, [{ id: 8 }]);
 });
 
 it.each(['anonymous', undefined, 'user_access'])('rejects self-deletion for untrusted role %s before any side effect', async (role) => {

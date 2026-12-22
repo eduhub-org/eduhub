@@ -254,6 +254,20 @@ describe('cancelEnrollments', () => {
     expect(result.refundedCount).toBe(1);
   });
 
+  it('does not refund again a Ticket whose refund failed after its credit note was issued', async () => {
+    const settled = order({
+      Refunds: [{ id: 501, courseEnrollmentId: 101, amount: 4900, status: 'FAILED', stripeRefundId: 're_1', stripeCreditNoteId: 'cn_1' }],
+    });
+    const client = createClient({ rows: [buyerTicket({ status: 'CANCELLED', Order: settled })] });
+    const stripe = createStripe();
+
+    const result = await cancelEnrollments(request({ enrollmentIds: [101] }), logger, { client, stripe });
+
+    expect(result.refundedCount).toBe(0);
+    expect(stripe.refunds.create).not.toHaveBeenCalled();
+    expect(calls(client, 'UpsertTicketRefund')).toEqual([]);
+  });
+
   it('does not refund a Ticket twice', async () => {
     const client = createClient({
       rows: [buyerTicket({ status: 'CANCELLED', Order: order({ Refunds: [{ id: 501, courseEnrollmentId: 101, amount: 4900, status: 'SUCCEEDED' }] }) })],
@@ -310,7 +324,7 @@ describe('cancellation fee and credit note', () => {
       ...fields,
     });
 
-  it('refunds a Ticket with its add-ons in full and documents it with a credit note per VAT rate', async () => {
+  it('refunds a Ticket with its add-ons in full, leaving the credit note to the success trigger', async () => {
     const client = createClient({ rows: [withAddon()] });
     const stripe = createStripe();
 
@@ -318,26 +332,10 @@ describe('cancellation fee and credit note', () => {
 
     expect(result.refundTotal).toBe(5900);
     expect(stripe.refunds.create.mock.calls[0][0].amount).toBe(5900);
-    expect(stripe.creditNotes.create).toHaveBeenCalledWith(
-      {
-        invoice: 'in_test_1',
-        lines: [
-          { type: 'custom_line_item', description: 'Ticket Gabi Guest, Design Thinking', quantity: 1, unit_amount: 4900, tax_rates: ['txr_19'] },
-          { type: 'custom_line_item', description: 'Ticket Gabi Guest, Design Thinking', quantity: 1, unit_amount: 1000, tax_rates: ['txr_7'] },
-        ],
-        refunds: [{ refund: 're_test_1', amount_refunded: 5900 }],
-        reason: 'order_change',
-        memo: 'Erstattung / Refund: Ticket Gabi Guest, Design Thinking',
-        metadata: { refundId: '501', stripeRefundId: 're_test_1', orderId: '7', enrollmentId: '101' },
-      },
-      { idempotencyKey: 'eduhub-credit-note-501-re_test_1' }
-    );
-    expect(calls(client, 'RecordRefundCreditNote')).toEqual([
-      { id: 501, stripeCreditNoteId: 'cn_test_1', creditNoteNumber: 'OC-0001-CN-01', creditNotePdfUrl: 'https://pay.stripe.com/cn/1' },
-    ]);
+    expect(stripe.creditNotes.create).not.toHaveBeenCalled();
   });
 
-  it('keeps a cancellation fee: refunds the lower amount, split over the VAT rates', async () => {
+  it('keeps a cancellation fee: refunds the lower amount', async () => {
     const client = createClient({ rows: [withAddon()] });
     const stripe = createStripe();
 
@@ -351,13 +349,25 @@ describe('cancellation fee and credit note', () => {
     expect(stripe.refunds.create).toHaveBeenCalledWith(expect.objectContaining({ amount: 2950 }), {
       idempotencyKey: 'eduhub-refund-501-0-2950',
     });
-    const { lines, refunds } = stripe.creditNotes.create.mock.calls[0][0];
-    expect(lines.map((l) => [l.unit_amount, l.tax_rates])).toEqual([
-      [2450, ['txr_19']],
-      [500, ['txr_7']],
-    ]);
-    expect(refunds).toEqual([{ refund: 're_test_1', amount_refunded: 2950 }]);
     expect(calls(client, 'UpsertTicketRefund')[0].amount).toBe(2950);
+  });
+
+  it('refunds a declined application in full and refuses a lower amount', async () => {
+    const applied = () => withAddon({ status: 'APPLIED' });
+    const refused = await cancelEnrollments(
+      request({ enrollmentIds: [101], status: 'REJECTED', refundAmounts: [{ enrollmentId: 101, amount: 2950 }] }),
+      logger,
+      { client: createClient({ rows: [applied()] }), stripe: createStripe() }
+    );
+    expect(refused).toEqual(expect.objectContaining({ success: false, messageKey: 'DECLINE_REFUNDS_IN_FULL' }));
+
+    const client = createClient({ rows: [applied()] });
+    const declined = await cancelEnrollments(
+      request({ enrollmentIds: [101], status: 'REJECTED', refund: false, refundAmounts: [{ enrollmentId: 101, amount: 5900 }] }),
+      logger,
+      { client, stripe: createStripe() }
+    );
+    expect(declined.refundTotal).toBe(5900);
   });
 
   it('refunds nothing for an amount of 0 but still cancels', async () => {
@@ -412,7 +422,6 @@ describe('cancellation fee and credit note', () => {
 
     expect(stripe.refunds.create).not.toHaveBeenCalled();
     expect(calls(client, 'RecordStripeRefund')[0].amount).toBe(4900);
-    expect(stripe.creditNotes.create.mock.calls[0][0].refunds).toEqual([{ refund: 're_earlier', amount_refunded: 4900 }]);
     expect(result.refundTotal).toBe(4900);
   });
 
@@ -430,18 +439,6 @@ describe('cancellation fee and credit note', () => {
       expect.objectContaining({ refunds: [{ refund: 're_earlier', amount_refunded: 4900 }] })
     );
     expect(calls(client, 'RecordRefundCreditNote')).toHaveLength(1);
-  });
-
-  it('adopts a credit note Stripe already made for the refund', async () => {
-    const client = createClient({ rows: [buyerTicket()] });
-    const stripe = createStripe({
-      existingCreditNotes: [{ id: 'cn_earlier', number: 'OC-0001-CN-01', pdf: null, status: 'issued', metadata: { refundId: '501', stripeRefundId: 're_test_1' } }],
-    });
-
-    await cancelEnrollments(request({ enrollmentIds: [101] }), logger, { client, stripe });
-
-    expect(stripe.creditNotes.create).not.toHaveBeenCalled();
-    expect(calls(client, 'RecordRefundCreditNote')[0].stripeCreditNoteId).toBe('cn_earlier');
   });
 
   it('still refunds when the Order has no Stripe invoice yet, leaving the credit note for later', async () => {

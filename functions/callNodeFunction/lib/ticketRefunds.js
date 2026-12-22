@@ -2,6 +2,8 @@ import { gql } from 'graphql-request';
 
 import { ORG_ADMIN_ROLES, isOrgAdminOfCourse } from './orgAdminScope.js';
 import { getOrCreateTaxRate } from './stripeTax.js';
+import { createRefundVariableReplacer } from './emailTemplateVariables.js';
+import { queueEmail } from './queueEmail.js';
 
 /**
  * Refunding one Ticket (issue #2338). An organizer cancels or declines a registration; when it is
@@ -13,6 +15,9 @@ import { getOrCreateTaxRate } from './stripeTax.js';
  * Checkout writes that invoice (invoice_creation), so its credit note is the matching document. It
  * has its own number, refers to the invoice and shows the refunded amount split by VAT rate as the
  * Ticket's tier and add-ons were taxed. The Refund row keeps the credit note's number and PDF.
+ * It is issued only once Stripe reports the refund SUCCEEDED (the refund_succeeded_credit_note
+ * event trigger, issueRefundCreditNote), so a refund that fails leaves none behind, and EduHub
+ * mails it to the buyer (CREDIT_NOTE_ISSUED). A declined application is refunded in full.
  *
  * Every refund is a Refund row first and a Stripe refund second. The row's id goes into the
  * refund's metadata, so a retry - of a request that timed out, or days later - finds the refund it
@@ -57,7 +62,16 @@ export const GET_ENROLLMENTS_FOR_REFUND = gql`
         id
         status
         stripeCheckoutSessionId
+        # The buyer, who gets the credit note.
+        User {
+          id
+          firstName
+          lastName
+          email
+          status
+        }
         Course {
+          id
           title
         }
         Invoices(order_by: { created_at: desc }, limit: 1) {
@@ -109,16 +123,14 @@ const UPSERT_REFUND = gql`
         amount: $amount
         status: REQUESTED
         createdById: $createdById
-        stripeCreditNoteId: null
-        creditNoteNumber: null
-        creditNotePdfUrl: null
       }
       on_conflict: {
         constraint: Refund_courseEnrollmentId_orderId_key
-        # A retry after a failed refund starts over: its old credit note documents money that
-        # never went back.
-        update_columns: [status, amount, invoiceId, createdById, stripeCreditNoteId, creditNoteNumber, creditNotePdfUrl]
-        where: { status: { _in: [REQUESTED, FAILED] } }
+        update_columns: [status, amount, invoiceId, createdById]
+        # A row with a credit note is settled, even when its refund failed later: the organizers pay
+        # that amount back another way, and the note (which Stripe cannot void on a paid invoice)
+        # documents it.
+        where: { status: { _in: [REQUESTED, FAILED] }, stripeCreditNoteId: { _is_null: true } }
       }
     ) {
       returning {
@@ -144,7 +156,7 @@ const RECORD_STRIPE_REFUND = gql`
 const RECORD_CREDIT_NOTE = gql`
   mutation RecordRefundCreditNote($id: Int!, $stripeCreditNoteId: String!, $creditNoteNumber: String, $creditNotePdfUrl: String) {
     update_Refund(
-      where: { id: { _eq: $id }, stripeCreditNoteId: { _is_null: true } }
+      where: { id: { _eq: $id }, status: { _eq: SUCCEEDED }, stripeCreditNoteId: { _is_null: true } }
       _set: { stripeCreditNoteId: $stripeCreditNoteId, creditNoteNumber: $creditNoteNumber, creditNotePdfUrl: $creditNotePdfUrl }
     ) {
       affected_rows
@@ -246,7 +258,10 @@ export function refundPlanOf(enrollment) {
   // before), or a checkout never paid.
   if (!order || order.status !== 'COMPLETED' || amount <= 0) return { ...plan(false, 'NOTHING_PAID'), amount: 0 };
   const invoice = order.Invoices?.[0];
-  const paidBack = (order.Refunds ?? []).some((r) => r.courseEnrollmentId === enrollment.id && REFUND_PAYING_BACK.includes(r.status));
+  // Paying back, or settled: a credit note stays even when its refund failed later (see UPSERT_REFUND).
+  const paidBack = (order.Refunds ?? []).some(
+    (r) => r.courseEnrollmentId === enrollment.id && (REFUND_PAYING_BACK.includes(r.status) || r.stripeCreditNoteId)
+  );
   if (paidBack || invoice?.status === 'REFUNDED') return plan(false, 'ALREADY_REFUNDED');
   // A direct debit not collected yet cannot be refunded; nor can an Order without its invoice,
   // which the webhook writes once the payment is in.
@@ -283,7 +298,6 @@ async function paymentIntentOf(stripe, order) {
  */
 export async function refundTickets({ client, stripe, logger, enrollments, createdById, amounts = new Map() }) {
   const result = { refundedCount: 0, refundTotal: 0, failedRefundCount: 0 };
-  const taxRates = new Map();
   const byOrder = new Map();
   for (const enrollment of enrollments) {
     const list = byOrder.get(enrollment.Order.id) ?? [];
@@ -347,8 +361,9 @@ export async function refundTickets({ client, stripe, logger, enrollments, creat
         result.refundedCount += 1;
         result.refundTotal += refunded;
         heldTotal += refunded;
+        // Its credit note follows once the row is SUCCEEDED: the refund_succeeded_credit_note
+        // trigger fires for this very write when Stripe answered succeeded at once.
         logger.info('Ticket refunded', { orderId, enrollmentId: enrollment.id, amount: refunded, stripeRefundId: refund.id });
-        await issueCreditNote({ client, stripe, logger, enrollment, refund: { id: refundId, amount: refunded, stripeRefundId: refund.id }, taxRates });
       } catch (error) {
         result.failedRefundCount += 1;
         logger.error('Could not refund a Ticket', { orderId, enrollmentId: enrollment.id, amount, error: error.message });
@@ -367,11 +382,15 @@ export async function refundTickets({ client, stripe, logger, enrollments, creat
 
 export const personName = (user) => [user?.firstName, user?.lastName].filter(Boolean).join(' ');
 
-/** The refund of this registration that went to Stripe but has no credit note yet, if any. */
+/** The refund of this registration that succeeded but has no credit note yet, if any. */
 export const refundAwaitingCreditNote = (enrollment) =>
   (enrollment.Order?.Refunds ?? []).find(
-    (r) => r.courseEnrollmentId === enrollment.id && REFUND_PAYING_BACK.includes(r.status) && r.stripeRefundId && !r.stripeCreditNoteId
+    (r) => r.courseEnrollmentId === enrollment.id && r.status === 'SUCCEEDED' && r.stripeRefundId && !r.stripeCreditNoteId
   ) ?? null;
+
+/** Gross cents as German money, e.g. 4900 EUR -> "49,00 €". */
+export const formatRefundAmount = (cents, currency = 'EUR') =>
+  new Intl.NumberFormat('de-DE', { style: 'currency', currency: currency || 'EUR' }).format(cents / 100);
 
 /**
  * Issues the credit note that documents a Ticket refund, once per Refund row: a credit note made
@@ -419,12 +438,14 @@ export async function issueCreditNote({ client, stripe, logger, enrollment, refu
         { idempotencyKey: `eduhub-credit-note-${refundId}-${stripeRefundId}` }
       );
     }
-    await client.request(RECORD_CREDIT_NOTE, {
+    const { update_Refund } = await client.request(RECORD_CREDIT_NOTE, {
       id: refundId,
       stripeCreditNoteId: creditNote.id,
       creditNoteNumber: creditNote.number ?? null,
       creditNotePdfUrl: creditNote.pdf ?? null,
     });
+    // Whoever recorded it mails it: once, however many callers raced to issue it.
+    if (update_Refund?.affected_rows === 1) await mailCreditNote({ client, logger, enrollment, amount, creditNote });
     return true;
   } catch (error) {
     logger.error('Could not issue the credit note of a Ticket refund; it is issued on the next cancellation call', {
@@ -436,9 +457,34 @@ export async function issueCreditNote({ client, stripe, logger, enrollment, refu
   }
 }
 
+/** CREDIT_NOTE_ISSUED to the buyer, with the credit note's number and PDF link. Never throws. */
+async function mailCreditNote({ client, logger, enrollment, amount, creditNote }) {
+  const buyer = enrollment.Order?.User;
+  if (!buyer?.email || buyer.status === 'DELETED') return;
+  try {
+    const result = await queueEmail({
+      templateType: 'CREDIT_NOTE_ISSUED',
+      variableReplacer: createRefundVariableReplacer(buyer, enrollment.Order.Course, {
+        participantName: personName(enrollment.User),
+        amount: formatRefundAmount(amount),
+        creditNoteNumber: creditNote.number ?? '',
+        creditNotePdfUrl: creditNote.pdf ?? '',
+      }),
+      recipientEmail: buyer.email,
+      recipientUser: buyer,
+      courseId: enrollment.Order.Course?.id ?? null,
+      client,
+      logger,
+    });
+    if (!result.success) logger.error('Could not queue the credit note mail', { creditNoteId: creditNote.id, error: result.error });
+  } catch (error) {
+    logger.error(`Could not mail the credit note: ${error.message}`, { creditNoteId: creditNote.id });
+  }
+}
+
 /**
- * Refunds of these registrations that went to Stripe but have no credit note yet (the invoice was
- * not linked, or Stripe did not answer): issued now.
+ * Refunds of these registrations that succeeded but have no credit note yet (the invoice was not
+ * linked, or the trigger's call failed): issued now.
  */
 export async function issueMissingCreditNotes({ client, stripe, logger, enrollments }) {
   const taxRates = new Map();

@@ -57,3 +57,23 @@ event_triggers:
         value: sendRefundFailedEmail
       - name: Hasura-Secret
         value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+  # Stripe reported the refund succeeded (at once, or later through refund.updated): its credit
+  # note is issued on the Order's Stripe invoice and mailed to the buyer. Only then, so a refund
+  # that fails never leaves a credit note behind. Tried again hourly for a day; then the
+  # organizers are mailed (CREDIT_NOTE_FAILED_ORGANIZER).
+  - name: refund_succeeded_credit_note
+    definition:
+      enable_manual: true
+      update:
+        columns:
+          - status
+    retry_conf:
+      interval_sec: 3600
+      num_retries: 24
+      timeout_sec: 120
+    webhook_from_env: CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION
+    headers:
+      - name: Function-Name
+        value: issueRefundCreditNote
+      - name: Hasura-Secret
+        value_from_env: HASURA_CLOUD_FUNCTION_SECRET

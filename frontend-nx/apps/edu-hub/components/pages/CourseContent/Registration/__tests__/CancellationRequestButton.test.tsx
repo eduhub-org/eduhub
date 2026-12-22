@@ -62,6 +62,11 @@ describe('CancellationRequestButton', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('offers the request for a paid Ticket someone else bought, which has no invoice of its own', () => {
+    renderButton({ courseEnrollment: enrollment({ Invoices: [], isPaid: true }) });
+    expect(screen.getByRole('button')).toBeInTheDocument();
+  });
+
   it('renders nothing once the course is over', () => {
     jest.setSystemTime(new Date('2026-03-20T00:00:00Z'));
     const { container } = renderButton();
