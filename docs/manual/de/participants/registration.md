@@ -77,7 +77,7 @@ Die Personen, für die Du bezahlte Tickets gekauft hast, können sie nicht selbs
 
 Platzt die Lastschrift für die Bestellung, werden alle Anmeldungen darin storniert, und jede Person bekommt eine E-Mail, dass die Zahlung fehlgeschlagen ist.
 
-Sobald die Zahlung abgeschlossen ist, ist Dein Platz bestätigt, und Deine Rechnung kommt per E-Mail. Bei einer Lastschrift ist Dein Platz sofort bestätigt, und die Rechnung gilt als bezahlt, sobald das Geld eingezogen ist. Während Du auswählst, wird kein Platz für Dich reserviert: Erst nach **Weiter zur Bezahlung** wird er für Dich freigehalten, etwa 30 Minuten lang. Brichst Du die Zahlung ab oder schließt sie nicht rechtzeitig ab, geht der Platz zurück in den Verkauf, und Du kannst auf der Kursseite erneut kaufen.
+Sobald die Zahlung abgeschlossen ist, ist Dein Platz bestätigt. Du bekommst eine Bestätigungs-E-Mail mit dem Preis Deiner Ticketart, den gewählten Extras und dem Gesamtbetrag, und Deine Rechnung kommt per E-Mail. Bei einer Lastschrift ist Dein Platz sofort bestätigt, auch die Bestätigung kommt gleich, und die Rechnung gilt als bezahlt, sobald das Geld eingezogen ist. Gab es nichts zu bezahlen, nennt die Bestätigung keinen Betrag. Solange Du die Bezahlung nicht abgeschlossen hast, bekommst Du keine E-Mail. Während Du auswählst, wird kein Platz für Dich reserviert: Erst nach **Weiter zur Bezahlung** wird er für Dich freigehalten, etwa 30 Minuten lang. Brichst Du die Zahlung ab oder schließt sie nicht rechtzeitig ab, geht der Platz zurück in den Verkauf, und Du kannst auf der Kursseite erneut kaufen.
 
 ## Wenn der Kurs voll ist
 

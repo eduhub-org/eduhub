@@ -7,6 +7,7 @@ import { buildCourseCalendar } from '../lib/courseCalendar.js';
 import { createHasuraClient } from '../lib/hasura.js';
 import { personName } from '../lib/ticketRefunds.js';
 import { APPLICATION_WITH_PAYMENT } from '../lib/registrationTypes.js';
+import { sellsTickets, ticketTotal, withTicketPrices } from '../lib/ticketMail.js';
 
 const PAID_REGISTRATION_TYPES = [
   'DIRECT_CONFIRMATION_AND_PAYMENT',
@@ -78,6 +79,7 @@ export default async function sendEnrollmentEmail(req, logger) {
           status
           created_at
           invitationExpirationDate
+          priceAtPurchase
           achievementCertificateURL
           attendanceCertificateURL
           Invoices(limit: 1, order_by: { created_at: desc }) {
@@ -125,6 +127,7 @@ export default async function sendEnrollmentEmail(req, logger) {
           }
           # The Ticket's Order (ADR 0015): its buyer may be someone else (#2337).
           Order {
+            id
             userId
             status
             User {
@@ -133,6 +136,14 @@ export default async function sendEnrollmentEmail(req, logger) {
               lastName
               email
               status
+            }
+          }
+          # Also those of earlier, abandoned Orders of the enrollment.
+          TicketAddons(order_by: { id: asc }) {
+            orderId
+            priceAtPurchase
+            TicketOption {
+              name
             }
           }
           CourseEnrollmentAddons {
@@ -163,14 +174,15 @@ export default async function sendEnrollmentEmail(req, logger) {
 
     const enrollmentDetails = enrollmentData.CourseEnrollment_by_pk;
 
-    // Two kinds of APPLIED Tickets send nothing here. One that someone else bought (#2337) is
-    // announced when it is paid, by the mail that names the buyer. On a course with application and payment
-    // (#2362) the completed Order sends the application-received mail (sendApplicationReceivedEmail).
+    // buyTicket writes a Ticket's enrollment as APPLIED when the checkout opens, so APPLIED sends
+    // nothing here. Once the Order is completed, a direct registration is CONFIRMED (someone else's
+    // Ticket, #2337, with the mail that names the buyer), and an application with payment gets its
+    // mail from the Order (#2362, sendApplicationReceivedEmail).
+    // On a free application course an Order is left from before; it says nothing about applying now.
     const boughtByOther =
       !!enrollmentDetails.Order && enrollmentDetails.Order.userId !== enrollmentDetails.User?.id;
-    const applicationWithPayment =
-      !!enrollmentDetails.Order && enrollmentDetails.Course?.registrationType === APPLICATION_WITH_PAYMENT;
-    if (enrollment.status === 'APPLIED' && (boughtByOther || applicationWithPayment)) {
+    const hasTicket = !!enrollmentDetails.Order && sellsTickets(enrollmentDetails.Course?.registrationType);
+    if (enrollment.status === 'APPLIED' && (boughtByOther || hasTicket)) {
       return {
         success: true,
         messageKey: 'NO_ACTION_NEEDED',
@@ -316,11 +328,19 @@ export default async function sendEnrollmentEmail(req, logger) {
       }
     }
 
-    // Select paid template variant if latest invoice is paid
-    // (CourseEnrollment.paymentStatus was removed in favor of Invoice.status)
+    // Select the paid template variant. For a Ticket what it cost decides: the webhook writes the
+    // invoice after it confirmed the enrollment, and a direct debit's stays ISSUED for days. Only the
+    // confirmation of the purchase itself (from APPLIED) counts: a buyer added again after cancelling
+    // may have been refunded. Without a Ticket the latest invoice decides.
     let templateType = baseTemplateType;
-    const latestInvoiceStatus = enrollmentDetails.Invoices?.[0]?.status;
-    const isPaid = latestInvoiceStatus === 'PAID';
+    const ticketAddons = (enrollmentDetails.TicketAddons ?? []).filter(
+      (addon) => addon.orderId === enrollmentDetails.Order?.id
+    );
+    const isPaid = hasTicket
+      ? enrollmentDetails.Order.status === 'COMPLETED' &&
+        oldEnrollment?.status === 'APPLIED' &&
+        ticketTotal(enrollmentDetails, ticketAddons) > 0
+      : enrollmentDetails.Invoices?.[0]?.status === 'PAID';
     if (isPaid) {
       if (baseTemplateType === 'REGISTRATION_CONFIRMED') {
         templateType = 'REGISTRATION_CONFIRMED_PAID';
@@ -435,9 +455,11 @@ export default async function sendEnrollmentEmail(req, logger) {
       ? [{ content: calendar, filename: `kurs-${courseId}.ics`, contentType: 'text/calendar' }]
       : null;
 
-    const replaceVariables = createEnrollmentVariableReplacer(enrollmentDetails, formatDate, {
-      calendarAttached: !!calendar
-    });
+    const replaceVariables = createEnrollmentVariableReplacer(
+      hasTicket ? withTicketPrices(enrollmentDetails, ticketAddons) : enrollmentDetails,
+      formatDate,
+      { calendarAttached: !!calendar }
+    );
 
     // The subject is plain text, so variables must not be HTML-escaped there
     const emailSubject = replaceVariables(template.subject, { html: false });
