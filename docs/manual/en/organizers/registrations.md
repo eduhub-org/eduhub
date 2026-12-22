@@ -20,6 +20,8 @@ On an application course, rate each application in the **Evaluation** column:
 
 The rating alone sends nothing. You decide when the applicants are told.
 
+On courses where people pay when they apply, accepting and declining work differently: see [Applications with payment](paid-applications.md).
+
 ## Sending invitations and rejections
 
 Click **Send Invitations and Rejections by Rating**. Applications rated green get an invitation and those rated red a rejection, as long as they have not been decided yet. Alternatively select people and choose **Invite Selected (green rating)** or **Reject Selected (red rating)**.
