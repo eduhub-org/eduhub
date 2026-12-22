@@ -50,6 +50,39 @@ export const COURSE_TICKET = gql`
   }
 `;
 
+// A Program's Ticket Template (#2340): edited like a course's Ticket and copied into each course of
+// the program once, when the course first gets a direct registration type.
+export const PROGRAM_TICKET_TEMPLATE = gql`
+  ${TICKET_OPTION_FRAGMENT}
+  ${TICKET_QUESTION_FRAGMENT}
+  query ProgramTicketTemplate($programId: Int!) {
+    Ticket(where: { programId: { _eq: $programId } }) {
+      id
+      maxPerOrder
+      TicketOptions(order_by: [{ sortOrder: asc }, { id: asc }]) {
+        ...TicketOptionFragment
+      }
+      TicketQuestions(order_by: [{ sortOrder: asc }, { id: asc }]) {
+        ...TicketQuestionFragment
+      }
+    }
+  }
+`;
+
+// The template's first option creates it, like a course's Ticket.
+export const INSERT_PROGRAM_TICKET_TEMPLATE_WITH_OPTION = gql`
+  ${TICKET_OPTION_FRAGMENT}
+  mutation InsertProgramTicketTemplateWithOption($programId: Int!, $option: TicketOption_insert_input!) {
+    insert_Ticket_one(object: { programId: $programId, TicketOptions: { data: [$option] } }) {
+      id
+      maxPerOrder
+      TicketOptions {
+        ...TicketOptionFragment
+      }
+    }
+  }
+`;
+
 // The Tickets of several courses, to check them before a bulk publish.
 export const COURSES_TICKETS = gql`
   ${TICKET_OPTION_FRAGMENT}

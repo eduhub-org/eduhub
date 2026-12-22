@@ -4,7 +4,7 @@ slug: organizers/ticket
 audience: [organizer, admin]
 order: 25
 language: de
-summary: Der Ticket-Reiter eines Kurses mit direkter Anmeldung, Ticketarten und Extras mit ihren Preisen, Plätze pro Option, weitere Optionen (Info, MwSt., Nur mit, Ausgeblendet), kostenfreie Ticketarten, Fragen beim Kauf, die höchste Zahl an Tickets pro Bestellung, die Checkliste vor dem Veröffentlichen, der Verkauf und der Preis auf der Kursseite.
+summary: Der Ticket-Reiter eines Kurses mit direkter Anmeldung, Ticketarten und Extras mit ihren Preisen, Plätze pro Option, weitere Optionen (Info, MwSt., Nur mit, Ausgeblendet), kostenfreie Ticketarten, Fragen beim Kauf, die höchste Zahl an Tickets pro Bestellung, die Ticket-Vorlage eines Programms, die Checkliste vor dem Veröffentlichen, der Verkauf und der Preis auf der Kursseite.
 ---
 
 Ein **Ticket** ist das, was eine Person bei der Anmeldung zu einem Kurs wählt. Es besteht aus **Ticketarten** (Ticket Tiers), zum Beispiel „Studierende“, „Regulär“ und „Förderticket“, jede mit eigenem Preis, optionalen **Extras** (Add-ons) wie einem Abschlussessen und wahlweise aus **Fragen**, die beim Kauf beantwortet werden. Wer sich anmeldet, wählt genau eine Ticketart und dazu beliebige Extras; zusammen ergeben ihre Preise den Betrag, der gezahlt wird.
@@ -70,6 +70,12 @@ Die Checkliste nennt alles, was noch zu klären ist, zum Beispiel **Lege mindest
 ## Verkauf
 
 Sobald der Kurs veröffentlicht ist, öffnet **Jetzt registrieren** auf der Kursseite die Kaufseite mit diesen Ticketarten: siehe [Ein Ticket kaufen](../participants/registration.md#ein-ticket-kaufen). Die Vorschau im Ticket-Reiter ist genau diese Seite; Du kannst dort probehalber auswählen, aber nicht weitergehen. EduHub prüft das Ticket beim Kauf noch einmal, sodass ein Kurs, dessen Ticket noch offene Punkte hat, nichts verkauft, auch wenn er veröffentlicht ist. Wer ein Ticket gekauft hat, steht in der Anmeldeliste wie alle anderen, die sich direkt registriert haben, mit einer Spalte **Ticket** für die gekaufte Ticketart und einer Spalte pro Frage mit der Antwort. Die Teilnahmeliste als CSV hat dieselben Spalten. Hat jemand anderes das Ticket für eine Person gekauft, nennt die Spalte **Gekauft von** die kaufende Person, mit einem Link, um ihr zu schreiben; der CSV-Export hat dafür die Spalten **Gekauft von** und **E-Mail der Käufer:in**. Wer von jemand anderem angemeldet wurde, bekommt eine E-Mail, wer sie angemeldet hat, sobald die Bestellung bezahlt ist; ohne Konto ist sie Gast. Die Produkte und Preise der Ticketarten und Extras in Stripe werden automatisch aktuell gehalten.
+
+## Ticket-Vorlage pro Programm
+
+Admins und Org-Admins können ein Ticket einmal für ein ganzes Programm vorbereiten. Klappe unter **Programme** die Zeile eines Programms auf: Die Karte **Ticket-Vorlage** (nicht bei Degree-Programmen) hat denselben Editor wie der Ticket-Reiter, mit Ticketarten, Extras, Fragen und **Höchstens Tickets pro Bestellung**. Die Checkliste zeigt **Die Vorlage ist vollständig**, sobald nichts mehr fehlt; es gibt keinen Knopf zum Veröffentlichen und keine Zahlen zu verkauften Plätzen, denn eine Vorlage verkauft nichts.
+
+Wird ein Kurs oder Event des Programms auf direkte Anmeldung gestellt und hat noch kein Ticket, bekommt er eine Kopie der Vorlage, einmal: auch wenn er gleich mit direkter Anmeldung angelegt oder aus einem anderen Programm hierher kopiert wird. Bedingungen (**Nur mit**) zeigen auf die kopierten Optionen. Danach gehört das Ticket dem Kurs: Bearbeite es im Ticket-Reiter. Spätere Änderungen an der Vorlage ändern keine schon kopierten Tickets, und ein Kurs, der schon ein Ticket hat, behält es. Kurse, die schon vor der Vorlage direkte Anmeldung hatten, bekommen keine Kopie, außer ihre Anmeldeart wird weg von der direkten Anmeldung und wieder zurück gestellt.
 
 ## Der Preis auf der Kursseite
 

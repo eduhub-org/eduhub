@@ -10,12 +10,22 @@ import {
   COURSE_TICKET,
   DELETE_TICKET_OPTION,
   INSERT_TICKET_OPTION,
+  INSERT_PROGRAM_TICKET_TEMPLATE_WITH_OPTION,
   INSERT_TICKET_WITH_OPTION,
+  PROGRAM_TICKET_TEMPLATE,
   REORDER_TICKET_OPTIONS,
   UPDATE_TICKET_MAX_PER_ORDER,
   UPDATE_TICKET_OPTION,
 } from '../../../../queries/ticket';
 import { CourseTicket, CourseTicketVariables } from '../../../../queries/__generated__/CourseTicket';
+import {
+  ProgramTicketTemplate,
+  ProgramTicketTemplateVariables,
+} from '../../../../queries/__generated__/ProgramTicketTemplate';
+import {
+  InsertProgramTicketTemplateWithOption,
+  InsertProgramTicketTemplateWithOptionVariables,
+} from '../../../../queries/__generated__/InsertProgramTicketTemplateWithOption';
 import { DeleteTicketOption, DeleteTicketOptionVariables } from '../../../../queries/__generated__/DeleteTicketOption';
 import { InsertTicketOption, InsertTicketOptionVariables } from '../../../../queries/__generated__/InsertTicketOption';
 import {
@@ -38,6 +48,9 @@ import Loading from '../../../common/Loading';
 import { OptionDraft, OptionKind, TicketSetup, validMaxPerOrder } from './TicketSetup';
 import { onlyWithIds, OptionSettings } from './OptionMoreOptions';
 import { useTicketQuestions } from './useTicketQuestions';
+
+/** Whose Ticket is edited: a course's, or a Program's Ticket Template (#2340). */
+type Owner = { courseId: number } | { programId: number };
 
 interface Props {
   courseId: number;
@@ -84,17 +97,44 @@ const BOUGHT_CONSTRAINTS = ['CourseEnrollment_ticketOptionId_fkey', 'CourseEnrol
  * each option when a field is left (names, prices, capacities, info) or at once (everything else).
  * Nothing waits for a save to show: the checklist and preview follow every keystroke.
  */
-export const TicketTab: FC<Props> = ({ courseId, programType, published, canPublish, onPublished }) => {
+export const TicketTab: FC<Props> = ({ courseId, ...props }) => <TicketEditor owner={{ courseId }} {...props} />;
+
+/**
+ * A Program's Ticket Template (#2340), with the Ticket tab's editor. Nothing is published or sold
+ * here: each course of the program gets a copy once, when it first gets a direct registration type.
+ */
+export const TicketTemplateEditor: FC<{ programId: number; programType: string }> = ({ programId, programType }) => (
+  <TicketEditor
+    owner={{ programId }}
+    programType={programType}
+    published={false}
+    canPublish={false}
+    onPublished={() => undefined}
+  />
+);
+
+const TicketEditor: FC<Omit<Props, 'courseId'> & { owner: Owner }> = ({
+  owner,
+  programType,
+  published,
+  canPublish,
+  onPublished,
+}) => {
   const t = useProgramTypeTranslations('manageCourse.ticket', programType);
   const locale = useLocale();
+  const template = 'programId' in owner;
 
-  const { data, loading, error } = useRoleQuery<CourseTicket, CourseTicketVariables>(COURSE_TICKET, {
-    variables: { courseId },
+  const { data, loading, error } = useRoleQuery<
+    CourseTicket | ProgramTicketTemplate,
+    CourseTicketVariables | ProgramTicketTemplateVariables
+  >(template ? PROGRAM_TICKET_TEMPLATE : COURSE_TICKET, {
+    variables: owner,
     fetchPolicy: 'network-only',
   });
-  const [insertTicket] = useRoleMutation<InsertTicketWithOption, InsertTicketWithOptionVariables>(
-    INSERT_TICKET_WITH_OPTION
-  );
+  const [insertTicket] = useRoleMutation<
+    InsertTicketWithOption | InsertProgramTicketTemplateWithOption,
+    InsertTicketWithOptionVariables | InsertProgramTicketTemplateWithOptionVariables
+  >(template ? INSERT_PROGRAM_TICKET_TEMPLATE_WITH_OPTION : INSERT_TICKET_WITH_OPTION);
   const [insertOption] = useRoleMutation<InsertTicketOption, InsertTicketOptionVariables>(INSERT_TICKET_OPTION);
   const [updateOption] = useRoleMutation<UpdateTicketOption, UpdateTicketOptionVariables>(UPDATE_TICKET_OPTION);
   const [deleteOption] = useRoleMutation<DeleteTicketOption, DeleteTicketOptionVariables>(DELETE_TICKET_OPTION);
@@ -219,7 +259,7 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
     try {
       let row: TicketOptionRow | undefined;
       if (ticketId === null) {
-        const result = await insertTicket({ variables: { courseId, option } });
+        const result = await insertTicket({ variables: { ...owner, option } });
         const ticket = result.data?.insert_Ticket_one;
         if (ticket) setTicketId(ticket.id);
         row = ticket?.TicketOptions[0];
@@ -292,12 +332,13 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
   };
 
   const handlePublish = async () => {
+    if (!('courseId' in owner)) return;
     setPublishing(true);
     try {
       // Clicking Publish leaves a field, which starts its save: wait for every save first.
       const results = await Promise.all(pendingSaves.current);
       if (results.includes(false)) return;
-      await publishCourses({ variables: { ids: [courseId] } });
+      await publishCourses({ variables: { ids: [owner.courseId] } });
       onPublished();
     } catch (e) {
       const message = e instanceof Error ? e.message : '';
@@ -330,6 +371,7 @@ export const TicketTab: FC<Props> = ({ courseId, programType, published, canPubl
         questionActions={questionActions}
         maxPerOrder={maxPerOrder}
         programType={programType}
+        template={template}
         published={published}
         canPublish={canPublish}
         publishing={publishing}

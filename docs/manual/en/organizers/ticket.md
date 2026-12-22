@@ -4,7 +4,7 @@ slug: organizers/ticket
 audience: [organizer, admin]
 order: 25
 language: en
-summary: The Ticket tab of a course with direct registration, ticket types and extras with their prices, places per option, more options (info, VAT, only with, hidden), free ticket types, questions to buyers, the most tickets per order, the checklist before publishing, selling and the price shown on the course page.
+summary: The Ticket tab of a course with direct registration, ticket types and extras with their prices, places per option, more options (info, VAT, only with, hidden), free ticket types, questions to buyers, the most tickets per order, the ticket template of a program, the checklist before publishing, selling and the price shown on the course page.
 ---
 
 A **Ticket** is what one person chooses when registering for a course. It consists of **ticket types** (Ticket Tiers), for example "Student", "Regular" and "Supporter", each with its own price, optional **extras** (Add-ons) such as a closing dinner, and optionally **questions** that buyers answer. Buyers pick exactly one ticket type and any extras on top; together their prices are what they pay.
@@ -70,6 +70,12 @@ The checklist names everything that still has to be fixed, for example **Add at 
 ## Selling
 
 As soon as the course is published, **Register Now** on the course page opens the buying page with these ticket types: see [Buying a Ticket](../participants/registration.md#buying-a-ticket). The preview on the Ticket tab is that page; you can try choosing there, but not continue. EduHub checks the Ticket again when someone buys, so a course whose Ticket has open points sells nothing even if it was published. Participants who bought a Ticket appear in the registration list like everyone else who registered directly, with a **Ticket** column for the ticket type they bought and one column per question with their answer. The participant list in CSV has the same columns. If someone else bought a Ticket for a participant, the column **Bought by** names the buyer, with a link to write to them; the CSV export has the columns **Bought by** and **Buyer's email**. Someone registered by another person gets an email saying who registered them, once the order is paid; without an account they are a guest. The Stripe products and prices for the ticket types and extras are kept up to date automatically.
+
+## Ticket template per program
+
+Admins and Org Admins can prepare a Ticket once for a whole program. Under **Programs**, expand a program's row: the **Ticket template** card (not for degree programs) has the same editor as the Ticket tab, with ticket types, extras, questions and **Most tickets per order**. The checklist shows **The template is complete** once nothing is missing; there is no publish button and no count of sold places, because a template sells nothing.
+
+When a course or event of the program is set to direct registration and has no Ticket yet, it gets a copy of the template, once: also when it is created with direct registration or copied into the program from another one. Conditions (**Only with**) point to the copied options. From then on the course's Ticket is its own: edit it on its Ticket tab. Later changes to the template don't change Tickets already copied, and a course that already has a Ticket keeps it. Courses that already had direct registration before the template was set up get no copy unless their registration type is changed away from direct registration and back.
 
 ## The price on the course page
 

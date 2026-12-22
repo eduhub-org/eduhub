@@ -2650,6 +2650,13 @@
       "delete_tier_confirm": "Löschen",
       "delete_tier_bought": "Diese Ticketart wurde schon gekauft und lässt sich deshalb nicht mehr löschen.",
       "ready_to_publish": "Bereit zur Veröffentlichung",
+      "template_ready": "Die Vorlage ist vollständig",
+      "template_problems_heading": "{count, plural, one {Eine Sache} other {# Dinge}} in der Vorlage zu klären",
+      "template_note": {
+        "other": "Die Angebote dieses Programms bekommen einmal eine Kopie dieser Vorlage, sobald sie auf direkte Anmeldung gestellt werden und noch kein Ticket haben. Änderungen hier ändern keine Tickets, die schon kopiert wurden.",
+        "courses": "Die Kurse dieses Programms bekommen einmal eine Kopie dieser Vorlage, sobald sie auf direkte Anmeldung gestellt werden und noch kein Ticket haben. Änderungen hier ändern keine Tickets, die schon kopiert wurden.",
+        "events": "Die Events dieses Programms bekommen einmal eine Kopie dieser Vorlage, sobald sie auf direkte Anmeldung gestellt werden und noch kein Ticket haben. Änderungen hier ändern keine Tickets, die schon kopiert wurden."
+      },
       "problems_heading": "{count, plural, one {Eine Sache} other {# Dinge}} vor der Veröffentlichung zu klären",
       "problems": {
         "noTier": "Lege mindestens eine Ticketart an.",
@@ -2810,6 +2817,10 @@
     "participation_data": {
       "generate": "Teilnehmer:innen Daten generieren (CSV)",
       "download": "Teilnehmer:innen Daten herunterladen (CSV)"
+    },
+    "ticket_template": {
+      "title": "Ticket-Vorlage",
+      "help_text": "Ticketarten, Extras und Fragen, die Kurse und Events dieses Programms als Ticket bekommen, sobald sie auf direkte Anmeldung gestellt werden. Bearbeite das Ticket danach im Ticket-Reiter des Kurses."
     },
     "add_program_button": "Programm hinzufügen",
     "bulk_action": {

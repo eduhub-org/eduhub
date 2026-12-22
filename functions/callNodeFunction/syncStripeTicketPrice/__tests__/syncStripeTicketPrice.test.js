@@ -19,11 +19,11 @@ const row = (fields = {}) => ({
   ...fields,
 });
 
-function createClient() {
+function createClient({ ticket = { programId: null, Course: { id: 42, title: 'Design Thinking' } } } = {}) {
   const request = jest.fn(async (document) => {
     switch (operationName(document)) {
       case 'GetTicketOptionCourse':
-        return { TicketOption_by_pk: { Ticket: { Course: { id: 42, title: 'Design Thinking' } } } };
+        return { TicketOption_by_pk: { Ticket: ticket } };
       case 'SetTicketOptionStripeIds':
         return { update_TicketOption_by_pk: { id: 12 } };
       default:
@@ -57,6 +57,18 @@ const storedIds = (client) =>
   client.request.mock.calls.filter(([d]) => operationName(d) === 'SetTicketOptionStripeIds').map(([, v]) => v);
 
 describe('syncStripeTicketPrice', () => {
+  it('leaves an option of a Program\'s Ticket Template out of Stripe', async () => {
+    const client = createClient({ ticket: { programId: 7, Course: null } });
+    const stripe = createStripe();
+
+    const result = await sync(event('INSERT', null, row()), client, stripe);
+
+    expect(result).toEqual({ success: true, messageKey: 'TEMPLATE' });
+    expect(stripe.products.create).not.toHaveBeenCalled();
+    expect(stripe.prices.create).not.toHaveBeenCalled();
+    expect(storedIds(client)).toEqual([]);
+  });
+
   it('creates a product and a price for a new tier and stores their ids', async () => {
     const client = createClient();
     const stripe = createStripe();
