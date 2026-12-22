@@ -51,13 +51,11 @@ export const DecideByRatingDialog: FC<{
   });
   const course = (open && !rated.loading && rated.data?.Course_by_pk) || null;
   const green = course?.ToAccept ?? [];
-  const red = course?.ToDecline ?? [];
-  const preview = useDeclineRefunds(courseId, red.length > 0 ? red.map(({ id }) => id) : null);
+  const toDecline = course?.ToDecline ?? [];
+  const preview = useDeclineRefunds(courseId, toDecline.length > 0 ? toDecline.map(({ id }) => id) : null);
 
   const toAccept = green.slice(0, freePlacesOf(course) ?? green.length);
   const withheldCount = green.length - toAccept.length;
-  const toDecline = red.filter(({ id }) => !preview.notCollectedIds.has(id));
-  const declineIds = new Set(toDecline.map(({ id }) => id));
 
   const hasError = !!rated.error || preview.error != null;
   const isReady = !!course && !preview.loading && !hasError;
@@ -77,7 +75,7 @@ export const DecideByRatingDialog: FC<{
       const stillRed = new Set(now.ToDecline.map(({ id }) => id));
       const acceptIds = toAccept.map(({ id }) => id).filter((id) => stillGreen.has(id));
       const acceptNow = acceptIds.slice(0, freePlacesOf(now) ?? acceptIds.length);
-      const declineNow = [...declineIds].filter((id) => stillRed.has(id));
+      const declineNow = toDecline.map(({ id }) => id).filter((id) => stillRed.has(id));
 
       const answer = acceptNow.length
         ? await acceptApplications({ variables: { courseId, enrollmentIds: acceptNow } })
@@ -87,7 +85,7 @@ export const DecideByRatingDialog: FC<{
       result = {
         accepted,
         acceptLeftAlone: toAccept.length - accepted,
-        declined: { ...declined, leftAlone: declined.leftAlone + declineIds.size - declineNow.length },
+        declined: { ...declined, leftAlone: declined.leftAlone + toDecline.length - declineNow.length },
       };
     } catch (error) {
       console.error('DecideByRatingDialog: deciding by rating failed', error);
@@ -129,10 +127,7 @@ export const DecideByRatingDialog: FC<{
               <Dot color="red" />
               {t('bulk_actions.by_rating_decline_count', { count: toDecline.length })}
             </p>
-            <DeclineNotices
-              refunds={preview.refunds.filter((r) => declineIds.has(r.enrollmentId))}
-              notCollectedCount={red.length - toDecline.length}
-            />
+            <DeclineNotices refunds={preview.refunds} />
             {isDeciding && toDecline.length > 0 && (
               <p className="text-label-secondary" role="status">
                 {t('bulk_actions.decline_progress', { done: processed, count: toDecline.length })}

@@ -7,22 +7,27 @@ const operationName = (document) => String(document?.loc?.source?.body ?? docume
 
 const BUYER = { id: 'b', firstName: 'Bea', lastName: 'Buyer', email: 'bea@example.com', status: 'ACTIVE' };
 
-/** A Ticket of 49 € at 19 % and a 10 € dinner at 7 %; refund row 501 for `amount`. */
-const enrollment = ({ amount = 5900, refundStatus = 'SUCCEEDED', creditNote = null } = {}) => ({
-  id: 101,
-  status: 'CANCELLED',
-  priceAtPurchase: 4900,
-  vatRateAtPurchase: '19.00',
-  TicketOption: { name: 'Regular' },
-  TicketAddons: [{ orderId: 7, priceAtPurchase: 1000, vatRateAtPurchase: '7.00', TicketOption: { name: 'Dinner' } }],
-  User: { firstName: 'Gabi', lastName: 'Guest' },
+/**
+ * Refund row 501 of `amount` for a Ticket bought at 49 € (19 %) with a 10 € dinner (7 %). What the
+ * enrollment holds now does not matter: the person may have applied again under another Order.
+ */
+const refundRow = ({ amount = 5900, creditNote = null } = {}) => ({
+  id: 501,
+  courseEnrollmentId: 101,
+  amount,
+  status: 'SUCCEEDED',
+  stripeRefundId: 're_1',
+  stripeCreditNoteId: creditNote,
+  ticketParts: [
+    { name: 'Regular', price: 4900, vatRate: 19 },
+    { name: 'Dinner', price: 1000, vatRate: 7 },
+  ],
+  CourseEnrollment: { id: 101, User: { firstName: 'Gabi', lastName: 'Guest' } },
   Order: {
     id: 7,
-    status: 'COMPLETED',
     User: BUYER,
     Course: { id: 42, title: 'Design Thinking' },
     Invoices: [{ id: 70, status: 'PAID', grossTotal: 5900, stripePaymentIntentId: 'pi_1', stripeInvoiceId: 'in_1' }],
-    Refunds: [{ id: 501, courseEnrollmentId: 101, amount, status: refundStatus, stripeRefundId: 're_1', stripeCreditNoteId: creditNote }],
   },
 });
 
@@ -31,15 +36,13 @@ function createClient(row) {
   const request = jest.fn(async (document, variables) => {
     switch (operationName(document)) {
       case 'GetRefundTicket':
-        return { Refund_by_pk: { id: 501, courseEnrollmentId: 101, Order: { courseId: 42 } } };
-      case 'GetEnrollmentsForRefund':
-        return { CourseEnrollment: [row] };
+        return { Refund_by_pk: row };
       case 'RecordRefundCreditNote':
         return { update_Refund: { affected_rows: 1 } };
       case 'GetFailedRefundDetails':
         return {
           Refund_by_pk: {
-            id: 501, amount: 5900, currency: 'EUR', CourseEnrollment: { User: row.User },
+            id: 501, amount: 5900, currency: 'EUR', CourseEnrollment: row.CourseEnrollment,
             Order: { User: BUYER, Course: { id: 42, title: 'Design Thinking', CourseInstructors: [{ User: { id: 'i', firstName: 'Ines', email: 'ines@example.com' } }] } },
           },
         };
@@ -76,7 +79,7 @@ beforeEach(() => jest.clearAllMocks());
 
 describe('issueRefundCreditNote', () => {
   it('issues the credit note of a refund that succeeded, one line per VAT rate, and mails it to the buyer', async () => {
-    const { client, mails } = createClient(enrollment());
+    const { client, mails } = createClient(refundRow());
     const stripe = createStripe();
 
     const result = await issueRefundCreditNote(event('PENDING', 'SUCCEEDED'), logger, { client, stripe });
@@ -101,7 +104,7 @@ describe('issueRefundCreditNote', () => {
   });
 
   it('credits a refund that kept a fee split over the VAT rates', async () => {
-    const { client } = createClient(enrollment({ amount: 2950 }));
+    const { client } = createClient(refundRow({ amount: 2950 }));
     const stripe = createStripe();
 
     await issueRefundCreditNote(event('REQUESTED', 'SUCCEEDED'), logger, { client, stripe });
@@ -115,7 +118,7 @@ describe('issueRefundCreditNote', () => {
   });
 
   it('adopts the credit note Stripe already made for this refund', async () => {
-    const { client } = createClient(enrollment());
+    const { client } = createClient(refundRow());
     const stripe = createStripe({
       existingCreditNotes: [{ id: 'cn_earlier', number: 'OC-0001-CN-01', pdf: null, status: 'issued', metadata: { stripeRefundId: 're_1' } }],
     });
@@ -131,14 +134,14 @@ describe('issueRefundCreditNote', () => {
     ['a failed refund', event('PENDING', 'FAILED')],
     ["a released Order's refund", event('PENDING', 'SUCCEEDED', null)],
   ])('issues nothing for %s', async (_, ev) => {
-    const { client } = createClient(enrollment());
+    const { client } = createClient(refundRow());
     const stripe = createStripe();
     expect((await issueRefundCreditNote(ev, logger, { client, stripe })).messageKey).toBe('NO_ACTION_NEEDED');
     expect(stripe.creditNotes.create).not.toHaveBeenCalled();
   });
 
   it('issues nothing twice', async () => {
-    const { client } = createClient(enrollment({ creditNote: 'cn_1' }));
+    const { client } = createClient(refundRow({ creditNote: 'cn_1' }));
     const stripe = createStripe();
     expect((await issueRefundCreditNote(event('PENDING', 'SUCCEEDED'), logger, { client, stripe })).messageKey).toBe('NO_ACTION_NEEDED');
     expect(stripe.creditNotes.create).not.toHaveBeenCalled();
@@ -156,14 +159,14 @@ describe('issueRefundCreditNote', () => {
     };
 
     it('asks Hasura to try again and mails nobody yet', async () => {
-      const { client, mails } = createClient(enrollment());
+      const { client, mails } = createClient(refundRow());
       const result = await issueRefundCreditNote(delivery(23), logger, { client, stripe: failing() });
       expect(result).toMatchObject({ success: false, retryable: true, messageKey: 'CREDIT_NOTE_FAILED' });
       expect(mails).toEqual([]);
     });
 
     it('mails the organizers when the last try fails too', async () => {
-      const { client, mails } = createClient(enrollment());
+      const { client, mails } = createClient(refundRow());
       await issueRefundCreditNote(delivery(24), logger, { client, stripe: failing() });
       expect(mails.map((m) => m.to)).toEqual(['ines@example.com']);
       const template = client.request.mock.calls.find(([d]) => operationName(d) === 'GetEmailTemplate')[1];

@@ -14,6 +14,7 @@ import sendSpeakerAddedEmail from "./sendSpeakerAddedEmail/index.js";
 import sendCancellationRequestEmail from "./sendCancellationRequestEmail/index.js";
 import sendRefundFailedEmail from "./sendRefundFailedEmail/index.js";
 import issueRefundCreditNote from "./issueRefundCreditNote/index.js";
+import refundOwedTicket from "./refundOwedTicket/index.js";
 import sendSessionReminders from "./sendSessionReminders/index.js";
 import makeCertificatePublic from "./makeCertificatePublic/index.js";
 import createUser from "./createUser/index.js";
@@ -140,6 +141,7 @@ export const callNodeFunctionHandlers = {
   sendCancellationRequestEmail,
   sendRefundFailedEmail,
   issueRefundCreditNote,
+  refundOwedTicket,
   sendSessionReminders,
   getFormbricksResponses,
   syncFormbricksResponses,

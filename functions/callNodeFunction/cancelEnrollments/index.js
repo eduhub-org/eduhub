@@ -9,6 +9,7 @@ import {
   isUnpaidApplication,
   issueMissingCreditNotes,
   organizerRefusal,
+  recordOwedRefunds,
   refundAwaitingCreditNote,
   refundPlanOf,
   refundTickets,
@@ -38,8 +39,10 @@ import * as config from '../lib/config.js';
  * lets the write pass course_enrollment_guard_paid_application, which refuses to end a paid
  * application any other way.
  *
- * A refund needs the payment to be in: when a direct debit is still being collected, nothing
- * changes and the organizer can cancel without a refund or wait.
+ * A refund needs the payment to be in. While a direct debit is still being collected, an application
+ * nobody accepted ends at once all the same, and its refund is recorded as owed: it follows by itself
+ * when the money arrives (#2365). For an accepted person nothing changes then: the organizer cancels
+ * without a refund or waits.
  *
  * The action queries with the admin secret, so authorization lives here.
  */
@@ -110,7 +113,8 @@ export default async function cancelEnrollments(req, logger, { client: providedC
     if ([...plans.values()].some((plan) => plan.fullRefundOnly && lowered(plan))) {
       return refuse('UNDECIDED_REFUNDS_IN_FULL', 'An application that was not accepted is refunded in full');
     }
-    if ([...plans.values()].some((plan) => plan.reason === 'NOT_COLLECTED' && !keepsAll(plan.enrollmentId))) {
+    const isOwedLater = (plan) => plan.reason === 'NOT_COLLECTED' && plan.fullRefundOnly;
+    if ([...plans.values()].some((plan) => plan.reason === 'NOT_COLLECTED' && !isOwedLater(plan) && !keepsAll(plan.enrollmentId))) {
       return refuse('NOT_COLLECTED', 'A payment to refund has not been collected yet');
     }
     // The server, not the dialog, keeps a refund within what the Ticket cost.
@@ -145,17 +149,24 @@ export default async function cancelEnrollments(req, logger, { client: providedC
     const refunds = refundable.length
       ? await refundTickets({ client, stripe, logger, enrollments: refundable, createdById: caller.userId, amounts: chosenAmounts })
       : { refundedCount: 0, refundTotal: 0, failedRefundCount: 0 };
+    const owed = await recordOwedRefunds({
+      client,
+      logger,
+      enrollments: toRefund.filter((row) => settled.has(row.id) && isOwedLater(plans.get(row.id))),
+      createdById: caller.userId,
+    });
+    const outcome = { ...refunds, ...owed, failedRefundCount: refunds.failedRefundCount + owed.failedRefundCount };
     if (stripe) {
       const earlier = rows.filter((row) => settled.has(row.id) && !refundable.includes(row));
       await issueMissingCreditNotes({ client, stripe, logger, enrollments: earlier });
     }
 
-    logger.info('Registrations cancelled by an organizer', { courseId, status, changed: changedIds.length, ...refunds });
+    logger.info('Registrations cancelled by an organizer', { courseId, status, changed: changedIds.length, ...outcome });
     return {
       success: true,
       changedCount: changedIds.length,
-      ...refunds,
-      messageKey: refunds.failedRefundCount > 0 ? 'REFUND_FAILED' : null,
+      ...outcome,
+      messageKey: outcome.failedRefundCount > 0 ? 'REFUND_FAILED' : null,
     };
   } catch (error) {
     logger.error('Error cancelling registrations', { courseId, error: error.message, stack: error.stack });

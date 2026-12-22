@@ -71,8 +71,15 @@ const makeClient = ({
         if (state.orderStatus === 'OPEN') state.orderStatus = 'EXPIRED';
         return { update_Order: { affected_rows: 1 } };
       case 'SetTicketOrderInvoiceStatus':
-        state.invoices.forEach((i) => (i.status = variables.status));
+        state.invoices.filter((i) => i.status === 'ISSUED').forEach((i) => (i.status = variables.status));
         return { update_Invoice: { affected_rows: state.invoices.length } };
+      case 'SettleOwedRefunds':
+        // What the money of the Order's owed refunds has become, as the where clauses read it.
+        if (state.orderStatus === 'COMPLETED' && state.invoices.some((i) => i.status === 'PAID')) {
+          state.refunds.filter((r) => r.status === 'OWED').forEach((r) => (r.status = 'REQUESTED'));
+        }
+        if (state.orderStatus === 'FAILED') state.refunds = state.refunds.filter((r) => r.status !== 'OWED');
+        return { update_Refund: { affected_rows: 0 }, delete_Refund: { affected_rows: 0 } };
       case 'GetTicketOrderStatus':
         return { Order_by_pk: { id: ORDER_ID, status: state.orderStatus } };
       case 'RecordReleasedOrderRefund':
@@ -81,7 +88,11 @@ const makeClient = ({
       case 'UpdateRefundStatus':
         return { update_Refund: { affected_rows: 1, returning: [{ id: 1, orderId: ORDER_ID, courseEnrollmentId: 99 }] } };
       case 'FailTicketOrder':
-        if (state.enrollmentStatus === 'CONFIRMED' || (state.enrollmentStatus === 'APPLIED' && state.orderStatus === 'COMPLETED')) {
+        if (
+          state.orderStatus === 'COMPLETED' &&
+          ['CONFIRMED', 'APPLIED'].includes(state.enrollmentStatus) &&
+          !state.refunds.some((r) => r.status === 'OWED')
+        ) {
           state.enrollmentStatus = 'ABORTED';
         }
         if (state.orderStatus === 'COMPLETED') state.orderStatus = 'FAILED';
@@ -317,12 +328,82 @@ describe('an application with payment (#2361)', () => {
   });
 });
 
+describe('an application that ended while its direct debit was being collected (#2365)', () => {
+  const registrationType = 'APPROVAL_WITH_INPUT_AND_PAYMENT';
+  /** Paid by direct debit, then ended by the organizer: with its refund owed, or without one. */
+  const ended = async (enrollmentStatus: string, refunds: Array<Record<string, unknown>> = []) => {
+    const made = makeClient({ registrationType });
+    await handleTicketOrderCompleted(made.client, stripe, session({ payment_status: 'unpaid' }), ORDER_ID);
+    made.state.enrollmentStatus = enrollmentStatus;
+    made.state.refunds = refunds;
+    return made;
+  };
+  const owed = () => [{ id: 501, orderId: ORDER_ID, amount: 4900, status: 'OWED' }];
+
+  it('makes the owed refund due when the money arrives', async () => {
+    const { client, state } = await ended('REJECTED', owed());
+    await handleTicketOrderAsyncPaymentSucceeded(client, session(), ORDER_ID);
+    expect(state.invoices[0].status).toBe('PAID');
+    expect(state.refunds).toEqual([expect.objectContaining({ id: 501, amount: 4900, status: 'REQUESTED' })]);
+    expect(state.enrollmentStatus).toBe('REJECTED');
+  });
+
+  it('changes nothing when the event is repeated after the refund was made', async () => {
+    const { client, state } = await ended('REJECTED', owed());
+    await handleTicketOrderAsyncPaymentSucceeded(client, session(), ORDER_ID);
+    state.refunds[0].status = 'SUCCEEDED';
+    state.invoices[0].status = 'REFUNDED';
+
+    await handleTicketOrderAsyncPaymentSucceeded(client, session(), ORDER_ID);
+
+    expect(state.refunds[0].status).toBe('SUCCEEDED');
+    expect(state.invoices[0].status).toBe('REFUNDED');
+  });
+
+  it('settles the refund only after the payment is recorded, so a decline at that moment sees it', async () => {
+    const { client, calls } = await ended('REJECTED', owed());
+    await handleTicketOrderAsyncPaymentSucceeded(client, session(), ORDER_ID);
+    expect(calls.slice(-2)).toEqual([
+      { operation: 'SetTicketOrderInvoiceStatus', variables: { sessionId: 'cs_test_1', status: 'PAID' } },
+      { operation: 'SettleOwedRefunds', variables: { orderIds: [ORDER_ID] } },
+    ]);
+  });
+
+  it('refunds nobody who was cancelled without a refund', async () => {
+    const { client, state } = await ended('CANCELLED');
+    await handleTicketOrderAsyncPaymentSucceeded(client, session(), ORDER_ID);
+    expect(state.refunds).toEqual([]);
+  });
+
+  it('drops the owed refund when the debit bounces, and the decline stands', async () => {
+    const { client, state } = await ended('REJECTED', owed());
+    await handleTicketOrderAsyncPaymentFailed(client, session(), ORDER_ID);
+    await handleTicketOrderAsyncPaymentFailed(client, session(), ORDER_ID);
+    expect(state).toMatchObject({ orderStatus: 'FAILED', enrollmentStatus: 'REJECTED', refunds: [] });
+    expect(state.invoices[0].status).toBe('CANCELLED');
+  });
+
+  it('keeps the place of someone declined and then added by hand when the debit bounces', async () => {
+    const { client, state } = await ended('CONFIRMED', owed());
+    await handleTicketOrderAsyncPaymentFailed(client, session(), ORDER_ID);
+    await handleTicketOrderAsyncPaymentFailed(client, session(), ORDER_ID);
+    expect(state).toMatchObject({ enrollmentStatus: 'CONFIRMED', refunds: [] });
+  });
+
+  it('makes a refund due that was owed before the invoice of a paid checkout was written', async () => {
+    const { client, state } = makeClient({ registrationType, orderStatus: 'COMPLETED', enrollmentStatus: 'REJECTED' });
+    state.refunds = owed();
+    await handleTicketOrderCompleted(client, stripe, session(), ORDER_ID);
+    expect(state.refunds[0].status).toBe('REQUESTED');
+  });
+});
+
 describe('direct debit settling later', () => {
   it('marks the invoice paid when the money arrives', async () => {
     const { client, state } = makeClient();
     await handleTicketOrderCompleted(client, stripe, session({ payment_status: 'unpaid' }), ORDER_ID);
 
-    await handleTicketOrderAsyncPaymentSucceeded(client, session());
+    await handleTicketOrderAsyncPaymentSucceeded(client, session(), ORDER_ID);
 
     expect(state.invoices[0].status).toBe('PAID');
   });
@@ -336,7 +417,7 @@ describe('direct debit settling later', () => {
     expect(state.orderStatus).toBe('FAILED');
     expect(state.enrollmentStatus).toBe('ABORTED');
     expect(state.invoices[0].status).toBe('CANCELLED');
-    expect(calls.at(-1)?.variables).toMatchObject({ orderId: ORDER_ID, sessionId: 'cs_test_1' });
+    expect(calls.find((c) => c.operation === 'FailTicketOrder')?.variables).toMatchObject({ orderId: ORDER_ID, sessionId: 'cs_test_1' });
   });
 });
 

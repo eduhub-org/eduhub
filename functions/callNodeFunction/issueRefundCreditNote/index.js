@@ -1,7 +1,7 @@
 import Stripe from 'stripe';
 import { gql } from 'graphql-request';
 
-import { GET_ENROLLMENTS_FOR_REFUND, issueCreditNote, refundAwaitingCreditNote } from '../lib/ticketRefunds.js';
+import { issueCreditNote } from '../lib/ticketRefunds.js';
 import { createHasuraClient } from '../lib/hasura.js';
 import { mailOrganizersAboutRefund } from '../sendRefundFailedEmail/index.js';
 import * as config from '../lib/config.js';
@@ -19,13 +19,42 @@ import * as config from '../lib/config.js';
  * mailed once. When the last delivery fails too, the organizers get CREDIT_NOTE_FAILED_ORGANIZER.
  */
 
+// Everything from the refund's own Order: the person may have applied again since, and then the
+// enrollment holds another one.
 const GET_REFUND_TICKET = gql`
   query GetRefundTicket($refundId: Int!) {
     Refund_by_pk(id: $refundId) {
       id
-      courseEnrollmentId
+      amount
+      status
+      stripeRefundId
+      stripeCreditNoteId
+      ticketParts
+      CourseEnrollment {
+        id
+        User {
+          firstName
+          lastName
+        }
+      }
       Order {
-        courseId
+        id
+        # The buyer, who gets the credit note.
+        User {
+          id
+          firstName
+          lastName
+          email
+          status
+        }
+        Course {
+          id
+          title
+        }
+        Invoices(order_by: { created_at: desc }, limit: 1) {
+          id
+          stripeInvoiceId
+        }
       }
     }
   }
@@ -63,12 +92,8 @@ async function tryToIssue(req, logger, { client: providedClient, stripe: provide
     const { Refund_by_pk: refund } = await client.request(GET_REFUND_TICKET, { refundId: data.new.id });
     if (!refund?.Order) return { success: false, messageKey: 'REFUND_NOT_FOUND', error: `Refund ${data.new.id} not found` };
 
-    const { CourseEnrollment: [enrollment] = [] } = await client.request(GET_ENROLLMENTS_FOR_REFUND, {
-      courseId: refund.Order.courseId,
-      enrollmentIds: [refund.courseEnrollmentId],
-    });
-    const awaiting = enrollment ? refundAwaitingCreditNote(enrollment) : null;
-    if (!awaiting || awaiting.id !== refund.id) {
+    const awaiting = refund.CourseEnrollment && refund.status === 'SUCCEEDED' && refund.stripeRefundId && !refund.stripeCreditNoteId;
+    if (!awaiting) {
       return { success: true, messageKey: 'NO_ACTION_NEEDED', message: 'The refund has its credit note already' };
     }
 
@@ -79,7 +104,8 @@ async function tryToIssue(req, logger, { client: providedClient, stripe: provide
       stripe = new Stripe(stripeSecretKey, { timeout: 20000 });
     }
 
-    const issued = await issueCreditNote({ client, stripe, logger, enrollment, refund: awaiting });
+    const enrollment = { ...refund.CourseEnrollment, Order: refund.Order };
+    const issued = await issueCreditNote({ client, stripe, logger, enrollment, refund });
     return issued
       ? { success: true, messageKey: 'CREDIT_NOTE_ISSUED' }
       : { success: false, retryable: true, messageKey: 'CREDIT_NOTE_FAILED', error: 'The credit note could not be issued; see the log' };

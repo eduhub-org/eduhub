@@ -11,7 +11,7 @@ import {
   ApplicationsToDeclineVariables,
 } from '../../../../queries/__generated__/ApplicationsToDecline';
 import { DeclineNotices } from './DeclineNotices';
-import { DeclineResult, useDeclineApplications, useDeclineRefunds } from './useDeclineApplications';
+import { DeclineResult, isRefundedByDeclining, useDeclineApplications, useDeclineRefunds } from './useDeclineApplications';
 
 /**
  * Declines applicants on a course with application and payment (issue #2364). Each gets the full
@@ -42,16 +42,14 @@ export const DeclineApplicationsDialog: FC<{
   const hasError = !!found.error || preview.error != null;
   const isReady = !isLoading && !hasError;
 
-  const refundableIds = new Set(preview.refunds.filter((r) => r.refundable).map((r) => r.enrollmentId));
-  const undecided = applications.filter(({ status }) => status !== 'REJECTED');
-  const toDecline = undecided.filter(({ id }) => !preview.notCollectedIds.has(id));
+  const refundableIds = new Set(preview.refunds.filter(isRefundedByDeclining).map((r) => r.enrollmentId));
+  const toDecline = applications.filter(({ status }) => status !== 'REJECTED');
   const toRetry = applications.filter(({ id, status }) => status === 'REJECTED' && refundableIds.has(id));
   const included = new Set([...toDecline, ...toRetry].map(({ id }) => id));
-  const notCollectedCount = undecided.length - toDecline.length;
 
   const chosenCount = enrollmentIds?.length ?? 0;
   const count = toDecline.length;
-  const skippedCount = chosenCount - included.size - notCollectedCount;
+  const skippedCount = chosenCount - included.size;
 
   const handleConfirm = async () => {
     if (included.size === 0 || isDeclining) return;
@@ -90,10 +88,7 @@ export const DeclineApplicationsDialog: FC<{
       {isReady && (
         <div className="mt-3 space-y-2 text-sm">
           {toRetry.length > 0 && <p>{t('bulk_actions.decline_retry', { count: toRetry.length })}</p>}
-          <DeclineNotices
-            refunds={preview.refunds.filter((r) => included.has(r.enrollmentId))}
-            notCollectedCount={notCollectedCount}
-          />
+          <DeclineNotices refunds={preview.refunds.filter((r) => included.has(r.enrollmentId))} />
           {included.size > 0 && skippedCount > 0 && (
             <p className="text-label-secondary">{t('bulk_actions.decline_skipped', { count: skippedCount })}</p>
           )}

@@ -920,6 +920,14 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
           })
         );
       }
+      if (result.owedRefundCount > 0) {
+        notices.push(
+          t('bulk_actions.refunds_follow', {
+            count: result.owedRefundCount,
+            amount: formatCents(result.owedRefundTotal, locale),
+          })
+        );
+      }
       if (result.leftAlone > 0) {
         notices.push(t('bulk_actions.applications_not_declined', { count: result.leftAlone }));
       }
@@ -938,7 +946,8 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       setDeclineEnrollmentIds(null);
       // Kept selected when something is left to try again.
       const isDone = !result.stopped && result.failedRefundCount === 0;
-      if (isDone && (result.declined > 0 || result.refundedCount > 0)) dialogBulkAction.succeed();
+      const hasEffect = result.declined > 0 || result.refundedCount > 0 || result.owedRefundCount > 0;
+      if (isDone && hasEffect) dialogBulkAction.succeed();
       else dialogBulkAction.fail();
       await reportDecisions(result);
     },
@@ -986,10 +995,11 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       setCancelEnrollmentIds(null);
       const cancelledCount = result.changedCount ?? 0;
       const refundedCount = result.refundedCount ?? 0;
+      const owedRefundCount = result.owedRefundCount ?? 0;
       if (result.failedRefundCount) {
         setCancelError(t('bulk_actions.refund_failed', { count: result.failedRefundCount }));
       }
-      if (cancelledCount === 0 && refundedCount === 0) {
+      if (cancelledCount === 0 && refundedCount === 0 && owedRefundCount === 0) {
         if (!result.failedRefundCount) showBulkNotice(t('bulk_actions.no_eligible_cancellations'));
         dialogBulkAction.fail();
         return;
@@ -1009,6 +1019,14 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
           t('bulk_actions.tickets_refunded', {
             count: refundedCount,
             amount: formatCents(result.refundTotal ?? 0, locale),
+          })
+        );
+      }
+      if (owedRefundCount > 0) {
+        notices.push(
+          t('bulk_actions.refunds_follow', {
+            count: owedRefundCount,
+            amount: formatCents(result.owedRefundTotal ?? 0, locale),
           })
         );
       }

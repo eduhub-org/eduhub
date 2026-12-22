@@ -25,6 +25,12 @@ export interface CancelEnrollments_cancelEnrollments {
    * Tickets cancelled whose refund Stripe did not accept.
    */
   failedRefundCount: number | null;
+  /**
+   * Refunds that follow by themselves once the direct debit is collected, and their
+   * gross total in cents.
+   */
+  owedRefundCount: number | null;
+  owedRefundTotal: number | null;
   error: string | null;
   messageKey: string | null;
 }

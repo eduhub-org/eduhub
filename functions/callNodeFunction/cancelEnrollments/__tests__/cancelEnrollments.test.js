@@ -60,6 +60,8 @@ function createClient({ rows, instructor = true, changedIds, refundRowIds = [501
         };
       case 'UpsertTicketRefund':
         return { insert_Refund: { returning: [{ id: ids.shift() }] } };
+      case 'SettleOwedRefunds':
+        return { update_Refund: { affected_rows: 0 }, delete_Refund: { affected_rows: 0 } };
       case 'RecordStripeRefund':
       case 'RecordRefundCreditNote':
       case 'RecordFailedRefund':
@@ -126,7 +128,16 @@ describe('cancelEnrollments', () => {
     );
     // Recorded on the Order's invoice, which stays PAID: only part of it went back.
     expect(calls(client, 'UpsertTicketRefund')).toEqual([
-      { orderId: ORDER_ID, courseEnrollmentId: 102, invoiceId: INVOICE_ID, amount: 2900, createdById: ORGANIZER_ID },
+      {
+        orderId: ORDER_ID,
+        courseEnrollmentId: 102,
+        invoiceId: INVOICE_ID,
+        amount: 2900,
+        ticketParts: [{ name: 'Regular', price: 2900, vatRate: 19 }],
+        createdById: ORGANIZER_ID,
+        status: 'REQUESTED',
+        from: ['OWED', 'REQUESTED', 'FAILED'],
+      },
     ]);
     expect(calls(client, 'RecordStripeRefund')).toEqual([{ id: 501, status: 'SUCCEEDED', stripeRefundId: 're_test_1', amount: 2900 }]);
     expect(calls(client, 'MarkTicketInvoiceRefunded')).toEqual([]);
@@ -349,6 +360,8 @@ describe('applications with payment (#2364)', () => {
       refundedCount: 2,
       refundTotal: 4900 + 5900,
       failedRefundCount: 1,
+      owedRefundCount: 0,
+      owedRefundTotal: 0,
       messageKey: 'REFUND_FAILED',
     });
     expect(calls(client, 'RecordFailedRefund')).toEqual([{ id: 502, failureMessage: 'charge_disputed' }]);
@@ -437,14 +450,118 @@ describe('applications with payment (#2364)', () => {
     expect(calls(client, 'CancelEnrollmentsWithRefund')).toEqual([]);
   });
 
-  it('does not cancel an undecided application without a refund while its direct debit is being collected', async () => {
-    const client = createClient({ rows: [applicant(201, { Order: collecting(201) })] });
-    const result = await cancelEnrollments(request({ enrollmentIds: [201], refund: false }), logger, {
-      client,
-      stripe: createStripe(),
+  describe('while the direct debit is still being collected (#2365)', () => {
+    const owed = (id, fields = {}) => ({
+      ...collecting(id),
+      Refunds: [{ id: 501, courseEnrollmentId: id, amount: 4900, status: 'OWED' }],
+      ...fields,
     });
-    expect(result.messageKey).toBe('NOT_COLLECTED');
-    expect(calls(client, 'CancelEnrollmentsWithRefund')).toEqual([]);
+
+    it.each(['REJECTED', 'CANCELLED'])('ends the application at once (%s) and records the full refund as owed', async (status) => {
+      const dinner = { orderId: 1, priceAtPurchase: 1000, vatRateAtPurchase: '7.00', TicketOption: { name: 'Dinner' } };
+      const client = createClient({ rows: [applicant(201, { Order: collecting(201), TicketAddons: [dinner] })] });
+      const stripe = createStripe();
+
+      const result = await cancelEnrollments(request({ enrollmentIds: [201], status, refund: false }), logger, { client, stripe });
+
+      expect(result).toEqual({
+        success: true,
+        changedCount: 1,
+        refundedCount: 0,
+        refundTotal: 0,
+        failedRefundCount: 0,
+        owedRefundCount: 1,
+        owedRefundTotal: 5900,
+        messageKey: null,
+      });
+      expect(calls(client, 'UpsertTicketRefund')).toEqual([
+        {
+          orderId: 1,
+          courseEnrollmentId: 201,
+          invoiceId: 1,
+          amount: 5900,
+          ticketParts: [
+            { name: 'Regular', price: 4900, vatRate: 19 },
+            { name: 'Dinner', price: 1000, vatRate: 7 },
+          ],
+          createdById: ORGANIZER_ID,
+          status: 'OWED',
+          from: ['OWED'],
+        },
+      ]);
+      expect(stripe.refunds.create).not.toHaveBeenCalled();
+      // The money may have arrived, or the debit bounced, while this was written.
+      expect(calls(client, 'SettleOwedRefunds')).toEqual([{ orderIds: [1] }]);
+    });
+
+    it('declines and refunds the others of a mixed batch', async () => {
+      const client = createClient({ rows: [applicant(201), applicant(202, { Order: collecting(202) }), applicant(203)] });
+      const stripe = createStripe();
+
+      const result = await cancelEnrollments(request({ enrollmentIds: [201, 202, 203], status: 'REJECTED' }), logger, { client, stripe });
+
+      expect(result).toEqual(
+        expect.objectContaining({ success: true, changedCount: 3, refundedCount: 2, refundTotal: 9800, owedRefundCount: 1, owedRefundTotal: 4900 })
+      );
+      expect(stripe.refunds.create.mock.calls.map(([params]) => params.payment_intent)).toEqual(['pi_1', 'pi_3']);
+    });
+
+    it('owes nothing to someone who was accepted at the same moment', async () => {
+      const client = createClient({ rows: [applicant(201, { Order: collecting(201) })], changedIds: [] });
+      const result = await cancelEnrollments(request({ enrollmentIds: [201], status: 'REJECTED' }), logger, { client, stripe: createStripe() });
+      expect(result).toEqual(expect.objectContaining({ changedCount: 0, owedRefundCount: 0 }));
+      expect(calls(client, 'UpsertTicketRefund')).toEqual([]);
+    });
+
+    it('owes nothing to an accepted person cancelled without a refund', async () => {
+      const client = createClient({ rows: [applicant(201, { status: 'CONFIRMED', Order: collecting(201) })] });
+      const result = await cancelEnrollments(request({ enrollmentIds: [201], refund: false }), logger, { client, stripe: createStripe() });
+      expect(result).toEqual(expect.objectContaining({ changedCount: 1, owedRefundCount: 0 }));
+      expect(calls(client, 'UpsertTicketRefund')).toEqual([]);
+    });
+
+    it('still refuses to refund an accepted person before the money is in', async () => {
+      const client = createClient({ rows: [applicant(201, { status: 'CONFIRMED', Order: collecting(201) }), applicant(202, { Order: collecting(202) })] });
+      const result = await cancelEnrollments(request({ enrollmentIds: [201, 202] }), logger, { client, stripe: createStripe() });
+      expect(result.messageKey).toBe('NOT_COLLECTED');
+      expect(calls(client, 'CancelEnrollmentsWithRefund')).toEqual([]);
+    });
+
+    it('tells that a refund could not be recorded, and records it when the person is declined again', async () => {
+      const client = createClient({ rows: [applicant(201, { Order: collecting(201) })] });
+      const answer = client.request.getMockImplementation();
+      client.request.mockImplementation(async (document, variables, headers) => {
+        if (operationName(document) === 'UpsertTicketRefund') throw new Error('timeout');
+        return answer(document, variables, headers);
+      });
+      const failed = await cancelEnrollments(request({ enrollmentIds: [201], status: 'REJECTED' }), logger, { client, stripe: createStripe() });
+      expect(failed).toEqual(expect.objectContaining({ changedCount: 1, failedRefundCount: 1, owedRefundCount: 0, messageKey: 'REFUND_FAILED' }));
+
+      const again = createClient({ rows: [applicant(201, { status: 'REJECTED', Order: collecting(201) })] });
+      const result = await cancelEnrollments(request({ enrollmentIds: [201], status: 'REJECTED' }), logger, { client: again, stripe: createStripe() });
+      expect(result).toEqual(expect.objectContaining({ changedCount: 0, owedRefundCount: 1 }));
+    });
+
+    it('leaves a refund alone that is owed already, and never lets it be lowered', async () => {
+      const rows = [applicant(201, { status: 'CANCELLED', Order: owed(201) })];
+      const client = createClient({ rows });
+      const again = await cancelEnrollments(request({ enrollmentIds: [201] }), logger, { client, stripe: createStripe() });
+      expect(again).toEqual(expect.objectContaining({ success: true, changedCount: 0, owedRefundCount: 0 }));
+      expect(calls(client, 'UpsertTicketRefund')).toEqual([]);
+
+      const lowered = await cancelEnrollments(
+        request({ enrollmentIds: [201], refundAmounts: [{ enrollmentId: 201, amount: 100 }] }),
+        logger,
+        { client: createClient({ rows }), stripe: createStripe() }
+      );
+      expect(lowered.messageKey).toBe('UNDECIDED_REFUNDS_IN_FULL');
+    });
+
+    it('tells the dialog that the refund is owed already', async () => {
+      const client = createClient({ rows: [applicant(201, { status: 'REJECTED', Order: owed(201) })] });
+      const { refunds } = await enrollmentRefunds(request({ enrollmentIds: [201] }), logger, { client });
+      expect(refunds).toEqual([{ enrollmentId: 201, amount: 4900, refundable: false, reason: 'REFUND_OWED', fullRefundOnly: true }]);
+    });
   });
 
   it.each(['REJECTED', 'CANCELLED'])('leaves an unfinished checkout alone (%s): it can still be paid', async (status) => {

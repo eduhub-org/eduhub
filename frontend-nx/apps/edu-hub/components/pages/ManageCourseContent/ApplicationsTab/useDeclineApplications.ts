@@ -4,7 +4,11 @@ import { useRoleQuery } from '../../../../hooks/authedQuery';
 import { useRoleMutation } from '../../../../hooks/authedMutation';
 import { CANCEL_ENROLLMENTS, ENROLLMENT_REFUNDS } from '../../../../queries/ticketRefunds';
 import { CancelEnrollments, CancelEnrollmentsVariables } from '../../../../queries/__generated__/CancelEnrollments';
-import { EnrollmentRefunds, EnrollmentRefundsVariables } from '../../../../queries/__generated__/EnrollmentRefunds';
+import {
+  EnrollmentRefunds,
+  EnrollmentRefundsVariables,
+  EnrollmentRefunds_enrollmentRefunds_refunds,
+} from '../../../../queries/__generated__/EnrollmentRefunds';
 import { EnrollmentCancellationStatus, RefundBlockReason } from '../../../../__generated__/globalTypes';
 
 /**
@@ -22,6 +26,9 @@ export interface DeclineResult {
   /** Cents. */
   refundTotal: number;
   failedRefundCount: number;
+  /** Refunds that follow once the direct debit is collected; their total in cents. */
+  owedRefundCount: number;
+  owedRefundTotal: number;
   /** A request failed, so whoever came after it is still undecided. */
   stopped: boolean;
 }
@@ -32,8 +39,18 @@ export const NOBODY_DECLINED: DeclineResult = {
   refundedCount: 0,
   refundTotal: 0,
   failedRefundCount: 0,
+  owedRefundCount: 0,
+  owedRefundTotal: 0,
   stopped: false,
 };
+
+type Refund = EnrollmentRefunds_enrollmentRefunds_refunds;
+
+/** Its direct debit is still being collected: declined now, refunded by itself when the money arrives. */
+export const isRefundedLater = (refund: Refund) => refund.reason === RefundBlockReason.NOT_COLLECTED;
+
+/** Whether declining pays anything back, now or later. */
+export const isRefundedByDeclining = (refund: Refund) => refund.refundable || isRefundedLater(refund);
 
 /** What declining these applications would refund; null `enrollmentIds` asks nothing. */
 export const useDeclineRefunds = (courseId: number, enrollmentIds: number[] | null) => {
@@ -47,13 +64,6 @@ export const useDeclineRefunds = (courseId: number, enrollmentIds: number[] | nu
     refunds: answer?.refunds ?? [],
     loading,
     error: error?.message ?? (answer && !answer.success ? answer.error ?? answer.messageKey ?? '' : null),
-    /**
-     * Their direct debit is still being collected: declining them now would refuse the whole
-     * request, so they are left out until the money is in.
-     */
-    notCollectedIds: new Set(
-      (answer?.refunds ?? []).filter((r) => r.reason === RefundBlockReason.NOT_COLLECTED).map((r) => r.enrollmentId)
-    ),
   };
 };
 
@@ -88,6 +98,8 @@ export const useDeclineApplications = (courseId: number) => {
         result.refundedCount += outcome.refundedCount ?? 0;
         result.refundTotal += outcome.refundTotal ?? 0;
         result.failedRefundCount += outcome.failedRefundCount ?? 0;
+        result.owedRefundCount += outcome.owedRefundCount ?? 0;
+        result.owedRefundTotal += outcome.owedRefundTotal ?? 0;
       } catch (error) {
         console.error('Declining applications failed', error);
         return { ...result, stopped: true };
