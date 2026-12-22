@@ -101,6 +101,13 @@ describe('buildCourseStructuredData - events', () => {
     const data = buildCourseStructuredData(baseCourse({ basePrice: null }), OPTIONS)!;
     expect(data.offers.price).toBe('0.00');
   });
+
+  it('prices an application with payment by its cheapest ticket type, never by the base price', () => {
+    const paid = { registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT', basePrice: null };
+    const withTiers = baseCourse({ ...paid, Ticket: { TicketOptions: [{ price: 4900 }, { price: 1900 }] } });
+    expect(buildCourseStructuredData(withTiers, OPTIONS)!.offers.price).toBe('19.00');
+    expect(buildCourseStructuredData(baseCourse({ ...paid, Ticket: null }), OPTIONS)!.offers).toBeUndefined();
+  });
 });
 
 describe('buildCourseStructuredData - courses', () => {

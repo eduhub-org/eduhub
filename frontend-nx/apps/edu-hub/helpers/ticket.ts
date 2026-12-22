@@ -1,3 +1,4 @@
+import { CourseRegistrationType_enum } from '../__generated__/globalTypes';
 import { publishProblems, ticketFromRow, type Ticket } from '@opencampus/ticket-rules';
 
 /**
@@ -52,13 +53,20 @@ export interface TicketRow {
  * applications have no Ticket; external registrations sell elsewhere.
  */
 export const sellsTickets = (registrationType: string | null | undefined): boolean =>
-  canBuyTickets(registrationType) || registrationType === 'APPROVAL_WITH_INPUT_AND_PAYMENT';
+  canBuyTickets(registrationType) || registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT;
 
 /**
  * Whether the Ticket can be bought by now. Applying with a Ticket follows with #2361; until then
  * `buyTicket` refuses applications with payment, so the pages offer no way in.
  */
 export const canBuyTickets = (registrationType: string | null | undefined): boolean =>
+  !!registrationType?.startsWith('DIRECT');
+
+/**
+ * Whether one order may hold Tickets for other people: only on courses without selection, as
+ * everyone applies for themselves (ADR 0015).
+ */
+export const canOrderForOthers = (registrationType: string | null | undefined): boolean =>
   !!registrationType?.startsWith('DIRECT');
 
 export { DEFAULT_MAX_PER_ORDER } from '@opencampus/ticket-rules';
@@ -83,7 +91,7 @@ export const coursesWithTicketProblems = (
     .filter(({ id, registrationType }) => {
       if (!sellsTickets(registrationType)) return false;
       const ticket = tickets.find(({ courseId }) => courseId === id);
-      if (!ticket && registrationType !== 'APPROVAL_WITH_INPUT_AND_PAYMENT') return false;
+      if (!ticket && registrationType !== CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT) return false;
       return publishProblems(toRulesTicket(ticket)).length > 0;
     })
     .map(({ id }) => id);

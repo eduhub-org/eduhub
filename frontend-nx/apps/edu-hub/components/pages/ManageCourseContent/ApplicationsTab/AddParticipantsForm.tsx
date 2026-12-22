@@ -20,6 +20,7 @@ import {
 import { MdWarningAmber } from 'react-icons/md';
 import { StatusChangeEmailNotice } from '../../../common/StatusChangeEmailNotice';
 import { enrollmentStatusMailTemplate } from '../../../../helpers/enrollmentStatusEmail';
+import { getRegistrationFeatures } from './registrationConfig';
 import { EnrollGuestForm, GuestValues } from '../EnrollGuestForm';
 import { EnrollGuestForCourse_enrollGuestForCourse } from '../../../../queries/__generated__/EnrollGuestForCourse';
 
@@ -103,7 +104,7 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
     : CourseEnrollmentStatus_enum.CANCELLED;
   const dropoutLabel = hasCourseStarted ? t('add_as_aborted') : t('add_as_cancelled');
 
-  const isPaidRegistration = !!registrationType?.includes('PAYMENT');
+  const isPaidRegistration = getRegistrationFeatures(registrationType).hasPayment;
   // Applying to a paid course means buying a Ticket, so nobody is added as applied or invited.
   const canAddApplicants = hasApplicationProcess && !isPaidRegistration;
 

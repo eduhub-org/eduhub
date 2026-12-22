@@ -31,6 +31,7 @@ PAID_MAIL_TYPE = "INVITATION_EXPIRING_SOON_PAYMENT"
 PAID_REGISTRATION_TYPES = {
     "DIRECT_CONFIRMATION_AND_PAYMENT",
     "DIRECT_WITH_INPUT_AND_PAYMENT",
+    # Nobody is invited on this type; only for invitations from before a course was switched to it.
     "APPROVAL_WITH_INPUT_AND_PAYMENT",
 }
 

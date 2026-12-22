@@ -21,6 +21,7 @@ export function getEditableEmailTemplateTypes(course: EditableEmailTemplateCours
   }
 
   let registrationTemplates: string[];
+  let hasWaitlist = true;
   switch (registrationType) {
     case CourseRegistrationType_enum.DIRECT_CONFIRMATION:
     case CourseRegistrationType_enum.DIRECT_WITH_INPUT:
@@ -34,6 +35,7 @@ export function getEditableEmailTemplateTypes(course: EditableEmailTemplateCours
       break;
     case CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT:
       // Paid when applying: nobody is invited, and there is no waitlist.
+      hasWaitlist = false;
       registrationTemplates = [
         'APPLICATION_RECEIVED',
         'APPLICATION_RECEIVED_PAID',
@@ -54,7 +56,7 @@ export function getEditableEmailTemplateTypes(course: EditableEmailTemplateCours
 
   return [
     ...registrationTemplates,
-    ...(registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT ? [] : ['WAITLIST_NOTICE']),
+    ...(hasWaitlist ? ['WAITLIST_NOTICE'] : []),
     'SESSION_REMINDER',
     ...(course.attendanceCertificatePossible ? ['CERTIFICATE_ATTENDANCE_READY'] : []),
     ...(course.achievementCertificatePossible ? ['CERTIFICATE_ACHIEVEMENT_READY'] : []),

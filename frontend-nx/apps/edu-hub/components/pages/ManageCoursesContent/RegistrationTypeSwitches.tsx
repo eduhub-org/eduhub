@@ -12,13 +12,15 @@ import { RegistrationFlags, flagsToRegistrationType, registrationTypeToFlags } f
 interface RegistrationTypeSwitchesProps {
   courseId: number;
   registrationType: CourseRegistrationType_enum | null;
+  /** Application and payment only combine with a Ticket, which degrees do not have. */
+  hasTicketTab: boolean;
 }
 
 /**
  * The registration type as independent on/off switches instead of one list of combined
  * types. The switches are written back as the matching CourseRegistrationType value.
  */
-const RegistrationTypeSwitches: FC<RegistrationTypeSwitchesProps> = ({ courseId, registrationType }) => {
+const RegistrationTypeSwitches: FC<RegistrationTypeSwitchesProps> = ({ courseId, registrationType, hasTicketTab }) => {
   const t = useTranslations('manageCourses');
   const { error, handleError, resetError } = useErrorHandler();
   const flags = registrationTypeToFlags(registrationType);
@@ -38,7 +40,9 @@ const RegistrationTypeSwitches: FC<RegistrationTypeSwitchesProps> = ({ courseId,
 
   const setFlag = useCallback(
     async (flag: keyof RegistrationFlags, value: boolean) => {
-      const nextType = flagsToRegistrationType({ ...flags, [flag]: value });
+      const nextFlags = { ...flags, [flag]: value };
+      if (nextFlags.application && !hasTicketTab) nextFlags.payment = false;
+      const nextType = flagsToRegistrationType(nextFlags);
       if (savingRef.current || nextType === currentType) return;
       savingRef.current = true;
       setSaving(true);
@@ -51,8 +55,12 @@ const RegistrationTypeSwitches: FC<RegistrationTypeSwitchesProps> = ({ courseId,
         setSaving(false);
       }
     },
-    [flags, currentType, courseId, updateRegistrationType, handleError]
+    [flags, currentType, courseId, hasTicketTab, updateRegistrationType, handleError]
   );
+
+  let applicationHint = 'application_locks_hint';
+  if (!hasTicketTab) applicationHint = 'application_no_ticket_hint';
+  else if (flags.payment) applicationHint = 'application_payment_hint';
 
   const renderSwitch = (flag: keyof RegistrationFlags, checked: boolean, disabled = false) => (
     <div>
@@ -76,10 +84,10 @@ const RegistrationTypeSwitches: FC<RegistrationTypeSwitchesProps> = ({ courseId,
         <>
           {renderSwitch('application', flags.application)}
           {renderSwitch('questionnaire', flags.questionnaire, flags.application)}
-          {renderSwitch('payment', flags.payment)}
+          {renderSwitch('payment', flags.payment, flags.application && !hasTicketTab)}
           {flags.application && (
             <p className="text-xs italic text-label-secondary">
-              {t(`registration_switches.${flags.payment ? 'application_payment_hint' : 'application_locks_hint'}`)}
+              {t(`registration_switches.${applicationHint}`)}
             </p>
           )}
         </>

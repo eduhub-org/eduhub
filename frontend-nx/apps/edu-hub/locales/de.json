@@ -1528,6 +1528,7 @@
         "help_text": "Die Teilnahme ist kostenpflichtig und wird bei der Anmeldung bezahlt."
       },
       "application_locks_hint": "Ein Bewerbungsprozess enthält immer einen Fragebogen.",
+      "application_no_ticket_hint": "Ein Bewerbungsprozess enthält immer einen Fragebogen und lässt sich hier nicht mit einer Zahlung kombinieren, weil es dafür ein Ticket braucht.",
       "application_payment_hint": "Fragen und Preise legst Du im Ticket-Reiter fest. Bewerbungen sind mit dieser Anmeldeart noch nicht möglich.",
       "summary": "Anmeldeart: {mode}"
     },
@@ -2491,6 +2492,7 @@
       "view_page": "Seite ansehen",
       "publish": "Veröffentlichen",
       "unpublish": "Veröffentlichung zurückziehen",
+      "requires_ticket": "Das Ticket ist noch nicht fertig. Kläre zuerst die Punkte im Ticket-Reiter.",
       "requires_organizer": "Das Angebot braucht mindestens eine Organisator:in, bevor es veröffentlicht werden kann. Füge zuerst eine Organisator:in hinzu."
     },
     "rausgegangen": {

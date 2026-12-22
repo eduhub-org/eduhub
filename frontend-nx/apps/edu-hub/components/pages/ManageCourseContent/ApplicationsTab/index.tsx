@@ -1233,7 +1233,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     const decisionDisabledReason = !canDecideRegistrations
       ? t('bulk_actions.disabled_reasons.instructors_only')
       : t('bulk_actions.disabled_reasons.select_participants_first');
-    if (features.hasInvitations) {
+    if (features.canDecideApplications) {
       actions.push(
         {
           value: 'send_invitations_selected',
@@ -1297,7 +1297,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     );
 
     return actions;
-  }, [features.hasApplicationProcess, features.hasInvitations, canDecideRegistrations, t]);
+  }, [features.hasApplicationProcess, features.canDecideApplications, canDecideRegistrations, t]);
 
   // Rating sort function
   const ratingSortFn = useCallback((a: MotivationRating_enum, b: MotivationRating_enum) => {
@@ -1521,7 +1521,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     if (!canDecideRegistrations) return {};
     const isWaiting = enrollment.status === CourseEnrollmentStatus_enum.WAITLIST;
     if (features.hasApplicationProcess) {
-      if (!features.hasInvitations) return {};
+      if (!features.canDecideApplications) return {};
       return isWaiting || enrollment.status === CourseEnrollmentStatus_enum.APPLIED
         ? { onPromote: () => handleOpenSingleInviteDialog(enrollment), promoteLabelKey: 'application_details.invite_single' }
         : {};
@@ -1543,7 +1543,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       surveyUrl={effectiveSurveyUrl}
       onRate={(rating) => setEnrollmentRating(enrollment, rating)}
       onRenewInvitation={
-        canDecideRegistrations && (features.hasInvitations || !features.hasApplicationProcess) && canRenewInvitation(enrollment)
+        canDecideRegistrations && (features.canDecideApplications || !features.hasApplicationProcess) && canRenewInvitation(enrollment)
           ? () => handleOpenRenewInvitationDialog(enrollment)
           : undefined
       }
@@ -1722,7 +1722,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
             refetchQueries={[]}
             toolbarActions={
               <>
-                {features.hasInvitations && canDecideRegistrations && (
+                {features.canDecideApplications && canDecideRegistrations && (
                   <OldButton onClick={handleOpenDecisionsDialog} disabled={isLoadingInviteRecipients} filled>
                     {t('bulk_actions.send_decisions_by_rating')}
                   </OldButton>

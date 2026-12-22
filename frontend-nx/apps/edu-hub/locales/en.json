@@ -1546,6 +1546,7 @@
         "help_text": "Taking part costs a fee that is paid when registering."
       },
       "application_locks_hint": "An application process always includes a questionnaire.",
+      "application_no_ticket_hint": "An application process always includes a questionnaire and cannot be combined with payment here, because that needs a Ticket.",
       "application_payment_hint": "Set up questions and prices on the Ticket tab. People cannot apply with this registration type yet.",
       "summary": "Registration type: {mode}"
     },
@@ -2506,6 +2507,7 @@
       "view_page": "View page",
       "publish": "Publish",
       "unpublish": "Unpublish",
+      "requires_ticket": "The Ticket is not ready yet. Fix the points on the Ticket tab first.",
       "requires_organizer": "The offering needs at least one organizer before it can be published. Add an organizer first."
     },
     "rausgegangen": {

@@ -6,7 +6,7 @@ describe('getRegistrationFeatures', () => {
     expect(getRegistrationFeatures(CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT)).toEqual({
       hasQuestionnaire: false,
       hasApplicationProcess: true,
-      hasInvitations: false,
+      canDecideApplications: false,
       hasPayment: true,
       tabNameKey: 'applications',
     });
@@ -16,7 +16,7 @@ describe('getRegistrationFeatures', () => {
     expect(getRegistrationFeatures(type)).toEqual({
       hasQuestionnaire: true,
       hasApplicationProcess: true,
-      hasInvitations: true,
+      canDecideApplications: true,
       hasPayment: false,
       tabNameKey: 'applications',
     });
@@ -26,7 +26,7 @@ describe('getRegistrationFeatures', () => {
     expect(getRegistrationFeatures(CourseRegistrationType_enum.DIRECT_WITH_INPUT_AND_PAYMENT)).toMatchObject({
       hasQuestionnaire: true,
       hasApplicationProcess: false,
-      hasInvitations: false,
+      canDecideApplications: false,
       tabNameKey: 'registrations_and_payments',
     });
   });
