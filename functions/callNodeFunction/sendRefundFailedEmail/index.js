@@ -4,7 +4,7 @@ import { createRefundVariableReplacer } from '../lib/emailTemplateVariables.js';
 import { queueEmail } from '../lib/queueEmail.js';
 import { collectOrganizerRecipients } from '../sendCancellationRequestEmail/index.js';
 import { createHasuraClient } from '../lib/hasura.js';
-import { personName } from '../lib/ticketRefunds.js';
+import { formatRefundAmount, personName } from '../lib/ticketRefunds.js';
 import * as config from '../lib/config.js';
 
 /**
@@ -74,10 +74,6 @@ const GET_REFUND_DETAILS = gql`
     }
   }
 `;
-
-/** Gross cents as German money, e.g. 4900 EUR -> "49,00 €". */
-export const formatRefundAmount = (cents, currency = 'EUR') =>
-  new Intl.NumberFormat('de-DE', { style: 'currency', currency: currency || 'EUR' }).format(cents / 100);
 
 /**
  * @param {import('express').Request} req

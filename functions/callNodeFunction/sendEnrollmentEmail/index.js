@@ -168,7 +168,7 @@ export default async function sendEnrollmentEmail(req, logger) {
       };
     }
 
-    if (boughtByOther && isCancelledByHolder(event, enrollmentDetails.User?.status)) {
+    if (boughtByOther && isCancelledByOtherThanBuyer(event, enrollmentDetails.Order.userId)) {
       await notifyBuyerOfCancellation(enrollmentDetails, client, logger);
     }
     // The direct debit of the Order bounced after its places were confirmed (FailTicketOrder):
@@ -516,23 +516,22 @@ export default async function sendEnrollmentEmail(req, logger) {
 const HOLDING_STATUSES = ['APPLIED', 'WAITLIST', 'INVITED', 'CONFIRMED', 'REGISTERED'];
 
 /**
- * Whether the holder gave their Ticket up themself: from their own session, or - for a guest -
- * through the manage link, which writes with the admin secret and no user. Organizers act as
- * themselves (the cancelEnrollments action passes the organizer's id). A write without a user to
- * an account holder's Ticket (a console edit, a job) is nobody's cancellation to report.
+ * Whether a held Ticket was given up by anyone but its buyer: the organizers (after a holder's
+ * cancellation request, as a paid Ticket is never cancelled by its holder), or the holder of a
+ * free one. The buyer cancelling knows already. A bounced debit fails the whole Order and is told
+ * by TICKET_PAYMENT_FAILED instead.
  */
-export const isCancelledByHolder = (event, holderStatus) => {
+export const isCancelledByOtherThanBuyer = (event, buyerId) => {
   const { op, data, session_variables: session } = event ?? {};
   if (op !== 'UPDATE' || !['CANCELLED', 'ABORTED'].includes(data?.new?.status)) return false;
   if (!HOLDING_STATUSES.includes(data?.old?.status)) return false;
   const actor = session?.['x-hasura-user-id'];
-  if (!actor) return holderStatus === 'GUEST';
-  return String(actor).toLowerCase() === String(data.new.userId ?? '').toLowerCase();
+  return !actor || String(actor).toLowerCase() !== String(buyerId ?? '').toLowerCase();
 };
 
 /**
- * Tells the buyer that the person they bought a Ticket for cancelled it (#2338). The money is not
- * refunded by this: refunds are the organizers' decision, which the mail says. Never throws.
+ * Tells the buyer that a Ticket they bought for someone else was cancelled (#2338). A refund, which
+ * the organizers decide when they cancel, comes with its own credit note mail. Never throws.
  */
 async function notifyBuyerOfCancellation(enrollmentDetails, client, logger) {
   const buyer = enrollmentDetails.Order?.User;

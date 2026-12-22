@@ -387,7 +387,7 @@ describe('Ticket given up or not paid', () => {
     );
   };
 
-  it('tells the buyer when a guest cancels through the manage link', async () => {
+  it('tells the buyer when a guest cancels a free Ticket through the manage link', async () => {
     const mails = fakeHasura({ status: 'CANCELLED' });
 
     await send('CANCELLED', 'CONFIRMED', { 'x-hasura-role': 'admin' });
@@ -398,21 +398,21 @@ describe('Ticket given up or not paid', () => {
     expect(mails.find((m) => m.to === 'gus@example.com')).toMatchObject({ subject: '[ENROLLMENT_CANCELLED]' });
   });
 
-  it('tells the buyer when the holder cancels from their own session', async () => {
+  it('tells the buyer when the holder cancels a free Ticket from their own session', async () => {
     const mails = fakeHasura({ status: 'ABORTED' });
     await send('ABORTED', 'CONFIRMED', { 'x-hasura-role': 'user', 'x-hasura-user-id': HOLDER_ID });
     expect(mails.map((m) => m.to)).toContain(BUYER.email);
   });
 
-  it('does not take a write without a user to an account holder for their cancellation', async () => {
+  it('tells the buyer when the organizers cancel the Ticket', async () => {
     const mails = fakeHasura({ status: 'CANCELLED', holderStatus: 'ACTIVE' });
-    await send('CANCELLED', 'CONFIRMED', { 'x-hasura-role': 'admin' });
-    expect(mails.map((m) => m.to)).toEqual(['gus@example.com']);
+    await send('CANCELLED', 'CONFIRMED', { 'x-hasura-role': 'admin', 'x-hasura-user-id': '22222222-2222-4222-8222-222222222222' });
+    expect(mails.map((m) => m.to)).toEqual([BUYER.email, 'gus@example.com']);
   });
 
-  it('does not tell the buyer about an organizer cancelling', async () => {
+  it('does not tell the buyer about their own cancelling', async () => {
     const mails = fakeHasura({ status: 'CANCELLED' });
-    await send('CANCELLED', 'CONFIRMED', { 'x-hasura-role': 'admin', 'x-hasura-user-id': '22222222-2222-4222-8222-222222222222' });
+    await send('CANCELLED', 'CONFIRMED', { 'x-hasura-role': 'user', 'x-hasura-user-id': BUYER.id });
     expect(mails.map((m) => m.to)).toEqual(['gus@example.com']);
   });
 

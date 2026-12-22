@@ -24,14 +24,14 @@ import * as config from '../lib/config.js';
  * the usual ENROLLMENT_CANCELLED or rejection mail through the enrollment status trigger.
  *
  * Paid Tickets are then refunded one by one (lib/ticketRefunds.js): a cancellation when the
- * organizer chose to refund, a decline always - in full, or the amount the organizer entered per
- * Ticket (`refundAmounts`, 0 to the Ticket's amount; 0 refunds nothing). Each refund gets a credit
- * note. A registration already cancelled or declined is not changed again, but its refund (or its
- * credit note) is issued when it has none yet - that is how a refund Stripe did not accept is
- * tried again. Free Tickets and registrations without a Ticket never reach Stripe.
+ * organizer chose to refund - in full, or the amount the organizer entered per Ticket
+ * (`refundAmounts`, 0 to the Ticket's amount; 0 refunds nothing) - and a decline always, in full.
+ * Each refund gets a credit note once Stripe reports it succeeded. A registration already
+ * cancelled or declined is not changed again, but its refund (or its credit note) is issued when
+ * it has none yet - that is how a refund Stripe did not accept is tried again. Free Tickets and registrations without a Ticket never reach Stripe.
  *
- * The status change carries the organizer's user id as a session variable, so the enrollment mail
- * trigger can tell it from a participant or guest cancelling their own Ticket.
+ * The status change carries the organizer's user id as a session variable, so the enrollment
+ * event says who cancelled (the buyer notice leaves out cancellations by the buyer).
  *
  * A refund needs the payment to be in: when a direct debit is still being collected, nothing
  * changes and the organizer can cancel without a refund or wait.
@@ -86,8 +86,7 @@ export default async function cancelEnrollments(req, logger, { client: providedC
   const chosenAmounts = new Map((refundAmounts ?? []).map((entry) => [entry.enrollmentId, entry.amount]));
   // An amount of 0 keeps the whole Ticket price: nothing goes to Stripe for it.
   const keepsAll = (enrollmentId) => chosenAmounts.get(enrollmentId) === 0;
-  // A declined application is refunded (AGB § 4 promises it in full); the organizer may still
-  // lower the amount, as decided with the user for cancellation fees.
+  // A declined application is always refunded, in full (AGB § 4).
   const wantsRefund = status === 'REJECTED' || refund;
 
   try {
@@ -102,6 +101,11 @@ export default async function cancelEnrollments(req, logger, { client: providedC
     const plans = new Map(toRefund.map((row) => [row.id, refundPlanOf(row)]));
     if ([...plans.values()].some((plan) => plan.reason === 'NOT_COLLECTED' && !keepsAll(plan.enrollmentId))) {
       return refuse('NOT_COLLECTED', 'A payment to refund has not been collected yet');
+    }
+    // AGB § 4: a declined application gets its money back in full, never less.
+    const lowered = (plan) => chosenAmounts.has(plan.enrollmentId) && chosenAmounts.get(plan.enrollmentId) < plan.amount;
+    if (status === 'REJECTED' && [...plans.values()].some(lowered)) {
+      return refuse('DECLINE_REFUNDS_IN_FULL', 'A declined application is refunded in full');
     }
     // The server, not the dialog, keeps a refund within what the Ticket cost.
     const overpaid = [...plans.values()].find((plan) => (chosenAmounts.get(plan.enrollmentId) ?? 0) > plan.amount);

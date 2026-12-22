@@ -160,13 +160,26 @@ const GuestManage: FC = () => {
                             </p>
                           )}
                         </div>
-                        <Button
-                          onClick={() => run('CANCEL_ENROLLMENT', token, registration.courseId)}
-                          disabled={loading}
-                          inverted
-                        >
-                          {t('manage.cancel_registration')}
-                        </Button>
+                        {/* A paid Ticket (bought by someone else) is not cancelled here: the
+                            organizers are asked, and they decide on the refund to the buyer. */}
+                        {registration.cancellationRequested ? (
+                          <p className="text-sm text-label-secondary">{t('manage.cancellation_requested')}</p>
+                        ) : (
+                          <div className="flex flex-col items-end gap-1">
+                            <Button
+                              onClick={() => run('CANCEL_ENROLLMENT', token, registration.courseId)}
+                              disabled={loading}
+                              inverted
+                            >
+                              {t(registration.paid ? 'manage.request_cancellation' : 'manage.cancel_registration')}
+                            </Button>
+                            {registration.paid && (
+                              <p className="max-w-xs text-right text-xs text-label-secondary">
+                                {t('manage.request_cancellation_hint')}
+                              </p>
+                            )}
+                          </div>
+                        )}
                       </li>
                     ))}
                   </ul>

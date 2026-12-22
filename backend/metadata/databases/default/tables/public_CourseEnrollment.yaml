@@ -94,6 +94,14 @@ computed_fields:
         name: course_enrollment_buyer_email
         schema: public
     comment: Email of whoever bought this Ticket, when it is not the participant
+  # Money was taken for it: its own paid invoice, or a paid Ticket of a paid Order (#2338). A paid
+  # registration is cancelled by the organizers, the participant asks for it.
+  - name: isPaid
+    definition:
+      function:
+        name: course_enrollment_is_paid
+        schema: public
+    comment: Whether money was taken for this enrollment, also when someone else bought its Ticket
 insert_permissions:
   - role: user_access
     permission:
@@ -264,6 +272,8 @@ select_permissions:
         - priceAtPurchase
         - vatRateAtPurchase
         - ticketAnswers
+      computed_fields:
+        - isPaid
       filter:
         _and:
           - userId:

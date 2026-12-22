@@ -62,7 +62,7 @@ Bei Kursen, in denen alle, die sich anmelden, einen Platz bekommen, kannst Du in
 
 Jede weitere Person wird mit ihrem Namen und ihrer E-Mail-Adresse angemeldet: mit ihrem Konto, wenn sie eins hat, sonst als Gast ohne Konto. Sobald die Bestellung bezahlt ist, bekommt sie eine E-Mail, dass Du sie angemeldet hast, mit Termin und Ort. Ist eine der Personen schon angemeldet, sagt Dir das der Kauf und nennt sie. Damit niemand das missbraucht, kann ein Konto pro Stunde nur eine begrenzte Zahl anderer Personen anmelden, und eine Adresse bekommt pro Stunde nur eine begrenzte Zahl E-Mails von EduHub; ist eine Grenze erreicht, versuche es eine Stunde später noch einmal.
 
-Storniert eine der Personen ihre Anmeldung später, bekommst Du eine E-Mail. Ihr Geld wird nicht automatisch erstattet: Über eine Erstattung entscheiden die Organisator:innen nach den Stornobedingungen, wende Dich also an sie. Eine Erstattung geht an die Zahlungsart zurück, mit der Du bezahlt hast, und dafür wird eine Gutschrift ausgestellt.
+Die Personen, für die Du bezahlte Tickets gekauft hast, können sie nicht selbst stornieren; sie fragen bei den Organisator:innen an, die nach den Stornobedingungen über die Stornierung und eine Erstattung entscheiden. Wird ein Ticket storniert, das Du für jemand anderes gekauft hast, bekommst Du eine E-Mail. Eine Erstattung geht an die Zahlungsart zurück, mit der Du bezahlt hast, und die Gutschrift dafür bekommst Du per E-Mail.
 
 Platzt die Lastschrift für die Bestellung, werden alle Anmeldungen darin storniert, und jede Person bekommt eine E-Mail, dass die Zahlung fehlgeschlagen ist.
 

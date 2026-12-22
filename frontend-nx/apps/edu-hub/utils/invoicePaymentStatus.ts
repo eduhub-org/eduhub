@@ -49,6 +49,18 @@ export function hasPaidInvoice(
 }
 
 /**
+ * Whether money was taken for this enrollment, for what a participant may do with it: the
+ * enrollment's own paid invoice, or - read from the server's `isPaid` - a paid Ticket that someone
+ * else bought, whose invoice belongs to the buyer (#2338). Without `isPaid` the invoices decide.
+ */
+export function isEnrollmentPaid(enrollment: {
+  isPaid?: boolean | null;
+  Invoices?: Array<{ status: InvoiceStatus_enum }> | null;
+}): boolean {
+  return enrollment.isPaid ?? hasPaidInvoice(enrollment.Invoices);
+}
+
+/**
  * Checks if the user can retry payment (pending or failed invoice).
  */
 export function canRetryPayment(

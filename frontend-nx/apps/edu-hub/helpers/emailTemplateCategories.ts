@@ -51,6 +51,7 @@ const CATEGORY_BY_TYPE: Record<string, EmailTemplateCategory> = {
   TICKET_CANCELLED_BUYER_NOTICE: 'application',
   TICKET_PAYMENT_FAILED: 'application',
   REFUND_FAILED_ORGANIZER: 'application',
+  CREDIT_NOTE_ISSUED: 'application',
   // End of the enrollment lifecycle: certificates signal course completion
   CERTIFICATE_ACHIEVEMENT_READY: 'application',
   CERTIFICATE_ATTENDANCE_READY: 'application',

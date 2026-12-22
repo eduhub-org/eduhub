@@ -79,6 +79,8 @@ export const MANAGE_GUEST_REGISTRATION = gql`
         startTime
         endTime
         status
+        paid
+        cancellationRequested
       }
       error
       messageKey

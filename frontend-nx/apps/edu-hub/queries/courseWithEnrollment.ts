@@ -22,6 +22,8 @@ export const COURSE_WITH_ENROLLMENT = gql`
       CourseEnrollments {
         ...EnrollmentFragment
         cancellationRequestedAt
+        # Also true for a paid Ticket someone else bought, whose invoice is the buyer's (#2338).
+        isPaid
       }
       CourseLocations {
         id

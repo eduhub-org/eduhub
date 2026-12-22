@@ -14,6 +14,14 @@ export interface ManageGuestRegistration_manageGuestRegistration_registrations {
   startTime: any | null;
   endTime: any | null;
   status: string;
+  /**
+   * Money was taken for it: cancelling asks the organizers instead.
+   */
+  paid: boolean | null;
+  /**
+   * The guest asked the organizers to cancel it.
+   */
+  cancellationRequested: boolean | null;
 }
 
 export interface ManageGuestRegistration_manageGuestRegistration {

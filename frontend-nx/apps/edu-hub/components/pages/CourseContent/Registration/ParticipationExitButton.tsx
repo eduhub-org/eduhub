@@ -5,7 +5,7 @@ import { CancelOwnEnrollment, CancelOwnEnrollmentVariables } from '../../../../q
 import { CANCEL_OWN_ENROLLMENT } from '../../../../queries/insertEnrollment';
 import { CourseWithEnrollment_Course_by_pk_CourseEnrollments } from '../../../../queries/__generated__/CourseWithEnrollment';
 import { Course_Course_by_pk_Sessions } from '../../../../queries/__generated__/Course';
-import { hasPaidInvoice } from '../../../../utils/invoicePaymentStatus';
+import { isEnrollmentPaid } from '../../../../utils/invoicePaymentStatus';
 import { CourseEnrollmentStatus_enum } from '../../../../__generated__/globalTypes';
 import { useRoleMutation } from '../../../../hooks/authedMutation';
 import { ErrorMessageDialog } from '../../../common/dialogs/ErrorMessageDialog';
@@ -64,9 +64,9 @@ export const ParticipationExitButton: FC<ParticipationExitButtonProps> = ({
       getParticipationExitKind({
         status: courseEnrollment.status,
         sessions,
-        hasPaidInvoice: hasPaidInvoice(courseEnrollment.Invoices),
+        hasPaidInvoice: isEnrollmentPaid(courseEnrollment),
       }),
-    [courseEnrollment.status, courseEnrollment.Invoices, sessions]
+    [courseEnrollment, sessions]
   );
 
   const handleConfirm = useCallback(async () => {
