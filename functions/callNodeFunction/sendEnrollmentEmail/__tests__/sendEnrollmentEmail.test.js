@@ -349,7 +349,7 @@ describe('Ticket given up or not paid', () => {
   const HOLDER_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 
   /** Answers by operation name and returns the queued mails, by recipient. */
-  function fakeHasura({ status, orderStatus = 'COMPLETED', holderStatus = 'GUEST' }) {
+  function fakeHasura({ status, orderStatus = 'COMPLETED', holderStatus = 'GUEST', holder = { firstName: 'Gus', lastName: 'Guest' } }) {
     const mails = [];
     jest.spyOn(GraphQLClient.prototype, 'request').mockImplementation(async (document, variables) => {
       const name = String(document).match(/\b(?:query|mutation)\s+(\w+)/)?.[1];
@@ -358,7 +358,7 @@ describe('Ticket given up or not paid', () => {
           return {
             CourseEnrollment_by_pk: {
               id: 1, status,
-              User: { id: HOLDER_ID, firstName: 'Gus', lastName: 'Guest', email: 'gus@example.com', status: holderStatus },
+              User: { id: HOLDER_ID, ...holder, email: 'gus@example.com', status: holderStatus },
               Course: { id: 101, title: 'Test event', registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', Sessions: [] },
               Invoices: [], CourseEnrollmentAddons: [],
               Order: { userId: BUYER.id, status: orderStatus, User: BUYER },
@@ -408,6 +408,14 @@ describe('Ticket given up or not paid', () => {
     const mails = fakeHasura({ status: 'CANCELLED', holderStatus: 'ACTIVE' });
     await send('CANCELLED', 'CONFIRMED', { 'x-hasura-role': 'admin', 'x-hasura-user-id': '22222222-2222-4222-8222-222222222222' });
     expect(mails.map((m) => m.to)).toEqual([BUYER.email, 'gus@example.com']);
+  });
+
+  it('does not name a deleted person by the stored placeholder', async () => {
+    const mails = fakeHasura({ status: 'CANCELLED', holderStatus: 'DELETED', holder: { firstName: 'ANON_USER', lastName: 'ANON_USER' } });
+    await send('CANCELLED', 'CONFIRMED', { 'x-hasura-role': 'admin' });
+    const toBuyer = mails.find((m) => m.to === BUYER.email);
+    expect(toBuyer.content).toContain('[gelöscht / deleted]');
+    expect(toBuyer.content).not.toContain('ANON_USER');
   });
 
   it('does not tell the buyer about their own cancelling', async () => {

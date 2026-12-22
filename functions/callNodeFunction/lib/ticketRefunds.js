@@ -380,7 +380,9 @@ export async function refundTickets({ client, stripe, logger, enrollments, creat
   return result;
 }
 
-export const personName = (user) => [user?.firstName, user?.lastName].filter(Boolean).join(' ');
+/** A person as mails and credit notes name them; not by the placeholder an erased person is stored with. */
+export const personName = (user) =>
+  user?.firstName === 'ANON_USER' ? '[gelöscht / deleted]' : [user?.firstName, user?.lastName].filter(Boolean).join(' ');
 
 /** The refund of this registration that succeeded but has no credit note yet, if any. */
 export const refundAwaitingCreditNote = (enrollment) =>
