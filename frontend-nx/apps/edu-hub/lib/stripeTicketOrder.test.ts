@@ -24,7 +24,11 @@ type Call = { operation: string; variables: Record<string, unknown> };
  * A Hasura stand-in that answers by operation name and remembers what was written, so repeated
  * deliveries see the state the first one left.
  */
-const makeClient = ({ orderStatus = 'OPEN', enrollmentStatus = 'APPLIED' } = {}) => {
+const makeClient = ({
+  orderStatus = 'OPEN',
+  enrollmentStatus = 'APPLIED',
+  registrationType = 'DIRECT_WITH_INPUT_AND_PAYMENT',
+} = {}) => {
   const calls: Call[] = [];
   const state = {
     orderStatus,
@@ -43,7 +47,7 @@ const makeClient = ({ orderStatus = 'OPEN', enrollmentStatus = 'APPLIED' } = {})
             id: ORDER_ID,
             status: state.orderStatus,
             userId: BUYER_ID,
-            Course: { Program: { organizationId: 3, Organization: { invoiceNumberPrefix: 'OC' } } },
+            Course: { registrationType, Program: { organizationId: 3, Organization: { invoiceNumberPrefix: 'OC' } } },
             CourseEnrollments: [{ id: 99, userId: BUYER_ID, status: state.enrollmentStatus }],
           },
           Invoice: state.invoices.filter((i) => i.stripeCheckoutSessionId === variables.sessionId),
@@ -53,6 +57,9 @@ const makeClient = ({ orderStatus = 'OPEN', enrollmentStatus = 'APPLIED' } = {})
         state.orderStatus = 'COMPLETED';
         if (state.enrollmentStatus === 'APPLIED') state.enrollmentStatus = 'CONFIRMED';
         return { update_Order_by_pk: { id: ORDER_ID }, update_CourseEnrollment: { affected_rows: 1 } };
+      case 'CompleteTicketApplication':
+        if (['OPEN', 'EXPIRED'].includes(state.orderStatus)) state.orderStatus = 'COMPLETED';
+        return { update_Order: { affected_rows: 1 } };
       case 'InsertTicketOrderInvoice':
         state.invoices.push(variables);
         return { insert_Invoice_one: { id: 1 } };
@@ -70,8 +77,10 @@ const makeClient = ({ orderStatus = 'OPEN', enrollmentStatus = 'APPLIED' } = {})
       case 'UpdateRefundStatus':
         return { update_Refund: { affected_rows: 1, returning: [{ id: 1, orderId: ORDER_ID, courseEnrollmentId: 99 }] } };
       case 'FailTicketOrder':
-        state.orderStatus = 'FAILED';
-        if (state.enrollmentStatus === 'CONFIRMED') state.enrollmentStatus = 'ABORTED';
+        if (state.enrollmentStatus === 'CONFIRMED' || (state.enrollmentStatus === 'APPLIED' && state.orderStatus === 'COMPLETED')) {
+          state.enrollmentStatus = 'ABORTED';
+        }
+        if (state.orderStatus === 'COMPLETED') state.orderStatus = 'FAILED';
         state.invoices.forEach((i) => (i.status = 'CANCELLED'));
         return { update_Order_by_pk: { id: ORDER_ID } };
       default:
@@ -251,6 +260,42 @@ describe('handleTicketOrderCompleted', () => {
     (client.request as jest.Mock).mockResolvedValueOnce({ Order_by_pk: null, Invoice: [] });
 
     await expect(handleTicketOrderCompleted(client, stripe, session(), ORDER_ID)).rejects.toThrow(/Order 7/);
+  });
+});
+
+describe('an application with payment (#2361)', () => {
+  const registrationType = 'APPROVAL_WITH_INPUT_AND_PAYMENT';
+
+  it('completes the Order and writes the invoice, and leaves the decision to the organizer', async () => {
+    const { client, state } = makeClient({ registrationType });
+
+    await handleTicketOrderCompleted(client, stripe, session(), ORDER_ID);
+
+    expect(state).toMatchObject({ orderStatus: 'COMPLETED', enrollmentStatus: 'APPLIED' });
+    expect(state.invoices).toEqual([expect.objectContaining({ status: 'PAID', grossTotal: 4900, courseEnrollmentId: 99 })]);
+  });
+
+  it('changes nothing when the same events arrive again', async () => {
+    const { client, state } = makeClient({ registrationType });
+    await handleTicketOrderCompleted(client, stripe, session(), ORDER_ID);
+    const first = JSON.parse(JSON.stringify(state));
+
+    await handleTicketOrderCompleted(client, stripe, session(), ORDER_ID);
+    await handleTicketOrderExpired(client, ORDER_ID);
+
+    expect(state).toEqual(first);
+  });
+
+  it('counts as applied while a direct debit settles, and ends when it bounces', async () => {
+    const { client, state } = makeClient({ registrationType });
+
+    await handleTicketOrderCompleted(client, stripe, session({ payment_status: 'unpaid' }), ORDER_ID);
+    expect(state).toMatchObject({ orderStatus: 'COMPLETED', enrollmentStatus: 'APPLIED' });
+    expect(state.invoices[0].status).toBe('ISSUED');
+
+    await handleTicketOrderAsyncPaymentFailed(client, session(), ORDER_ID);
+    expect(state).toMatchObject({ orderStatus: 'FAILED', enrollmentStatus: 'ABORTED' });
+    expect(state.invoices[0].status).toBe('CANCELLED');
   });
 });
 
