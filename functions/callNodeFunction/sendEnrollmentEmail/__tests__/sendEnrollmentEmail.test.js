@@ -296,6 +296,50 @@ describe('Ticket bought by someone else', () => {
   });
 });
 
+// Application and payment (#2362): the enrollment is written when the checkout opens, so it says
+// nothing about the payment. sendApplicationReceivedEmail mails once the Order is completed.
+describe('application received', () => {
+  afterEach(() => jest.restoreAllMocks());
+  const APPLICANT_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+
+  it.each([
+    ['a new checkout', null, 'OPEN'],
+    ['a checkout after a cancelled application', 'CANCELLED', 'OPEN'],
+    ['a checkout paid before the event arrives', null, 'COMPLETED'],
+  ])('sends nothing from the enrollment for %s on a course with payment', async (_, oldStatus, orderStatus) => {
+    const request = jest.spyOn(GraphQLClient.prototype, 'request').mockResolvedValueOnce({
+      CourseEnrollment_by_pk: {
+        id: 1, status: 'APPLIED',
+        User: { id: APPLICANT_ID, firstName: 'Ada', email: 'ada@example.com', status: 'ACTIVE' },
+        Course: { id: 101, title: 'Test course', registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT', Sessions: [] },
+        Invoices: [], CourseEnrollmentAddons: [],
+        Order: { userId: APPLICANT_ID, status: orderStatus, User: { id: APPLICANT_ID } },
+      },
+    });
+
+    const { default: sendEnrollmentEmail } = await import('../index.js');
+    const result = await sendEnrollmentEmail(
+      { body: { event: { op: oldStatus ? 'UPDATE' : 'INSERT', data: { new: { id: 1, status: 'APPLIED' }, old: oldStatus && { id: 1, status: oldStatus } } } } },
+      mockLogger
+    );
+
+    expect(result).toMatchObject({ success: true, messageKey: 'NO_ACTION_NEEDED' });
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('is mailed at once on a free application course', async () => {
+    await checkMail({ status: 'APPLIED', userStatus: 'ACTIVE', registrationType: 'APPROVAL_WITH_INPUT', templateType: 'APPLICATION_RECEIVED' });
+  });
+
+  it('is mailed at once on a free application course to someone with an old Order', async () => {
+    // The course asked for payment before; the enrollment still names that Order.
+    await checkMail({
+      status: 'APPLIED', userStatus: 'ACTIVE', registrationType: 'APPROVAL_WITH_INPUT', templateType: 'APPLICATION_RECEIVED',
+      oldStatus: 'CANCELLED', order: { userId: APPLICANT_ID, status: 'EXPIRED', User: { id: APPLICANT_ID } },
+    });
+  });
+});
+
 const SESSION = {
   id: 5, title: 'Kickoff', startDateTime: '2026-12-01T17:00:00+00:00', endDateTime: '2026-12-01T19:00:00+00:00',
   SessionAddresses: [],
