@@ -81,7 +81,7 @@ import {
   MotivationRating_enum,
   UserStatus_enum,
 } from '../../../../__generated__/globalTypes';
-import { getPaymentStatusFromInvoices } from '../../../../utils/invoicePaymentStatus';
+import { getPaymentStatusForOrganizers } from '../../../../utils/invoicePaymentStatus';
 import { useDisplayDate } from '../../../../helpers/dateTimeHelpers';
 import { BulkAction, ExpandedRowProps } from '../../../common/TableGrid/types';
 import { ApolloError } from '@apollo/client';
@@ -1695,7 +1695,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
           enableSorting: false,
           meta: { hideBelow: 'lg' },
           cell: ({ row }) => {
-            const paymentStatus = getPaymentStatusFromInvoices(row.original.Invoices);
+            const paymentStatus = getPaymentStatusForOrganizers(row.original);
             return (
               <div className="text-center">
                 <span className="text-sm">
@@ -1844,7 +1844,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
                 </span>
               )}
               {features.hasPayment && (
-                <span>{t(`payment_status_values.${getPaymentStatusFromInvoices(enrollment.Invoices)}`)}</span>
+                <span>{t(`payment_status_values.${getPaymentStatusForOrganizers(enrollment)}`)}</span>
               )}
             </div>
             {renderStatus(enrollment, t, features)}

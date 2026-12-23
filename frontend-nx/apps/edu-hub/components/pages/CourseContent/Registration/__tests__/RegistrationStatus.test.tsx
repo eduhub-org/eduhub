@@ -58,6 +58,13 @@ describe('RegistrationStatus of an application with payment (#2361)', () => {
     expect(screen.getByText('status.application_withdrawn')).toBeInTheDocument();
   });
 
+  it('asks for the payment of someone who registers again after a refund', () => {
+    renderStatus({ Invoices: [{ status: 'REFUNDED' }] }, jest.fn(), 'DIRECT_CONFIRMATION_AND_PAYMENT');
+
+    expect(screen.getByText('status.payment_pending')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'registration.retry_payment' })).toBeInTheDocument();
+  });
+
   it('keeps asking for the payment of an open direct registration', () => {
     renderStatus({ isUnpaidApplication: false }, jest.fn(), 'DIRECT_CONFIRMATION_AND_PAYMENT');
 

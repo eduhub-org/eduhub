@@ -208,7 +208,8 @@ export const RegistrationStatus: FC<RegistrationStatusProps> = ({
       if (
         paymentStatus === 'PENDING' ||
         paymentStatus === 'FAILED' ||
-        (paymentStatus === 'NONE' && onRetryPayment !== undefined)
+        // Nothing paid for this registration: none yet, or an earlier one was refunded.
+        ((paymentStatus === 'NONE' || paymentStatus === 'REFUNDED') && onRetryPayment !== undefined)
       ) {
         return (
           <div className="flex flex-col space-y-4 w-full">

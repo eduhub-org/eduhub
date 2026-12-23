@@ -1,15 +1,17 @@
 import { InvoiceStatus_enum } from '../__generated__/globalTypes';
 
+export type PaymentStatus = 'NONE' | 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED';
+
 /**
  * Derives a display-friendly payment status from an enrollment's Invoices.
  * Used when CourseEnrollment no longer has paymentStatus (replaced by Invoice table).
  *
  * @param invoices - Array of Invoice objects (typically latest first)
- * @returns 'NONE' | 'PENDING' | 'COMPLETED' | 'FAILED'
+ * @returns 'NONE' | 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED'
  */
 export function getPaymentStatusFromInvoices(
   invoices: Array<{ status: InvoiceStatus_enum }> | null | undefined
-): 'NONE' | 'PENDING' | 'COMPLETED' | 'FAILED' {
+): PaymentStatus {
   if (!invoices || invoices.length === 0) {
     return 'NONE';
   }
@@ -18,8 +20,9 @@ export function getPaymentStatusFromInvoices(
     case InvoiceStatus_enum.PAID:
       return 'COMPLETED';
     case InvoiceStatus_enum.CANCELLED:
-    case InvoiceStatus_enum.REFUNDED:
       return 'FAILED';
+    case InvoiceStatus_enum.REFUNDED:
+      return 'REFUNDED';
     case InvoiceStatus_enum.DRAFT:
     case InvoiceStatus_enum.ISSUED:
     case InvoiceStatus_enum.OVERDUE:
@@ -27,6 +30,18 @@ export function getPaymentStatusFromInvoices(
     default:
       return 'NONE';
   }
+}
+
+/**
+ * The payment status organizers see. The invoice stays REFUNDED when Stripe reports later that the
+ * refund failed; the money is still here then, so it counts as paid until the refund got through.
+ */
+export function getPaymentStatusForOrganizers(enrollment: {
+  Invoices?: Array<{ status: InvoiceStatus_enum }> | null;
+  failedRefundAmount?: number | null;
+}): PaymentStatus {
+  const status = getPaymentStatusFromInvoices(enrollment.Invoices);
+  return status === 'REFUNDED' && enrollment.failedRefundAmount ? 'COMPLETED' : status;
 }
 
 /**
