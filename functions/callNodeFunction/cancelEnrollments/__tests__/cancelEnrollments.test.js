@@ -57,13 +57,10 @@ function createClient({ rows, instructor = true, changedIds, refundRowIds = [501
           update_CourseEnrollment: {
             returning: (changedIds ?? variables.enrollmentIds).filter((id) => variables.enrollmentIds.includes(id)).map((id) => ({ id })),
           },
-          due: { returning: variables.due.map(({ courseEnrollmentId }) => ({ id: 900 + courseEnrollmentId, courseEnrollmentId })) },
           insert_Refund: { returning: variables.owed.map(({ orderId, courseEnrollmentId, amount }) => ({ orderId, courseEnrollmentId, amount })) },
         };
       case 'UpsertTicketRefund':
         return { insert_Refund: { returning: [{ id: ids.shift() }] } };
-      case 'DropUnfoundedRefunds':
-        return { delete_Refund: { affected_rows: variables.ids.length } };
       case 'SettleOwedRefunds':
         return { update_Refund: { affected_rows: 0 }, delete_Refund: { affected_rows: 0 } };
       case 'RecordStripeRefund':
@@ -357,10 +354,35 @@ describe('the refund is recorded together with the status (#2368)', () => {
     expect(recorded(unticked)).toEqual([]);
   });
 
-  it('and taken back for someone who moved on meanwhile and was not cancelled', async () => {
+  it('and taken back in the same write for someone who moved on meanwhile and was not cancelled', async () => {
     const client = createClient({ rows: [buyerTicket(), secondTicket()], changedIds: [101] });
-    await cancelEnrollments(request({ enrollmentIds: [101, 102] }), logger, { client, stripe: createStripe() });
-    expect(calls(client, 'DropUnfoundedRefunds')).toEqual([{ ids: [1002] }]);
+    const stripe = createStripe();
+    await cancelEnrollments(request({ enrollmentIds: [101, 102] }), logger, { client, stripe });
+    expect(calls(client, 'CancelEnrollmentsWithRefund')).toEqual([
+      expect.objectContaining({ dueEnrollmentIds: [101, 102], dueOrderIds: [ORDER_ID, ORDER_ID] }),
+    ]);
+    expect(stripe.refunds.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('and adopts a refund that was made just before it got the row', async () => {
+    // Another organizer's attempt pays, times out and is recorded FAILED while this one is at the first Ticket.
+    const failed = [{ id: 502, courseEnrollmentId: 102, status: 'FAILED', amount: 2900 }];
+    const client = createClient({ rows: [buyerTicket({ Order: order({ Refunds: failed }) }), secondTicket({ Order: order({ Refunds: failed }) })] });
+    const stripe = createStripe();
+    const create = stripe.refunds.create.getMockImplementation();
+    stripe.refunds.create.mockImplementation(async (params, options) => {
+      const made = await create(params, options);
+      stripe.refunds.list.mockResolvedValue({ data: [made, { id: 're_other', status: 'succeeded', amount: 2900, metadata: { refundId: '502' } }] });
+      return made;
+    });
+
+    await cancelEnrollments(
+      request({ enrollmentIds: [101, 102], refundAmounts: [{ enrollmentId: 102, amount: 1000 }] }),
+      logger,
+      { client, stripe }
+    );
+    expect(stripe.refunds.create).toHaveBeenCalledTimes(1);
+    expect(calls(client, 'RecordStripeRefund')).toContainEqual(expect.objectContaining({ id: 502, stripeRefundId: 're_other', amount: 2900 }));
   });
 });
 

@@ -25,7 +25,7 @@ export const FailedRefundNotice: FC<{
     <div className="space-y-3 border-b border-table-divider px-4 py-4 text-sm md:px-6">
       {!!retryAmount && (
         <>
-          <Warning>{t('failed_refund.notice', { amount: formatCents(retryAmount, locale) })}</Warning>
+          <Warning>{t('FailedRefund.notice', { amount: formatCents(retryAmount, locale) })}</Warning>
           {onRetry && (
             <button
               type="button"
@@ -33,13 +33,13 @@ export const FailedRefundNotice: FC<{
               disabled={isRetrying}
               className="flex min-h-11 items-center justify-center rounded-lg border border-label-primary bg-label-primary px-4 text-sm font-semibold text-fill-primary hover:opacity-90 disabled:opacity-50"
             >
-              {t('failed_refund.retry')}
+              {t('FailedRefund.retry')}
             </button>
           )}
         </>
       )}
       {settledAmount > 0 && (
-        <Warning>{t('failed_refund.settle_by_hand', { amount: formatCents(settledAmount, locale) })}</Warning>
+        <Warning>{t('FailedRefund.settle_by_hand', { amount: formatCents(settledAmount, locale) })}</Warning>
       )}
     </div>
   );

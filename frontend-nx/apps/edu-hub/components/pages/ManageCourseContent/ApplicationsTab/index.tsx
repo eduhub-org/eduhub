@@ -92,8 +92,7 @@ import { AcceptApplicationsDialog } from './AcceptApplicationsDialog';
 import { DecideByRatingDialog, RatingDecisionResult } from './DecideByRatingDialog';
 import { DeclineApplicationsDialog } from './DeclineApplicationsDialog';
 import { DeclineResult } from './useDeclineApplications';
-import { RETRY_REFUND } from '../../../../queries/ticketRefunds';
-import { RetryRefund, RetryRefundVariables } from '../../../../queries/__generated__/RetryRefund';
+import { useRetryRefund } from './useRetryRefund';
 import { CancelRegistrationsDialog } from './CancelRegistrationsDialog';
 import { formatCents } from '../../../../helpers/ticket';
 import { getRegistrationFeatures, RegistrationFeatures } from './registrationConfig';
@@ -1056,47 +1055,15 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     [showBulkNotice, t, tCommon, templateLabel, dialogBulkAction, qResult, refundNotices]
   );
 
-  // Trying someone's failed refund again: whose is under way, and what went wrong.
-  const [retryRefund] = useRoleMutation<RetryRefund, RetryRefundVariables>(RETRY_REFUND);
-  const [retryingRefundOf, setRetryingRefundOf] = useState<number | null>(null);
-  const [retryRefundError, setRetryRefundError] = useState<string | null>(null);
-
-  const handleRetryRefund = useCallback(
-    async (enrollmentId: number) => {
-      setRetryingRefundOf(enrollmentId);
-      try {
-        const { data } = await retryRefund({ variables: { courseId: course.id, enrollmentId } });
-        const outcome = data?.retryRefund;
-        if (!outcome?.success) {
-          setRetryRefundError(
-            t(outcome?.messageKey === 'NOTHING_TO_RETRY' ? 'failed_refund.nothing_to_retry' : 'failed_refund.error')
-          );
-        } else {
-          if (outcome.failedRefundCount) setRetryRefundError(t('failed_refund.failed_again'));
-          if (outcome.refundedCount) {
-            showBulkNotice(
-              t('bulk_actions.tickets_refunded', {
-                count: outcome.refundedCount,
-                amount: formatCents(outcome.refundTotal ?? 0, locale),
-              }),
-              5000
-            );
-          }
-        }
-      } catch (error) {
-        console.error('ApplicationsTab: trying a refund again failed', error);
-        setRetryRefundError(t('failed_refund.error'));
-      }
-      try {
-        await qResult.refetch();
-      } catch (refetchError) {
-        console.error('ApplicationsTab: refetch after trying a refund again failed', refetchError);
-      } finally {
-        setRetryingRefundOf(null);
-      }
-    },
-    [course.id, locale, qResult, retryRefund, showBulkNotice, t]
-  );
+  const retryRefund = useRetryRefund({
+    courseId: course.id,
+    onRefunded: useCallback(
+      (count: number, total: number) =>
+        showBulkNotice(t('bulk_actions.tickets_refunded', { count, amount: formatCents(total, locale) }), 5000),
+      [locale, showBulkNotice, t]
+    ),
+    refetch: qResult.refetch,
+  });
 
   // Moving one person up from the waitlist on a direct-registration course: confirmed straight away.
   const [waitlistConfirmCandidate, setWaitlistConfirmCandidate] = useState<ApplicationEnrollment | null>(null);
@@ -1834,8 +1801,8 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       waitlistPosition={waitlistPositions.get(enrollment.id)}
       {...promotionOf(enrollment)}
       onDecline={canDecline(enrollment) ? () => setDeclineEnrollmentIds([enrollment.id]) : undefined}
-      onRetryRefund={canDecideRegistrations ? () => handleRetryRefund(enrollment.id) : undefined}
-      isRetryingRefund={retryingRefundOf === enrollment.id}
+      onRetryRefund={canDecideRegistrations ? () => retryRefund.retry(enrollment.id) : undefined}
+      isRetryingRefund={retryRefund.isRetrying(enrollment.id)}
       isInvitationExpired={enrollment.status === 'EXPIRED' || isExpired(enrollment)}
       displayDate={displayDate}
       {...navigation}
@@ -2412,9 +2379,9 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         onClose={() => setCancelError(null)}
       />
       <ErrorMessageDialog
-        errorMessage={retryRefundError || ''}
-        open={!!retryRefundError}
-        onClose={() => setRetryRefundError(null)}
+        errorMessage={retryRefund.problem ? t(`FailedRefund.${retryRefund.problem}`) : ''}
+        open={!!retryRefund.problem}
+        onClose={retryRefund.dismissProblem}
       />
       <NotificationSnackbar
         open={bulkNoticeOpen}

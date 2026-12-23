@@ -17,7 +17,7 @@ describe.each([
   ['de', 0, /lässt sich diese Erstattung nicht erneut versuchen/],
   ['en', 1, /can't be tried again in EduHub/],
 ])('the shipped mail about a failed refund (%s)', (language, index, settleByHand) => {
-  const button = locale(language).manageCourse.failed_refund.retry;
+  const button = locale(language).manageCourse.FailedRefund.retry;
 
   it('tells organizers to try again, with the label of the button', () => {
     const text = applyConditionalBlocks(texts[index], { RetryInEduHub: true, SettleByHand: false });

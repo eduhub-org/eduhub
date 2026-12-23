@@ -254,7 +254,7 @@ describe('ApplicationsTab', () => {
     const retryAnswer = (fields = {}) => ({
       data: { retryRefund: { success: true, refundedCount: 1, refundTotal: 5900, failedRefundCount: 0, messageKey: null, ...fields } },
     });
-    const retryButton = () => screen.getByRole('button', { name: 'failed_refund.retry' });
+    const retryButton = () => screen.getByRole('button', { name: 'FailedRefund.retry' });
 
     it('is shown on the row, and trying again refunds it', async () => {
       mockMutate.mockResolvedValue(retryAnswer());
@@ -280,10 +280,29 @@ describe('ApplicationsTab', () => {
       expect(mockMutate).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps a running attempt blocked while another person\'s is tried', async () => {
+      const answers: ((value: unknown) => void)[] = [];
+      mockMutate.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+      renderTab('APPROVAL_WITH_INPUT_AND_PAYMENT', [withFailedRefund('REJECTED'), { ...withFailedRefund('REJECTED'), id: 2 }]);
+      const buttons = () => screen.getAllByText('FailedRefund.retry');
+
+      fireEvent.click(buttons()[0]);
+      await waitFor(() => expect(buttons()[0]).toBeDisabled());
+      fireEvent.click(buttons()[1]);
+      await waitFor(() => expect(buttons()[1]).toBeDisabled());
+      expect(buttons()[0]).toBeDisabled();
+
+      answers[1](retryAnswer());
+      await waitFor(() => expect(buttons()[1]).toBeEnabled());
+      expect(buttons()[0]).toBeDisabled();
+      answers[0](retryAnswer());
+      await waitFor(() => expect(buttons()[0]).toBeEnabled());
+    });
+
     it.each([
-      ['it failed again', retryAnswer({ refundedCount: 0, refundTotal: 0, failedRefundCount: 1, messageKey: 'REFUND_FAILED' }), 'failed_refund.failed_again'],
-      ['nothing is left to try', retryAnswer({ success: false, messageKey: 'NOTHING_TO_RETRY' }), 'failed_refund.nothing_to_retry'],
-      ['the request was refused', retryAnswer({ success: false, messageKey: 'RETRY_ERROR' }), 'failed_refund.error'],
+      ['it failed again', retryAnswer({ refundedCount: 0, refundTotal: 0, failedRefundCount: 1, messageKey: 'REFUND_FAILED' }), 'FailedRefund.failed_again'],
+      ['nothing is left to try', retryAnswer({ success: false, messageKey: 'NOTHING_TO_RETRY' }), 'FailedRefund.nothing_to_retry'],
+      ['the request was refused', retryAnswer({ success: false, messageKey: 'RETRY_ERROR' }), 'FailedRefund.error'],
     ])('says so when %s', async (_, answer, text) => {
       mockMutate.mockResolvedValue(answer);
       renderTab('APPROVAL_WITH_INPUT_AND_PAYMENT', [withFailedRefund('REJECTED')]);
@@ -304,8 +323,8 @@ describe('ApplicationsTab', () => {
     it('has no button once its credit note is issued', () => {
       renderTab('APPROVAL_WITH_INPUT_AND_PAYMENT', [withFailedRefund('REJECTED', { refundToRetryAmount: null })]);
       expect(screen.getByTestId('status-1')).toHaveTextContent('status.refund_failed');
-      expect(screen.getByText('failed_refund.settle_by_hand')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'failed_refund.retry' })).not.toBeInTheDocument();
+      expect(screen.getByText('FailedRefund.settle_by_hand')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'FailedRefund.retry' })).not.toBeInTheDocument();
     });
   });
 });

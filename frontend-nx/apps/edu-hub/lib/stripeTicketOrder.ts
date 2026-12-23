@@ -281,17 +281,21 @@ const RECORD_REFUSED_RELEASED_REFUND = gql`
 
 type RefundStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED';
 
-/** Which recorded statuses a refund may move on from: never back. */
+/**
+ * Which recorded statuses a refund may move on from: never back. FAILED only while the row knows no
+ * Stripe refund (see UPDATE_REFUND_STATUS).
+ */
 const REFUND_STATUS_FROM: Record<RefundStatus, string[]> = {
-  PENDING: ['REQUESTED'],
-  SUCCEEDED: ['REQUESTED', 'PENDING'],
+  PENDING: ['REQUESTED', 'FAILED'],
+  SUCCEEDED: ['REQUESTED', 'PENDING', 'FAILED'],
   FAILED: ['REQUESTED', 'PENDING', 'SUCCEEDED'],
 };
 
 // Found by its Stripe id, or - when this event beats the action that made the refund to writing
 // that id - by the row id the action put into the refund's metadata. While a failed refund is tried
 // again (REQUESTED), the row still has the id of the earlier attempt: a late event about that one
-// must not end the new attempt, and an event about the new one has to find the row.
+// must not end the new attempt, and an event about the new one has to find the row. A row that is
+// FAILED without a Stripe id got no clear answer, e.g. a timeout: an event for it says it was paid.
 const UPDATE_REFUND_STATUS = gql`
   mutation UpdateRefundStatus(
     $stripeRefundId: String!
@@ -304,7 +308,8 @@ const UPDATE_REFUND_STATUS = gql`
       where: {
         status: { _in: $from }
         _or: [
-          { stripeRefundId: { _eq: $stripeRefundId }, status: { _neq: REQUESTED } }
+          { stripeRefundId: { _eq: $stripeRefundId }, status: { _nin: [REQUESTED, FAILED] } }
+          { id: { _eq: $refundId }, status: { _eq: FAILED }, stripeRefundId: { _is_null: true } }
           {
             id: { _eq: $refundId }
             status: { _eq: REQUESTED }

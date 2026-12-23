@@ -563,7 +563,7 @@ describe('handleRefundUpdated', () => {
 
     expect(calls[0]).toEqual({
       operation: 'UpdateRefundStatus',
-      variables: { stripeRefundId: 're_9', refundId: 0, status: 'SUCCEEDED', from: ['REQUESTED', 'PENDING'], failureMessage: null },
+      variables: { stripeRefundId: 're_9', refundId: 0, status: 'SUCCEEDED', from: ['REQUESTED', 'PENDING', 'FAILED'], failureMessage: null },
     });
   });
 

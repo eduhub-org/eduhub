@@ -228,6 +228,8 @@ actions:
           value_from_env: HASURA_CLOUD_FUNCTION_SECRET
         - name: Function-Name
           value: retryRefund
+      # Several refunds, one after another, each with several calls to Stripe.
+      timeout: 60
     permissions:
       - role: instructor_access
       # Listed as org_admin itself: the inherited role does not pick up an

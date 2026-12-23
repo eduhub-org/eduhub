@@ -2080,7 +2080,7 @@
     "certificates_group": "Zertifikate",
     "application_status_tooltip": "Klicke auf die Kreise, um die Bewertung zu ändern",
     "application_deadline_tooltip": "Wenn du das Datum für die Bestätigungsfrist ändern möchtest, kannst du die Einladung erneut senden.",
-    "failed_refund": {
+    "FailedRefund": {
       "notice": "{amount} konnten nicht erstattet werden. Die Person, die bezahlt hat, bekommt das Geld noch zurück.",
       "retry": "Erstattung erneut versuchen",
       "settle_by_hand": "Eine Erstattung von {amount} ist gescheitert, als die Gutschrift dazu schon ausgestellt war. In EduHub lässt sie sich deshalb nicht erneut versuchen. Kläre mit der Käuferin bzw. dem Käufer, wie das Geld zurückkommt, z. B. per Überweisung; die Gutschrift belegt es.",

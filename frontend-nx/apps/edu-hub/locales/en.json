@@ -2098,7 +2098,7 @@
     "certificates_group": "Certificates",
     "application_status_tooltip": "Click on the circles to change the rating",
     "application_deadline_tooltip": "If you want to change the date for the Confirmation deadline you can resend the invitation.",
-    "failed_refund": {
+    "FailedRefund": {
       "notice": "{amount} could not be refunded. The money is still owed to the person who paid.",
       "retry": "Try refund again",
       "settle_by_hand": "A refund of {amount} failed after its credit note had been issued, so it can't be tried again in EduHub. Agree with the buyer how the money gets back to them, e.g. by bank transfer; the credit note documents it.",

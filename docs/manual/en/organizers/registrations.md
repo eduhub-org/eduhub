@@ -124,6 +124,7 @@ A refund can fail at once, because Stripe refuses it, or days later, for example
 - The course's instructors and org admins get an email with the buyer, the amount and Stripe's reason. Every failed refund is mailed, also when you tried it yourself and saw the message.
 - The person's row in the applications overview shows **Refund failed**. It stays there until the refund has worked, also when the person has applied again since. If they haven't paid the new application yet, the row shows **Payment not completed** next to it.
 - To try again, expand the row and click **Try refund again**. EduHub refunds the amount that is owed and never pays it twice, even if several people click at the same time. If it fails again, you get another email.
+- Rarely, a refund is interrupted before Stripe answers. The row then shows **Refund failed** after two hours, without an email, and you can try again in the same way.
 - If it keeps failing, agree with the buyer how the money gets back to them, for example by bank transfer. Don't try again in EduHub after that: EduHub doesn't know about the transfer, and the row keeps showing **Refund failed**.
 - Don't refund in Stripe by hand and in EduHub as well, or the person is paid twice.
 - If the refund fails after its credit note was issued, it can't be tried again in EduHub, and the row has no button. Pay the money back another way; the credit note stays valid and documents that amount.

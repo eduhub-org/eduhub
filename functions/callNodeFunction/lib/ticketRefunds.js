@@ -164,8 +164,8 @@ const UPSERT_REFUND = gql`
 `;
 
 // Ends registrations and records what is refunded on them, now (`due`) or once the direct debit is
-// collected (`owed`), in one transaction. The last step takes back an owed refund of someone who
-// moved on in the meantime and so was not ended; for `due` see DROP_UNFOUNDED_REFUNDS.
+// collected (`owed`), in one transaction. The last steps take back the record of someone who moved on
+// in the meantime and so was not ended: left behind, an accepted person's row would offer to pay out.
 const END_ENROLLMENTS = gql`
   mutation CancelEnrollmentsWithRefund(
     $courseId: Int!
@@ -177,6 +177,8 @@ const END_ENROLLMENTS = gql`
     $owed: [Refund_insert_input!]!
     $owedEnrollmentIds: [Int!]!
     $owedOrderIds: [Int!]!
+    $dueEnrollmentIds: [Int!]!
+    $dueOrderIds: [Int!]!
   ) {
     update_CourseEnrollment(
       where: { id: { _in: $enrollmentIds }, courseId: { _eq: $courseId }, status: { _in: $from } }
@@ -190,10 +192,7 @@ const END_ENROLLMENTS = gql`
       objects: $due
       on_conflict: { constraint: Refund_courseEnrollmentId_orderId_key, update_columns: [] }
     ) {
-      returning {
-        id
-        courseEnrollmentId
-      }
+      affected_rows
     }
     insert_Refund(
       objects: $owed
@@ -219,14 +218,15 @@ const END_ENROLLMENTS = gql`
     ) {
       affected_rows
     }
-  }
-`;
-
-// Refunds recorded for registrations that turned out not to be ended by the same write. By id: only
-// the rows it wrote itself, never one somebody else is making.
-const DROP_UNFOUNDED_REFUNDS = gql`
-  mutation DropUnfoundedRefunds($ids: [Int!]!) {
-    delete_Refund(where: { id: { _in: $ids }, status: { _eq: REQUESTED } }) {
+    # Not when someone else ended it at the same moment: that refund is theirs.
+    unfounded: delete_Refund(
+      where: {
+        courseEnrollmentId: { _in: $dueEnrollmentIds }
+        orderId: { _in: $dueOrderIds }
+        status: { _eq: REQUESTED }
+        CourseEnrollment: { status: { _nin: [REJECTED, CANCELLED] } }
+      }
+    ) {
       affected_rows
     }
   }
@@ -537,7 +537,11 @@ async function recordRefund({ client, enrollment, amount, createdById }) {
  */
 export async function endEnrollments({ client, logger, courseId, enrollmentIds, from, status, due = [], owing = [], userId = null, withdrawn = false }) {
   if (enrollmentIds.length === 0 && owing.length === 0) return { changedIds: [], owedRefundCount: 0, owedRefundTotal: 0 };
-  const { update_CourseEnrollment, insert_Refund, due: insertedDue } = await client.request(
+  // A Ticket with a Refund row for this Order has its record already; refundTickets updates it.
+  const unrecorded = due.filter(
+    ({ enrollment }) => !(enrollment.Order.Refunds ?? []).some((r) => r.courseEnrollmentId === enrollment.id)
+  );
+  const { update_CourseEnrollment, insert_Refund } = await client.request(
     END_ENROLLMENTS,
     {
       courseId,
@@ -545,10 +549,9 @@ export async function endEnrollments({ client, logger, courseId, enrollmentIds, 
       from,
       status,
       withdrawnAt: withdrawn ? new Date().toISOString() : null,
-      // A Ticket with a Refund row for this Order has its record; refundTickets updates it.
-      due: due
-        .filter(({ enrollment }) => !(enrollment.Order.Refunds ?? []).some((r) => r.courseEnrollmentId === enrollment.id))
-        .map(({ enrollment, amount }) => refundRow({ enrollment, amount, createdById: userId, status: 'REQUESTED' })),
+      due: unrecorded.map(({ enrollment, amount }) => refundRow({ enrollment, amount, createdById: userId, status: 'REQUESTED' })),
+      dueEnrollmentIds: unrecorded.map(({ enrollment }) => enrollment.id),
+      dueOrderIds: unrecorded.map(({ enrollment }) => enrollment.Order.id),
       owed: owing.map((enrollment) => refundRow({ enrollment, amount: ticketAmount(enrollment), createdById: userId, status: 'OWED' })),
       owedEnrollmentIds: owing.map((enrollment) => enrollment.id),
       owedOrderIds: owing.map((enrollment) => enrollment.Order.id),
@@ -557,12 +560,6 @@ export async function endEnrollments({ client, logger, courseId, enrollmentIds, 
     { ...(userId ? { 'x-hasura-user-id': userId } : {}), 'x-hasura-refunds-ticket': 'true' }
   );
   const changedIds = (update_CourseEnrollment?.returning ?? []).map((row) => row.id);
-  const unfounded = (insertedDue?.returning ?? []).filter((row) => !changedIds.includes(row.courseEnrollmentId)).map((row) => row.id);
-  if (unfounded.length > 0) {
-    await client
-      .request(DROP_UNFOUNDED_REFUNDS, { ids: unfounded })
-      .catch((error) => logger.error('Could not take back refunds of registrations that were not ended', { refundIds: unfounded, error: error.message }));
-  }
   const ended = new Set([...changedIds, ...owing.filter((row) => row.status === status).map((row) => row.id)]);
   const recorded = (insert_Refund?.returning ?? []).filter((row) => ended.has(row.courseEnrollmentId));
   if (recorded.length > 0) {
@@ -686,7 +683,6 @@ export async function refundTickets({ client, stripe, logger, enrollments, creat
 
   for (const [orderId, tickets] of byOrder) {
     const order = tickets[0].Order;
-    const payment = await readPayment({ stripe, logger, order });
     let newlyRefunded = 0;
     for (const enrollment of tickets) {
       const amount = amounts.get(enrollment.id) ?? ticketAmount(enrollment);
@@ -706,6 +702,8 @@ export async function refundTickets({ client, stripe, logger, enrollments, creat
       // Someone else's request paid it back in the meantime.
       if (!row) continue;
 
+      // Only now that the row is ours: a list from before may miss a refund just made for it.
+      const payment = await readPayment({ stripe, logger, order });
       const { refunded } = await payBack({
         client,
         stripe,
