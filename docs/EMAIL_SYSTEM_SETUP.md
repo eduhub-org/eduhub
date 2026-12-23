@@ -14,12 +14,13 @@ The email system consists of:
 ### Automated Registration Process Emails
 - **Trigger**: Database event triggers on `CourseEnrollment` table
 - **Function**: `sendEnrollmentEmail` function in `callNodeFunction`
-- **Templates**: `APPLICATION_RECEIVED`, `APPLICATION_RECEIVED_PAID`, `APPLICATION_CONFIRMED`, `INVITE`, `DECLINE`, `REGISTRATION_CONFIRMED`, `REGISTRATION_CONFIRMED_PAID`
+- **Templates**: `APPLICATION_RECEIVED`, `APPLICATION_RECEIVED_PAID`, `APPLICATION_CONFIRMED`, `INVITE`, `DECLINE`, `REGISTRATION_CONFIRMED`, `REGISTRATION_CONFIRMED_PAID`, `APPLICATION_DECLINED_PAID`, `APPLICATION_WITHDRAWN_PAID`
 - **Status Changes**: 
   - `APPLIED` → Sends `APPLICATION_RECEIVED` email; nothing when the enrollment comes from a Ticket checkout, see the two sections below
   - `CONFIRMED` → Sends `APPLICATION_CONFIRMED` email, on courses with direct registration `REGISTRATION_CONFIRMED` or `REGISTRATION_CONFIRMED_PAID`
   - `INVITED` → Sends `INVITE` email
-  - `REJECTED` → Sends `DECLINE` email
+  - `REJECTED` → Sends `DECLINE` email, for a paid application `APPLICATION_DECLINED_PAID`
+  - `CANCELLED` → Sends `ENROLLMENT_CANCELLED` email; for a paid application nobody has accepted, see below
   - `REGISTERED` → Sends `REGISTRATION_CONFIRMED` email
 
 ### Application Received on Courses with Payment
@@ -29,6 +30,14 @@ The email system consists of:
 - **Templates**: `APPLICATION_RECEIVED_PAID` when the Ticket costs something, otherwise `APPLICATION_RECEIVED`
 - **Amounts**: the prices stored with the Ticket at purchase. `[Course:BasePrice]` is the tier's price, `[Enrollment:Addons]` its add-ons, `[Enrollment:TotalCost]` their sum. `[Enrollment:CreatedAt]` is the date of the Order
 - **Once per Order**: `MailLog.metadata` holds `{ "type": "APPLICATION_RECEIVED", "orderId": 700 }`; an event delivered again finds it, and the unique index `MailLog_application_received_order_unique` stops two deliveries at the same moment. If the mail can't be queued, Hasura tries again every minute, up to 10 times
+
+### End of a Paid Application
+- **Trigger**: the enrollment's status, as above, when it goes from `APPLIED`, `WAITLIST` or `INVITED` to `REJECTED` or `CANCELLED`
+- **Function**: `sendEnrollmentEmail` in `callNodeFunction` (`applicationRefund.js`)
+- **Templates**: `APPLICATION_WITHDRAWN_PAID` when the applicant withdrew (`withdrawnAt`), otherwise `APPLICATION_DECLINED_PAID`, also when an organizer cancels the undecided application. They replace `DECLINE` and `ENROLLMENT_CANCELLED`, which stay for free ticket types, applications without payment and accepted people, whose refund the organizers decide
+- **Amount**: `[Refund:Amount]` is read from the `Refund` row written together with the status, under the Order in the event. It stays right when the person has applied again before the mail is written
+- **Direct debit**: `[#if:RefundAfterDebit]…[/if:RefundAfterDebit]` is kept only while the refund is `OWED`, i.e. the money has not been collected
+- **Wording**: the mail announces the refund and must not say that it has been made. It can follow later or fail at first; the credit note mail (`CREDIT_NOTE_ISSUED`) comes once it has succeeded
 
 ### Buying a Ticket on Courses with Direct Registration
 - **Trigger**: the enrollment's status, as above. `buyTicket` writes it as `APPLIED` when the checkout opens, which sends nothing; once the Order is `COMPLETED` (paid, direct debit confirmed, or free tier) it becomes `CONFIRMED`
@@ -98,7 +107,9 @@ The system includes the following email templates:
 - **`APPLICATION_RECEIVED_PAID`**: Sent when a user has applied with a paid Ticket, with the Ticket's total
 - **`APPLICATION_CONFIRMED`**: Sent when a user's participation is confirmed (status: `CONFIRMED`)
 - **`INVITE`**: Sent when admin invites users (status: `INVITED`)
-- **`DECLINE`**: Sent when admin rejects applications (status: `REJECTED`)
+- **`DECLINE`**: Sent when admin rejects applications (status: `REJECTED`), unless the application was paid
+- **`APPLICATION_DECLINED_PAID`**: Sent when a paid application is declined, or cancelled before the organizers accepted it, announcing the full refund
+- **`APPLICATION_WITHDRAWN_PAID`**: Sent when an applicant withdraws their paid application, announcing the full refund
 - **`REGISTRATION_CONFIRMED`**: Sent when a user directly registers for a course/event (status: `REGISTERED` for guests, `CONFIRMED` for accounts), or with a Ticket that costs nothing
 - **`REGISTRATION_CONFIRMED_PAID`**: Sent when a user has bought their own Ticket on a course with direct registration, with the Ticket's total. With a direct debit the money is still to be collected, so the text must not say that it has arrived
 
@@ -185,6 +196,7 @@ The email templates are automatically inserted via migration. You can customize 
 - `APPLICATION_RECEIVED`: Sent when a user applies for a course
 - `APPLICATION_RECEIVED_PAID`: Sent when a user has applied with a paid Ticket
 - `REGISTRATION_CONFIRMED_PAID`: Sent when a user has registered directly with a paid Ticket
+- `APPLICATION_DECLINED_PAID`, `APPLICATION_WITHDRAWN_PAID`: Sent when a paid application is declined or withdrawn
 - `APPLICATION_CONFIRMED`: Sent when a user's participation is confirmed
 - `SESSION_REMINDER`: Sent before sessions start
 

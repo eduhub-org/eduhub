@@ -4,14 +4,19 @@ import { useTranslations } from 'next-intl';
 import { QuestionConfirmationDialog } from '../../../common/dialogs/QuestionConfirmationDialog';
 import { StatusChangeEmailNotice } from '../../../common/StatusChangeEmailNotice';
 import { useRoleQuery } from '../../../../hooks/authedQuery';
-import { enrollmentStatusMailTemplate } from '../../../../helpers/enrollmentStatusEmail';
 import { APPLICATIONS_TO_DECLINE } from '../../../../queries/declineApplications';
 import {
   ApplicationsToDecline,
   ApplicationsToDeclineVariables,
 } from '../../../../queries/__generated__/ApplicationsToDecline';
 import { DeclineNotices } from './DeclineNotices';
-import { DeclineResult, isRefundedByDeclining, useDeclineApplications, useDeclineRefunds } from './useDeclineApplications';
+import {
+  DeclineResult,
+  declineEmails,
+  isRefundedByDeclining,
+  useDeclineApplications,
+  useDeclineRefunds,
+} from './useDeclineApplications';
 
 /**
  * Declines applicants on a course with application and payment (issue #2364). Each gets the full
@@ -49,6 +54,7 @@ export const DeclineApplicationsDialog: FC<{
 
   const chosenCount = enrollmentIds?.length ?? 0;
   const count = toDecline.length;
+  const refundedCount = toDecline.filter(({ id }) => refundableIds.has(id)).length;
   const skippedCount = chosenCount - included.size;
 
   const handleConfirm = async () => {
@@ -102,7 +108,7 @@ export const DeclineApplicationsDialog: FC<{
       {isReady && count > 0 && (
         <StatusChangeEmailNotice
           courseId={courseId}
-          emails={[{ template: enrollmentStatusMailTemplate({ oldStatus: 'APPLIED', newStatus: 'REJECTED' }), count }]}
+          emails={declineEmails(refundedCount, count - refundedCount)}
         />
       )}
     </QuestionConfirmationDialog>

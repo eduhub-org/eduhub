@@ -2,6 +2,7 @@ import { gql } from 'graphql-request';
 import { createEnrollmentVariableReplacer, createRefundVariableReplacer } from '../lib/emailTemplateVariables.js';
 import { queueEmail } from '../lib/queueEmail.js';
 import { appendGuestMailFooter, guestSafeCopyRecipients } from '../lib/guestRegistration.js';
+import { endedPaidApplication } from './applicationRefund.js';
 import { isDeclinedByParticipant, notifyOrganizersOfDecline } from './invitationDeclined.js';
 import { buildCourseCalendar } from '../lib/courseCalendar.js';
 import { createHasuraClient } from '../lib/hasura.js';
@@ -231,6 +232,9 @@ export default async function sendEnrollmentEmail(req, logger) {
     const achievementNewlyIssued = !oldEnrollment?.achievementCertificateURL && !!enrollment.achievementCertificateURL;
     const attendanceNewlyIssued = !oldEnrollment?.attendanceCertificateURL && !!enrollment.attendanceCertificateURL;
 
+    // An undecided paid application that ended: its mail announces the full refund.
+    const endedApplication = await endedPaidApplication(event, client);
+
     // certificateLink is passed into the variable replacer for [Enrollment:CertificateLink]
     let certificateLink = null;
 
@@ -258,6 +262,8 @@ export default async function sendEnrollmentEmail(req, logger) {
 
       if (paymentFailed) {
         baseTemplateType = 'TICKET_PAYMENT_FAILED';
+      } else if (endedApplication) {
+        baseTemplateType = endedApplication.templateType;
       } else if (paidCourse && enrollment.status === 'INVITED') {
         baseTemplateType = 'WAITLIST_PROMOTED_PAYMENT';
       } else if (fromWaitlist && enrollment.status === 'INVITED') {
@@ -458,7 +464,7 @@ export default async function sendEnrollmentEmail(req, logger) {
     const replaceVariables = createEnrollmentVariableReplacer(
       hasTicket ? withTicketPrices(enrollmentDetails, ticketAddons) : enrollmentDetails,
       formatDate,
-      { calendarAttached: !!calendar }
+      { calendarAttached: !!calendar, refund: endedApplication?.refund }
     );
 
     // The subject is plain text, so variables must not be HTML-escaped there

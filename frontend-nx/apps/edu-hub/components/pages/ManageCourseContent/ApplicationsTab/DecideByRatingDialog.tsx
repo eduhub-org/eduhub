@@ -14,7 +14,14 @@ import { RatedApplications, RatedApplicationsVariables } from '../../../../queri
 import { AcceptanceNotices, Warning } from './AcceptanceNotices';
 import { DeclineNotices } from './DeclineNotices';
 import { freePlacesOf } from './overbooking';
-import { DeclineResult, NOBODY_DECLINED, useDeclineApplications, useDeclineRefunds } from './useDeclineApplications';
+import {
+  DeclineResult,
+  NOBODY_DECLINED,
+  declineEmails,
+  isRefundedByDeclining,
+  useDeclineApplications,
+  useDeclineRefunds,
+} from './useDeclineApplications';
 
 export interface RatingDecisionResult {
   accepted: number;
@@ -53,6 +60,8 @@ export const DecideByRatingDialog: FC<{
   const green = course?.ToAccept ?? [];
   const toDecline = course?.ToDecline ?? [];
   const preview = useDeclineRefunds(courseId, toDecline.length > 0 ? toDecline.map(({ id }) => id) : null);
+
+  const refundedCount = preview.refunds.filter(isRefundedByDeclining).length;
 
   const toAccept = green.slice(0, freePlacesOf(course) ?? green.length);
   const withheldCount = green.length - toAccept.length;
@@ -142,10 +151,7 @@ export const DecideByRatingDialog: FC<{
                   template: enrollmentStatusMailTemplate({ oldStatus: 'APPLIED', newStatus: 'CONFIRMED', registrationType }),
                   count: toAccept.length,
                 },
-                {
-                  template: enrollmentStatusMailTemplate({ oldStatus: 'APPLIED', newStatus: 'REJECTED' }),
-                  count: toDecline.length,
-                },
+                ...declineEmails(refundedCount, toDecline.length - refundedCount),
               ]}
             />
           )}

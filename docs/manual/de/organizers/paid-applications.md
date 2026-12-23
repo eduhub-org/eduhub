@@ -58,20 +58,20 @@ Klappe die Zeile der Person auf und klicke auf **Annehmen**, oder wähle mehrere
 Klappe die Zeile der Person auf und klicke auf **Ablehnen**, oder wähle mehrere Personen aus und dann **Ausgewählte ablehnen**. Der Dialog zeigt, wen oder wie viele Personen Du ablehnst, wie viel insgesamt erstattet wird und welche E-Mail verschickt wird. Mit **Ablehnen** bestätigst Du.
 
 - Alle bekommen den vollen Betrag zurück, den sie für Ticketart und Extras bezahlt haben, und zwar auf dem ursprünglichen Zahlungsweg. Eine Gebühr kannst Du nicht einbehalten. Bei einer kostenfreien Ticketart gibt es nichts zu erstatten.
-- Die Person bekommt die E-Mail, dass die Bewerbung abgelehnt wurde. Ist die Erstattung abgeschlossen, folgt die Gutschrift per E-Mail.
+- Die Person bekommt eine E-Mail, dass die Bewerbung abgelehnt wurde. Hat sie bezahlt, nennt die E-Mail auch den Betrag, den sie zurückbekommt, und den Weg; ist die Lastschrift noch nicht eingezogen, steht dort, dass die Erstattung folgt. Ist die Erstattung abgeschlossen, folgt die Gutschrift per E-Mail.
 - Eine Ablehnung lässt sich nicht rückgängig machen, und die Person kann sich nicht noch einmal bewerben. War sie ein Versehen, füge die Person über **Teilnehmende hinzufügen/bearbeiten** hinzu und kläre die Zahlung außerhalb von EduHub.
 - Ablehnen lassen sich nur offene Bewerbungen. Wen Du schon angenommen hast, [stornierst](registrations.md#ein-bezahltes-ticket-mit-erstattung-stornieren) Du stattdessen.
 - **Lastschrift noch nicht eingezogen**: Die Ablehnung gilt sofort, ob über **Ablehnen**, **Ausgewählte ablehnen** oder **Nach Bewertung annehmen und ablehnen**. Die Erstattung folgt von selbst, sobald das Geld da ist; der Dialog sagt, für wie viele Personen. Platzt die Lastschrift, gibt es nichts zu erstatten, und die Ablehnung bleibt bestehen.
 - **Eine Erstattung scheitert**: Die Bewerbung ist trotzdem abgelehnt, die anderen sind nicht betroffen, und EduHub sagt es Dir. In der Zeile der Person kannst Du die [Erstattung erneut versuchen](registrations.md#wenn-eine-erstattung-scheitert).
 - Bei vielen Personen dauert es eine Weile. Lass die Seite geöffnet, bis alles erledigt ist.
 
-Stornierst Du eine noch offene Bewerbung über **Ausgewählte Registrierungen stornieren**, wird sie ebenfalls vollständig erstattet. Den Betrag senken oder die Erstattung weglassen kannst Du dort nicht. Ist die Lastschrift noch nicht eingezogen, gilt die Stornierung sofort, und die Erstattung folgt, sobald das Geld da ist.
+Stornierst Du eine noch offene Bewerbung über **Ausgewählte Registrierungen stornieren**, wird sie ebenfalls vollständig erstattet. Den Betrag senken oder die Erstattung weglassen kannst Du dort nicht. Ist die Lastschrift noch nicht eingezogen, gilt die Stornierung sofort, und die Erstattung folgt, sobald das Geld da ist. Die Person bekommt dieselbe E-Mail wie bei einer Ablehnung.
 
 ## Wenn jemand die Bewerbung zurückzieht
 
 Bis Du entscheidest, können Personen, die bezahlt haben, ihre Bewerbung auf der Kursseite mit **Bewerbung zurückziehen** selbst beenden. Du musst dafür nichts tun:
 
-- Sie bekommen den vollen Betrag für Ticketart und Extras auf dem ursprünglichen Zahlungsweg zurück. Ist die Lastschrift noch nicht eingezogen, folgt die Erstattung, sobald das Geld da ist.
+- Sie bekommen den vollen Betrag für Ticketart und Extras auf dem ursprünglichen Zahlungsweg zurück. Ist die Lastschrift noch nicht eingezogen, folgt die Erstattung, sobald das Geld da ist. Das steht auch in der E-Mail, die sie zur Bestätigung bekommen.
 - Die Bewerbung hat den Status **Zurückgezogen** statt **Storniert**. So unterscheidest Du sie von einer, die Du storniert hast. Bei einer kostenfreien Ticketart gibt es nichts zu erstatten; dort heißt der Button **Anmeldung stornieren**, und der Status ist **Storniert** oder, nach Kursbeginn, **Abgebrochen**.
 - Solange Bewerbungen möglich sind, können sie sich erneut bewerben und bezahlen. Die Bewerbung ist dann wieder offen, mit der neuen Ticketart und den neuen Antworten.
 - Nimmst Du jemanden in dem Moment an, in dem die Person zurückzieht, gilt nur eines von beiden: Sie ist entweder angenommen oder bekommt ihr Geld zurück, nie beides.

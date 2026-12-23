@@ -27,11 +27,13 @@ describe('getEditableEmailTemplateTypes', () => {
     expect(getEditableEmailTemplateTypes(course(null))).toContain('APPLICATION_RECEIVED');
   });
 
-  it('offers the received, declined and confirmed mails for application with payment, which invites nobody', () => {
+  it('offers the received, declined, withdrawn and confirmed mails for application with payment, which invites nobody', () => {
     expect(getEditableEmailTemplateTypes(course(CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT))).toEqual([
       'APPLICATION_RECEIVED',
       'APPLICATION_RECEIVED_PAID',
       'DECLINE',
+      'APPLICATION_DECLINED_PAID',
+      'APPLICATION_WITHDRAWN_PAID',
       'APPLICATION_CONFIRMED',
       'SESSION_REMINDER',
     ]);

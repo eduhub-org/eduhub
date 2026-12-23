@@ -58,20 +58,20 @@ Expand the person's row and click **Accept**, or select several people and choos
 Expand the person's row and click **Decline**, or select several people and choose **Decline Selected**. The dialog shows whom, or how many people, you are declining, how much is refunded in total and which email they get. **Decline** confirms.
 
 - Everyone gets back the full amount they paid, for the ticket type and the extras, to the original payment method. You can't keep a fee. After a free ticket type there is nothing to refund.
-- The person gets the email that the application was declined. Once the refund is completed, the credit note follows by email.
+- The person gets an email that the application was declined. If they paid, it also names the amount they get back and how; if the direct debit has not been collected yet, it says that the refund follows. Once the refund is completed, the credit note follows by email.
 - A decline can't be undone, and the person can't apply again. If it was a mistake, add them with **Add or Edit Participants** and settle the payment outside EduHub.
 - Only open applications can be declined. Someone you have accepted already is [cancelled](registrations.md#cancelling-a-paid-ticket-with-a-refund) instead.
 - **Direct debit not collected yet**: a decline takes effect at once, whether you use **Decline**, **Decline Selected** or **Accept and Decline by Rating**. The refund follows by itself when the money arrives; the dialog says for how many people. If the debit bounces, there is nothing to refund, and the decline stands.
 - **A refund fails**: the application is declined all the same, the others are not affected, and EduHub tells you. You can [try the refund again](registrations.md#when-a-refund-fails) on the person's row.
 - With many people this takes a while. Keep the page open until it is done.
 
-If you cancel an application you haven't decided on with **Cancel selected registrations**, it is refunded in full as well. You can't lower the amount or leave the refund out there. If the direct debit has not been collected yet, the cancellation takes effect at once, and the refund follows when the money arrives.
+If you cancel an application you haven't decided on with **Cancel selected registrations**, it is refunded in full as well. You can't lower the amount or leave the refund out there. If the direct debit has not been collected yet, the cancellation takes effect at once, and the refund follows when the money arrives. The person gets the same email as after a decline.
 
 ## When an applicant withdraws
 
 Until you decide, applicants who paid can end their application themselves with **Withdraw application** on the course page. You don't have to do anything:
 
-- They get the full amount back, for the ticket type and the extras, to the original payment method. If the direct debit has not been collected yet, the refund follows when the money arrives.
+- They get the full amount back, for the ticket type and the extras, to the original payment method. If the direct debit has not been collected yet, the refund follows when the money arrives. The email that confirms the withdrawal says so too.
 - The application shows the status **Withdrawn** instead of **Cancelled**, so you can tell it from one that you cancelled. After a free ticket type there is nothing to refund; those applicants use **Cancel registration**, and the status is **Cancelled**, or **aborted** once the course has started.
 - They can apply and pay again while applications are open. The application is then open again, with the new ticket type and answers.
 - If you accept someone at the moment they withdraw, only one of the two takes effect: they are either accepted or refunded, never both.

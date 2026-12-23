@@ -29,6 +29,8 @@ const CATEGORY_BY_TYPE: Record<string, EmailTemplateCategory> = {
   APPLICATION_RECEIVED: 'application',
   APPLICATION_RECEIVED_PAID: 'application',
   APPLICATION_CONFIRMED: 'application',
+  APPLICATION_DECLINED_PAID: 'application',
+  APPLICATION_WITHDRAWN_PAID: 'application',
   INVITE: 'application',
   DECLINE: 'application',
   REGISTRATION_CONFIRMED: 'application',

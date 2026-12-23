@@ -23,7 +23,8 @@ import * as config from '../lib/config.js';
  *
  * The status change is guarded: only rows still holding or
  * waiting for a place move, so a page left open cannot overwrite what changed meanwhile. It sends
- * the usual ENROLLMENT_CANCELLED or rejection mail through the enrollment status trigger.
+ * the usual ENROLLMENT_CANCELLED or rejection mail through the enrollment status trigger, or for an
+ * undecided paid application the one that announces its refund (#2374).
  *
  * Paid Tickets are then refunded one by one (lib/ticketRefunds.js): a cancellation when the
  * organizer chose to refund - in full, or the amount the organizer entered per Ticket

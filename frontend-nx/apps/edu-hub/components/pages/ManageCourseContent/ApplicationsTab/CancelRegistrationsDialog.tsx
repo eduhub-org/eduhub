@@ -32,8 +32,8 @@ export const CancelRegistrationsDialog: FC<{
   onClose: () => void;
   onCancelled: (result: CancelEnrollments_cancelEnrollments) => void;
   onError: (message: string) => void;
-  /** Below the refund, e.g. the mail the cancellation sends. */
-  children?: ReactNode;
+  /** Below the refund: the mails the cancellation sends, given the undecided applications it refunds. */
+  children?: (refundedApplicationIds: number[]) => ReactNode;
 }> = ({ courseId, enrollmentIds, participantNames = {}, onClose, onCancelled, onError, children }) => {
   const t = useTranslations('manageCourse');
   const locale = useLocale();
@@ -217,7 +217,7 @@ export const CancelRegistrationsDialog: FC<{
         )}
         <p className="text-label-secondary">{t('bulk_actions.refund_by_hand_note')}</p>
       </div>
-      {children}
+      {!preview.loading && children?.(undecided.map((r) => r.enrollmentId))}
     </QuestionConfirmationDialog>
   );
 };

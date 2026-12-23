@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { StatusChangeEmail } from '../../../common/StatusChangeEmailNotice';
+import { enrollmentStatusMailTemplate } from '../../../../helpers/enrollmentStatusEmail';
 import { useRoleQuery } from '../../../../hooks/authedQuery';
 import { useRoleMutation } from '../../../../hooks/authedMutation';
 import { CANCEL_ENROLLMENTS, ENROLLMENT_REFUNDS } from '../../../../queries/ticketRefunds';
@@ -52,6 +54,16 @@ export const isRefundedLater = (refund: Refund) =>
 
 /** Whether declining pays anything back, now or later. */
 export const isRefundedByDeclining = (refund: Refund) => refund.refundable || isRefundedLater(refund);
+
+/** The mails declining sends: to those who get money back the one that announces it. */
+export const declineEmails = (refunded: number, others: number): StatusChangeEmail[] =>
+  [
+    { refundsApplication: true, count: refunded },
+    { refundsApplication: false, count: others },
+  ].map(({ refundsApplication, count }) => ({
+    template: enrollmentStatusMailTemplate({ oldStatus: 'APPLIED', newStatus: 'REJECTED', refundsApplication }),
+    count,
+  }));
 
 /** What declining these applications would refund; null `enrollmentIds` asks nothing. */
 export const useDeclineRefunds = (courseId: number, enrollmentIds: number[] | null) => {

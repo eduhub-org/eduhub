@@ -47,6 +47,8 @@ export function getTemplateCategory(templateType?: string): string {
   // Cancellation request of a paid enrollment: [User:*] is the recipient, the
   // participant has their own [Cancellation:*] placeholders.
   const cancellationRequestTemplates = ['CANCELLATION_REQUEST_ORGANIZER', 'CANCELLATION_REQUEST_CONFIRMATION'];
+  // The end of a paid application (#2374): [User:*] is the applicant, the money is what goes back.
+  const applicationRefundTemplates = ['APPLICATION_DECLINED_PAID', 'APPLICATION_WITHDRAWN_PAID'];
   // Ticket refunds and cancellations (#2338): [User:*] is the organizer or the buyer, the Ticket's
   // holder and the money have their own [Refund:*] placeholders.
   const refundTemplates = [
@@ -77,6 +79,7 @@ export function getTemplateCategory(templateType?: string): string {
   if (generalTemplates.includes(templateType)) return 'general';
   if (organizerTemplates.includes(templateType)) return 'organizer';
   if (cancellationRequestTemplates.includes(templateType)) return 'cancellationrequest';
+  if (applicationRefundTemplates.includes(templateType)) return 'applicationrefund';
   if (refundTemplates.includes(templateType)) return 'refund';
   if (jobPostingTemplates.includes(templateType)) return 'jobposting';
   if (organizationClaimTemplates.includes(templateType)) return 'organizationclaim';
@@ -119,11 +122,11 @@ export const INSTRUCTOR_CERTIFICATE_HTML_VARIABLES: EditorVariable[] = [
 ];
 
 const EMAIL_PLACEHOLDERS: EditorVariable[] = [
-  { text: '[User:FirstName]', label: 'User Firstname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest', 'refund'] },
-  { text: '[User:LastName]', label: 'User Lastname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest', 'refund'] },
-  { text: '[Enrollment:CourseId--Course:Name]', label: 'Course Name', categories: ['enrollment', 'session', 'organizer', 'cancellationrequest', 'refund'] },
-  { text: '[Course:StartTime]', label: 'Course Start', categories: ['enrollment'] },
-  { text: '[Course:EndTime]', label: 'Course End', categories: ['enrollment'] },
+  { text: '[User:FirstName]', label: 'User Firstname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest', 'refund', 'applicationrefund'] },
+  { text: '[User:LastName]', label: 'User Lastname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest', 'refund', 'applicationrefund'] },
+  { text: '[Enrollment:CourseId--Course:Name]', label: 'Course Name', categories: ['enrollment', 'session', 'organizer', 'cancellationrequest', 'refund', 'applicationrefund'] },
+  { text: '[Course:StartTime]', label: 'Course Start', categories: ['enrollment', 'applicationrefund'] },
+  { text: '[Course:EndTime]', label: 'Course End', categories: ['enrollment', 'applicationrefund'] },
   { text: '[Course:DateTime]', label: 'Course Date & Time', categories: ['enrollment'] },
   { text: '[Course:LocationList]', label: 'Course Locations', categories: ['enrollment'] },
   { text: '[#if:CourseDateTime][/if:CourseDateTime]', label: 'Block: has date', categories: ['enrollment'] },
@@ -133,7 +136,7 @@ const EMAIL_PLACEHOLDERS: EditorVariable[] = [
   { text: '[Enrollment:CreatedAt]', label: 'Application Date', categories: ['enrollment'] },
   { text: '[Order:BuyerName]', label: 'Ticket Buyer', categories: ['enrollment'] },
   { text: '[Enrollment:ExpirationDate]', label: 'Expiration Date', categories: ['enrollment'] },
-  { text: '[Enrollment:CourseLink]', label: 'Course Link', categories: ['enrollment', 'session', 'organizer', 'refund'] },
+  { text: '[Enrollment:CourseLink]', label: 'Course Link', categories: ['enrollment', 'session', 'organizer', 'refund', 'applicationrefund'] },
   { text: '[Session:Title]', label: 'Session Title', categories: ['session'] },
   { text: '[Session:StartDateTime]', label: 'Session Start', categories: ['session'] },
   { text: '[Session:DateTimeRange]', label: 'Session Date & Time', categories: ['session'] },
@@ -187,11 +190,12 @@ const EMAIL_PLACEHOLDERS: EditorVariable[] = [
   { text: '[Refund:BuyerName]', label: 'Buyer Name', categories: ['refund'] },
   { text: '[Refund:BuyerEmail]', label: 'Buyer Email', categories: ['refund'] },
   { text: '[Refund:ParticipantName]', label: 'Ticket Holder Name', categories: ['refund'] },
-  { text: '[Refund:Amount]', label: 'Refund Amount', categories: ['refund'] },
+  { text: '[Refund:Amount]', label: 'Refund Amount', categories: ['refund', 'applicationrefund'] },
   { text: '[Refund:FailureReason]', label: 'Stripe Failure Reason', categories: ['refund'] },
   { text: '[Refund:ManageLink]', label: 'Course Management Link', categories: ['refund'] },
   { text: '[CreditNote:Number]', label: 'Credit Note Number', categories: ['refund'] },
   { text: '[CreditNote:PdfUrl]', label: 'Credit Note PDF Link', categories: ['refund'] },
+  { text: '[#if:RefundAfterDebit][/if:RefundAfterDebit]', label: 'Block: direct debit not collected yet', categories: ['applicationrefund'] },
   { text: '[#if:RetryInEduHub][/if:RetryInEduHub]', label: 'Block: refund can be retried', categories: ['refund'] },
   { text: '[#if:SettleByHand][/if:SettleByHand]', label: 'Block: settle refund by hand', categories: ['refund'] },
 ];

@@ -925,6 +925,22 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     [locale, t]
   );
 
+  /**
+   * "3 emails are on the way", with the template where only one can have been used: with a refund
+   * among them, some got the mail that announces it. The dialog said before who gets which.
+   */
+  const mailsSentNotice = useCallback(
+    (
+      count: number,
+      template: MailTemplateType_enum,
+      result: Pick<CancelEnrollments_cancelEnrollments, 'refundedCount' | 'owedRefundCount' | 'failedRefundCount'>
+    ) =>
+      result.refundedCount || result.owedRefundCount || result.failedRefundCount
+        ? tCommon('status_email.sent_plain', { count })
+        : tCommon('status_email.sent', { count, template: templateLabel(template) }),
+    [tCommon, templateLabel]
+  );
+
   // Declining applicants with a full refund: the ids waiting for confirmation (row or selection),
   // null while no dialog is open, and the dialog that decides on everyone rated green or red.
   const [declineEnrollmentIds, setDeclineEnrollmentIds] = useState<number[] | null>(null);
@@ -950,10 +966,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       if (result.declined > 0) {
         notices.push(
           t('bulk_actions.applications_declined', { count: result.declined }),
-          tCommon('status_email.sent', {
-            count: result.declined,
-            template: templateLabel(MailTemplateType_enum.DECLINE),
-          })
+          mailsSentNotice(result.declined, MailTemplateType_enum.DECLINE, result)
         );
       }
       notices.push(...refundNotices(result));
@@ -967,7 +980,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         console.error('ApplicationsTab: refetch after declining applications failed', refetchError);
       }
     },
-    [qResult, refundNotices, showBulkNotice, t, tCommon, templateLabel]
+    [mailsSentNotice, qResult, refundNotices, showBulkNotice, t]
   );
 
   const handleApplicationsDeclined = useCallback(
@@ -998,8 +1011,8 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
 
   // Cancelling registrations: the ids waiting for confirmation, null while no dialog is open.
   const [cancelEnrollmentIds, setCancelEnrollmentIds] = useState<number[] | null>(null);
-  // How many of them are not cancelled yet and get the cancellation mail.
-  const [cancelMailCount, setCancelMailCount] = useState(0);
+  // Those of them who are not cancelled yet, and so get a mail.
+  const [cancelMailIds, setCancelMailIds] = useState<number[]>([]);
   const [cancelNames, setCancelNames] = useState<Record<number, string>>({});
   const [cancelError, setCancelError] = useState<string | null>(null);
 
@@ -1037,10 +1050,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       if (cancelledCount > 0) {
         notices.push(
           t('bulk_actions.registrations_cancelled', { count: cancelledCount }),
-          tCommon('status_email.sent', {
-            count: cancelledCount,
-            template: templateLabel(MailTemplateType_enum.ENROLLMENT_CANCELLED),
-          })
+          mailsSentNotice(cancelledCount, MailTemplateType_enum.ENROLLMENT_CANCELLED, result)
         );
       }
       notices.push(...refundNotices(result));
@@ -1052,7 +1062,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         console.error('ApplicationsTab: refetch after cancelling registrations failed', refetchError);
       }
     },
-    [showBulkNotice, t, tCommon, templateLabel, dialogBulkAction, qResult, refundNotices]
+    [showBulkNotice, t, mailsSentNotice, dialogBulkAction, qResult, refundNotices]
   );
 
   const retryRefund = useRetryRefund({
@@ -1219,7 +1229,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
           showBulkNotice(t('bulk_actions.no_eligible_cancellations'));
           return false;
         }
-        setCancelMailCount(toCancel.length);
+        setCancelMailIds(toCancel.map((e) => e.id));
         setCancelNames(
           Object.fromEntries(
             [...toCancel, ...cancelled].map((e) => [e.id, `${e.User.firstName} ${e.User.lastName}`.trim()])
@@ -2179,15 +2189,28 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         onCancelled={handleRegistrationsCancelled}
         onError={handleCancelRegistrationsError}
       >
-        <StatusChangeEmailNotice
-          courseId={course.id}
-          emails={[
-            {
-              template: enrollmentStatusMailTemplate({ oldStatus: 'CONFIRMED', newStatus: 'CANCELLED' }),
-              count: cancelMailCount,
-            },
-          ]}
-        />
+        {(refundedApplicationIds) => {
+          const refundedCount = cancelMailIds.filter((id) => refundedApplicationIds.includes(id)).length;
+          return (
+            <StatusChangeEmailNotice
+              courseId={course.id}
+              emails={[
+                {
+                  template: enrollmentStatusMailTemplate({
+                    oldStatus: 'APPLIED',
+                    newStatus: 'CANCELLED',
+                    refundsApplication: true,
+                  }),
+                  count: refundedCount,
+                },
+                {
+                  template: enrollmentStatusMailTemplate({ oldStatus: 'CONFIRMED', newStatus: 'CANCELLED' }),
+                  count: cancelMailIds.length - refundedCount,
+                },
+              ]}
+            />
+          );
+        }}
       </CancelRegistrationsDialog>
 
       <QuestionConfirmationDialog

@@ -33,6 +33,12 @@ describe('enrollmentStatusMailTemplate', () => {
     ).toBe('REGISTRATION_CONFIRMED_PAID');
   });
 
+  it.each(['REJECTED', 'CANCELLED'])('announces the refund when a paid application is %s before a decision', (newStatus) => {
+    expect(enrollmentStatusMailTemplate({ oldStatus: 'APPLIED', newStatus, refundsApplication: true })).toBe(
+      'APPLICATION_DECLINED_PAID'
+    );
+  });
+
   it('tells someone moved up from the waitlist that they have the place', () => {
     expect(
       enrollmentStatusMailTemplate({ oldStatus: 'WAITLIST', newStatus: 'CONFIRMED', registrationType: 'DIRECT_CONFIRMATION' })

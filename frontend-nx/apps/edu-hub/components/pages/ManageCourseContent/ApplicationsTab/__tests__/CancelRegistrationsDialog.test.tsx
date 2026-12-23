@@ -117,6 +117,12 @@ describe('CancelRegistrationsDialog', () => {
     expect(mockCancel.mock.calls[0][0].variables.refund).toBe(false);
   });
 
+  it('hands on which undecided applications it refunds, for the mail they get', () => {
+    mockPreview = previewOf([refund(102, 2900, true), refund(103, 4900, true, null, true), refund(104, 4900, false, 'NOT_COLLECTED', true)]);
+    renderDialog({ enrollmentIds: [102, 103, 104], children: (ids) => <p>refunded: {ids.join()}</p> });
+    expect(screen.getByText('refunded: 103,104')).toBeInTheDocument();
+  });
+
   it('asks nothing about refunds for free Tickets', async () => {
     mockPreview = previewOf([refund(102, 0, false, 'NOTHING_PAID')]);
     renderDialog();

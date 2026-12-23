@@ -21,6 +21,9 @@ Automatically sends emails when course enrollment status changes. Triggered by H
   APPLICATION_CONFIRMED for application workflows
 - `INVITED` → INVITE email
 - `REJECTED` → DECLINE email
+- `CANCELLED` → ENROLLMENT_CANCELLED email
+- a paid application that ends undecided → APPLICATION_DECLINED_PAID or
+  APPLICATION_WITHDRAWN_PAID instead, with the refund (`applicationRefund.js`)
 - `REGISTERED` → REGISTRATION_CONFIRMED email
 
 ### sendApplicationReceivedEmail

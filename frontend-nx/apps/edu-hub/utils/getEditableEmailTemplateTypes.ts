@@ -39,7 +39,10 @@ export function getEditableEmailTemplateTypes(course: EditableEmailTemplateCours
       registrationTemplates = [
         'APPLICATION_RECEIVED',
         'APPLICATION_RECEIVED_PAID',
+        // DECLINE is for a free ticket type; the other two announce the refund.
         'DECLINE',
+        'APPLICATION_DECLINED_PAID',
+        'APPLICATION_WITHDRAWN_PAID',
         'APPLICATION_CONFIRMED',
       ];
       break;

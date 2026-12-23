@@ -330,12 +330,13 @@ export const EMAIL_VARIABLES = {
   },
 
   // Ticket refunds and cancellations (#2338): REFUND_FAILED_ORGANIZER to the organizers and
-  // TICKET_CANCELLED_BUYER_NOTICE to a buyer. [User:*] is the recipient.
+  // TICKET_CANCELLED_BUYER_NOTICE to a buyer. [User:*] is the recipient. An applicant whose paid
+  // application ended (#2374) gets the amount only, next to the enrollment variables.
   REFUND: {
     '[Refund:BuyerName]': { description: 'Who bought and paid for the Ticket', example: 'Bea Buyer', categories: ['refund'] },
     '[Refund:BuyerEmail]': { description: 'The buyer\'s email address', example: 'bea@beispiel.de', categories: ['refund'] },
     '[Refund:ParticipantName]': { description: 'Whose Ticket it is', example: 'Gabi Guest', categories: ['refund'] },
-    '[Refund:Amount]': { description: 'The amount to refund, with currency', example: '49,00 €', categories: ['refund'] },
+    '[Refund:Amount]': { description: 'The amount to refund, with currency', example: '49,00 €', categories: ['refund', 'applicationrefund'] },
     '[Refund:FailureReason]': { description: 'Why Stripe could not refund, as Stripe gives it', example: 'expired_or_canceled_card', categories: ['refund'] },
     '[Refund:ManageLink]': { description: 'Link to the course management page with the applications', example: 'https://edu.opencampus.sh/manage/course/123', categories: ['refund'] },
     '[CreditNote:Number]': { description: 'Number of the credit note (Gutschrift) for a refund', example: 'OC-0001-CN-01', categories: ['refund'] },
@@ -482,7 +483,7 @@ export function createVariableReplacer(data, formatDate) {
     // Ticket refunds and cancellations (#2338). The names and Stripe's reason are not ours, so
     // they are escaped like any personal data.
     if (data.refund) {
-      result = result
+      result = applyConditionalBlocks(result, { RefundAfterDebit: !!data.refund.afterDebit }, { onlyFlags: true })
         .replaceAll('[Refund:BuyerName]', escape(data.refund.buyerName || ''))
         .replaceAll('[Refund:BuyerEmail]', escape(data.refund.buyerEmail || ''))
         .replaceAll('[Refund:ParticipantName]', escape(data.refund.participantName || ''))
@@ -629,9 +630,11 @@ export function createVariableReplacer(data, formatDate) {
  * @param {Object} [options]
  * @param {boolean} [options.calendarAttached] - Whether the mail carries the
  *   course's .ics file; sets the [#if:Calendar] block
+ * @param {{ amount: string, afterDebit: boolean }} [options.refund] - What goes back when a paid
+ *   application ends; `afterDebit` sets the [#if:RefundAfterDebit] block
  * @returns {Function} Variable replacement function
  */
-export function createEnrollmentVariableReplacer(enrollmentDetails, formatDate, { calendarAttached = false } = {}) {
+export function createEnrollmentVariableReplacer(enrollmentDetails, formatDate, { calendarAttached = false, refund = null } = {}) {
   const courseLink = `${config.frontendUrl()}/course/${enrollmentDetails.Course.id}`;
   // An invitation can only be accepted when logged in; logged out, the course page offers to apply
   // instead. force_login sends a logged-out recipient through the login first (withAuthRedirect).
@@ -643,6 +646,7 @@ export function createEnrollmentVariableReplacer(enrollmentDetails, formatDate, 
     enrollment: enrollmentDetails,
     enrollmentAddons: enrollmentDetails.CourseEnrollmentAddons || [],
     orderBuyer: enrollmentDetails.Order?.User ?? null,
+    refund,
     courseLink: forceLogin ? `${courseLink}?force_login=true` : courseLink,
     certificateLink: enrollmentDetails.certificateLink || null,
     courseSchedule: { ...describeCourseSchedule(enrollmentDetails.Course), calendarAttached }

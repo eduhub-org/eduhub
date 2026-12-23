@@ -107,7 +107,9 @@ describe('DeclineApplicationsDialog', () => {
     expect(screen.getByText(/bulk_actions\.decline_refund_total/)).toHaveTextContent('108.00');
     expect(screen.getByText('bulk_actions.decline_final')).toBeInTheDocument();
     expect(screen.getByText('bulk_actions.decline_skipped {"count":1}')).toBeInTheDocument();
-    expect(screen.getByTestId('status-change-email-notice')).toHaveTextContent('template_types.DECLINE');
+    // Two of the three paid; the third applied with a free ticket type.
+    expect(screen.getByText(/template_types\.APPLICATION_DECLINED_PAID/)).toHaveTextContent('"count":2');
+    expect(screen.getByText(/template_types\.DECLINE\b/)).toHaveTextContent('"count":1');
     // No way to keep a fee.
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();

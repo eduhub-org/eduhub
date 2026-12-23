@@ -10,6 +10,8 @@ describe('getEmailTemplateCategory', () => {
     'APPLICATION_RECEIVED',
     'APPLICATION_RECEIVED_PAID',
     'APPLICATION_CONFIRMED',
+    'APPLICATION_DECLINED_PAID',
+    'APPLICATION_WITHDRAWN_PAID',
     'INVITE',
     'DECLINE',
     'REGISTRATION_CONFIRMED',
@@ -121,13 +123,15 @@ describe('getEmailTemplateCategory', () => {
   });
 });
 
-describe('job board template labels', () => {
+describe('template labels', () => {
   // A type mapped to a category but missing from the locale files renders as
   // "Unbekannter Auslöser-Typ" in the editor, which is how the JOB_POSTING_*
   // templates were effectively invisible before.
   const de = require('../locales/de.json');
   const en = require('../locales/en.json');
-  const jobBoardTypes = [
+  const labelledTypes = [
+    'APPLICATION_DECLINED_PAID',
+    'APPLICATION_WITHDRAWN_PAID',
     'JOB_POSTING_PUBLISHED',
     'JOB_POSTING_EXPIRED',
     'JOB_POSTING_ADMIN_NOTICE',
@@ -138,12 +142,12 @@ describe('job board template labels', () => {
     'JOB_ORGANIZATION_ACCESS_REQUEST',
   ];
 
-  it.each(jobBoardTypes)('has a German name and trigger description for %s', (type) => {
+  it.each(labelledTypes)('has a German name and trigger description for %s', (type) => {
     expect(de.manageEmailTemplates.template_types[type]).toBeTruthy();
     expect(de.manageEmailTemplates.triggers[type]).toBeTruthy();
   });
 
-  it.each(jobBoardTypes)('has an English name and trigger description for %s', (type) => {
+  it.each(labelledTypes)('has an English name and trigger description for %s', (type) => {
     expect(en.manageEmailTemplates.template_types[type]).toBeTruthy();
     expect(en.manageEmailTemplates.triggers[type]).toBeTruthy();
   });
