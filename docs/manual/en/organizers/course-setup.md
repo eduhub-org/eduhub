@@ -42,7 +42,7 @@ Org Admins and Admins change further settings in the expanded row of the course 
 - **Pricing Settings** for paid courses, with the **Base Price (in cents)**.
 - **Participant chat**: whether the course has a course chat.
 - **Show available places on the offering's page**.
-- **Email Templates**, including when the Session reminder is sent: off, or 2 hours to 1 week before the first Session. On courses with application and payment there are two emails for a received application: **Application Received (Paid)** with the total, and **Application Received** when there was nothing to pay.
+- **Email Templates**, including when the Session reminder is sent: off, or 2 hours to 1 week before the first Session. On courses with application and payment there are two emails for a received application: **Application Received (Paid)** with the total, and **Application Received** when there was nothing to pay. Courses with direct registration that sell Tickets likewise use **Payment Confirmed** with the total, also for a direct debit that is still to be collected, and **Registration Confirmed** when there was nothing to pay.
 - **Award certificates**: which certificates the course can award (Attendance Certificate, Achievement Certificate), the ECTS credits and the **Maximum Missed Sessions**.
 
 ## Publishing

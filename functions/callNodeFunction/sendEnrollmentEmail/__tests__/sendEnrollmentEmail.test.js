@@ -340,6 +340,85 @@ describe('application received', () => {
   });
 });
 
+// Direct registration with a Ticket: buyTicket writes the buyer's enrollment as APPLIED when the
+// checkout opens, and the webhook confirms it before it writes the invoice.
+describe("the buyer's own Ticket on a course with direct registration", () => {
+  afterEach(() => jest.restoreAllMocks());
+  const BUYER_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+  const PRICES = '<html><body>Hello [User:FirstName] | [Course:BasePrice] | [Enrollment:Addons] | [Enrollment:TotalCost]</body></html>';
+  const ownOrder = (status) => ({ id: 700, userId: BUYER_ID, status, User: { id: BUYER_ID } });
+  const DINNER = { orderId: 700, priceAtPurchase: 1500, TicketOption: { name: 'Dinner' } };
+
+  const confirmed = (options) => checkMail({
+    status: 'CONFIRMED', oldStatus: 'APPLIED', userStatus: 'ACTIVE', registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT',
+    order: ownOrder('COMPLETED'), content: PRICES, ...options,
+  });
+
+  it.each([
+    ['a new checkout', 'DIRECT_CONFIRMATION_AND_PAYMENT', null, 'OPEN'],
+    ['a checkout after a cancelled registration', 'DIRECT_WITH_INPUT_AND_PAYMENT', 'CANCELLED', 'OPEN'],
+    ['an abandoned checkout', 'DIRECT_CONFIRMATION_AND_PAYMENT', null, 'EXPIRED'],
+    ['a checkout on a type without payment in its name', 'DIRECT_CONFIRMATION', null, 'OPEN'],
+  ])('sends nothing for %s', async (_, registrationType, oldStatus, orderStatus) => {
+    const request = jest.spyOn(GraphQLClient.prototype, 'request').mockResolvedValueOnce({
+      CourseEnrollment_by_pk: {
+        id: 1, status: 'APPLIED', priceAtPurchase: 4900, TicketAddons: [],
+        User: { id: BUYER_ID, firstName: 'Ada', email: 'ada@example.com', status: 'ACTIVE' },
+        Course: { id: 101, title: 'Test event', registrationType, Sessions: [] },
+        Invoices: [], CourseEnrollmentAddons: [], Order: ownOrder(orderStatus),
+      },
+    });
+
+    const { default: sendEnrollmentEmail } = await import('../index.js');
+    const result = await sendEnrollmentEmail(
+      { body: { event: { op: oldStatus ? 'UPDATE' : 'INSERT', data: { new: { id: 1, status: 'APPLIED' }, old: oldStatus && { id: 1, status: oldStatus } } } } },
+      mockLogger
+    );
+
+    expect(result).toMatchObject({ success: true, messageKey: 'NO_ACTION_NEEDED' });
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['paid by card, before its invoice is written', []],
+    ['paid by direct debit, its invoice still open', [{ status: 'ISSUED' }]],
+    ['paid, with the invoice already there', [{ status: 'PAID' }]],
+  ])('confirms a Ticket %s with the paid template and what it cost', async (_, invoices) => {
+    const mail = await confirmed({
+      templateType: 'REGISTRATION_CONFIRMED_PAID', invoices, basePrice: 9900,
+      ticket: {
+        priceAtPurchase: 4900,
+        // The second add-on is from an earlier, abandoned Order of the same enrollment.
+        TicketAddons: [DINNER, { orderId: 650, priceAtPurchase: 800, TicketOption: { name: 'Old shirt' } }],
+        CourseEnrollmentAddons: [{ priceAtPurchase: 300, CourseAddonMapping: { description: 'Formbricks add-on' } }],
+      },
+    });
+    expect(mail.content).toContain('| 49,00 |');
+    expect(mail.content).toContain('Dinner: 15,00');
+    expect(mail.content).toContain('| 64,00');
+    expect(mail.content).not.toContain('Old shirt');
+    expect(mail.content).not.toContain('Formbricks add-on');
+  });
+
+  it('counts paid extras on a free tier as paid', async () => {
+    await confirmed({ templateType: 'REGISTRATION_CONFIRMED_PAID', ticket: { priceAtPurchase: 0, TicketAddons: [DINNER] } });
+  });
+
+  it('confirms a free tier without speaking of a payment', async () => {
+    const mail = await confirmed({ templateType: 'REGISTRATION_CONFIRMED', basePrice: 9900, ticket: { priceAtPurchase: 0 } });
+    expect(mail.content).toContain('| 0,00 |');
+  });
+
+  it('confirms without speaking of a payment when an organizer confirms an unpaid Ticket', async () => {
+    await confirmed({ templateType: 'REGISTRATION_CONFIRMED', order: ownOrder('EXPIRED'), ticket: { priceAtPurchase: 4900 } });
+  });
+
+  it('confirms without speaking of a payment when a cancelled buyer is added again', async () => {
+    // The Ticket may have been refunded; nothing was paid for this confirmation.
+    await confirmed({ templateType: 'REGISTRATION_CONFIRMED', oldStatus: 'CANCELLED', ticket: { priceAtPurchase: 4900 } });
+  });
+});
+
 const SESSION = {
   id: 5, title: 'Kickoff', startDateTime: '2026-12-01T17:00:00+00:00', endDateTime: '2026-12-01T19:00:00+00:00',
   SessionAddresses: [],
@@ -347,6 +426,7 @@ const SESSION = {
 
 async function checkMail({
   status, userStatus, registrationType, templateType, paid, fallback, oldStatus, sessions = [], order = null,
+  invoices = paid ? [{ status: 'PAID' }] : [], basePrice, ticket = {},
   content = '<html><body>Hello [User:FirstName]</body></html>',
 }) {
   process.env.GUEST_TOKEN_SECRET = 'test-guest-token-secret';
@@ -360,10 +440,12 @@ async function checkMail({
     CourseEnrollment_by_pk: {
       id: 1, status,
       User: { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', firstName: 'Test', email: 'test@example.com', status: userStatus },
-      Course: { id: 101, title: 'Test event', registrationType, Sessions: sessions },
-      Invoices: paid ? [{ status: 'PAID' }] : [],
+      Course: { id: 101, title: 'Test event', registrationType, basePrice, Sessions: sessions },
+      Invoices: invoices,
       CourseEnrollmentAddons: [],
+      TicketAddons: [],
       Order: order,
+      ...ticket,
     },
   });
   request.mockResolvedValueOnce({ MailTemplate: fallback ? [] : [template] });

@@ -105,7 +105,7 @@ export const EMAIL_VARIABLES = {
       categories: ['enrollment']
     },
     '[Course:BasePrice]': {
-      description: 'Base course price formatted as currency (e.g., "49,00"); for an application with a Ticket, the price of its tier',
+      description: 'Base course price formatted as currency (e.g., "49,00"); with a Ticket, the price of its tier at purchase',
       example: '49,00',
       categories: ['enrollment']
     }

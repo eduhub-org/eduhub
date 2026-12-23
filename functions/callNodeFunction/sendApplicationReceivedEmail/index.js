@@ -4,6 +4,7 @@ import { createEnrollmentVariableReplacer, formatGermanLongDate } from '../lib/e
 import { queueEmail } from '../lib/queueEmail.js';
 import { createHasuraClient } from '../lib/hasura.js';
 import { APPLICATION_WITH_PAYMENT } from '../lib/registrationTypes.js';
+import { ticketTotal, withTicketPrices } from '../lib/ticketMail.js';
 
 /**
  * Event trigger application_received_email on Order (UPDATE of status), issue #2362.
@@ -108,22 +109,13 @@ export default async function sendApplicationReceivedEmail(req, logger, { client
     if (sent.length > 0) return noAction('Already mailed for this Order');
 
     const addons = order.TicketAddons.filter((addon) => addon.courseEnrollmentId === enrollment.id);
-    const total = [enrollment, ...addons].reduce((sum, item) => sum + (item.priceAtPurchase ?? 0), 0);
+    const total = ticketTotal(enrollment, addons);
 
     const result = await queueEmail({
       templateType: total > 0 ? 'APPLICATION_RECEIVED_PAID' : 'APPLICATION_RECEIVED',
       variableReplacer: createEnrollmentVariableReplacer(
-        {
-          ...enrollment,
-          // Applied with this Order; the enrollment may be from an earlier try.
-          created_at: order.created_at,
-          // The template's price variables, with what this Ticket cost.
-          Course: { ...order.Course, basePrice: enrollment.priceAtPurchase ?? 0 },
-          CourseEnrollmentAddons: addons.map((addon) => ({
-            name: addon.TicketOption?.name,
-            priceAtPurchase: addon.priceAtPurchase,
-          })),
-        },
+        // Applied with this Order; the enrollment may be from an earlier try.
+        withTicketPrices({ ...enrollment, created_at: order.created_at, Course: order.Course }, addons),
         formatGermanLongDate
       ),
       recipientEmail: enrollment.User.email,
