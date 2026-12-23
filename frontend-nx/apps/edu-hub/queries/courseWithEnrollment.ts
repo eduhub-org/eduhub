@@ -26,6 +26,16 @@ export const COURSE_WITH_ENROLLMENT = gql`
         isPaid
         # The checkout of an application with payment was left unpaid: not applied yet (#2361).
         isUnpaidApplication
+        withdrawnAt
+        # What the Ticket cost, which withdrawing the application refunds (#2366): its tier and the
+        # add-ons of its current Order. Those of earlier Orders are history.
+        orderId
+        priceAtPurchase
+        TicketAddons {
+          id
+          orderId
+          priceAtPurchase
+        }
       }
       CourseLocations {
         id

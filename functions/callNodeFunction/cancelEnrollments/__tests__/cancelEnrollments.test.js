@@ -120,7 +120,8 @@ describe('cancelEnrollments', () => {
       expect.objectContaining({ success: true, changedCount: 1, refundedCount: 1, refundTotal: 2900, failedRefundCount: 0 })
     );
     expect(calls(client, 'CancelEnrollmentsWithRefund')).toEqual([
-      expect.objectContaining({ enrollmentIds: [102], status: 'CANCELLED' }),
+      // Not withdrawn by the applicant.
+      expect.objectContaining({ enrollmentIds: [102], status: 'CANCELLED', withdrawnAt: null }),
     ]);
     expect(stripe.refunds.create).toHaveBeenCalledTimes(1);
     expect(stripe.refunds.create).toHaveBeenCalledWith(

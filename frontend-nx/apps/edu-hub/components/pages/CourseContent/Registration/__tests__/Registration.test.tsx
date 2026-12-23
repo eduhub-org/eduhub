@@ -30,8 +30,11 @@ jest.mock('../hooks/useRegistrationHandler', () => ({
 jest.mock('../RegistrationModal', () => ({ RegistrationModal: () => null }));
 jest.mock('../GuestRegistrationModal', () => ({ GuestRegistrationModal: () => null }));
 jest.mock('../RegistrationPrivacyNotice', () => ({ RegistrationPrivacyNotice: () => null }));
-jest.mock('../ParticipationExitButton', () => ({ ParticipationExitButton: () => <span>withdraw</span> }));
-jest.mock('../CancellationRequestButton', () => ({ CancellationRequestButton: () => null }));
+jest.mock('../ParticipationExitButton', () => ({ ParticipationExitButton: () => <span>cancel unpaid</span> }));
+jest.mock('../CancellationRequestButton', () => ({ CancellationRequestButton: () => <span>request cancellation</span> }));
+jest.mock('../WithdrawApplicationButton', () => ({
+  WithdrawApplicationButton: ({ refund }: { refund: number }) => <span>withdraw and refund {refund}</span>,
+}));
 jest.mock('../RegistrationStatus', () => ({
   RegistrationStatus: ({ onRetryPayment }: { onRetryPayment?: () => void }) => (
     <div>
@@ -100,7 +103,7 @@ describe('Registration on a course with application and payment (#2361)', () => 
     mockIsLoggedIn = true;
     render(<Registration course={course()} courseEnrollment={enrollment('APPLIED', { isUnpaidApplication: true })} />);
 
-    expect(screen.queryByText('withdraw')).not.toBeInTheDocument();
+    expect(screen.queryByText('cancel unpaid')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'retry payment' }));
     expect(screen.getByText('buying page')).toBeInTheDocument();
     expect(mockHandler.retryPayment).not.toHaveBeenCalled();
@@ -128,7 +131,7 @@ describe('Registration on a course with application and payment (#2361)', () => 
       <Registration course={course()} courseEnrollment={enrollment('APPLIED', { isUnpaidApplication: false, Invoices })} />
     );
 
-    expect(screen.getByText('withdraw')).toBeInTheDocument();
+    expect(screen.getByText('cancel unpaid')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
@@ -141,6 +144,55 @@ describe('Registration on a course with application and payment (#2361)', () => 
     render(<Registration course={course()} courseEnrollment={enrollment('CANCELLED')} />);
     fireEvent.click(screen.getByRole('button', { name: 'registration.apply_now' }));
     expect(screen.getByText('buying page')).toBeInTheDocument();
+  });
+});
+
+describe('withdrawing a paid application (#2366)', () => {
+  /** 49 € and a 10 € dinner in Order 2; the add-on of the earlier Order 1 is history. */
+  const paid = {
+    isPaid: true,
+    isUnpaidApplication: false,
+    orderId: 2,
+    priceAtPurchase: 4900,
+    TicketAddons: [
+      { id: 1, orderId: 2, priceAtPurchase: 1000 },
+      { id: 2, orderId: 1, priceAtPurchase: 700 },
+    ],
+  };
+  const renderWith = (status: string, fields = {}, courseFields = {}) => {
+    mockIsLoggedIn = true;
+    render(<Registration course={course(courseFields)} courseEnrollment={enrollment(status, { ...paid, ...fields })} />);
+  };
+
+  it.each(['APPLIED', 'WAITLIST', 'INVITED'])('offers it while the application is undecided (%s), instead of a request', (status) => {
+    renderWith(status);
+
+    expect(screen.getByText('withdraw and refund 5900')).toBeInTheDocument();
+    expect(screen.queryByText('request cancellation')).not.toBeInTheDocument();
+    expect(screen.queryByText('cancel unpaid')).not.toBeInTheDocument();
+  });
+
+  it('offers it on after payment was switched off for the course, and once the course runs', () => {
+    renderWith('APPLIED', {}, {
+      registrationType: 'APPROVAL_WITH_INPUT',
+      Sessions: [{ startDateTime: '2020-01-01T10:00:00Z', endDateTime: '2020-01-01T12:00:00Z' }],
+    });
+    expect(screen.getByText('withdraw and refund 5900')).toBeInTheDocument();
+  });
+
+  it('gives accepted people the cancellation request instead', () => {
+    renderWith('CONFIRMED');
+
+    expect(screen.queryByText(/withdraw and refund/)).not.toBeInTheDocument();
+    expect(screen.getByText('request cancellation')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a free ticket type', { isPaid: false, priceAtPurchase: 0, TicketAddons: [] }, {}],
+    ['a paid place on a course with direct registration', {}, { registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT' }],
+  ])('is not for %s', (_label, fields, courseFields) => {
+    renderWith('APPLIED', fields, courseFields);
+    expect(screen.queryByText(/withdraw and refund/)).not.toBeInTheDocument();
   });
 });
 

@@ -125,6 +125,10 @@ type Mutation {
   ): CancelEnrollmentsResult!
 }
 
+type Mutation {
+  withdrawApplication(enrollmentId: Int!): WithdrawApplicationResult!
+}
+
 input RefundAmountInput {
   enrollmentId: Int!
   """Gross cents, from 0 (nothing back) to what the Ticket cost."""
@@ -807,6 +811,20 @@ type CancelEnrollmentsResult {
   owedRefundCount: Int
   owedRefundTotal: Int
   error: String
+  messageKey: String
+}
+
+type WithdrawApplicationResult {
+  success: Boolean!
+  """Refunded now, gross cents."""
+  refundTotal: Int
+  """Refunded once the direct debit is collected, gross cents."""
+  owedRefundTotal: Int
+  error: String
+  """
+  NOT_WITHDRAWABLE when it was decided meanwhile; REFUND_FAILED when it is
+  withdrawn but its refund could not be made.
+  """
   messageKey: String
 }
 

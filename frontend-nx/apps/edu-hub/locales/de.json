@@ -682,6 +682,7 @@
       "application_unpaid": "Deine Bewerbung ist noch nicht abgeschlossen: Die Bezahlung fehlt.",
       "application_unpaid_closed": "Deine Bewerbung wurde nicht abgeschlossen: Die Bezahlung fehlt, und die Bewerbungsfrist ist vorbei.",
       "application_payment_failed": "Deine Bewerbung ist beendet, weil die Zahlung fehlgeschlagen ist.",
+      "application_withdrawn": "Du hast Deine Bewerbung zurückgezogen",
       "aborted": "Du hast die Teilnahme abgebrochen",
       "rejected": "Leider wurde deine Bewerbung abgelehnt",
       "cancelled": "Du hast deine Anmeldung storniert",
@@ -825,6 +826,16 @@
       "decline_invitation_confirm": "Möchtest du den Platz bei „{title}“ wirklich ablehnen? Er geht dann an die nächste Person auf der Warteliste.",
       "abort_participation_confirm": "Möchtest du deine Teilnahme an „{title}“ wirklich abbrechen?",
       "exit_failed": "Deine Anmeldung konnte gerade nicht geändert werden. Bitte versuche es erneut."
+    },
+    "WithdrawApplication": {
+      "withdraw": "Bewerbung zurückziehen",
+      "confirm": "Möchtest Du Deine Bewerbung für „{title}“ wirklich zurückziehen? Du bekommst die vollen {amount} zurück.",
+      "refund_note": "Das Geld geht auf dem Weg zurück, auf dem Du bezahlt hast. Hast Du per Lastschrift bezahlt und das Geld ist noch nicht eingezogen, folgt die Erstattung, sobald es da ist. Solange Bewerbungen möglich sind, kannst Du Dich erneut bewerben.",
+      "withdrawn": "Deine Bewerbung ist zurückgezogen. Die Erstattung von {amount} ist unterwegs, auf dem Weg, auf dem Du bezahlt hast.",
+      "withdrawn_refund_later": "Deine Bewerbung ist zurückgezogen. Die Erstattung von {amount} folgt, sobald Deine Lastschrift eingezogen ist.",
+      "refund_failed": "Deine Bewerbung ist zurückgezogen, aber die Erstattung von {amount} konnte nicht gestartet werden. Du bekommst trotzdem den vollen Betrag zurück: Bitte wende Dich an die Organisator:innen.",
+      "not_withdrawable": "Deine Bewerbung lässt sich nicht mehr zurückziehen: Die Organisator:innen haben inzwischen entschieden, oder sie ist schon beendet. Diese Seite zeigt jetzt den aktuellen Stand.",
+      "failed": "Das Zurückziehen hat nicht geklappt. Diese Seite zeigt, ob Deine Bewerbung noch in der Prüfung ist; wenn ja, versuche es bitte erneut."
     },
     "CancellationRequest": {
       "request_cancellation": "Stornierung anfragen",
@@ -2179,6 +2190,7 @@
       "cancellation_requested_badge": "Storno angefragt",
       "aborted": "Abgebrochen",
       "rejected": "Bewerbung abgelehnt",
+      "withdrawn": "Zurückgezogen",
       "cancelled": "Storniert",
       "invitation_expired": "Einladung abgelaufen",
       "registered_account": "Angemeldet mit Konto",

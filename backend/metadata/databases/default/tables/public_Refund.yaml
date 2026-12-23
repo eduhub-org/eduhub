@@ -2,8 +2,8 @@ table:
   name: Refund
   schema: public
 # Money paid back from an Order's payment (issue #2338). Written only by the
-# cancelEnrollments action and the Stripe webhook (admin secret); buyers read
-# the refunds of their own Orders.
+# cancelEnrollments and withdrawApplication actions and the Stripe webhook
+# (admin secret); buyers read the refunds of their own Orders.
 object_relationships:
   - name: Order
     using:

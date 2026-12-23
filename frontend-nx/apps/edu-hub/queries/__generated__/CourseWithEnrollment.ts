@@ -606,6 +606,16 @@ export interface CourseWithEnrollment_Course_by_pk_CourseEnrollments_Invoices {
   stripeInvoicePdfUrl: string | null;
 }
 
+export interface CourseWithEnrollment_Course_by_pk_CourseEnrollments_TicketAddons {
+  __typename: "CourseEnrollmentTicketAddon";
+  id: number;
+  orderId: number;
+  /**
+   * Price of the add-on when bought, cents, gross.
+   */
+  priceAtPurchase: number;
+}
+
 export interface CourseWithEnrollment_Course_by_pk_CourseEnrollments {
   __typename: "CourseEnrollment";
   /**
@@ -658,6 +668,22 @@ export interface CourseWithEnrollment_Course_by_pk_CourseEnrollments {
    * Whether this is an unfinished checkout of an application with payment
    */
   isUnpaidApplication: boolean | null;
+  /**
+   * When the applicant withdrew their application with payment themselves. Says something only while the status is CANCELLED; null when an organizer cancelled. Written by the node functions only.
+   */
+  withdrawnAt: any | null;
+  /**
+   * The Order this Ticket was last bought through (ADR 0015).
+   */
+  orderId: number | null;
+  /**
+   * Price of the chosen tier when bought, cents, gross.
+   */
+  priceAtPurchase: number | null;
+  /**
+   * An array relationship
+   */
+  TicketAddons: CourseWithEnrollment_Course_by_pk_CourseEnrollments_TicketAddons[];
 }
 
 export interface CourseWithEnrollment_Course_by_pk {

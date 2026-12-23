@@ -144,6 +144,10 @@ const EMAIL_ACTION_STATUSES: Record<string, CourseEnrollmentStatus_enum[]> = {
 /** Guests registered without an account; unconfirmed guest sign-ups have no enrollment yet. */
 const isGuest = (enrollment: ApplicationEnrollment) => enrollment.User.status === UserStatus_enum.GUEST;
 
+/** Who ended it: the applicant withdrew their paid application (#2366), or it was cancelled. */
+const cancelledLabelKey = (enrollment: ApplicationEnrollment) =>
+  enrollment.withdrawnAt ? 'status.withdrawn' : 'status.cancelled';
+
 /** Icon, colour and short label of an enrollment's status; the long label stays as tooltip. */
 const statusDisplay = (
   enrollment: ApplicationEnrollment,
@@ -168,7 +172,7 @@ const statusDisplay = (
     case 'REJECTED':
       return { icon: MdHighlightOff, color: 'var(--eduhub-error)', labelKey: 'status.rejected_short' };
     case 'CANCELLED':
-      return { icon: MdHighlightOff, color: 'var(--eduhub-error)', labelKey: 'status.cancelled' };
+      return { icon: MdHighlightOff, color: 'var(--eduhub-error)', labelKey: cancelledLabelKey(enrollment) };
     case 'ABORTED':
       return { icon: MdHighlightOff, color: 'var(--eduhub-error)', labelKey: 'status.aborted' };
     default:
@@ -238,7 +242,7 @@ const statusLabelKey = (enrollment: ApplicationEnrollment, features: Registratio
     case 'REJECTED':
       return 'status.rejected';
     case 'CANCELLED':
-      return 'status.cancelled';
+      return cancelledLabelKey(enrollment);
     case 'WAITLIST':
       return 'status.waitlist';
     default:

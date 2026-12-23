@@ -219,6 +219,18 @@ actions:
       # org_admin_access action permission.
       - role: org_admin
     comment: What cancelling or declining registrations would refund (issue 2338), for the confirmation dialog. Authorization as cancelEnrollments.
+  - name: withdrawApplication
+    definition:
+      kind: synchronous
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      headers:
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+        - name: Function-Name
+          value: withdrawApplication
+    permissions:
+      - role: user_access
+    comment: An applicant withdraws their own undecided application with payment and is refunded in full (issue 2366). Authorization is in the handler, which takes the applicant from the session, because it queries with the admin secret.
   - name: archiveJobPosting
     definition:
       kind: synchronous
@@ -1008,6 +1020,7 @@ custom_types:
     - name: CreateMatrixRoomResult
     - name: SyncProgramInstructorMatrixRoomResult
     - name: BuyTicketResult
+    - name: WithdrawApplicationResult
     - name: CancelEnrollmentsResult
     - name: EnrollmentRefundsResult
     - name: EnrollmentRefund

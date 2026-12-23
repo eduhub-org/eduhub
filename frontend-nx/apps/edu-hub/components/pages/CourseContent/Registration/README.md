@@ -151,7 +151,7 @@ Shows the current enrollment status for users who are already enrolled.
 - **CONFIRMED**: "The course invitation was confirmed by the student" - Shows course resource buttons
 - **ABORTED**: "The course was not successfully completed" - Shows aborted status badge
 - **COMPLETED**: "The course was successfully completed by receiving at least one certificate" - Shows course resource buttons
-- **CANCELLED**: "User has cancelled application" - Shows cancelled status badge
+- **CANCELLED**: "User has cancelled application" - Shows cancelled status badge; says "withdrawn" when `withdrawnAt` is set (paid application ended by the applicant, #2366)
 
 **Important Note**: For `INVITED` status, the RegistrationStatus component only displays a status message. The actual invitation confirmation functionality is handled by the separate Onboarding component, which appears above the Registration component when a user has an active invitation.
 

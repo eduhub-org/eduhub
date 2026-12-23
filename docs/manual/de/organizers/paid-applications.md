@@ -4,7 +4,7 @@ slug: organizers/paid-applications
 audience: [organizer, admin]
 order: 35
 language: de
-summary: Kurse, bei denen man sich mit einem Ticket bewirbt und im selben Schritt bezahlt - die Anmeldeart, das Ticket und seine Fragen, das Veröffentlichen, wie Bewerben abläuft, Plätze und Grenzen, nicht abgeschlossene Zahlungen, Bewerbungen annehmen und ablehnen, nach Bewertung entscheiden, automatische Erstattungen und der Reiter Bewerbungen.
+summary: Kurse, bei denen man sich mit einem Ticket bewirbt und im selben Schritt bezahlt - die Anmeldeart, das Ticket und seine Fragen, das Veröffentlichen, wie Bewerben abläuft, Plätze und Grenzen, nicht abgeschlossene Zahlungen, Bewerbungen annehmen und ablehnen, zurückgezogene Bewerbungen, nach Bewertung entscheiden, automatische Erstattungen, wer Geld zurückbekommt, und der Reiter Bewerbungen.
 ---
 
 Bei einem Kurs mit Bewerbung und Zahlung wählen die Leute ein [Ticket](ticket.md), beantworten dessen Fragen und bezahlen gleich bei der Bewerbung; danach entscheiden die Organisator:innen, wer teilnimmt. Du nimmst Bewerbungen einzeln, mehrere auf einmal oder nach Bewertung an oder lehnst sie ab. Wer abgelehnt wird, bekommt das Geld vollständig zurück.
@@ -36,7 +36,7 @@ Der Kurs lässt sich nur mit einem vollständigen Ticket veröffentlichen, also 
 
 - **Zahlung nicht abgeschlossen**: Das ist keine Bewerbung. Die Person erscheint nicht im Reiter Bewerbungen, zählt nicht mit und bekommt keine E-Mails, die Du von dort verschickst. Die Kursseite sagt ihr, dass die Bezahlung fehlt, und über **Bewerbung fortsetzen** kann sie es bis zum Bewerbungsschluss erneut versuchen.
 - **Lastschrift**: Die Bewerbung zählt, sobald die Person die Lastschrift bestätigt hat. Platzt die Lastschrift später, endet die Bewerbung, und die Person bekommt eine E-Mail, dass die Zahlung fehlgeschlagen ist.
-- Niemand kann sich zweimal bewerben und bezahlen, und wer abgelehnt wurde, kann sich nicht noch einmal bewerben.
+- Niemand kann sich zweimal bewerben und bezahlen, und wer abgelehnt wurde, kann sich nicht noch einmal bewerben. Wer [zurückgezogen](#wenn-jemand-die-bewerbung-zurückzieht) hat, kann es.
 
 ## Plätze und Grenzen
 
@@ -67,6 +67,16 @@ Klappe die Zeile der Person auf und klicke auf **Ablehnen**, oder wähle mehrere
 
 Stornierst Du eine noch offene Bewerbung über **Ausgewählte Registrierungen stornieren**, wird sie ebenfalls vollständig erstattet. Den Betrag senken oder die Erstattung weglassen kannst Du dort nicht. Ist die Lastschrift noch nicht eingezogen, gilt die Stornierung sofort, und die Erstattung folgt, sobald das Geld da ist.
 
+## Wenn jemand die Bewerbung zurückzieht
+
+Bis Du entscheidest, können Personen, die bezahlt haben, ihre Bewerbung auf der Kursseite mit **Bewerbung zurückziehen** selbst beenden. Du musst dafür nichts tun:
+
+- Sie bekommen den vollen Betrag für Ticketart und Extras auf dem ursprünglichen Zahlungsweg zurück. Ist die Lastschrift noch nicht eingezogen, folgt die Erstattung, sobald das Geld da ist.
+- Die Bewerbung hat den Status **Zurückgezogen** statt **Storniert**. So unterscheidest Du sie von einer, die Du storniert hast. Bei einer kostenfreien Ticketart gibt es nichts zu erstatten; dort heißt der Button **Anmeldung stornieren**, und der Status ist **Storniert**.
+- Solange Bewerbungen möglich sind, können sie sich erneut bewerben und bezahlen. Die Bewerbung ist dann wieder offen, mit der neuen Ticketart und den neuen Antworten.
+- Nimmst Du jemanden in dem Moment an, in dem die Person zurückzieht, gilt nur eines von beiden: Sie ist entweder angenommen oder bekommt ihr Geld zurück, nie beides.
+- Lässt sich die Erstattung nicht auslösen, ist die Bewerbung trotzdem zurückgezogen, und die Person wird gebeten, sich bei Dir zu melden. Um es erneut zu versuchen, wähle sie aus und storniere sie noch einmal über **Ausgewählte Registrierungen stornieren** mit angehaktem Kästchen **Das bezahlte Ticket erstatten**. Lass den Betrag, wie er ist: Der Person steht alles zu.
+
 ## Nach Bewertung entscheiden
 
 Bei diesen Kursen steht Grün für **Annehmen** und Rot für **Ablehnen**. **Nach Bewertung annehmen und ablehnen** entscheidet über alle grün oder rot bewerteten Bewerbungen, die noch offen sind:
@@ -74,6 +84,17 @@ Bei diesen Kursen steht Grün für **Annehmen** und Rot für **Ablehnen**. **Nac
 - Grün bewertete werden angenommen, aber nur so viele, wie der Kurs freie Plätze hat; frühere Bewerbungen kommen zuerst. Der Dialog sagt, wie viele zurückgehalten wurden; sie bleiben offen. Hat eine Ticketart oder ein Extra zu wenige Plätze, warnt Dich der Dialog, hält aber niemanden zurück.
 - Rot bewertete werden abgelehnt und vollständig erstattet. Der Dialog zeigt, wie viele es sind und wie viel insgesamt erstattet wird.
 - Bewerbungen mit der Bewertung „Unklar“ und unbewertete bleiben offen.
+
+## Wer Geld zurückbekommt
+
+| Was passiert | Status | Geld | Wer handelt |
+|---|---|---|---|
+| Zahlung nicht abgeschlossen | Keine Bewerbung | Es wurde nichts bezahlt | Niemand |
+| Du nimmst an | Bestätigt | Du behältst es | Du |
+| Du lehnst ab | Abgelehnt | Volle Erstattung | Du; die Erstattung läuft automatisch |
+| Die Person zieht vor Deiner Entscheidung zurück | Zurückgezogen | Volle Erstattung | Die Person; die Erstattung läuft automatisch |
+| Eine angenommene Person möchte stornieren | Bestätigt, bis Du zustimmst | Du entscheidest: ganz, teilweise oder nichts | Du, nach einer [Stornierungsanfrage](registrations.md#ein-bezahltes-ticket-mit-erstattung-stornieren) |
+| Die Lastschrift platzt | Storniert | Nichts zu erstatten | EduHub |
 
 ## Der Reiter Bewerbungen
 

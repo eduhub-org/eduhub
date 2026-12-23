@@ -30,7 +30,8 @@ import { queueEmail } from './queueEmail.js';
  * trigger makes the refund from the row alone (makeRecordedRefund): the enrollment may belong to
  * another Order by then, or to a deleted person. If the debit bounces, the row is deleted.
  *
- * Used by the cancelEnrollments and enrollmentRefunds actions, which query with the admin secret.
+ * Used by the cancelEnrollments, enrollmentRefunds and withdrawApplication actions, which query with
+ * the admin secret.
  */
 
 /** Statuses a registration can be cancelled from: the person still holds or waits for a place. */
@@ -160,13 +161,14 @@ const END_ENROLLMENTS = gql`
     $enrollmentIds: [Int!]!
     $from: [CourseEnrollmentStatus_enum!]!
     $status: CourseEnrollmentStatus_enum!
+    $withdrawnAt: timestamptz
     $owed: [Refund_insert_input!]!
     $owedEnrollmentIds: [Int!]!
     $owedOrderIds: [Int!]!
   ) {
     update_CourseEnrollment(
       where: { id: { _in: $enrollmentIds }, courseId: { _eq: $courseId }, status: { _in: $from } }
-      _set: { status: $status }
+      _set: { status: $status, withdrawnAt: $withdrawnAt }
     ) {
       returning {
         id
@@ -365,6 +367,10 @@ const isApplicationOrder = (order) => (order?.Course?.registrationType ?? '').st
 export const isUnpaidApplication = ({ status, Order: order }) =>
   status === 'APPLIED' && isApplicationOrder(order) && order.status !== 'COMPLETED';
 
+/** Whether this is a submitted application with payment (or its free tier) that nobody has decided on. */
+export const isUndecidedApplication = ({ status, Order: order }) =>
+  DECLINE_FROM.includes(status) && isApplicationOrder(order) && order.status === 'COMPLETED';
+
 /** Undecided or declined: until the organizers accept someone there is no contract to keep a fee from. */
 const REFUNDED_IN_FULL = [...DECLINE_FROM, 'REJECTED'];
 
@@ -444,11 +450,12 @@ async function recordRefund({ client, enrollment, amount, createdById }) {
  * `owing` are rows of GET_ENROLLMENTS_FOR_REFUND, read before, whose plan is `fullRefundOnly` with
  * the reason NOT_COLLECTED. One that already has `status` gets its missing record; one that moved on
  * meanwhile (someone accepted it) is neither ended nor owed anything. `userId` is who ends them: the
- * status mail sees it. Throws when nothing was written.
+ * status mail sees it. `withdrawn`: the applicant does, which the organizers
+ * are shown. Throws when nothing was written.
  *
  * @returns {Promise<{ changedIds: number[], owedRefundCount: number, owedRefundTotal: number }>}
  */
-export async function endEnrollments({ client, logger, courseId, enrollmentIds, from, status, owing = [], userId = null }) {
+export async function endEnrollments({ client, logger, courseId, enrollmentIds, from, status, owing = [], userId = null, withdrawn = false }) {
   if (enrollmentIds.length === 0 && owing.length === 0) return { changedIds: [], owedRefundCount: 0, owedRefundTotal: 0 };
   const { update_CourseEnrollment, insert_Refund } = await client.request(
     END_ENROLLMENTS,
@@ -457,6 +464,7 @@ export async function endEnrollments({ client, logger, courseId, enrollmentIds, 
       enrollmentIds,
       from,
       status,
+      withdrawnAt: withdrawn ? new Date().toISOString() : null,
       owed: owing.map((enrollment) => refundRow({ enrollment, amount: ticketAmount(enrollment), createdById: userId, status: 'OWED' })),
       owedEnrollmentIds: owing.map((enrollment) => enrollment.id),
       owedOrderIds: owing.map((enrollment) => enrollment.Order.id),
