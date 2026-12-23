@@ -17,7 +17,7 @@ admin role. Both call the same erasure implementation.
 | Data | Treatment |
 | --- | --- |
 | User profile | Replace name/email; clear picture, external profile, matriculation number, organization reference/name, postal code, country, city, address lines, Matrix handle and anonymous survey ID; disable newsletter registration; mark DELETED |
-| Course enrollments | Empty motivation letters, reset motivation rating, clear questionnaire JSON, cancellation reasons, billing organization and certificate URLs; cancel open enrollments; preserve completed/cancelled history |
+| Course enrollments | Empty motivation letters, reset motivation rating, clear questionnaire JSON, cancellation reasons, billing organization and certificate URLs; cancel open enrollments; preserve completed/cancelled history. Undecided applications with payment are ended with a full refund right after the database transaction (`lib/erasedTickets.js`, #2367) |
 | Certificates | Delete achievement, attendance/degree and instructor certificate files, including public files at their recorded paths; clear URLs |
 | Profile images | Delete the original and matching resized WebP files |
 | Attendance | Clear recorded identifiers and location; remove matching rows from cached raw session attendance, keeping other participants and a non-null cache to avoid reimport |
@@ -33,6 +33,8 @@ admin role. Both call the same erasure implementation.
 External cleanup happens before the database transaction, preserving file paths,
 the original newsletter email and the Matrix handle if it fails. Missing files count as already
 deleted, so retries work. All database cleanup runs in one Hasura transaction.
+The refunds of undecided applications are recorded next; the payment itself goes back through the
+`refund_owed_ticket` event trigger, so Stripe can't hold up a deletion.
 Keycloak deletion is last, and a missing identity counts as already deleted.
 The whole sequence has a 150-second budget (Matrix 60 s, Keycloak 15 s per call),
 so it ends with the retryable partial result before the 180-second action limit.
@@ -49,8 +51,9 @@ files and links are deleted all the same. Shared project assets and
 organization-owned content are not erased when one contributor leaves.
 
 Existing invoices, Stripe references/hosted documents and instructor-payment
-invoice documents remain as financial records. This workflow does not implement
-refunds or a financial-document retention policy.
+invoice documents remain as financial records, as do Orders and Refunds. Apart
+from undecided applications, a paid Ticket is cancelled without a refund and the
+organizers are mailed. There is no financial-document retention policy here.
 
 Clearing imported questionnaire answers does not erase source data in
 Formbricks, Zoom, LimeSurvey or Mailgun. Matrix deactivation cannot rewrite the

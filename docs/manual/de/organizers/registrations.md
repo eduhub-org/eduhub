@@ -104,7 +104,7 @@ Wenn Du Registrierungen mit **Ausgewählte Registrierungen stornieren** stornier
 - Sobald Stripe eine Erstattung als abgeschlossen meldet, stellt EduHub in Stripe eine **Gutschrift** zur Rechnung des Kaufs aus, mit eigener Nummer, dem erstatteten Betrag und der Mehrwertsteuer je Satz, und schickt sie der Käuferin bzw. dem Käufer per E-Mail. Eine Erstattung, die noch läuft (zum Beispiel bei einer Lastschrift), bekommt ihre Gutschrift, wenn sie abgeschlossen ist. Sind alle Tickets eines Kaufs voll erstattet, gilt die Rechnung als erstattet.
 - Eine Erstattung kann scheitern, sofort oder erst Tage später: siehe [Wenn eine Erstattung scheitert](#wenn-eine-erstattung-scheitert).
 - Kann EduHub eine Gutschrift nicht ausstellen, versucht es das einen Tag lang weiter. Danach bekommen die Kursleitung und die Org-Admins des Kurses eine E-Mail, in der steht, was zu tun ist; die Erstattung selbst ist davon nicht betroffen.
-- Lässt eine Person mit einem bezahlten Ticket ihre Daten löschen, wird ihre Registrierung storniert und nichts erstattet. Die Kursleitung und die Org-Admins des Kurses bekommen eine E-Mail mit Betrag und Käufer:in und entscheiden über eine Erstattung. Die Registrierung steht danach ohne den Namen der Person in der Liste.
+- Lässt eine Person mit einem bezahlten Ticket ihre Daten löschen, wird ihre Registrierung storniert und nichts erstattet. Die Kursleitung und die Org-Admins des Kurses bekommen eine E-Mail mit Betrag und Käufer:in und entscheiden über eine Erstattung. Die Registrierung steht danach ohne den Namen der Person in der Liste. Eine [Bewerbung, über die Du noch nicht entschieden hast](paid-applications.md#wenn-jemand-die-eigenen-daten-loeschen-laesst), wird stattdessen vollständig erstattet, ohne E-Mail.
 - Kostenlose Tickets werden ohne Erstattung storniert.
 - Eine [Bewerbung mit Zahlung](paid-applications.md#bewerbungen-ablehnen), über die Du noch nicht entschieden hast, wird immer vollständig erstattet; eine Gebühr oder ein Kästchen zum Abwählen gibt es dabei nicht. Ist die Lastschrift noch nicht eingezogen, gilt die Stornierung sofort, und die Erstattung folgt von selbst, sobald das Geld da ist.
 - Bei allen anderen Tickets kann eine Lastschrift, die noch nicht eingezogen ist, nicht erstattet werden. Storniere vorerst ohne Erstattung oder warte, bis das Geld da ist.
@@ -119,7 +119,7 @@ Bezahlt jemand einen Checkout, nachdem EduHub dessen Plätze schon freigegeben h
 
 ### Wenn eine Erstattung scheitert
 
-Eine Erstattung kann sofort scheitern, weil Stripe sie ablehnt, oder erst Tage später, zum Beispiel weil die Karte gekündigt wurde. Ob Du storniert oder abgelehnt hast oder eine Person ihre Bewerbung zurückgezogen hat, der Ablauf ist derselbe:
+Eine Erstattung kann sofort scheitern, weil Stripe sie ablehnt, oder erst Tage später, zum Beispiel weil die Karte gekündigt wurde. Ob Du storniert oder abgelehnt hast oder eine Person ihre Bewerbung zurückgezogen hat oder ihre Daten löschen ließ, der Ablauf ist derselbe:
 
 - Die Kursleitung und die Org-Admins des Kurses bekommen eine E-Mail mit Käufer:in, Betrag und dem Grund von Stripe. Die E-Mail kommt bei jeder gescheiterten Erstattung, auch wenn Du sie selbst ausgelöst und die Meldung gesehen hast.
 - Die Zeile der Person in der Bewerbungsübersicht zeigt **Erstattung fehlgeschlagen**. Das bleibt so, bis die Erstattung geklappt hat, auch wenn die Person sich inzwischen neu beworben hat. Hat sie die neue Bewerbung noch nicht bezahlt, steht daneben **Zahlung nicht abgeschlossen**.

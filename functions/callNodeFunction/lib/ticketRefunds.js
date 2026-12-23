@@ -29,9 +29,11 @@ import { queueEmail } from './queueEmail.js';
  * webhook (frontend lib/stripeTicketOrder.ts) sets it to REQUESTED, and the refund_owed_ticket event
  * trigger makes the refund from the row alone (makeRecordedRefund): the enrollment may belong to
  * another Order by then, or to a deleted person. If the debit bounces, the row is deleted.
+ * Deleting a person's data records every refund that way, also when the money is in, as it runs
+ * without a Stripe key (lib/erasedTickets.js, issue #2367): the row is REQUESTED right after.
  *
- * Used by the cancelEnrollments, enrollmentRefunds and withdrawApplication actions, which query with
- * the admin secret.
+ * Used by the cancelEnrollments, enrollmentRefunds and withdrawApplication actions and by the
+ * deletion of a person's data (lib/erasedTickets.js), which query with the admin secret.
  */
 
 /** Statuses a registration can be cancelled from: the person still holds or waits for a place. */
@@ -424,6 +426,9 @@ export function refundByVatRate(parts, amount) {
  */
 const isApplicationOrder = (order) => (order?.Course?.registrationType ?? '').startsWith('APPROVAL');
 
+/** The same as a Hasura condition on Order; add a new approval type here. */
+export const APPLICATION_ORDER = { Course: { registrationType: { _in: ['APPROVAL_WITH_INPUT', 'APPROVAL_WITH_INPUT_AND_PAYMENT'] } } };
+
 /**
  * Whether this is the unfinished checkout of an application with payment (as the computed field
  * isUnpaidApplication): no application yet, and it can still be paid. Declining it would leave a
@@ -435,6 +440,12 @@ export const isUnpaidApplication = ({ status, Order: order }) =>
 /** Whether this is a submitted application with payment (or its free tier) that nobody has decided on. */
 export const isUndecidedApplication = ({ status, Order: order }) =>
   DECLINE_FROM.includes(status) && isApplicationOrder(order) && order.status === 'COMPLETED';
+
+/** The same as a Hasura condition on CourseEnrollment. */
+export const UNDECIDED_APPLICATION = {
+  status: { _in: DECLINE_FROM },
+  Order: { status: { _eq: 'COMPLETED' }, ...APPLICATION_ORDER },
+};
 
 /** Undecided or declined: until the organizers accept someone there is no contract to keep a fee from. */
 const REFUNDED_IN_FULL = [...DECLINE_FROM, 'REJECTED'];
@@ -504,6 +515,12 @@ const refundRow = ({ enrollment, amount, createdById, status }) => ({
 });
 
 /**
+ * Passes on the owed refunds of these Orders: one whose money is in becomes REQUESTED, and the
+ * refund_owed_ticket event trigger makes it; one whose debit bounced is deleted. The rest waits.
+ */
+export const settleOwedRefunds = (client, orderIds) => client.request(SETTLE_OWED_REFUNDS, { orderIds });
+
+/**
  * How long a refund may stay REQUESTED before it counts as failed: longer than an owed refund is
  * delivered again while Stripe can't be reached (refund_owed_ticket). Keep in step with the SQL
  * function refund_has_failed.
@@ -528,8 +545,9 @@ async function recordRefund({ client, enrollment, amount, createdById }) {
  * dies before that, the recorded refund stays REQUESTED and the organizers find it as failed, to be
  * tried again (issue #2368).
  *
- * `owing` are applications refunded in full once their direct debit is collected (#2365): rows of
- * GET_ENROLLMENTS_FOR_REFUND, read before, whose plan is `fullRefundOnly` with the reason NOT_COLLECTED. One that already has `status` gets its missing record; one that moved on
+ * `owing` are applications refunded in full by the refund_owed_ticket trigger: once their direct debit
+ * is collected (#2365), or right away when the money is in. Rows of GET_ENROLLMENTS_FOR_REFUND, read
+ * before, whose plan is `fullRefundOnly` and not paid back yet. One that already has `status` gets its missing record; one that moved on
  * meanwhile (someone accepted it) is neither ended nor owed anything. `userId` is who ends them: the
  * status mail sees it. `withdrawn`: the applicant does, which the organizers
  * are shown. Throws when nothing was written.
@@ -565,9 +583,8 @@ export async function endEnrollments({ client, logger, courseId, enrollmentIds, 
   const recorded = (insert_Refund?.returning ?? []).filter((row) => ended.has(row.courseEnrollmentId));
   if (recorded.length > 0) {
     const orderIds = [...new Set(recorded.map((row) => row.orderId))];
-    logger.info('Ticket refunds owed once the direct debit is collected', { orderIds, status });
-    await client
-      .request(SETTLE_OWED_REFUNDS, { orderIds })
+    logger.info('Ticket refunds owed, made once the money is in', { orderIds, status });
+    await settleOwedRefunds(client, orderIds)
       .catch((error) => logger.error('Could not check whether owed refunds are due', { orderIds, error: error.message }));
   }
   return { changedIds, owedRefundCount: recorded.length, owedRefundTotal: recorded.reduce((sum, row) => sum + row.amount, 0) };
