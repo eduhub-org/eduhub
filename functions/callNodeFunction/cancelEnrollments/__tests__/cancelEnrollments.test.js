@@ -578,6 +578,33 @@ describe('applications with payment (#2364)', () => {
       expect(calls(client, 'SettleOwedRefunds')).toEqual([]);
     });
 
+    // Both read the application while it was undecided; the first write has ended it with its refund owed.
+    it.each([
+      ['withdrawn by the applicant', 'CANCELLED', 'REJECTED', 1],
+      ['declined by an organizer', 'REJECTED', 'CANCELLED', 1],
+      ['accepted by an organizer', 'CONFIRMED', 'REJECTED', 0],
+    ])('when it was %s at the same moment, only that decision counts', async (_, statusNow, status, owedRows) => {
+      const client = createClient({ rows: [applicant(201, { Order: collecting(201) })], changedIds: [] });
+      let refunds = statusNow === 'CONFIRMED' ? [] : [{ courseEnrollmentId: 201, orderId: 1, status: 'OWED' }];
+      const answer = client.request.getMockImplementation();
+      client.request.mockImplementation(async (document, variables, headers) => {
+        if (operationName(document) === 'CancelEnrollmentsWithRefund') {
+          if (refunds.length === 0) refunds = variables.owed;
+          // The database's part: whom the write takes the owed refund back from, as the mutation says.
+          const source = typeof document === 'string' ? document : document.loc.source.body;
+          const [, operator, value] = source.match(/_in: \$owedOrderIds[\s\S]*?CourseEnrollment: \{ status: \{ (_neq|_nin): ([^}]+?) \} \}/);
+          const spared = operator === '_neq' ? [variables.status] : value.match(/\w+/g);
+          refunds = refunds.filter(() => spared.includes(statusNow));
+        }
+        return answer(document, variables, headers);
+      });
+
+      const result = await cancelEnrollments(request({ enrollmentIds: [201], status }), logger, { client, stripe: createStripe() });
+
+      expect(refunds).toHaveLength(owedRows);
+      expect(result).toEqual(expect.objectContaining({ changedCount: 0, owedRefundCount: 0, owedRefundTotal: 0 }));
+    });
+
     it('owes nothing to an accepted person cancelled without a refund', async () => {
       const client = createClient({ rows: [applicant(201, { status: 'CONFIRMED', Order: collecting(201) })] });
       const result = await cancelEnrollments(request({ enrollmentIds: [201], refund: false }), logger, { client, stripe: createStripe() });

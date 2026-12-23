@@ -208,17 +208,18 @@ const END_ENROLLMENTS = gql`
         amount
       }
     }
+    # Not from someone whom another request ended at the same moment, e.g. the applicant withdraws
+    # while an organizer declines: that refund is theirs.
     delete_Refund(
       where: {
         courseEnrollmentId: { _in: $owedEnrollmentIds }
         orderId: { _in: $owedOrderIds }
         status: { _eq: OWED }
-        CourseEnrollment: { status: { _neq: $status } }
+        CourseEnrollment: { status: { _nin: [REJECTED, CANCELLED] } }
       }
     ) {
       affected_rows
     }
-    # Not when someone else ended it at the same moment: that refund is theirs.
     unfounded: delete_Refund(
       where: {
         courseEnrollmentId: { _in: $dueEnrollmentIds }
