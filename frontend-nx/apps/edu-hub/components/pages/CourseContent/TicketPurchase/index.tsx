@@ -39,7 +39,7 @@ export const ticketPagePath = (courseId: number, returnUrl?: string | null, loca
  * redirect. A logged-in buyer accepts the terms and is sent to Stripe Checkout by buyTicket.
  */
 export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = null, showCourseTitle = false }) => {
-  const t = useTranslations('ticketPurchase');
+  const t = useTranslations('course.TicketPurchase');
   const locale = useLocale();
   const isLoggedIn = useIsLoggedIn();
   // Everyone the buyer buys for and what each chose (#2337); at first just the buyer.

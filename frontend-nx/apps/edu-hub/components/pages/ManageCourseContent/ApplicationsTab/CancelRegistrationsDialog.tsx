@@ -63,6 +63,9 @@ export const CancelRegistrationsDialog: FC<{
 
   const answer = preview.data?.enrollmentRefunds;
   const previewError = preview.error?.message ?? (answer && !answer.success ? answer.error ?? answer.messageKey : null);
+  useEffect(() => {
+    if (previewError) console.error('Checking the refunds failed:', previewError);
+  }, [previewError]);
   const refunds = answer?.refunds ?? [];
   // Paid Tickets: refundable now, or once their direct debit is collected.
   const allPaid = refunds.filter((r) => r.refundable || r.reason === RefundBlockReason.NOT_COLLECTED);
@@ -107,18 +110,18 @@ export const CancelRegistrationsDialog: FC<{
       });
       const outcome = result.data?.cancelEnrollments;
       if (!outcome?.success) {
+        console.error('Cancelling registrations failed:', outcome?.messageKey, outcome?.error);
         onError(
           outcome?.messageKey === 'NOT_COLLECTED'
             ? t('bulk_actions.refund_not_collected', { count: Math.max(notCollected, 1) })
-            : t('bulk_actions.cancel_registrations_error', { error: outcome?.error ?? outcome?.messageKey ?? '' })
+            : t('bulk_actions.cancel_registrations_error')
         );
         return;
       }
       onCancelled(outcome);
     } catch (error) {
-      onError(
-        t('bulk_actions.cancel_registrations_error', { error: error instanceof Error ? error.message : String(error) })
-      );
+      console.error('Cancelling registrations failed:', error);
+      onError(t('bulk_actions.cancel_registrations_error'));
     } finally {
       setIsCancelling(false);
     }
@@ -142,7 +145,7 @@ export const CancelRegistrationsDialog: FC<{
     >
       <div className="mt-3 space-y-2 text-sm">
         {preview.loading && <p className="text-label-secondary">{t('bulk_actions.refund_loading')}</p>}
-        {previewError && <p className="text-error">{t('bulk_actions.refund_preview_error', { error: previewError })}</p>}
+        {previewError && <p className="text-error">{t('bulk_actions.refund_preview_error')}</p>}
         {!preview.loading && undecided.length > 0 && (
           <p>
             {t('bulk_actions.refund_undecided', {

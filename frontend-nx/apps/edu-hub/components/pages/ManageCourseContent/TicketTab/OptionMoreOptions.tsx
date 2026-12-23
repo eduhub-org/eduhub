@@ -2,6 +2,7 @@ import { FC, useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { MdExpandLess, MdExpandMore } from 'react-icons/md';
 
+import DropDownSelector from '../../../inputs/DropDownSelector';
 import { TicketOptionRow } from '../../../../helpers/ticket';
 
 /** What an option saves at once when changed under "More options". */
@@ -23,7 +24,7 @@ export const onlyWithIds = (option: TicketOptionRow): number[] =>
 
 /** Sold, in checkout and left of an option (ADR 0015), once it has a capacity or a buyer. */
 export const OptionCounts: FC<{ option: TicketOptionRow }> = ({ option }) => {
-  const t = useTranslations('manageCourse.ticket');
+  const t = useTranslations('manageCourse.TicketTab');
   const sold = option.soldCount ?? 0;
   const inCheckout = option.inCheckoutCount ?? 0;
   if (option.capacity === null && sold + inCheckout === 0) return null;
@@ -47,7 +48,7 @@ interface Props {
  * hidden. Closed by default so the list stays short.
  */
 export const OptionMoreOptions: FC<Props> = ({ option, tiers, addons, onDescriptionChange, onCommit, onSettingsChange }) => {
-  const t = useTranslations('manageCourse.ticket');
+  const t = useTranslations('manageCourse.TicketTab');
   const [open, setOpen] = useState(false);
   const id = useId();
   const name = option.name || t('unnamed_tier');
@@ -89,20 +90,16 @@ export const OptionMoreOptions: FC<Props> = ({ option, tiers, addons, onDescript
               onBlur={onCommit}
             />
           </label>
-          <label className="flex items-center gap-2">
-            <span>{t('vat_label')}</span>
-            <select
-              className="rounded border border-border-primary bg-bg-card px-2 py-1 text-sm text-label-primary"
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true">{t('vat_label')}</span>
+            <DropDownSelector
+              variant="eduhub"
+              ariaLabel={t('vat_label')}
               value={option.vat}
-              onChange={(e) => onSettingsChange({ vat: e.target.value })}
-            >
-              {VAT_CHOICES.map((vat) => (
-                <option key={vat} value={vat}>
-                  {t(`vat.${vat}`)}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={VAT_CHOICES.map((vat) => ({ value: vat, label: t(`vat.${vat}`) }))}
+              onValueUpdated={(vat: string) => onSettingsChange({ vat })}
+            />
+          </div>
           {option.kind === 'ADDON' && (
             <fieldset>
               <legend className="mb-1">{t('only_with_label')}</legend>

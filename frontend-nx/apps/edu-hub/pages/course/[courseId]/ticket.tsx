@@ -11,7 +11,7 @@ import { TicketPurchase } from '../../../components/pages/CourseContent/TicketPu
  */
 export default function TicketPage() {
   const router = useRouter();
-  const t = useTranslations('ticketPurchase');
+  const t = useTranslations('course.TicketPurchase');
   const courseId = Number.parseInt(String(router.query.courseId ?? ''), 10);
   const returnUrl = typeof router.query.return === 'string' ? router.query.return : null;
 

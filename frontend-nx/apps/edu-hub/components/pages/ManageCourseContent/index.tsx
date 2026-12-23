@@ -329,7 +329,7 @@ const CourseManagement: FC<CourseManagementProps> = ({
     // name is misleading.
     3: t(course.achievementCertificatePossible ? 'participations_and_achievements' : 'participations'),
     4: t('degree_participations'),
-    [TICKET_TAB_INDEX]: t('ticket.tab'),
+    [TICKET_TAB_INDEX]: t('TicketTab.tab'),
   };
 
   const pageBody = (

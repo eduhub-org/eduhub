@@ -42,7 +42,7 @@ interface ParticipantExportMenuProps {
  */
 export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId, addParticipants }) => {
   const t = useTranslations('manageCourse.participant_export');
-  const tTicket = useTranslations('manageCourse.ticket');
+  const tTicket = useTranslations('manageCourse.TicketTab');
   const locale = useLocale();
 
   const [anchorElement, setAnchorElement] = useState<HTMLElement | null>(null);

@@ -200,7 +200,8 @@ describe('CancelRegistrationsDialog', () => {
     mockPreview = { loading: false, error: new Error('network down') };
     renderDialog();
 
-    expect(screen.getByText(/bulk_actions\.refund_preview_error/)).toBeInTheDocument();
+    expect(screen.getByText('bulk_actions.refund_preview_error')).toBeInTheDocument();
+    expect(screen.queryByText(/network down/)).not.toBeInTheDocument();
     expect(confirmButton()).toBeDisabled();
   });
 
@@ -210,7 +211,7 @@ describe('CancelRegistrationsDialog', () => {
 
     fireEvent.click(confirmButton());
 
-    await waitFor(() => expect(onError).toHaveBeenCalledWith(expect.stringContaining('cancel_registrations_error')));
+    await waitFor(() => expect(onError).toHaveBeenCalledWith('bulk_actions.cancel_registrations_error'));
     expect(onCancelled).not.toHaveBeenCalled();
   });
 });

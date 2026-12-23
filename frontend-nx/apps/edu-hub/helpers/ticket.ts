@@ -1,5 +1,5 @@
 import { CourseRegistrationType_enum } from '../__generated__/globalTypes';
-import { publishProblems, ticketFromRow, type Ticket } from '@opencampus/ticket-rules';
+import { publishProblems, ticketFromRow, type Problem, type Ticket } from '@opencampus/ticket-rules';
 
 /**
  * Glue between a course's Ticket as stored (tables `Ticket`, `TicketOption`, `TicketQuestion`) and the shared
@@ -144,3 +144,6 @@ export const formatCents = (cents: number, locale: string): string =>
   new Intl.NumberFormat(locale === 'de' ? 'de-DE' : 'en-US', { style: 'currency', currency: 'EUR' }).format(
     cents / 100
   );
+
+/** The translation key of a problem the rules module reports: "noTier" is `no_tier`. */
+export const problemKey = (code: Problem['code']): string => code.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);

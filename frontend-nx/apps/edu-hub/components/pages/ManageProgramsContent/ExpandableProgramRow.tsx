@@ -661,8 +661,8 @@ const ExpandableProgramRow: FC<ExpandableProgramRowProps> = ({ program }) => {
           {program.type !== 'DEGREES' && (
             <div className="bg-fill-primary border border-border-primary rounded-lg p-4 space-y-3 md:col-span-2 min-w-0">
               <div>
-                <h4 className="text-sm font-medium text-label-primary">{t('ticket_template.title')}</h4>
-                <p className="text-xs text-label-secondary mt-1">{t('ticket_template.help_text')}</p>
+                <h4 className="text-sm font-medium text-label-primary">{t('TicketTemplate.title')}</h4>
+                <p className="text-xs text-label-secondary mt-1">{t('TicketTemplate.help_text')}</p>
               </div>
               <ManagementRoleProvider>
                 <TicketTemplateEditor programId={program.id} programType={program.type} />

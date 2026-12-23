@@ -2,9 +2,12 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-import { TicketSetup, TicketSetupProps, OptionDraft } from '../TicketSetup';
+import { TicketSetup } from '../TicketSetup';
+import { OptionDraft, TicketSetupProps } from '../types';
 
 // "More options": the most Tickets in one Order (#2337).
+// DropDownSelector asks for a mutation even when it only reports the choice.
+jest.mock('../../../../../hooks/authedMutation', () => ({ useRoleMutation: () => [jest.fn(), {}] }));
 jest.mock('next-intl', () => ({
   useTranslations: () => {
     const t = (key: string, values?: Record<string, unknown>) => (values ? `${key}:${JSON.stringify(values)}` : key);

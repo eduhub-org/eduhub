@@ -14905,6 +14905,7 @@ export interface Refund_avg_order_by {
  * Boolean expression to filter rows from the table "Refund". All fields are combined with a logical 'AND'.
  */
 export interface Refund_bool_exp {
+  CreatedByUser?: User_bool_exp | null;
   CourseEnrollment?: CourseEnrollment_bool_exp | null;
   Invoice?: Invoice_bool_exp | null;
   Order?: Order_bool_exp | null;
@@ -14935,6 +14936,7 @@ export interface Refund_bool_exp {
  * input type for inserting data into table "Refund"
  */
 export interface Refund_insert_input {
+  CreatedByUser?: User_obj_rel_insert_input | null;
   CourseEnrollment?: CourseEnrollment_obj_rel_insert_input | null;
   Invoice?: Invoice_obj_rel_insert_input | null;
   Order?: Order_obj_rel_insert_input | null;

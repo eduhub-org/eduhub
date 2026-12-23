@@ -2,9 +2,12 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-import { OptionDraft, TicketSetup, TicketSetupProps } from '../TicketSetup';
+import { TicketSetup } from '../TicketSetup';
+import { OptionDraft, TicketSetupProps } from '../types';
 import { QuestionActions, QuestionDraft } from '../QuestionEditor';
 
+// DropDownSelector asks for a mutation even when it only reports the choice.
+jest.mock('../../../../../hooks/authedMutation', () => ({ useRoleMutation: () => [jest.fn(), {}] }));
 jest.mock('next-intl', () => ({
   useTranslations: () => {
     const t = (key: string, values?: Record<string, unknown>) => (values ? `${key}:${JSON.stringify(values)}` : key);
@@ -61,21 +64,21 @@ describe('TicketSetup publishing', () => {
   it('disables publish while the course has no tier', () => {
     setup({ tiers: [] });
 
-    expect(screen.getByText('problems.noTier:{"number":0,"name":""}')).toBeInTheDocument();
+    expect(screen.getByText('problems.no_tier:{"number":0,"name":""}')).toBeInTheDocument();
     expect(publishButton()).toBeDisabled();
   });
 
   it('disables publish while a tier has no name, naming it by position', () => {
     setup({ tiers: [tier(), tier({ id: 2, name: ' ', sortOrder: 1 })] });
 
-    expect(screen.getByText(/problems\.unnamedTier:\{"number":2/)).toBeInTheDocument();
+    expect(screen.getByText(/problems\.unnamed_tier:\{"number":2/)).toBeInTheDocument();
     expect(publishButton()).toBeDisabled();
   });
 
   it('asks to confirm a free tier on a paid course and blocks publishing until then', () => {
     const props = setup({ tiers: [tier(), tier({ id: 2, name: 'Free place', price: 0, priceText: '0', sortOrder: 1 })] });
 
-    expect(screen.getByText(/problems\.unconfirmedFreeTier/)).toBeInTheDocument();
+    expect(screen.getByText(/problems\.unconfirmed_free_tier/)).toBeInTheDocument();
     expect(publishButton()).toBeDisabled();
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'free_on_purpose' }));
@@ -169,7 +172,7 @@ describe('TicketSetup add-ons', () => {
   it('names an unnamed extra in the checklist by position', () => {
     setup({ addons: [addon({ name: '' })] });
 
-    expect(screen.getByText(/problems\.unnamedAddon:\{"number":1/)).toBeInTheDocument();
+    expect(screen.getByText(/problems\.unnamed_addon:\{"number":1/)).toBeInTheDocument();
     expect(publishButton()).toBeDisabled();
   });
 
@@ -306,14 +309,14 @@ describe('TicketSetup questions', () => {
   it('flags a pick-one question without two answers and keeps publish disabled', () => {
     setup({ questions: [question({ choices: ['Veggie'], choicesText: 'Veggie' })], questionActions: actions() });
 
-    expect(screen.getByText('problems.tooFewChoices:{"number":1,"name":"Food"}')).toBeInTheDocument();
+    expect(screen.getByText('problems.too_few_choices:{"number":1,"name":"Food"}')).toBeInTheDocument();
     expect(publishButton()).toBeDisabled();
   });
 
   it('flags a question without text', () => {
     setup({ questions: [question({ label: ' ', type: 'SHORT' })], questionActions: actions() });
 
-    expect(screen.getByText('problems.unlabelledQuestion:{"number":1,"name":" "}')).toBeInTheDocument();
+    expect(screen.getByText('problems.unlabelled_question:{"number":1,"name":" "}')).toBeInTheDocument();
   });
 
   it('publishes with complete questions', () => {
@@ -348,7 +351,7 @@ describe('TicketSetup questions', () => {
     const on = actions();
     setup({ questions: [question({ onlyWith: [99] })], questionActions: on });
 
-    expect(screen.getByText('problems.unknownCondition:{"number":1,"name":"Food"}')).toBeInTheDocument();
+    expect(screen.getByText('problems.unknown_condition:{"number":1,"name":"Food"}')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('checkbox', { name: 'deleted_option' }));
 
     expect(on.onSet).toHaveBeenCalledWith(20, { onlyWith: [] });
@@ -380,7 +383,7 @@ describe('TicketSetup as a Program\'s Ticket Template (#2340)', () => {
   it('still lists what is missing', () => {
     setup({ template: true, tiers: [] });
 
-    expect(screen.getByText('problems.noTier:{"number":0,"name":""}')).toBeInTheDocument();
+    expect(screen.getByText('problems.no_tier:{"number":0,"name":""}')).toBeInTheDocument();
     expect(screen.getByText('template_problems_heading:{"count":1}')).toBeInTheDocument();
   });
 

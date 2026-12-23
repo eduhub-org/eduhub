@@ -9,7 +9,8 @@ interface InfoTipProps {
 
 /**
  * An optional explanation behind a small (i) (ADR 0015). Opens on hover and keyboard focus on a
- * computer, and by tap on a touch screen; a second tap, a tap elsewhere or Escape closes it.
+ * computer, and by tap on a touch screen; a second tap, a tap elsewhere or Escape closes it. Put it
+ * beside a <label>, not inside: a control in there would compete with the labelled one.
  */
 export const InfoTip: FC<InfoTipProps> = ({ text, label }) => {
   const [open, setOpen] = useState(false);
@@ -40,21 +41,16 @@ export const InfoTip: FC<InfoTipProps> = ({ text, label }) => {
         aria-label={label}
         aria-expanded={open}
         aria-describedby={open ? tooltipId : undefined}
-        onClick={(e) => {
-          e.preventDefault();
-          setOpen((o) => !o);
-        }}
-        className="-m-1 inline-flex p-2"
+        onClick={() => setOpen((o) => !o)}
+        className="inline-flex h-11 w-11 items-center justify-center"
       >
         <span className="inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-label-secondary text-[10px] font-semibold text-label-secondary">
           i
         </span>
       </button>
-      {/* Inside a <label> (an option to choose), a click on the text must not choose the option. */}
       <span
         id={tooltipId}
         role="tooltip"
-        onClick={(e) => e.preventDefault()}
         className={`absolute left-1/2 top-full z-20 mt-1 w-64 -translate-x-1/2 rounded border border-border-primary bg-bg-primary p-2 text-sm font-normal text-label-primary shadow-lg ${
           open ? 'block' : 'hidden group-hover:block group-focus-within:block'
         }`}

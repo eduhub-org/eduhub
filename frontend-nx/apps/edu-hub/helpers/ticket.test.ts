@@ -5,6 +5,7 @@ import {
   isApplicationWithPayment,
   sellsTickets,
   parseEuroToCents,
+  problemKey,
   tierPriceSummary,
   toRulesTicket,
   TicketOptionRow,
@@ -139,5 +140,14 @@ describe('sellsTickets, canOrderForOthers and isApplicationWithPayment', () => {
     expect(sellsTickets(type)).toBe(sells);
     expect(canOrderForOthers(type)).toBe(forOthers);
     expect(isApplicationWithPayment(type)).toBe(application);
+  });
+});
+
+describe('problemKey', () => {
+  it.each([
+    ['noTier', 'no_tier'],
+    ['unconfirmedFreeTier', 'unconfirmed_free_tier'],
+  ] as const)('%s → %s', (code, key) => {
+    expect(problemKey(code)).toBe(key);
   });
 });

@@ -123,6 +123,15 @@ describe('TicketPurchaseForm', () => {
     expect(onTierChange).not.toHaveBeenCalled();
   });
 
+  it('keeps the explanation out of the label, and the price part of it', () => {
+    const { onTierChange } = renderForm();
+
+    expect(screen.getByRole('button', { name: 'More about Student' }).closest('label')).toBeNull();
+    const student = screen.getByRole('radio', { name: /Student.*€/ }) as HTMLInputElement;
+    fireEvent.click(student.labels?.[1] as HTMLElement);
+    expect(onTierChange).toHaveBeenCalledWith(student.value);
+  });
+
   it('offers a free tier as registration, not payment', () => {
     renderForm({ ticket: ticket([tier('1', { name: 'Free', price: 0 })]), tierId: '1', termsAccepted: true });
 

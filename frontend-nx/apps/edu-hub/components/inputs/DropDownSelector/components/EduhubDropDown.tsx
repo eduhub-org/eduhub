@@ -6,6 +6,7 @@ import { CreatableDropDown } from './CreatableDropDown';
 
 type EduhubDropDownProps = {
   label?: string;
+  ariaLabel?: string;
   placeholder?: string;
   localValue: string;
   localOptions: Option[];
@@ -25,6 +26,7 @@ type EduhubDropDownProps = {
 
 export const EduhubDropDown: React.FC<EduhubDropDownProps> = ({
   label,
+  ariaLabel,
   placeholder,
   localValue,
   localOptions,
@@ -87,6 +89,7 @@ export const EduhubDropDown: React.FC<EduhubDropDownProps> = ({
             />
           ) : (
             <select
+              aria-label={ariaLabel ?? label}
               onChange={handleChange}
               onBlur={onBlur}
               value={localValue}

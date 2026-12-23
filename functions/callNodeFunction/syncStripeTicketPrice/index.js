@@ -104,7 +104,8 @@ export default async function syncStripeTicketPrice(req, logger, { client: provi
       logger.warn('Stripe not configured; Ticket option prices are not synced');
       return { success: true, messageKey: 'STRIPE_NOT_CONFIGURED' };
     }
-    stripe = new Stripe(key);
+    // At most five calls in a row, each tried twice, stay within the trigger's 60 seconds.
+    stripe = new Stripe(key, { timeout: 5000, maxNetworkRetries: 1 });
   }
 
   if (op === 'DELETE') {

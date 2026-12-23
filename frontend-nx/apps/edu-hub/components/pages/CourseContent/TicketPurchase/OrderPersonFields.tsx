@@ -22,7 +22,7 @@ interface OrderPersonFieldsProps {
  * their name and email. Their tier (and add-ons, answers) follow below it in the buying page.
  */
 export const OrderPersonFields: FC<OrderPersonFieldsProps> = ({ label, person, askContact, onChange, onRemove }) => {
-  const t = useTranslations('ticketPurchase');
+  const t = useTranslations('course.TicketPurchase');
   return (
     <div className="mb-2">
       <div className="flex items-center justify-between gap-2">

@@ -9,6 +9,8 @@ export type Option = {
 export type DropDownSelectorProps = {
   variant: 'material' | 'eduhub';
   label?: string;
+  /** Accessible name of a plain `eduhub` select without a visible `label`. */
+  ariaLabel?: string;
   placeholder?: string;
   value: string;
   options: Option[];

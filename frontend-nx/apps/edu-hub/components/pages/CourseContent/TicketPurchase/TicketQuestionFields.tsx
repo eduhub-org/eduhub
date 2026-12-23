@@ -25,7 +25,7 @@ export const TicketQuestionFields: FC<TicketQuestionFieldsProps> = ({
   onAnswerChange,
   idPrefix = 'ticket-question',
 }) => {
-  const t = useTranslations('ticketPurchase');
+  const t = useTranslations('course.TicketPurchase');
   const disabled = !onAnswerChange;
   const change = (id: string, answer: unknown) => onAnswerChange?.(id, answer);
 

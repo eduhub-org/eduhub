@@ -12,6 +12,7 @@ import { gql } from '@apollo/client';
 const DropDownSelector: React.FC<DropDownSelectorProps> = ({
   variant,
   label,
+  ariaLabel,
   placeholder,
   value,
   options,
@@ -190,6 +191,7 @@ const DropDownSelector: React.FC<DropDownSelectorProps> = ({
       ) : (
         <EduhubDropDown
           label={label}
+          ariaLabel={ariaLabel}
           placeholder={placeholder}
           localValue={localValue}
           localOptions={localOptions}

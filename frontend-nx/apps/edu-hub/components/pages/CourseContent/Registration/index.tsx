@@ -74,7 +74,7 @@ export const Registration: FC<RegistrationProps> = ({
 }) => {
   const isLoggedIn = useIsLoggedIn();
   const tGuest = useTranslations('guest');
-  const tTicket = useTranslations('ticketPurchase');
+  const tTicket = useTranslations('course.TicketPurchase');
   const [isGuestModalOpen, setIsGuestModalOpen] = useState(false);
   const [isTicketOpen, setIsTicketOpen] = useState(false);
   const openTicket = useCallback(() => setIsTicketOpen(true), []);

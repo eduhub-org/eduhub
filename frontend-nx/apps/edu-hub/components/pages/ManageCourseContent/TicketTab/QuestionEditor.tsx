@@ -3,7 +3,9 @@ import { useTranslations } from 'next-intl';
 import { MdArrowDownward, MdArrowUpward, MdDelete } from 'react-icons/md';
 
 import AddButton from '../../../common/AddButton';
+import DropDownSelector from '../../../inputs/DropDownSelector';
 import { IconButton } from './IconButton';
+import { inputClasses } from './inputClasses';
 import { QuestionConfirmationDialog } from '../../../common/dialogs/QuestionConfirmationDialog';
 import { TicketOptionRow, TicketQuestionRow } from '../../../../helpers/ticket';
 import { TicketQuestionType_enum } from '../../../../__generated__/globalTypes';
@@ -45,9 +47,6 @@ export const QUESTION_TYPES = [
 
 const hasChoices = (type: string) => type === TicketQuestionType_enum.SINGLE || type === TicketQuestionType_enum.MULTI;
 
-const inputClasses =
-  'rounded border border-border-primary bg-transparent px-2 py-1 text-sm text-label-primary focus:border-brand focus:outline-none';
-
 interface QuestionEditorProps extends QuestionActions {
   questions: QuestionDraft[];
   /** The tiers and add-ons a question can be limited to. */
@@ -59,7 +58,7 @@ interface QuestionEditorProps extends QuestionActions {
  * "only with" certain tiers or add-ons. Presentational; saving is the caller's.
  */
 export const QuestionEditor: FC<QuestionEditorProps> = ({ questions, options, ...on }) => {
-  const t = useTranslations('manageCourse.ticket');
+  const t = useTranslations('manageCourse.TicketTab');
   const [removing, setRemoving] = useState<QuestionDraft | null>(null);
   return (
     <section className="space-y-3">
@@ -106,7 +105,7 @@ interface QuestionRowProps extends Omit<QuestionActions, 'onRemove'> {
 }
 
 const QuestionRow: FC<QuestionRowProps> = ({ question, number, count, options, ...on }) => {
-  const t = useTranslations('manageCourse.ticket');
+  const t = useTranslations('manageCourse.TicketTab');
   const onlyWith = Array.isArray(question.onlyWith) ? question.onlyWith.map(Number) : [];
   const toggleCondition = (id: number, checked: boolean) =>
     on.onSet(question.id, { onlyWith: checked ? [...onlyWith, id] : onlyWith.filter((x) => x !== id) });
@@ -127,18 +126,13 @@ const QuestionRow: FC<QuestionRowProps> = ({ question, number, count, options, .
           onChange={(e) => on.onChange(question.id, { label: e.target.value })}
           onBlur={() => on.onCommit(question.id)}
         />
-        <select
-          className={inputClasses}
-          aria-label={t('question_type_label', { number })}
+        <DropDownSelector
+          variant="eduhub"
+          ariaLabel={t('question_type_label', { number })}
           value={question.type}
-          onChange={(e) => on.onSet(question.id, { type: e.target.value })}
-        >
-          {QUESTION_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {t(`question_types.${type}`)}
-            </option>
-          ))}
-        </select>
+          options={QUESTION_TYPES.map((type) => ({ value: type, label: t(`question_types.${type}`) }))}
+          onValueUpdated={(type: string) => on.onSet(question.id, { type })}
+        />
         <div className="flex items-center gap-1">
           <IconButton label={t('move_question_up', { number })} disabled={number === 1} onClick={() => on.onMove(question.id, -1)}>
             <MdArrowUpward />

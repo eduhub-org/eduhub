@@ -15,7 +15,7 @@ import { TicketOrder, TicketOrderVariables } from '../../../../queries/__generat
  */
 export const TicketReturnLink: FC = () => {
   const router = useRouter();
-  const t = useTranslations('ticketPurchase');
+  const t = useTranslations('course.TicketPurchase');
   const isLoggedIn = useIsLoggedIn();
   const orderId = Number.parseInt(String(router.query.order ?? ''), 10);
   const { data } = useRoleQuery<TicketOrder, TicketOrderVariables>(TICKET_ORDER, {
