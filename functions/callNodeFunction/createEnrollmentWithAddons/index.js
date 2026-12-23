@@ -10,6 +10,7 @@ const GET_COURSE_REGISTRATION_TYPE = `
   query GetCourseRegistrationType($courseId: Int!) {
     Course_by_pk(id: $courseId) {
       registrationType
+      sellsTickets
     }
   }
 `;
@@ -428,10 +429,10 @@ export default async function createEnrollmentWithAddons(req, logger, { client: 
 
     // This action writes with the admin secret, so the guard trigger does not see it.
     const { Course_by_pk: course } = await client.request(GET_COURSE_REGISTRATION_TYPE, { courseId });
-    if (course?.registrationType === APPLICATION_WITH_PAYMENT) {
+    if (course?.sellsTickets || course?.registrationType === APPLICATION_WITH_PAYMENT) {
       return {
         success: false,
-        error: 'Applying to this course needs a Ticket',
+        error: 'This course is joined by buying a Ticket',
         messageKey: 'TICKET_REQUIRED',
         enrollmentId: null,
         selectedAddons: []

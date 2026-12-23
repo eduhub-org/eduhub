@@ -76,6 +76,9 @@ function createClient({
   taken = {},
   upsertedRows = 1,
   openTicketCheckouts = 0,
+  // The buyer's own open checkouts, and how many course places all open checkouts hold at the recount.
+  ownCheckouts = [],
+  recountedCheckouts = 1,
   usersByEmail = {},
   peopleEnrollments = [],
   recentOthers = 0,
@@ -108,6 +111,7 @@ function createClient({
         return {
           Course_by_pk: courseRow && { ...courseRow, openTicketCheckouts: { aggregate: { count: openTicketCheckouts } } },
           User_by_pk: { email: 'buyer@example.org', firstName: 'Bea', lastName: 'Buyer' },
+          ownCheckouts,
         };
       case 'InsertTicketOrder':
         return { insert_Order_one: { id: ORDER_ID } };
@@ -118,6 +122,8 @@ function createClient({
             returning: upsertedRows ? [{ id: ENROLLMENT_ID }] : [],
           },
         };
+      case 'CountTakenCoursePlaces':
+        return { Course_by_pk: { ...courseRow, openTicketCheckouts: { aggregate: { count: recountedCheckouts } } } };
       case 'CountTakenTicketPlaces':
         return {
           TicketOption: variables.optionIds.map((id) => ({
@@ -493,6 +499,92 @@ describe('buyTicket: trying again', () => {
 
     expect(result).toMatchObject({ success: false, messageKey: 'CHECKOUT_CREATION_ERROR' });
     expect(variablesOf(client, 'SetTicketOrderStatus')).toEqual([{ id: ORDER_ID, status: 'FAILED' }]);
+  });
+});
+
+describe("buyTicket: the last place of the course", () => {
+  const lastPlace = { maxParticipants: 3, activeParticipantCount: 2 };
+
+  it('sells it', async () => {
+    const client = createClient({ courseRow: course(lastPlace) });
+
+    expect(await buy({}, { client })).toMatchObject({ success: true });
+    expect(operations(client).indexOf('CountTakenCoursePlaces')).toBeGreaterThan(operations(client).indexOf('UpsertTicketEnrollment'));
+  });
+
+  it('releases its own Order when a concurrent checkout took it, before Stripe is asked', async () => {
+    const client = createClient({ courseRow: course(lastPlace), recountedCheckouts: 2 });
+    const stripe = createStripe();
+
+    expect(await buy({}, { client, stripe })).toMatchObject({ success: false, messageKey: 'COURSE_FULL' });
+    expect(variablesOf(client, 'SetTicketOrderStatus')).toEqual([{ id: ORDER_ID, status: 'FAILED' }]);
+    expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  const heldByBuyer = {
+    ownCheckouts: [{ heldOptionIds: [1], CourseEnrollments_aggregate: { aggregate: { count: 1 } } }],
+    openTicketCheckouts: 1,
+  };
+  const unpaid = { id: ENROLLMENT_ID, status: 'APPLIED', Order: { id: 3, status: 'OPEN', stripeCheckoutSessionId: 'cs_old' } };
+
+  it('is not taken by the unpaid checkout of the buyer who tries again', async () => {
+    const Ticket = { id: 5, maxPerOrder: 10, TicketOptions: [tier(1, { capacity: 1, inCheckoutCount: 1 })] };
+    const client = createClient({ courseRow: course({ ...lastPlace, Ticket, CourseEnrollments: [unpaid] }), ...heldByBuyer });
+    const stripe = createStripe();
+
+    expect(await buy({}, { client, stripe })).toMatchObject({ success: true });
+    expect(stripe.checkout.sessions.expire).toHaveBeenCalledWith('cs_old');
+  });
+
+  it('keeps the earlier checkout when there are too few places for more people', async () => {
+    const client = createClient({ courseRow: course({ ...lastPlace, CourseEnrollments: [unpaid] }), ...heldByBuyer });
+    const stripe = createStripe();
+    const order = {
+      buyerAttends: true,
+      people: [{ tierId: '1' }, { tierId: '1', name: 'Ada Lovelace', email: 'ada@example.org' }],
+    };
+
+    expect(await buy({ order }, { client, stripe })).toMatchObject({ success: false, messageKey: 'COURSE_FULL' });
+    expect(stripe.checkout.sessions.expire).not.toHaveBeenCalled();
+  });
+});
+
+describe('buyTicket: someone invited from the waitlist', () => {
+  const invitedCourse = (fields = {}, enrollment = {}) =>
+    course({
+      maxParticipants: 3,
+      activeParticipantCount: 3,
+      applicationEnd: '2026-12-01',
+      CourseEnrollments: [{ id: ENROLLMENT_ID, status: 'INVITED', invitationExpirationDate: '2026-12-20', Order: null, ...enrollment }],
+      ...fields,
+    });
+
+  it('buys the Ticket for the place they hold, on a full course and after the deadline', async () => {
+    const client = createClient({ courseRow: invitedCourse() });
+    const stripe = createStripe();
+
+    expect(await buy({}, { client, stripe })).toMatchObject({ success: true });
+    const [upsert] = variablesOf(client, 'UpsertTicketEnrollment');
+    // Still invited, so an unpaid checkout costs them neither the place nor the invitation.
+    expect(upsert.updateColumns).not.toContain('status');
+    expect(upsert.replaceable).toMatchObject({ status: { _eq: 'INVITED' } });
+    expect(stripe.checkout.sessions.create.mock.calls[0][0].line_items[0].price_data.unit_amount).toBe(4900);
+  });
+
+  it('is refused once the invitation has expired', async () => {
+    const client = createClient({ courseRow: invitedCourse({}, { invitationExpirationDate: '2026-12-18' }) });
+
+    expect(await buy({}, { client })).toMatchObject({ success: false, messageKey: 'INVITATION_EXPIRED' });
+  });
+
+  it('brings nobody else into a full course', async () => {
+    const client = createClient({ courseRow: invitedCourse({ applicationEnd: '2027-01-31' }) });
+    const order = {
+      buyerAttends: true,
+      people: [{ tierId: '1' }, { tierId: '1', name: 'Ada Lovelace', email: 'ada@example.org' }],
+    };
+
+    expect(await buy({ order }, { client })).toMatchObject({ success: false, messageKey: 'COURSE_FULL' });
   });
 });
 

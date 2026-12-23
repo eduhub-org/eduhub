@@ -215,6 +215,15 @@ describe.each(DELETIONS)('paid applications when %s (#2367)', (_label, userStatu
     expect(database.mails).toEqual([]);
   });
 
+  it("clears the person's answers to the Ticket's questions", async () => {
+    const database = databaseOf([ticket(1)]);
+
+    await erase(database);
+
+    const documents = database.client.request.mock.calls.map(([document]) => document);
+    expect(documents.some((document) => /ticketAnswers: \{\}/.test(document))).toBe(true);
+  });
+
   it('refunds a direct debit only when the money arrives, after the data is gone', async () => {
     const application = ticket(1, { invoice: 'ISSUED' });
     const database = databaseOf([application]);

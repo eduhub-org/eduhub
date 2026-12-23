@@ -676,7 +676,8 @@
       "placeholder_motivation_letter": "Meine Motivation ...",
       "retry_payment": "Zahlung erneut versuchen",
       "continue_application": "Bewerbung fortsetzen",
-      "pay_now": "Jetzt bezahlen"
+      "pay_now": "Jetzt bezahlen",
+      "choose_ticket": "Ticket wählen"
     },
     "status": {
       "applied": "Deine Bewerbung ist in der Prüfung",
@@ -689,6 +690,7 @@
       "cancelled": "Du hast deine Anmeldung storniert",
       "invited": "Du wurdest eingeladen und musst deine Teilnahme bestätigen",
       "invited_payment": "Du bist eingeladen – bitte bezahle bis zum {date}, um deinen Platz zu sichern.",
+      "invited_ticket": "Du bist eingeladen – bitte wähle bis zum {date} dein Ticket, um deinen Platz zu sichern.",
       "invitation_expired": "Deine Einladung ist abgelaufen",
       "payment_pending": "Deine Zahlung wurde noch nicht abgeschlossen. Du kannst deine Auswahl überprüfen und es erneut versuchen.",
       "payment_failed": "Deine Zahlung konnte nicht verarbeitet werden. Du kannst deine Auswahl überprüfen und es erneut versuchen.",
@@ -4731,6 +4733,7 @@
       "NOT_ON_SALE": "Für dieses Angebot gibt es keine Tickets zu kaufen.",
       "TICKET_NOT_READY": "Die Tickets für dieses Angebot sind noch nicht im Verkauf.",
       "REGISTRATION_CLOSED": "Der Anmeldezeitraum ist vorbei.",
+      "INVITATION_EXPIRED": "Deine Einladung ist abgelaufen.",
       "COURSE_FULL": "Alle Plätze sind vergeben.",
       "TERMS_NOT_ACCEPTED": "Akzeptiere zuerst die AGB.",
       "ALREADY_ENROLLED": "Du bist schon angemeldet.",

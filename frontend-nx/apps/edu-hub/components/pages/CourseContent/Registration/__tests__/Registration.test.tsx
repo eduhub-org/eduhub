@@ -36,10 +36,11 @@ jest.mock('../WithdrawApplicationButton', () => ({
   WithdrawApplicationButton: ({ refund }: { refund: number }) => <span>withdraw and refund {refund}</span>,
 }));
 jest.mock('../RegistrationStatus', () => ({
-  RegistrationStatus: ({ onRetryPayment }: { onRetryPayment?: () => void }) => (
+  RegistrationStatus: ({ onRetryPayment, onPayInvitation }: { onRetryPayment?: () => void; onPayInvitation?: () => void }) => (
     <div>
       status
       {onRetryPayment && <button onClick={onRetryPayment}>retry payment</button>}
+      {onPayInvitation && <button onClick={onPayInvitation}>accept invitation</button>}
     </div>
   ),
 }));
@@ -210,5 +211,28 @@ describe('Registration on other courses', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'registration.register_with_payment' }));
     expect(screen.getByText('buying page')).toBeInTheDocument();
+  });
+});
+
+describe('Registration of someone invited from the waitlist', () => {
+  const invited = enrollment('INVITED', { invitationExpirationDate: new Date('2099-01-31') });
+
+  it.each(['DIRECT_CONFIRMATION', 'DIRECT_WITH_INPUT_AND_PAYMENT'])('buys the Ticket when the course has one (%s)', (registrationType) => {
+    mockIsLoggedIn = true;
+    render(<Registration course={course({ registrationType })} courseEnrollment={invited} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'accept invitation' }));
+    expect(screen.getByText('buying page')).toBeInTheDocument();
+    expect(mockHandler.retryPayment).not.toHaveBeenCalled();
+  });
+
+  it('pays the base price when the course has no Ticket', () => {
+    mockIsLoggedIn = true;
+    render(
+      <Registration course={course({ registrationType: 'DIRECT_WITH_INPUT_AND_PAYMENT', Ticket: null })} courseEnrollment={invited} />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'accept invitation' }));
+    expect(mockHandler.retryPayment).toHaveBeenCalledWith(9);
   });
 });

@@ -7835,6 +7835,7 @@ export interface Course_bool_exp {
   registrationType?: CourseRegistrationType_enum_comparison_exp | null;
   requiredEcts?: numeric_comparison_exp | null;
   requiredEventCount?: Int_comparison_exp | null;
+  sellsTickets?: Boolean_comparison_exp | null;
   sessionReminderLeadHours?: Int_comparison_exp | null;
   showAvailablePlaces?: Boolean_comparison_exp | null;
   sourceSessionId?: Int_comparison_exp | null;
@@ -8096,6 +8097,7 @@ export interface Course_order_by {
   registrationType?: order_by | null;
   requiredEcts?: order_by | null;
   requiredEventCount?: order_by | null;
+  sellsTickets?: order_by | null;
   sessionReminderLeadHours?: order_by | null;
   showAvailablePlaces?: order_by | null;
   sourceSessionId?: order_by | null;
@@ -11257,6 +11259,7 @@ export interface Order_bool_exp {
   courseId?: Int_comparison_exp | null;
   created_at?: timestamptz_comparison_exp | null;
   expiresAt?: timestamptz_comparison_exp | null;
+  heldOptionIds?: jsonb_comparison_exp | null;
   id?: Int_comparison_exp | null;
   returnUrl?: String_comparison_exp | null;
   status?: OrderStatus_enum_comparison_exp | null;
@@ -11318,6 +11321,7 @@ export interface Order_order_by {
   courseId?: order_by | null;
   created_at?: order_by | null;
   expiresAt?: order_by | null;
+  heldOptionIds?: order_by | null;
   id?: order_by | null;
   returnUrl?: order_by | null;
   status?: order_by | null;

@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ticketFromRow } from './index.js';
+import { ticketFromRow, withoutCheckouts } from './index.js';
 
 const row = (id, fields = {}) => ({
   id,
@@ -90,5 +90,16 @@ describe('ticketFromRow: questions', () => {
   it('ignores choices that are not text', () => {
     const ticket = ticketFromRow({ maxPerOrder: 10, TicketOptions: [], TicketQuestions: [question(1, { choices: ['a', 3, null] })] });
     assert.deepEqual(ticket.questions[0].options, ['a']);
+  });
+});
+
+describe('withoutCheckouts', () => {
+  it("frees one place per entry, never below what others hold", () => {
+    const ticket = ticketFromRow({
+      maxPerOrder: 10,
+      TicketOptions: [row(1, { inCheckoutCount: 3, soldCount: 1 }), row(2, { inCheckoutCount: 1 }), row(3, { kind: 'ADDON', inCheckoutCount: 1 })],
+    });
+    const freed = withoutCheckouts(ticket, [1, 1, 3, 3]);
+    assert.deepEqual([...freed.tiers, ...freed.addons].map((o) => [o.id, o.sold, o.inCheckout]), [['1', 1, 1], ['2', 0, 1], ['3', 0, 0]]);
   });
 });

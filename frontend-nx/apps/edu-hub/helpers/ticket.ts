@@ -63,6 +63,19 @@ export const sellsTickets = (registrationType: string | null | undefined): boole
   !!registrationType?.startsWith('DIRECT') || isApplicationWithPayment(registrationType);
 
 /**
+ * Whether people join this course by buying its Ticket: it sells Tickets and has a tier to choose.
+ * The server decides by `course_sells_tickets`, where a hidden tier counts too.
+ */
+export const joinsByTicket = (course: {
+  registrationType: string | null;
+  externalRegistrationLink: string | null;
+  Ticket: { TicketOptions: ReadonlyArray<unknown> } | null;
+}): boolean =>
+  sellsTickets(course.registrationType) &&
+  !course.externalRegistrationLink &&
+  (course.Ticket?.TicketOptions.length ?? 0) > 0;
+
+/**
  * Whether one order may hold Tickets for other people: only on courses without selection, as
  * everyone applies for themselves (ADR 0015).
  */

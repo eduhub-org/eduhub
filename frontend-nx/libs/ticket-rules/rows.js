@@ -100,3 +100,21 @@ export function ticketFromRow(ticket) {
     maxPerOrder: ticket?.maxPerOrder ?? DEFAULT_MAX_PER_ORDER,
   };
 }
+
+/**
+ * The Ticket without the places some open checkouts hold: a buyer who tries again gives up their
+ * own earlier checkouts, so those must not count as taken by others.
+ * @param {import('./index.js').Ticket} ticket
+ * @param {ReadonlyArray<number | string>} heldOptionIds one entry per place (`Order.heldOptionIds`)
+ * @returns {import('./index.js').Ticket}
+ */
+export function withoutCheckouts(ticket, heldOptionIds) {
+  if (heldOptionIds.length === 0) return ticket;
+  const held = heldOptionIds.map(String);
+  /** @param {import('./index.js').Option} option */
+  const release = (option) => ({
+    ...option,
+    inCheckout: Math.max(0, option.inCheckout - held.filter((id) => id === option.id).length),
+  });
+  return { ...ticket, tiers: ticket.tiers.map(release), addons: ticket.addons.map(release) };
+}

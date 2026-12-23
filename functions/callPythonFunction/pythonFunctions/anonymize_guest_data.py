@@ -163,6 +163,9 @@ mutation AnonymizeGuest($userId: uuid!, $email: String!, $anonName: String!) {
     ) {
         id
     }
+    update_CourseEnrollment(where: {userId: {_eq: $userId}}, _set: {ticketAnswers: {}}) {
+        affected_rows
+    }
 }
 """
 

@@ -17,6 +17,7 @@ On the last day you get a reminder email. If you do not accept the invitation by
 
 - **Free course:** open the course page. Check your details (for example occupation and organization) and click **Confirm participation**.
 - **Paid course:** you accept the invitation by paying. Click **Pay now** on the course page and pay before the deadline shown there.
+- **Course with a Ticket:** click **Choose your ticket** on the course page, choose your ticket type and finish the order before the deadline shown there. Your place stays held until then, also if you leave the payment unfinished.
 
 Once you have accepted, your registration is confirmed and you get a confirmation email.
 
@@ -30,7 +31,7 @@ When a course is full you can join its **waitlist**. People on the waitlist are 
 
 - When a place becomes free, it goes to the waitlist first. New people can only register directly again once there are more free places than people waiting.
 - Moving someone up from the waitlist is always a decision of the Organizers; it does not happen automatically.
-- When you are moved up, you either get your place straight away (on a free course with direct registration) or you get an [invitation](#invitations) that you have to accept by its deadline.
+- When you are moved up, you either get your place straight away (on a free course with direct registration and without a Ticket) or you get an [invitation](#invitations) that you have to accept by its deadline.
 - EduHub does not show your position on the waitlist.
 
 ## Cancelling your registration

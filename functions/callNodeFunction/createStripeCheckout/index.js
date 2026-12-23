@@ -20,6 +20,7 @@ const GET_COURSE_AND_ADDONS = `
       id
       title
       registrationType
+      sellsTickets
       basePrice
       currency
       stripeProductId
@@ -175,11 +176,11 @@ export default async function createStripeCheckout(req, logger, { client: provid
       };
     }
 
-    // Its price is the Ticket's, never the base price.
-    if (course.registrationType === APPLICATION_WITH_PAYMENT) {
+    // Its price is the Ticket's, never the base price. An invitation is accepted through buyTicket too.
+    if (course.sellsTickets || course.registrationType === APPLICATION_WITH_PAYMENT) {
       return {
         success: false,
-        error: 'Applying to this course needs a Ticket',
+        error: 'This course is joined by buying a Ticket',
         messageKey: 'TICKET_REQUIRED'
       };
     }

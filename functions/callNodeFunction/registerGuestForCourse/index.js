@@ -46,6 +46,7 @@ const GET_COURSE = gql`
       published
       guestRegistrationEnabled
       registrationType
+      sellsTickets
       applicationEnd
       maxParticipants
       activeParticipantCount
@@ -199,7 +200,7 @@ const GENERIC_SUCCESS = {
   messageKey: 'GUEST_REGISTRATION_CONFIRMATION_SENT',
 };
 
-export default async function registerGuestForCourse(req, logger) {
+export default async function registerGuestForCourse(req, logger, { client: providedClient } = {}) {
   logger.info('########## Register Guest For Course ##########');
 
   try {
@@ -239,7 +240,7 @@ export default async function registerGuestForCourse(req, logger) {
       return { success: false, messageKey: 'TERMS_NOT_ACCEPTED' };
     }
 
-    const client = createHasuraClient();
+    const client = providedClient ?? createHasuraClient();
 
     const courseData = await client.request(GET_COURSE, { courseId, now: new Date().toISOString() });
     const course = courseData?.Course_by_pk;
@@ -256,6 +257,11 @@ export default async function registerGuestForCourse(req, logger) {
       return { success: false, messageKey: 'GUEST_REGISTRATION_NOT_ENABLED' };
     }
     if (!GUEST_ALLOWED_REGISTRATION_TYPES.has(course.registrationType)) {
+      return { success: false, messageKey: 'GUEST_REGISTRATION_NOT_ENABLED' };
+    }
+    // A course with a Ticket is joined by buying it, whatever the registration type says about
+    // payment: a guest registration would be a free place past its prices and questions.
+    if (course.sellsTickets) {
       return { success: false, messageKey: 'GUEST_REGISTRATION_NOT_ENABLED' };
     }
     // The page hides the guest link once the deadline passes, but that check

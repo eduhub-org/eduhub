@@ -139,6 +139,14 @@ array_relationships:
           name: CourseAddonMapping
           schema: public
 computed_fields:
+  # Whether people get in only by buying the Ticket (ADR 0015). For the functions: no role reads it.
+  - name: sellsTickets
+    definition:
+      function:
+        name: course_sells_tickets
+        schema: public
+      table_argument: course_row
+    comment: Whether people get into this course only by buying its Ticket
   - name: activeParticipantCount
     definition:
       function:

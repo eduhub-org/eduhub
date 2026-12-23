@@ -9,6 +9,8 @@ import { saveTicketChoice } from '../ticketChoice';
 let mockRegistrationType = 'APPROVAL_WITH_INPUT_AND_PAYMENT';
 let mockCourseFields: Record<string, unknown> = {};
 let mockLoggedIn = true;
+let mockOption: Record<string, unknown> = {};
+let mockOwnOrders: unknown[] = [];
 const mockBuy = jest.fn();
 
 jest.mock('next-auth/react', () => ({ signIn: jest.fn() }));
@@ -24,22 +26,34 @@ jest.mock('next-intl', () => ({
 jest.mock('../../../../../hooks/authentication', () => ({ useIsLoggedIn: () => mockLoggedIn }));
 jest.mock('../../../../../hooks/authedMutation', () => ({ useRoleMutation: () => [mockBuy, { loading: false }] }));
 jest.mock('../../../../../hooks/authedQuery', () => {
-  const Ticket = [
+  const ticket = () => [
     {
       id: 5,
       maxPerOrder: 10,
       TicketOptions: [
-        { id: 1, kind: 'TIER', name: 'Regular', description: '', price: 4900, capacity: null, vat: 'org', hidden: false, onlyWith: [], sortOrder: 0, soldCount: 0, inCheckoutCount: 0 },
+        { id: 1, kind: 'TIER', name: 'Regular', description: '', price: 4900, capacity: null, vat: 'org', hidden: false, onlyWith: [], sortOrder: 0, soldCount: 0, inCheckoutCount: 0, ...mockOption },
       ],
       TicketQuestions: [],
     },
   ];
+  // The same object on every render, as Apollo gives it.
+  let Ticket: unknown;
+  let ticketOf: unknown;
   return {
-    useRoleQuery: () => ({
-      data: { Course_by_pk: { id: 42, title: 'Coding', registrationType: mockRegistrationType, ...mockCourseFields }, Ticket },
-      loading: false,
-      refetch: jest.fn(),
-    }),
+    useRoleQuery: (document: { definitions: { name: { value: string } }[] }) => {
+      if (document.definitions[0].name.value === 'OwnTicketCheckouts') {
+        return { data: { Order: mockOwnOrders }, loading: false, refetch: jest.fn() };
+      }
+      if (ticketOf !== mockOption) {
+        ticketOf = mockOption;
+        Ticket = ticket();
+      }
+      return {
+        data: { Course_by_pk: { id: 42, title: 'Coding', registrationType: mockRegistrationType, ...mockCourseFields }, Ticket },
+        loading: false,
+        refetch: jest.fn(),
+      };
+    },
   };
 });
 
@@ -49,6 +63,8 @@ beforeEach(() => {
   window.sessionStorage.clear();
   mockRegistrationType = 'APPROVAL_WITH_INPUT_AND_PAYMENT';
   mockCourseFields = {};
+  mockOption = {};
+  mockOwnOrders = [];
   mockBuy.mockReset().mockResolvedValue({ data: { buyTicket: { success: false, messageKey: 'ALREADY_APPLIED' } } });
 });
 
@@ -107,5 +123,28 @@ describe('TicketPurchase on a course with application and payment (#2361)', () =
 
     expect(screen.getByText('buyer_attends')).toBeInTheDocument();
     expect(screen.queryByText('refund_promise')).not.toBeInTheDocument();
+  });
+});
+
+describe('TicketPurchase after leaving the checkout unpaid', () => {
+  const inAnHour = () => new Date(Date.now() + 3600_000).toISOString();
+
+  beforeEach(() => {
+    mockLoggedIn = true;
+    mockRegistrationType = 'DIRECT_CONFIRMATION_AND_PAYMENT';
+    mockOption = { capacity: 1, inCheckoutCount: 1 };
+  });
+
+  it("offers the last place again when the buyer's own open checkout holds it", () => {
+    mockOwnOrders = [{ id: 3, expiresAt: inAnHour(), heldOptionIds: [1] }];
+    render(<TicketPurchase courseId={42} />);
+
+    expect(screen.getByRole('radio')).toBeEnabled();
+  });
+
+  it('leaves it taken when someone else holds it', () => {
+    render(<TicketPurchase courseId={42} />);
+
+    expect(screen.getByRole('radio')).toBeDisabled();
   });
 });

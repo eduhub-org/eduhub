@@ -428,4 +428,4 @@ export const buyerOnlyOrder = (tierId, addonIds = [], answers = {}) => ({
  */
 export const orderTotal = (ticket, order) => lineItems(ticket, order, 0).reduce((sum, i) => sum + i.price, 0);
 
-export { ticketFromRow, DEFAULT_MAX_PER_ORDER } from './rows.js';
+export { ticketFromRow, withoutCheckouts, DEFAULT_MAX_PER_ORDER } from './rows.js';

@@ -80,7 +80,7 @@ The people you bought paid Tickets for can't cancel them themselves; they ask th
 
 If a direct debit for the order bounces, every registration in it is cancelled, and each person gets an email that the payment failed.
 
-Once the payment is completed your place is confirmed. You get a confirmation email with your ticket type's price, any extras and the total, and your invoice comes by email. With a direct debit your place is confirmed and the confirmation sent straight away, and the invoice is marked paid once the money has been collected. If there was nothing to pay, the confirmation names no amount. Until you have finished the checkout you get no email. No place is held for you while you choose: only after **Continue to payment** is it kept for you, for about 30 minutes. If you cancel the payment or don't finish it in time, the place goes back on sale and you can buy again from the course page.
+Once the payment is completed your place is confirmed. You get a confirmation email with your ticket type's price, any extras and the total, and your invoice comes by email. With a direct debit your place is confirmed and the confirmation sent straight away, and the invoice is marked paid once the money has been collected. If there was nothing to pay, the confirmation names no amount. Until you have finished the checkout you get no email. No place is held for you while you choose: only after **Continue to payment** is it kept for you, for about 30 minutes. If you cancel the payment or don't finish it in time, the place goes back on sale after that time. You can buy again from the course page at once: the places of your own unfinished order don't count against you. If your registration is cancelled while you are still paying, you get the amount back automatically.
 
 ## When the course is full
 
@@ -92,4 +92,4 @@ Some events let you register without an EduHub account. You then see **Register 
 
 You are only registered once you click the link in the confirmation email. The link is valid for 24 hours, at most until the event starts. Every email you receive contains a link where you can cancel your registration or delete your data.
 
-Registering without an account is only possible for free events with direct registration, before the deadline and while places are free. You can't join a waitlist this way.
+Registering without an account is only possible for free events with direct registration and without a Ticket, before the deadline and while places are free. You can't join a waitlist this way.

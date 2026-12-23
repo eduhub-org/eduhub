@@ -17,6 +17,7 @@ Am letzten Tag bekommst Du eine Erinnerung per E-Mail. Nimmst Du die Einladung b
 
 - **Kostenloser Kurs:** Öffne die Kursseite. Prüfe Deine Angaben (zum Beispiel Beruf und Organisation) und klicke auf **Teilnahme bestätigen**.
 - **Kostenpflichtiger Kurs:** Du nimmst die Einladung an, indem Du bezahlst. Klicke auf der Kursseite auf **Jetzt bezahlen** und bezahle vor der dort angegebenen Frist.
+- **Kurs mit Ticket:** Klicke auf der Kursseite auf **Ticket wählen**, wähle Deine Ticketart und schließe die Bestellung vor der dort angegebenen Frist ab. Bis dahin bleibt Dein Platz für Dich reserviert, auch wenn Du die Zahlung nicht abschließt.
 
 Sobald Du angenommen hast, ist Deine Anmeldung bestätigt, und Du bekommst eine Bestätigungs-E-Mail.
 
@@ -30,7 +31,7 @@ Ist ein Kurs voll, kannst Du Dich auf seine **Warteliste** setzen. Die Wartelist
 
 - Wird ein Platz frei, geht er zuerst an die Warteliste. Neue Personen können sich erst wieder direkt anmelden, wenn mehr Plätze frei sind, als Personen warten.
 - Ob jemand von der Warteliste nachrückt, entscheiden immer die Organisator:innen; es passiert nicht automatisch.
-- Rückst Du nach, bekommst Du entweder sofort Deinen Platz (bei einem kostenlosen Kurs mit direkter Registrierung) oder eine [Einladung](#einladungen), die Du bis zu ihrer Frist annehmen musst.
+- Rückst Du nach, bekommst Du entweder sofort Deinen Platz (bei einem kostenlosen Kurs mit direkter Registrierung und ohne Ticket) oder eine [Einladung](#einladungen), die Du bis zu ihrer Frist annehmen musst.
 - EduHub zeigt Dir Deinen Platz auf der Warteliste nicht an.
 
 ## Deine Anmeldung stornieren

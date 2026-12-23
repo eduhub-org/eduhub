@@ -676,7 +676,8 @@
       "placeholder_motivation_letter": "My motivation ...",
       "retry_payment": "Retry Payment",
       "continue_application": "Continue application",
-      "pay_now": "Pay now"
+      "pay_now": "Pay now",
+      "choose_ticket": "Choose your ticket"
     },
     "status": {
       "applied": "Your application is under review",
@@ -689,6 +690,7 @@
       "cancelled": "You cancelled your registration",
       "invited": "You have been invited and need to confirm your participation",
       "invited_payment": "You are invited – please pay by {date} to secure your spot.",
+      "invited_ticket": "You are invited – please choose your ticket by {date} to secure your spot.",
       "invitation_expired": "Your invitation has expired",
       "payment_pending": "Your payment has not been completed yet. You can review your selections and try again.",
       "payment_failed": "Your payment could not be processed. You can review your selections and try again.",
@@ -4746,6 +4748,7 @@
       "NOT_ON_SALE": "Tickets for this offering are not on sale.",
       "TICKET_NOT_READY": "Tickets for this offering are not on sale yet.",
       "REGISTRATION_CLOSED": "The registration period has ended.",
+      "INVITATION_EXPIRED": "Your invitation has expired.",
       "COURSE_FULL": "All places are taken.",
       "TERMS_NOT_ACCEPTED": "Accept the terms and conditions first.",
       "ALREADY_ENROLLED": "You are already registered.",

@@ -1,7 +1,7 @@
 import Stripe from 'stripe';
 import { gql } from 'graphql-request';
 
-import { buyerOnlyOrder, lineItems, orderProblems, publishProblems, ticketFromRow, tidy } from '../ticketRules/index.js';
+import { buyerOnlyOrder, lineItems, orderProblems, publishProblems, ticketFromRow, tidy, withoutCheckouts } from '../ticketRules/index.js';
 import {
   buildCoursePaymentDescription,
   buildCourseSource,
@@ -11,7 +11,7 @@ import {
   getOrCreateCustomer,
   getOrCreateTaxRate,
 } from '../lib/stripeTax.js';
-import { MIN_SESSION_MS, placesOpenForRegistration } from '../lib/checkoutAccess.js';
+import { checkoutAccess, MIN_SESSION_MS, placesOpenForRegistration } from '../lib/checkoutAccess.js';
 import {
   classifyGuestThrottle,
   escapeLikePattern,
@@ -44,10 +44,16 @@ import * as config from '../lib/config.js';
  * with the admin secret, so authorization lives here.
  *
  * An open Order holds its places until its checkout ends (Order.expiresAt). Two buyers racing for
- * the last place of a tier or add-on both create their Order and its rows, then recount every place
- * taken, their own included, and release their Order if the option is over capacity. Whoever
- * recounts later always sees the other's rows, so a place is never sold twice; in a close race both
- * may be refused, and the place is free again at once.
+ * the last place of the course, a tier or an add-on both create their Order and its rows, then
+ * recount every place taken, their own included, and release their Order if there are too many.
+ * Whoever recounts later always sees the other's rows, so a place is never sold twice; in a close
+ * race both may be refused, and the place is free again at once.
+ *
+ * A buyer who tries again gives up their own open checkouts, so the first check leaves out the
+ * places those hold; the recount counts whatever is still open then.
+ *
+ * Someone invited from the waitlist accepts by buying: their place is held already, so neither a
+ * full course nor the deadline refuses them, and they stay INVITED until the Ticket is paid.
  *
  * The answers to the Ticket Questions (#2336) are checked by the same rules: a required one missing
  * refuses the Order. Only answers to the questions the buyer is asked are stored, on the enrollment.
@@ -80,9 +86,14 @@ const GET_TICKET_PURCHASE = gql`
       maxParticipants
       activeParticipantCount
       waitlistCount
-      # Places held by open Ticket checkouts: not in activeParticipantCount until they are paid.
+      # Places held by open Ticket checkouts: not in activeParticipantCount until they are paid. An
+      # INVITED one is in there; EXPIRED is an invitation that ran out while it was being paid.
       openTicketCheckouts: CourseEnrollments_aggregate(
-        where: { isTest: { _eq: false }, Order: { status: { _eq: OPEN }, expiresAt: { _gt: $now } } }
+        where: {
+          isTest: { _eq: false }
+          status: { _in: [APPLIED, EXPIRED] }
+          Order: { status: { _eq: OPEN }, expiresAt: { _gt: $now } }
+        }
       ) {
         aggregate {
           count
@@ -134,10 +145,22 @@ const GET_TICKET_PURCHASE = gql`
       CourseEnrollments(where: { userId: { _eq: $userId }, isTest: { _eq: false } }) {
         id
         status
+        invitationExpirationDate
         Order {
           id
           status
           stripeCheckoutSessionId
+        }
+      }
+    }
+    # The buyer's own open checkouts, and the places they hold.
+    ownCheckouts: Order(
+      where: { userId: { _eq: $userId }, courseId: { _eq: $courseId }, status: { _eq: OPEN }, expiresAt: { _gt: $now } }
+    ) {
+      heldOptionIds
+      CourseEnrollments_aggregate(where: { isTest: { _eq: false }, status: { _in: [APPLIED, EXPIRED] } }) {
+        aggregate {
+          count
         }
       }
     }
@@ -210,7 +233,8 @@ const INSERT_TICKET_ORDER = gql`
 
 // A new enrollment, or the buyer's earlier one that never got a place (APPLIED from an abandoned
 // checkout, or CANCELLED): the `where` keeps every other row - above all a paid one, which on a
-// course with application is APPLIED too - untouched, and then nothing is returned.
+// course with application is APPLIED too - untouched, and then nothing is returned. An invited buyer's
+// row (`invited`) is replaced only while it is INVITED, and keeps that status and so its place.
 const UPSERT_TICKET_ENROLLMENT = gql`
   mutation UpsertTicketEnrollment(
     $userId: uuid!
@@ -221,6 +245,8 @@ const UPSERT_TICKET_ENROLLMENT = gql`
     $vatRateAtPurchase: numeric!
     $termsAcceptedAt: timestamptz!
     $ticketAnswers: jsonb!
+    $updateColumns: [CourseEnrollment_update_column!]!
+    $replaceable: CourseEnrollment_bool_exp!
   ) {
     insert_CourseEnrollment(
       objects: {
@@ -239,29 +265,61 @@ const UPSERT_TICKET_ENROLLMENT = gql`
       }
       on_conflict: {
         constraint: uniqueUserCourse
-        update_columns: [
-          status
-          orderId
-          ticketOptionId
-          priceAtPurchase
-          vatRateAtPurchase
-          termsAcceptedAt
-          ticketAnswers
-          cancellationRequestedAt
-          cancellationRequestReason
-        ]
-        where: {
-          isTest: { _eq: false }
-          _or: [
-            { status: { _eq: CANCELLED } }
-            { status: { _eq: APPLIED }, _not: { Order: { status: { _eq: COMPLETED } } } }
-          ]
-        }
+        update_columns: $updateColumns
+        where: $replaceable
       }
     ) {
       affected_rows
       returning {
         id
+      }
+    }
+  }
+`;
+
+const TICKET_ENROLLMENT_COLUMNS = [
+  'orderId',
+  'ticketOptionId',
+  'priceAtPurchase',
+  'vatRateAtPurchase',
+  'termsAcceptedAt',
+  'ticketAnswers',
+  'cancellationRequestedAt',
+  'cancellationRequestReason',
+];
+const REPLACES_UNPLACED = {
+  updateColumns: ['status', ...TICKET_ENROLLMENT_COLUMNS],
+  replaceable: {
+    isTest: { _eq: false },
+    _or: [
+      { status: { _eq: 'CANCELLED' } },
+      { status: { _eq: 'APPLIED' }, _not: { Order: { status: { _eq: 'COMPLETED' } } } },
+    ],
+  },
+};
+const REPLACES_INVITED = {
+  updateColumns: TICKET_ENROLLMENT_COLUMNS,
+  replaceable: { isTest: { _eq: false }, status: { _eq: 'INVITED' } },
+};
+
+// Every place of the course now taken, counted as in GetTicketPurchase, read after this Order's own
+// rows are written.
+const COUNT_TAKEN_COURSE_PLACES = gql`
+  query CountTakenCoursePlaces($courseId: Int!, $now: timestamptz!) {
+    Course_by_pk(id: $courseId) {
+      maxParticipants
+      activeParticipantCount
+      waitlistCount
+      openTicketCheckouts: CourseEnrollments_aggregate(
+        where: {
+          isTest: { _eq: false }
+          status: { _in: [APPLIED, EXPIRED] }
+          Order: { status: { _eq: OPEN }, expiresAt: { _gt: $now } }
+        }
+      ) {
+        aggregate {
+          count
+        }
       }
     }
   }
@@ -338,7 +396,10 @@ const COMPLETE_FREE_TICKET_ORDER = gql`
     update_Order(where: { id: { _eq: $orderId }, status: { _eq: OPEN } }, _set: { status: COMPLETED }) {
       affected_rows
     }
-    update_CourseEnrollment(where: { orderId: { _eq: $orderId }, status: { _eq: APPLIED } }, _set: { status: CONFIRMED }) {
+    update_CourseEnrollment(
+      where: { orderId: { _eq: $orderId }, status: { _in: [APPLIED, INVITED] } }
+      _set: { status: CONFIRMED }
+    ) {
       affected_rows
     }
   }
@@ -432,6 +493,12 @@ function otherPersonMayBeBought(enrollment, buyerId, now) {
   const live = order.status === 'OPEN' && new Date(order.expiresAt) > now;
   return !live || order.userId === buyerId;
 }
+
+/** Places of the course left beside open Ticket checkouts, null without a limit; below 0 when overbooked. */
+const placesLeftInCourse = (course) => {
+  const placesOpen = placesOpenForRegistration(course);
+  return placesOpen === null ? null : placesOpen - (course.openTicketCheckouts?.aggregate?.count ?? 0);
+};
 
 /** soldOut -> SOLD_OUT: problem codes of the rules module as message keys. */
 const messageKeyOf = (code) => code.replace(/([A-Z])/g, '_$1').toUpperCase();
@@ -564,7 +631,7 @@ export default async function buyTicket(req, logger, { client: providedClient, s
 
   try {
     const client = providedClient ?? createHasuraClient();
-    const { Course_by_pk: course, User_by_pk: buyer } = await client.request(GET_TICKET_PURCHASE, {
+    const { Course_by_pk: course, User_by_pk: buyer, ownCheckouts = [] } = await client.request(GET_TICKET_PURCHASE, {
       courseId,
       userId: buyerId,
       now: now().toISOString(),
@@ -581,21 +648,36 @@ export default async function buyTicket(req, logger, { client: providedClient, s
       course.Ticket;
     if (!onSale) return refuse('NOT_ON_SALE', 'This course does not sell Tickets');
 
-    const ticket = ticketFromRow(course.Ticket);
+    const ticket = withoutCheckouts(
+      ticketFromRow(course.Ticket),
+      ownCheckouts.flatMap((o) => o.heldOptionIds ?? [])
+    );
     if (publishProblems(ticket).length > 0) return refuse('TICKET_NOT_READY', 'The Ticket is not ready for sale');
-    if (isCourseRegistrationClosed(course.applicationEnd, now())) return refuse('REGISTRATION_CLOSED', 'Registration is closed');
+
+    // The buyer's own enrollment matters only when they take a place.
+    const [enrollment] = order.buyerAttends ? course.CourseEnrollments ?? [] : [];
+    const invited = !selection && enrollment?.status === 'INVITED';
+    if (invited) {
+      const { invitationExpirationDate } = enrollment;
+      const access = checkoutAccess({ status: 'INVITED', invitationExpirationDate, placesOpen: null, now: now() });
+      if (!access.allowed) return refuse(access.messageKey, 'The invitation has expired');
+    }
+    // An invited buyer holds their place already; everyone else in the Order needs a new one.
+    const newPlaces = invited ? order.people.length - 1 : Math.max(1, order.people.length);
+    if (newPlaces > 0 && isCourseRegistrationClosed(course.applicationEnd, now())) {
+      return refuse('REGISTRATION_CLOSED', 'Registration is closed');
+    }
     // Applying stays possible on a full course.
-    const placesOpen = selection ? null : placesOpenForRegistration(course);
-    if (placesOpen !== null && placesOpen - (course.openTicketCheckouts?.aggregate?.count ?? 0) < Math.max(1, order.people.length)) {
+    const placesLeft = selection ? null : placesLeftInCourse(course);
+    const ownPlaces = ownCheckouts.reduce((sum, o) => sum + (o.CourseEnrollments_aggregate?.aggregate?.count ?? 0), 0);
+    if (newPlaces > 0 && placesLeft !== null && placesLeft + ownPlaces < newPlaces) {
       return refuse('COURSE_FULL', 'The course is full');
     }
     if (acceptTerms !== true) return refuse('TERMS_NOT_ACCEPTED', 'The terms must be accepted');
 
-    // The buyer's own enrollment matters only when they take a place.
-    const [enrollment] = order.buyerAttends ? course.CourseEnrollments ?? [] : [];
     const refusal = selection ? applicationRefusal(enrollment) : null;
     if (refusal) return refusal;
-    if (!selection && !enrollmentAllowsPurchase(enrollment)) return refuse('ALREADY_ENROLLED', 'Already enrolled in this course');
+    if (!selection && !invited && !enrollmentAllowsPurchase(enrollment)) return refuse('ALREADY_ENROLLED', 'Already enrolled in this course');
 
     const [problem] = orderProblems(ticket, order, { selection });
     if (problem) {
@@ -730,6 +812,7 @@ export default async function buyTicket(req, logger, { client: providedClient, s
           vatRateAtPurchase: tierItem.vatRate,
           termsAcceptedAt: startedAt.toISOString(),
           ticketAnswers,
+          ...(invited && personIndex === 0 ? REPLACES_INVITED : REPLACES_UNPLACED),
         });
         if (!upserted.insert_CourseEnrollment?.affected_rows) {
           await release();
@@ -759,6 +842,15 @@ export default async function buyTicket(req, logger, { client: providedClient, s
           await stripe.checkout.sessions.expire(stripeCheckoutSessionId).catch((error) =>
             logger.warn('Could not end a superseded Ticket checkout', { orderId: id, error: error.message })
           );
+        }
+      }
+
+      if (!selection && newPlaces > 0 && course.maxParticipants != null) {
+        const { Course_by_pk: counted } = await client.request(COUNT_TAKEN_COURSE_PLACES, { courseId, now: now().toISOString() });
+        if (placesLeftInCourse(counted) < 0) {
+          logger.info('Course filled up by a concurrent checkout', { orderId, courseId });
+          await release();
+          return refuse('COURSE_FULL', 'The course filled up meanwhile');
         }
       }
 

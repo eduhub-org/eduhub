@@ -94,7 +94,7 @@ import { DeclineApplicationsDialog } from './DeclineApplicationsDialog';
 import { DeclineResult, endEmails } from './useDeclineApplications';
 import { useRetryRefund } from './useRetryRefund';
 import { CancelRegistrationsDialog } from './CancelRegistrationsDialog';
-import { formatCents } from '../../../../helpers/ticket';
+import { canOrderForOthers, formatCents } from '../../../../helpers/ticket';
 import { getRegistrationFeatures, RegistrationFeatures } from './registrationConfig';
 import { freePlacesOf, overbookingOf } from './overbooking';
 import { defaultInvitationDeadline } from './invitationDeadline';
@@ -1752,13 +1752,16 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     () => new Map((course.WaitlistOrder ?? []).map((entry, index) => [entry.id, index + 1])),
     [course.WaitlistOrder]
   );
-  const paidDirectRegistration = isPaidDirectRegistration(course.registrationType);
+  // With a Ticket the place is bought too, whatever the type: confirming would give it away for free.
+  const joinsByBuying =
+    isPaidDirectRegistration(course.registrationType) ||
+    (canOrderForOthers(course.registrationType) && !!course.Ticket?.TicketOptions.some((o) => o.kind === 'TIER'));
 
   /**
    * The row's way in: on an application course, invite someone who applied or waits (with a
    * deadline), or accept them at once when they paid with the application; on a
-   * direct-registration course, give someone waiting a confirmed place, or on a paid one invite
-   * them to pay for it by a deadline.
+   * direct-registration course, give someone waiting a confirmed place, or on a paid one, or one
+   * with a Ticket, invite them to buy it by a deadline.
    */
   const promotionOf = (enrollment: ApplicationEnrollment) => {
     if (!canDecideRegistrations || enrollment.isUnpaidApplication) return {};
@@ -1774,7 +1777,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         : {};
     }
     if (!isWaiting) return {};
-    if (paidDirectRegistration) {
+    if (joinsByBuying) {
       return { onPromote: () => handleOpenSingleInviteDialog(enrollment), promoteLabelKey: 'application_details.invite_single' };
     }
     return {
@@ -2073,7 +2076,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
                   <>
                     <p className="text-label-primary mb-4">
                       {t(
-                        paidDirectRegistration
+                        joinsByBuying
                           ? 'bulk_actions.single_invite_text_payment'
                           : 'bulk_actions.single_invite_text',
                         { name: inviteDialogData.name }

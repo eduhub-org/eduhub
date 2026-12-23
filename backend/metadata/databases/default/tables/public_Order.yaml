@@ -42,6 +42,14 @@ array_relationships:
         table:
           name: Refund
           schema: public
+computed_fields:
+  # The places an open checkout holds, so a buyer who tries again is not kept out by their own.
+  - name: heldOptionIds
+    definition:
+      function:
+        name: order_held_option_ids
+        schema: public
+    comment: Ticket options this Order holds a place of, one entry per place
 select_permissions:
   - role: user_access
     permission:
@@ -53,6 +61,8 @@ select_permissions:
         - expiresAt
         - created_at
         - updated_at
+      computed_fields:
+        - heldOptionIds
       filter:
         userId:
           _eq: X-Hasura-User-Id

@@ -40,6 +40,7 @@ import {
 } from './Projects/projectEffectiveSubmissionDeadline';
 import { useIsCourseWithEnrollment } from '../../../hooks/course';
 import { coursePath } from '../../../helpers/coursePath';
+import { joinsByTicket } from '../../../helpers/ticket';
 import { ErrorMessageDialog } from '../../common/dialogs/ErrorMessageDialog';
 import NotificationSnackbar from '../../common/dialogs/NotificationSnackbar';
 import { useDeclareParticipantPreview } from '../../../contexts/ParticipantPreviewContext';
@@ -154,13 +155,15 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
     fetchPolicy: 'cache-and-network',
     onCompleted(data) {
       // Check if user has been invited to the course and the invitation has not expired. An
-      // invitation to a paid course is accepted by paying instead (the rail's "pay now").
+      // invitation to a paid course, or one with a Ticket, is accepted by buying instead (the
+      // rail's "pay now").
       const courseEnrollment = getCourseEnrollment(data?.Course_by_pk, userId ?? '');
       const enrollmentStatus = courseEnrollment?.status;
       const registrationType = data?.Course_by_pk?.registrationType;
       if (
         enrollmentStatus === CourseEnrollmentStatus_enum.INVITED &&
         !getRegistrationTypeConfig(registrationType || CourseRegistrationType_enum.APPROVAL_WITH_INPUT).requiresPayment &&
+        !(data?.Course_by_pk && joinsByTicket(data.Course_by_pk)) &&
         courseEnrollment?.invitationExpirationDate.setHours(0, 0, 0, 0) >= new Date().setHours(0, 0, 0, 0)
       ) {
         setResetValues(true);

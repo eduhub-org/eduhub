@@ -49,14 +49,32 @@ const makeClient = ({
             status: state.orderStatus,
             userId: BUYER_ID,
             Course: { registrationType, Program: { organizationId: 3, Organization: { invoiceNumberPrefix: 'OC' } } },
-            CourseEnrollments: holdsSomeone ? [{ id: 99, userId: BUYER_ID, status: state.enrollmentStatus }] : [],
+            CourseEnrollments: holdsSomeone
+              ? [
+                  {
+                    id: 99,
+                    userId: BUYER_ID,
+                    status: state.enrollmentStatus,
+                    priceAtPurchase: 3900,
+                    vatRateAtPurchase: 19,
+                    TicketOption: { name: 'Regular' },
+                    TicketAddons: [
+                      { priceAtPurchase: 1000, vatRateAtPurchase: '7', TicketOption: { name: 'Dinner' } },
+                      { priceAtPurchase: 0, vatRateAtPurchase: 0, TicketOption: { name: 'Lunch' } },
+                    ],
+                  },
+                ]
+              : [],
           },
           Invoice: state.invoices.filter((i) => i.stripeCheckoutSessionId === variables.sessionId),
         };
       case 'CompleteTicketOrder':
         if (state.orderStatus === 'FAILED') throw new Error('CompleteTicketOrder on a FAILED Order');
         state.orderStatus = 'COMPLETED';
-        if (state.enrollmentStatus === 'APPLIED') state.enrollmentStatus = 'CONFIRMED';
+        if (['APPLIED', 'INVITED', 'EXPIRED'].includes(state.enrollmentStatus)) state.enrollmentStatus = 'CONFIRMED';
+        if (['CANCELLED', 'REJECTED', 'ABORTED'].includes(state.enrollmentStatus)) {
+          state.refunds.push(...(variables.refunds as Array<Record<string, unknown>>));
+        }
         return { update_Order_by_pk: { id: ORDER_ID }, update_CourseEnrollment: { affected_rows: 1 } };
       case 'ReleaseTicketOrder':
         state.orderStatus = 'FAILED';
@@ -196,7 +214,69 @@ describe('handleTicketOrderCompleted', () => {
       'GetTicketOrderForWebhook',
       'CompleteTicketOrder',
       'InsertTicketOrderInvoice',
+      'SettleOwedRefunds',
     ]);
+    expect(state.refunds).toEqual([]);
+  });
+
+  it.each(['INVITED', 'EXPIRED'])('confirms someone from the waitlist who paid in time (%s)', async (enrollmentStatus) => {
+    const { client, state } = makeClient({ enrollmentStatus });
+
+    await handleTicketOrderCompleted(client, stripe, session(), ORDER_ID);
+
+    expect(state.enrollmentStatus).toBe('CONFIRMED');
+  });
+
+  it('refunds the Ticket of someone cancelled while the checkout was open', async () => {
+    const { client, state } = makeClient({ enrollmentStatus: 'CANCELLED' });
+
+    await handleTicketOrderCompleted(client, stripe, session(), ORDER_ID);
+
+    expect(state.enrollmentStatus).toBe('CANCELLED');
+    expect(state.refunds).toEqual([
+      {
+        orderId: ORDER_ID,
+        courseEnrollmentId: 99,
+        amount: 4900,
+        ticketParts: [
+          { name: 'Regular', price: 3900, vatRate: 19 },
+          { name: 'Dinner', price: 1000, vatRate: 7 },
+        ],
+        status: 'REQUESTED',
+      },
+    ]);
+  });
+
+  it('refunds it for a direct debit only once the money is in', async () => {
+    const { client, state } = makeClient({ enrollmentStatus: 'CANCELLED' });
+
+    await handleTicketOrderCompleted(client, stripe, session({ payment_status: 'unpaid' }), ORDER_ID);
+    expect(state.refunds).toEqual([expect.objectContaining({ status: 'OWED' })]);
+
+    await handleTicketOrderAsyncPaymentSucceeded(client, session(), ORDER_ID);
+    expect(state.refunds).toEqual([expect.objectContaining({ status: 'REQUESTED' })]);
+  });
+
+  it('decides no refund for someone cancelled after the purchase when the event arrives again', async () => {
+    const { client, state } = makeClient();
+    await handleTicketOrderCompleted(client, stripe, session(), ORDER_ID);
+    state.enrollmentStatus = 'CANCELLED';
+
+    await handleTicketOrderCompleted(client, stripe, session(), ORDER_ID);
+
+    expect(state.refunds).toEqual([]);
+  });
+
+  it('refunds the whole payment when another Order took everyone over', async () => {
+    const { client, state } = makeClient({ holdsSomeone: false });
+    const refundingStripe = makeRefundingStripe();
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await handleTicketOrderCompleted(client, refundingStripe, session(), ORDER_ID);
+
+    expect(state.orderStatus).toBe('FAILED');
+    expect(refundingStripe.refunds.create).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 
   it('changes nothing when the same event arrives again', async () => {
@@ -508,7 +588,7 @@ describe('handleTicketOrderCompleted: an Order for several people', () => {
               status: 'OPEN',
               userId: BUYER_ID,
               Course: { Program: { organizationId: 3, Organization: { invoiceNumberPrefix: 'OC' } } },
-              CourseEnrollments: enrollments,
+              CourseEnrollments: enrollments.map((e) => ({ ...e, priceAtPurchase: 4900, vatRateAtPurchase: 19, TicketOption: null, TicketAddons: [] })),
             },
             Invoice: [],
           };
@@ -520,6 +600,8 @@ describe('handleTicketOrderCompleted: an Order for several people', () => {
         case 'InsertTicketOrderInvoice':
           invoices.push(variables);
           return { insert_Invoice_one: { id: 1 } };
+        case 'SettleOwedRefunds':
+          return { update_Refund: { affected_rows: 0 }, delete_Refund: { affected_rows: 0 } };
         default:
           throw new Error(`Unexpected operation ${operation}`);
       }
@@ -537,7 +619,7 @@ describe('handleTicketOrderCompleted: an Order for several people', () => {
 
     await handleTicketOrderCompleted(client, stripe, session({ amount_total: 12700 }), ORDER_ID);
 
-    expect(documents.CompleteTicketOrder).toMatch(/orderId: \{ _eq: \$orderId \}, status: \{ _eq: APPLIED \}/);
+    expect(documents.CompleteTicketOrder).toMatch(/orderId: \{ _eq: \$orderId \}, status: \{ _in: \[APPLIED, INVITED, EXPIRED\] \}/);
     expect(enrollments.map((e) => e.status)).toEqual(['CONFIRMED', 'CONFIRMED', 'CONFIRMED']);
     expect(invoices).toEqual([
       expect.objectContaining({ orderId: ORDER_ID, userId: BUYER_ID, courseEnrollmentId: 99, grossTotal: 12700 }),

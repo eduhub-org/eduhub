@@ -199,6 +199,10 @@ const ANONYMIZE_GUEST = gql`
     ) {
       id
     }
+    # Answers to Ticket Questions, e.g. dietary needs, are about the person too.
+    update_CourseEnrollment(where: { userId: { _eq: $userId } }, _set: { ticketAnswers: {} }) {
+      affected_rows
+    }
   }
 `;
 

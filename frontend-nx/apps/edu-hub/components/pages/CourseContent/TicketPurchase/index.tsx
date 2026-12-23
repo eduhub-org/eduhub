@@ -1,14 +1,15 @@
 import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
-import { buyerOnlyOrder, tidy, type Order } from '@opencampus/ticket-rules';
+import { buyerOnlyOrder, tidy, withoutCheckouts, type Order } from '@opencampus/ticket-rules';
 
 import { useRoleQuery } from '../../../../hooks/authedQuery';
 import { useRoleMutation } from '../../../../hooks/authedMutation';
 import { useIsLoggedIn } from '../../../../hooks/authentication';
 import { canOrderForOthers, isApplicationWithPayment, sellsTickets, toRulesTicket } from '../../../../helpers/ticket';
-import { BUY_TICKET, TICKET_PURCHASE } from '../../../../queries/ticket';
+import { BUY_TICKET, OWN_TICKET_CHECKOUTS, TICKET_PURCHASE } from '../../../../queries/ticket';
 import { TicketPurchase as TicketPurchaseQuery, TicketPurchaseVariables } from '../../../../queries/__generated__/TicketPurchase';
+import { OwnTicketCheckouts, OwnTicketCheckoutsVariables } from '../../../../queries/__generated__/OwnTicketCheckouts';
 import { BuyTicket, BuyTicketVariables } from '../../../../queries/__generated__/BuyTicket';
 import { TicketPurchaseForm } from './TicketPurchaseForm';
 import { placesOpenForRegistration } from '../Registration/types';
@@ -52,6 +53,11 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
     TICKET_PURCHASE,
     { variables: { courseId }, fetchPolicy: 'network-only' }
   );
+  // Coming back from a checkout left unpaid, the buyer still finds their own places free.
+  const { data: ownData, refetch: refetchOwn } = useRoleQuery<OwnTicketCheckouts, OwnTicketCheckoutsVariables>(
+    OWN_TICKET_CHECKOUTS,
+    { variables: { courseId }, fetchPolicy: 'network-only', skip: !isLoggedIn }
+  );
   const [buyTicket, { loading: buying }] = useRoleMutation<BuyTicket, BuyTicketVariables>(BUY_TICKET);
 
   const course = data?.Course_by_pk ?? null;
@@ -68,14 +74,19 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
   const ticketRow = data?.Ticket[0] ?? null;
   const ticket = useMemo(
     () =>
-      toRulesTicket(
-        ticketRow && {
-          maxPerOrder: ticketRow.maxPerOrder,
-          TicketOptions: ticketRow.TicketOptions.map((o) => ({ ...o, freeConfirmed: false })),
-          TicketQuestions: ticketRow.TicketQuestions,
-        }
+      withoutCheckouts(
+        toRulesTicket(
+          ticketRow && {
+            maxPerOrder: ticketRow.maxPerOrder,
+            TicketOptions: ticketRow.TicketOptions.map((o) => ({ ...o, freeConfirmed: false })),
+            TicketQuestions: ticketRow.TicketQuestions,
+          }
+        ),
+        (ownData?.Order ?? [])
+          .filter((o) => new Date(o.expiresAt) > new Date())
+          .flatMap((o) => (Array.isArray(o.heldOptionIds) ? o.heldOptionIds : []))
       ),
-    [ticketRow]
+    [ticketRow, ownData]
   );
 
   // The choice made before logging in.
@@ -134,6 +145,7 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
       setErrorPersonIndex(personIndex);
       // Places may have gone meanwhile: show the current counts.
       refetch();
+      refetchOwn();
     } catch (err) {
       console.error('buyTicket failed', err);
       setErrorKey('default');

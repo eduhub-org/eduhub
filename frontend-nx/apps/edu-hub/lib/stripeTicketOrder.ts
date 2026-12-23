@@ -25,6 +25,9 @@ import { generateInvoiceNumber, resolveStripeInvoice } from './stripeInvoice';
  *   trigger makes it in the node functions; when the debit bounces it is deleted. The enrollment
  *   stays as it was decided.
  *
+ * - someone's direct registration was cancelled while the checkout was open: paying it completes the
+ *   Order for the others, and that Ticket's amount goes back in full, by the same owed refund. When
+ *   another Order took everyone over, the whole payment goes back.
  * - a checkout paid after buyTicket released its Order (issue #2338): the Order stays FAILED, its
  *   places may be sold again, so the whole payment is refunded. A direct debit is refunded once
  *   it is collected (async_payment_succeeded).
@@ -52,6 +55,18 @@ const GET_TICKET_ORDER_FOR_WEBHOOK = gql`
         id
         userId
         status
+        priceAtPurchase
+        vatRateAtPurchase
+        TicketOption {
+          name
+        }
+        TicketAddons(where: { orderId: { _eq: $orderId } }) {
+          priceAtPurchase
+          vatRateAtPurchase
+          TicketOption {
+            name
+          }
+        }
       }
     }
     Invoice(where: { stripeCheckoutSessionId: { _eq: $sessionId } }, limit: 1) {
@@ -59,6 +74,10 @@ const GET_TICKET_ORDER_FOR_WEBHOOK = gql`
     }
   }
 `;
+
+type TicketPart = { priceAtPurchase: number | null; vatRateAtPurchase: number | string | null; TicketOption: { name: string } | null };
+
+type TicketOrderEnrollment = TicketPart & { id: number; userId: string; status: string; TicketAddons: TicketPart[] };
 
 type TicketOrderForWebhook = {
   Order_by_pk: {
@@ -69,17 +88,40 @@ type TicketOrderForWebhook = {
       registrationType: string | null;
       Program: { organizationId: number | null; Organization: { invoiceNumberPrefix: string | null } | null } | null;
     } | null;
-    CourseEnrollments: Array<{ id: number; userId: string; status: string }>;
+    CourseEnrollments: TicketOrderEnrollment[];
   } | null;
   Invoice: Array<{ id: number }>;
 };
 
+// Everyone still registered gets their place: applied, or invited from the waitlist (also when the
+// invitation ran out during the checkout, which was opened in time). `refunds` holds the Ticket of
+// every person of the Order; those of the people still in are taken back at the end. In one
+// transaction, so nobody cancelled at this very moment is left without a place and without a refund.
 const COMPLETE_TICKET_ORDER = gql`
-  mutation CompleteTicketOrder($orderId: Int!) {
+  mutation CompleteTicketOrder($orderId: Int!, $refunds: [Refund_insert_input!]!, $refundEnrollmentIds: [Int!]!) {
     update_Order(where: { id: { _eq: $orderId }, status: { _in: [OPEN, EXPIRED] } }, _set: { status: COMPLETED }) {
       affected_rows
     }
-    update_CourseEnrollment(where: { orderId: { _eq: $orderId }, status: { _eq: APPLIED } }, _set: { status: CONFIRMED }) {
+    update_CourseEnrollment(
+      where: { orderId: { _eq: $orderId }, status: { _in: [APPLIED, INVITED, EXPIRED] } }
+      _set: { status: CONFIRMED }
+    ) {
+      affected_rows
+    }
+    insert_Refund(
+      objects: $refunds
+      on_conflict: { constraint: Refund_courseEnrollmentId_orderId_key, update_columns: [] }
+    ) {
+      affected_rows
+    }
+    delete_Refund(
+      where: {
+        orderId: { _eq: $orderId }
+        courseEnrollmentId: { _in: $refundEnrollmentIds }
+        status: { _eq: OWED }
+        CourseEnrollment: { status: { _nin: [CANCELLED, REJECTED, ABORTED] } }
+      }
+    ) {
       affected_rows
     }
   }
@@ -345,6 +387,19 @@ export function parseOrderId(value: string | undefined | null): number | null {
 const paymentIntentIdOf = (session: Stripe.Checkout.Session): string | null =>
   typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id ?? null;
 
+/** A Ticket's refund in full, owed until the money is in. `ticketParts` as in the node functions' lib/ticketRefunds.js. */
+const owedRefundOf = (orderId: number, enrollment: TicketOrderEnrollment) => {
+  const ticketParts = [enrollment, ...enrollment.TicketAddons]
+    .map((part) => ({
+      name: part.TicketOption?.name ?? '',
+      price: part.priceAtPurchase ?? 0,
+      vatRate: Number(part.vatRateAtPurchase ?? 0),
+    }))
+    .filter((part) => part.price > 0);
+  const amount = ticketParts.reduce((sum, part) => sum + part.price, 0);
+  return { orderId, courseEnrollmentId: enrollment.id, amount, ticketParts, status: 'OWED' };
+};
+
 /**
  * A completed checkout. `session` must be re-read from the API with `amount_total` checked
  * (refreshSession, requireAmountTotal in the webhook), as for every recorded amount.
@@ -363,9 +418,10 @@ export async function handleTicketOrderCompleted(
   const organizationId = order.Course?.Program?.organizationId;
   if (organizationId == null) throw new Error(`Order ${orderId} has no organization (Program.organizationId is null)`);
   const isApplication = isApplicationWithPayment(order.Course?.registrationType);
-  // Two checkouts of one applicant were paid: another Order took over the enrollment, so this one
+  const isFirstDelivery = order.status === 'OPEN' || order.status === 'EXPIRED';
+  // Two checkouts of one person were paid: another Order took over the enrollment, so this one
   // is released, and its payment goes back.
-  if (isApplication && order.CourseEnrollments.length === 0 && (order.status === 'OPEN' || order.status === 'EXPIRED')) {
+  if (order.CourseEnrollments.length === 0 && isFirstDelivery) {
     await client.request(RELEASE_TICKET_ORDER, { orderId });
     order.status = 'FAILED';
   }
@@ -377,9 +433,21 @@ export async function handleTicketOrderCompleted(
     return;
   }
 
-  await client.request(isApplication ? COMPLETE_TICKET_APPLICATION : COMPLETE_TICKET_ORDER, { orderId });
+  if (isApplication) {
+    await client.request(COMPLETE_TICKET_APPLICATION, { orderId });
+  } else {
+    // Only as the Order completes: someone cancelled later has their refund decided by the organizer.
+    const refunds = isFirstDelivery
+      ? order.CourseEnrollments.map((e) => owedRefundOf(orderId, e)).filter((r) => r.amount > 0)
+      : [];
+    await client.request(COMPLETE_TICKET_ORDER, {
+      orderId,
+      refunds,
+      refundEnrollmentIds: refunds.map((r) => r.courseEnrollmentId),
+    });
+  }
   const settleWhenPaid = async () => {
-    if (isApplication && session.payment_status === 'paid') await settleOwedRefunds(client, orderId);
+    if (session.payment_status === 'paid') await settleOwedRefunds(client, orderId);
   };
   if (existingInvoices.length > 0) return settleWhenPaid();
 
@@ -410,7 +478,7 @@ export async function handleTicketOrderCompleted(
     stripeHostedInvoiceUrl: stripeInvoice.hostedUrl,
     stripeInvoicePdfUrl: stripeInvoice.pdfUrl,
   });
-  // Declined between the completed Order and its invoice.
+  // Declined between the completed Order and its invoice, or cancelled before it was paid.
   await settleWhenPaid();
 }
 

@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import { MdHourglassEmpty, MdCancel, MdError, MdMailOutline, MdAccessTime } from 'react-icons/md';
 
 import { CourseEnrollmentStatus_enum, InvoiceStatus_enum } from '../../../../__generated__/globalTypes';
-import { isApplicationWithPayment } from '../../../../helpers/ticket';
+import { isApplicationWithPayment, joinsByTicket } from '../../../../helpers/ticket';
 import { getPaymentStatusFromInvoices } from '../../../../utils/invoicePaymentStatus';
 import { Course_Course_by_pk, Course_Course_by_pk_CourseLocations } from '../../../../queries/__generated__/Course';
 import { CourseWithEnrollment_Course_by_pk_CourseEnrollments } from '../../../../queries/__generated__/CourseWithEnrollment';
@@ -23,7 +23,8 @@ interface RegistrationStatusProps {
   /** Optional callback function to retry payment (opens modal with prefilled survey) */
   onRetryPayment?: () => void;
   /**
-   * An invitation to a paid course is accepted by paying: opens the registration and checkout
+   * An invitation to a paid course is accepted by paying: opens the registration (or the course's
+   * Ticket) and checkout
    * for the held place. Set only while such an invitation is open.
    */
   onPayInvitation?: () => void;
@@ -261,10 +262,10 @@ export const RegistrationStatus: FC<RegistrationStatusProps> = ({
           return (
             <div className="flex flex-col space-y-4 w-full">
               <StatusCard status="success" icon={<MdMailOutline />}>
-                {t('status.invited_payment', { date: displayDate(courseEnrollment.invitationExpirationDate) })}
+                {t(joinsByTicket(course) ? 'status.invited_ticket' : 'status.invited_payment', { date: displayDate(courseEnrollment.invitationExpirationDate) })}
               </StatusCard>
               <Button onClick={onPayInvitation} filled className="w-full sm:w-auto px-6 py-3">
-                {t('registration.pay_now')}
+                {t(joinsByTicket(course) ? 'registration.choose_ticket' : 'registration.pay_now')}
               </Button>
             </div>
           );

@@ -80,7 +80,7 @@ Die Personen, für die Du bezahlte Tickets gekauft hast, können sie nicht selbs
 
 Platzt die Lastschrift für die Bestellung, werden alle Anmeldungen darin storniert, und jede Person bekommt eine E-Mail, dass die Zahlung fehlgeschlagen ist.
 
-Sobald die Zahlung abgeschlossen ist, ist Dein Platz bestätigt. Du bekommst eine Bestätigungs-E-Mail mit dem Preis Deiner Ticketart, den gewählten Extras und dem Gesamtbetrag, und Deine Rechnung kommt per E-Mail. Bei einer Lastschrift ist Dein Platz sofort bestätigt, auch die Bestätigung kommt gleich, und die Rechnung gilt als bezahlt, sobald das Geld eingezogen ist. Gab es nichts zu bezahlen, nennt die Bestätigung keinen Betrag. Solange Du die Bezahlung nicht abgeschlossen hast, bekommst Du keine E-Mail. Während Du auswählst, wird kein Platz für Dich reserviert: Erst nach **Weiter zur Bezahlung** wird er für Dich freigehalten, etwa 30 Minuten lang. Brichst Du die Zahlung ab oder schließt sie nicht rechtzeitig ab, geht der Platz zurück in den Verkauf, und Du kannst auf der Kursseite erneut kaufen.
+Sobald die Zahlung abgeschlossen ist, ist Dein Platz bestätigt. Du bekommst eine Bestätigungs-E-Mail mit dem Preis Deiner Ticketart, den gewählten Extras und dem Gesamtbetrag, und Deine Rechnung kommt per E-Mail. Bei einer Lastschrift ist Dein Platz sofort bestätigt, auch die Bestätigung kommt gleich, und die Rechnung gilt als bezahlt, sobald das Geld eingezogen ist. Gab es nichts zu bezahlen, nennt die Bestätigung keinen Betrag. Solange Du die Bezahlung nicht abgeschlossen hast, bekommst Du keine E-Mail. Während Du auswählst, wird kein Platz für Dich reserviert: Erst nach **Weiter zur Bezahlung** wird er für Dich freigehalten, etwa 30 Minuten lang. Brichst Du die Zahlung ab oder schließt sie nicht rechtzeitig ab, geht der Platz nach dieser Zeit zurück in den Verkauf. Auf der Kursseite kannst Du sofort erneut kaufen: Die Plätze Deiner eigenen offenen Bestellung zählen dabei nicht gegen Dich. Wird Deine Anmeldung storniert, während Du noch bezahlst, bekommst Du den Betrag automatisch zurück.
 
 ## Wenn der Kurs voll ist
 
@@ -92,4 +92,4 @@ Bei manchen Events kannst Du Dich ohne EduHub-Konto anmelden. Dann siehst Du unt
 
 Angemeldet bist Du erst, wenn Du auf den Link in der Bestätigungs-E-Mail klickst. Der Link gilt 24 Stunden, höchstens bis zum Beginn des Events. In jeder E-Mail, die Du bekommst, steht ein Link, über den Du Deine Anmeldung stornieren oder Deine Daten löschen kannst.
 
-Die Anmeldung ohne Konto gibt es nur für kostenlose Events mit direkter Registrierung, vor dem Anmeldeschluss und solange Plätze frei sind. Auf die Warteliste kommst Du so nicht.
+Die Anmeldung ohne Konto gibt es nur für kostenlose Events mit direkter Registrierung und ohne Ticket, vor dem Anmeldeschluss und solange Plätze frei sind. Auf die Warteliste kommst Du so nicht.

@@ -222,6 +222,18 @@ export const TICKET_PURCHASE = gql`
   }
 `;
 
+// The places the buyer's own open checkouts hold: buying again gives them up, so the buying page
+// must not count them as taken.
+export const OWN_TICKET_CHECKOUTS = gql`
+  query OwnTicketCheckouts($courseId: Int!) {
+    Order(where: { courseId: { _eq: $courseId }, status: { _eq: OPEN } }) {
+      id
+      expiresAt
+      heldOptionIds
+    }
+  }
+`;
+
 // Called once when the buyer continues to payment; answers with the Stripe checkout to go to.
 // `order` is the whole Order of the rules module (#2337); without it, `tierId`, `addonIds` and `answers` buy the buyer's own.
 export const BUY_TICKET = gql`

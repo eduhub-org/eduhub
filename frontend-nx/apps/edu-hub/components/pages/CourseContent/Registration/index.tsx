@@ -6,7 +6,7 @@ import { Course_Course_by_pk } from '../../../../queries/__generated__/Course';
 import { CourseWithEnrollment_Course_by_pk_CourseEnrollments } from '../../../../queries/__generated__/CourseWithEnrollment';
 import { useIsLoggedIn } from '../../../../hooks/authentication';
 import { useTranslations } from 'next-intl';
-import { isApplicationWithPayment, sellsTickets } from '../../../../helpers/ticket';
+import { isApplicationWithPayment, joinsByTicket } from '../../../../helpers/ticket';
 import { DialogShell } from '../../../common/dialogs/DialogShell';
 import { TicketPurchase } from '../TicketPurchase';
 
@@ -97,10 +97,7 @@ export const Registration: FC<RegistrationProps> = ({
   // A course with Ticket Tiers is joined by buying a Ticket (ADR 0015): the buying page opens
   // instead of the registration form, for visitors too (they log in there). Joining the waitlist
   // of a full course stays as it is. Courses without a Ticket keep the flow below untouched.
-  const sellsTicket =
-    sellsTickets(course.registrationType) &&
-    !course.externalRegistrationLink &&
-    (course.Ticket?.TicketOptions?.length ?? 0) > 0;
+  const sellsTicket = joinsByTicket(course);
   const buysTicket = sellsTicket && !isCourseFull;
   const ticketDialog = sellsTicket ? (
     <DialogShell open={isTicketOpen} onClose={closeTicket} title={tTicket(isApplication ? 'title_application' : 'title')} maxWidth="md" fullScreenOnMobile>
@@ -169,10 +166,11 @@ export const Registration: FC<RegistrationProps> = ({
   // If user has an enrollment, show status
   if (courseEnrollment) {
     // An invitation to a paid course - someone moved up from the waitlist - is accepted by paying
-    // through the same checkout as a registration, for the place it holds.
+    // through the same checkout as a registration, for the place it holds. With a Ticket it is
+    // accepted by buying one, free tiers included.
     const canPayInvitation =
       !isApplication &&
-      registrationHandler.config.requiresPayment &&
+      (registrationHandler.config.requiresPayment || sellsTicket) &&
       courseEnrollment.status === CourseEnrollmentStatus_enum.INVITED &&
       !isInvitationExpired(courseEnrollment.invitationExpirationDate);
     // A paid registration that never reached the checkout (the tab was closed first) has no
@@ -190,7 +188,7 @@ export const Registration: FC<RegistrationProps> = ({
       ? isUnpaidApplication && sellsTicket && !isClosed
       : canRetryPayment(courseEnrollment.Invoices) || canResumeUnpaidRegistration;
     const refundOnWithdrawal = withdrawalRefund(courseEnrollment, course.registrationType);
-    // On a course with a Ticket an unfinished purchase is bought again on the buying page.
+    // On a course with a Ticket an unfinished purchase, or an invitation, continues on the buying page.
     const resumePayment = (enrollmentId: number) =>
       sellsTicket ? openTicket() : registrationHandler.retryPayment(enrollmentId);
     return (
@@ -199,7 +197,7 @@ export const Registration: FC<RegistrationProps> = ({
           courseEnrollment={courseEnrollment} 
           course={course}
           onRetryPayment={canRetry ? () => resumePayment(courseEnrollment.id) : undefined}
-          onPayInvitation={canPayInvitation ? () => registrationHandler.retryPayment(courseEnrollment.id) : undefined}
+          onPayInvitation={canPayInvitation ? () => resumePayment(courseEnrollment.id) : undefined}
         />
         {refundOnWithdrawal !== null ? (
           <WithdrawApplicationButton
