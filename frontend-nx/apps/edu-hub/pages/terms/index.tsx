@@ -152,7 +152,19 @@ const Terms: FC = () => {
               : 'Das Widerrufsrecht erlischt vorzeitig, wenn die Veranstaltung vollständig durchgeführt wurde oder wenn du ausdrücklich zugestimmt hast, dass der Anbieter vor Ablauf der Widerrufsfrist mit der Leistung beginnt.'}
           </p>
 
+          {/* The first two paragraphs of § 7 are a draft for the legal check (issue #2358): not for production before it.
+              The default APPLICATION_RECEIVED_PAID mail holds a copy of these terms; change § 7 there too. */}
           <h2 className="text-2xl mt-6 mb-2">§ 7 {isEnglish ? 'Cancellation' : 'Stornierung'}</h2>
+          <p>
+            {isEnglish
+              ? 'For offerings that require an application, applicants may withdraw their application free of charge at any time until the provider confirms their participation. In this case, the amount already paid will be fully refunded to the original payment method used.'
+              : 'Bei bewerbungspflichtigen Angeboten können Bewerber:innen ihre Bewerbung bis zur Teilnahmebestätigung durch den Anbieter jederzeit kostenfrei zurückziehen. Der bereits gezahlte Betrag wird in diesem Fall vollständig auf das ursprünglich verwendete Zahlungsmittel zurückerstattet.'}
+          </p>
+          <p>
+            {isEnglish
+              ? 'After contract formation, the following cancellation rules apply.'
+              : 'Nach Vertragsschluss gelten die folgenden Regelungen zur Stornierung.'}
+          </p>
           <p>
             {isEnglish
               ? 'Free cancellation is possible up to 14 days before the start of the offering.'
