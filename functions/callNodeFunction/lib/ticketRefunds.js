@@ -47,6 +47,7 @@ export const GET_ENROLLMENTS_FOR_REFUND = gql`
     CourseEnrollment(where: { id: { _in: $enrollmentIds }, courseId: { _eq: $courseId } }) {
       id
       status
+      withdrawnAt
       priceAtPurchase
       vatRateAtPurchase
       TicketOption {
@@ -388,11 +389,12 @@ export function refundPlanOf(enrollment) {
   const amount = ticketAmount(enrollment);
   const own = (order?.Refunds ?? []).filter((r) => r.courseEnrollmentId === enrollment.id);
   const isOwed = own.some((r) => r.status === 'OWED');
-  // Cancelled with its full refund, which was not made: that amount is still owed.
+  // Cancelled with its full refund, which was not made, or withdrawn by the applicant (even if the
+  // refund never got as far as its row): that amount is still owed.
   const owesFullRefund =
     isOwed || (isApplicationOrder(order) && own.some((r) => REFUND_NOT_MADE.includes(r.status) && r.amount >= amount));
   const fullRefundOnly =
-    REFUNDED_IN_FULL.includes(enrollment.status) || (enrollment.status === 'CANCELLED' && owesFullRefund);
+    REFUNDED_IN_FULL.includes(enrollment.status) || (enrollment.status === 'CANCELLED' && (owesFullRefund || Boolean(enrollment.withdrawnAt)));
   const plan = (refundable, reason) => ({ enrollmentId: enrollment.id, amount, refundable, reason, fullRefundOnly });
   // A free Ticket, a registration without a Ticket (its refund is issued in Stripe by hand, as
   // before), or a checkout never paid.
@@ -406,6 +408,9 @@ export function refundPlanOf(enrollment) {
   if (invoice?.status !== 'PAID') return plan(false, isOwed ? 'REFUND_OWED' : 'NOT_COLLECTED');
   return plan(true, null);
 }
+
+/** An application nobody accepted whose direct debit is not collected yet: it ends now, and its refund is owed. */
+export const isOwedLater = (plan) => plan.reason === 'NOT_COLLECTED' && plan.fullRefundOnly;
 
 const stripeGaveUp = (refund) => refund.status === 'failed' || refund.status === 'canceled';
 

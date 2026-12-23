@@ -6,6 +6,7 @@ import {
   GET_ENROLLMENTS_FOR_REFUND,
   callerOf,
   endEnrollments,
+  isOwedLater,
   isUnpaidApplication,
   issueMissingCreditNotes,
   organizerRefusal,
@@ -94,7 +95,6 @@ export default async function cancelEnrollments(req, logger, { client: providedC
     if ([...plans.values()].some((plan) => plan.fullRefundOnly && lowered(plan))) {
       return refuse('UNDECIDED_REFUNDS_IN_FULL', 'An application that was not accepted is refunded in full');
     }
-    const isOwedLater = (plan) => plan.reason === 'NOT_COLLECTED' && plan.fullRefundOnly;
     if ([...plans.values()].some((plan) => plan.reason === 'NOT_COLLECTED' && !isOwedLater(plan) && !keepsAll(plan.enrollmentId))) {
       return refuse('NOT_COLLECTED', 'A payment to refund has not been collected yet');
     }

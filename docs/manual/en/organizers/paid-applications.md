@@ -72,10 +72,10 @@ If you cancel an application you haven't decided on with **Cancel selected regis
 Until you decide, applicants who paid can end their application themselves with **Withdraw application** on the course page. You don't have to do anything:
 
 - They get the full amount back, for the ticket type and the extras, to the original payment method. If the direct debit has not been collected yet, the refund follows when the money arrives.
-- The application shows the status **Withdrawn** instead of **Cancelled**, so you can tell it from one that you cancelled. After a free ticket type there is nothing to refund; those applicants use **Cancel registration**, and the status is **Cancelled**.
+- The application shows the status **Withdrawn** instead of **Cancelled**, so you can tell it from one that you cancelled. After a free ticket type there is nothing to refund; those applicants use **Cancel registration**, and the status is **Cancelled**, or **aborted** once the course has started.
 - They can apply and pay again while applications are open. The application is then open again, with the new ticket type and answers.
 - If you accept someone at the moment they withdraw, only one of the two takes effect: they are either accepted or refunded, never both.
-- If the refund can't be started, the application is withdrawn all the same, and the applicant is asked to contact you. To try again, select the person and cancel them again with **Cancel selected registrations** and the box **Refund the paid Ticket** ticked. Leave the amount as it is: they are owed all of it.
+- If the refund can't be started, the application is withdrawn all the same, and the applicant is asked to contact you. To try again, select the person and cancel them again with **Cancel selected registrations**. The full amount is refunded.
 
 ## Deciding by rating
 
@@ -90,11 +90,11 @@ On these courses green stands for **Accept** and red for **Decline**. **Accept a
 | What happens | Status | Money | Who acts |
 |---|---|---|---|
 | Payment not finished | No application | Nothing was paid | Nobody |
-| You accept | Confirmed | You keep it | You |
-| You decline | Declined | Refunded in full | You; the refund is automatic |
-| Applicant withdraws before you decide | Withdrawn | Refunded in full | The applicant; the refund is automatic |
-| Accepted person wants to cancel | Confirmed until you agree | You decide: in full, in part or nothing | You, after a [cancellation request](registrations.md#cancelling-a-paid-ticket-with-a-refund) |
-| Direct debit bounces | Cancelled | Nothing to refund | EduHub |
+| You accept | **Confirmed** | You keep it | You |
+| You decline | **Rejected** | Refunded in full | You; the refund is automatic |
+| Applicant withdraws before you decide | **Withdrawn** | Refunded in full | The applicant; the refund is automatic |
+| Accepted person wants to cancel | **Confirmed** until you agree | You decide: in full, in part or nothing | You, after a [cancellation request](registrations.md#cancelling-a-paid-ticket-with-a-refund) |
+| Direct debit bounces | **aborted** | Nothing to refund | EduHub |
 
 ## The Applications tab
 

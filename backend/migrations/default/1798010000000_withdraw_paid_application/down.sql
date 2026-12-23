@@ -24,4 +24,6 @@ AS $$
   );
 $$;
 
+DROP TRIGGER "course_enrollment_clear_withdrawn_at" ON "public"."CourseEnrollment";
+DROP FUNCTION "public"."course_enrollment_clear_withdrawn_at"();
 ALTER TABLE "public"."CourseEnrollment" DROP COLUMN "withdrawnAt";

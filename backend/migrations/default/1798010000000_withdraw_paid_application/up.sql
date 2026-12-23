@@ -3,7 +3,24 @@
 -- 1. The organizers see that the applicant ended the application, not one of them.
 ALTER TABLE "public"."CourseEnrollment" ADD COLUMN "withdrawnAt" timestamptz;
 COMMENT ON COLUMN "public"."CourseEnrollment"."withdrawnAt" IS
-  E'When the applicant withdrew their application with payment themselves. Says something only while the status is CANCELLED; null when an organizer cancelled. Written by the node functions only.';
+  E'When the applicant withdrew their application with payment themselves. Null when an organizer cancelled, and once the status is no longer CANCELLED. Written by the node functions only.';
+
+-- Whoever applies again or is added by hand has not withdrawn any more; a later cancellation is
+-- somebody else's or of another kind.
+CREATE FUNCTION "public"."course_enrollment_clear_withdrawn_at"()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  NEW."withdrawnAt" := NULL;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER "course_enrollment_clear_withdrawn_at"
+BEFORE UPDATE ON "public"."CourseEnrollment"
+FOR EACH ROW
+WHEN (OLD."withdrawnAt" IS NOT NULL AND NEW."status" IS DISTINCT FROM 'CANCELLED')
+EXECUTE FUNCTION "public"."course_enrollment_clear_withdrawn_at"();
 
 -- 2. Someone who withdrew can apply again with the same enrollment, which then belongs to a new
 -- Order. The first Order's invoice stays PAID when its refund failed, and it still names the

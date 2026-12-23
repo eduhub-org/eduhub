@@ -36,7 +36,7 @@ Der Kurs lässt sich nur mit einem vollständigen Ticket veröffentlichen, also 
 
 - **Zahlung nicht abgeschlossen**: Das ist keine Bewerbung. Die Person erscheint nicht im Reiter Bewerbungen, zählt nicht mit und bekommt keine E-Mails, die Du von dort verschickst. Die Kursseite sagt ihr, dass die Bezahlung fehlt, und über **Bewerbung fortsetzen** kann sie es bis zum Bewerbungsschluss erneut versuchen.
 - **Lastschrift**: Die Bewerbung zählt, sobald die Person die Lastschrift bestätigt hat. Platzt die Lastschrift später, endet die Bewerbung, und die Person bekommt eine E-Mail, dass die Zahlung fehlgeschlagen ist.
-- Niemand kann sich zweimal bewerben und bezahlen, und wer abgelehnt wurde, kann sich nicht noch einmal bewerben. Wer [zurückgezogen](#wenn-jemand-die-bewerbung-zurückzieht) hat, kann es.
+- Niemand kann sich zweimal bewerben und bezahlen, und wer abgelehnt wurde, kann sich nicht noch einmal bewerben. Wer [zurückgezogen](#wenn-jemand-die-bewerbung-zurueckzieht) hat, kann es.
 
 ## Plätze und Grenzen
 
@@ -72,10 +72,10 @@ Stornierst Du eine noch offene Bewerbung über **Ausgewählte Registrierungen st
 Bis Du entscheidest, können Personen, die bezahlt haben, ihre Bewerbung auf der Kursseite mit **Bewerbung zurückziehen** selbst beenden. Du musst dafür nichts tun:
 
 - Sie bekommen den vollen Betrag für Ticketart und Extras auf dem ursprünglichen Zahlungsweg zurück. Ist die Lastschrift noch nicht eingezogen, folgt die Erstattung, sobald das Geld da ist.
-- Die Bewerbung hat den Status **Zurückgezogen** statt **Storniert**. So unterscheidest Du sie von einer, die Du storniert hast. Bei einer kostenfreien Ticketart gibt es nichts zu erstatten; dort heißt der Button **Anmeldung stornieren**, und der Status ist **Storniert**.
+- Die Bewerbung hat den Status **Zurückgezogen** statt **Storniert**. So unterscheidest Du sie von einer, die Du storniert hast. Bei einer kostenfreien Ticketart gibt es nichts zu erstatten; dort heißt der Button **Anmeldung stornieren**, und der Status ist **Storniert** oder, nach Kursbeginn, **Abgebrochen**.
 - Solange Bewerbungen möglich sind, können sie sich erneut bewerben und bezahlen. Die Bewerbung ist dann wieder offen, mit der neuen Ticketart und den neuen Antworten.
 - Nimmst Du jemanden in dem Moment an, in dem die Person zurückzieht, gilt nur eines von beiden: Sie ist entweder angenommen oder bekommt ihr Geld zurück, nie beides.
-- Lässt sich die Erstattung nicht auslösen, ist die Bewerbung trotzdem zurückgezogen, und die Person wird gebeten, sich bei Dir zu melden. Um es erneut zu versuchen, wähle sie aus und storniere sie noch einmal über **Ausgewählte Registrierungen stornieren** mit angehaktem Kästchen **Das bezahlte Ticket erstatten**. Lass den Betrag, wie er ist: Der Person steht alles zu.
+- Lässt sich die Erstattung nicht auslösen, ist die Bewerbung trotzdem zurückgezogen, und die Person wird gebeten, sich bei Dir zu melden. Um es erneut zu versuchen, wähle sie aus und storniere sie noch einmal über **Ausgewählte Registrierungen stornieren**. Erstattet wird der volle Betrag.
 
 ## Nach Bewertung entscheiden
 
@@ -90,11 +90,11 @@ Bei diesen Kursen steht Grün für **Annehmen** und Rot für **Ablehnen**. **Nac
 | Was passiert | Status | Geld | Wer handelt |
 |---|---|---|---|
 | Zahlung nicht abgeschlossen | Keine Bewerbung | Es wurde nichts bezahlt | Niemand |
-| Du nimmst an | Bestätigt | Du behältst es | Du |
-| Du lehnst ab | Abgelehnt | Volle Erstattung | Du; die Erstattung läuft automatisch |
-| Die Person zieht vor Deiner Entscheidung zurück | Zurückgezogen | Volle Erstattung | Die Person; die Erstattung läuft automatisch |
-| Eine angenommene Person möchte stornieren | Bestätigt, bis Du zustimmst | Du entscheidest: ganz, teilweise oder nichts | Du, nach einer [Stornierungsanfrage](registrations.md#ein-bezahltes-ticket-mit-erstattung-stornieren) |
-| Die Lastschrift platzt | Storniert | Nichts zu erstatten | EduHub |
+| Du nimmst an | **Bestätigt** | Du behältst es | Du |
+| Du lehnst ab | **Abgelehnt** | Volle Erstattung | Du; die Erstattung läuft automatisch |
+| Die Person zieht vor Deiner Entscheidung zurück | **Zurückgezogen** | Volle Erstattung | Die Person; die Erstattung läuft automatisch |
+| Eine angenommene Person möchte stornieren | **Bestätigt**, bis Du zustimmst | Du entscheidest: ganz, teilweise oder nichts | Du, nach einer [Stornierungsanfrage](registrations.md#ein-bezahltes-ticket-mit-erstattung-stornieren) |
+| Die Lastschrift platzt | **Abgebrochen** | Nichts zu erstatten | EduHub |
 
 ## Der Reiter Bewerbungen
 

@@ -6,6 +6,7 @@ import {
   GET_ENROLLMENTS_FOR_REFUND,
   callerOf,
   endEnrollments,
+  isOwedLater,
   isUndecidedApplication,
   refundPlanOf,
   refundTickets,
@@ -76,7 +77,7 @@ export default async function withdrawApplication(req, logger, { client: provide
       enrollmentIds: [enrollmentId],
       from: DECLINE_FROM,
       status: 'CANCELLED',
-      owing: plan.fullRefundOnly && plan.reason === 'NOT_COLLECTED' ? [application] : [],
+      owing: isOwedLater(plan) ? [application] : [],
       userId,
       withdrawn: true,
     });

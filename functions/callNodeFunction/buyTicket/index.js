@@ -236,7 +236,6 @@ const UPSERT_TICKET_ENROLLMENT = gql`
         ticketAnswers: $ticketAnswers
         cancellationRequestedAt: null
         cancellationRequestReason: null
-        withdrawnAt: null
       }
       on_conflict: {
         constraint: uniqueUserCourse
@@ -250,7 +249,6 @@ const UPSERT_TICKET_ENROLLMENT = gql`
           ticketAnswers
           cancellationRequestedAt
           cancellationRequestReason
-          withdrawnAt
         ]
         where: {
           isTest: { _eq: false }
