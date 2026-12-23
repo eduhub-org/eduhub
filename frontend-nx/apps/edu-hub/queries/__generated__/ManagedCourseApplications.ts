@@ -276,6 +276,10 @@ export interface ManagedCourseApplications_Course_by_pk_CourseEnrollments {
    */
   questionnaireResponse: any | null;
   /**
+   * When the applicant withdrew their application with payment themselves. Says something only while the status is CANCELLED; null when an organizer cancelled. Written by the node functions only.
+   */
+  withdrawnAt: any | null;
+  /**
    * The Order this Ticket was last bought through (ADR 0015).
    */
   orderId: number | null;

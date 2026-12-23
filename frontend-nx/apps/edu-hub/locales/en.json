@@ -682,6 +682,7 @@
       "application_unpaid": "Your application is not complete yet: the payment is missing.",
       "application_unpaid_closed": "Your application was not completed: the payment is missing and the application period has ended.",
       "application_payment_failed": "Your application has ended because the payment failed.",
+      "application_withdrawn": "You withdrew your application",
       "aborted": "You aborted the participation",
       "rejected": "Unfortunately, your application has been rejected",
       "cancelled": "You cancelled your registration",
@@ -825,6 +826,16 @@
       "decline_invitation_confirm": "Do you really want to decline your spot for “{title}”? It will then go to the next person on the waitlist.",
       "abort_participation_confirm": "Do you really want to abort your participation in “{title}”?",
       "exit_failed": "Your registration could not be changed right now. Please try again."
+    },
+    "WithdrawApplication": {
+      "withdraw": "Withdraw application",
+      "confirm": "Do you really want to withdraw your application for “{title}”? You get the full {amount} back.",
+      "refund_note": "The money goes back to the payment method you paid with. If you paid by direct debit and the money has not been collected yet, the refund follows once it has. You can apply again while applications are open.",
+      "withdrawn": "Your application has been withdrawn. The refund of {amount} is on its way to the payment method you paid with.",
+      "withdrawn_refund_later": "Your application has been withdrawn. The refund of {amount} follows once your direct debit has been collected.",
+      "refund_failed": "Your application has been withdrawn, but the refund of {amount} could not be started. You still get the full amount back: please contact the organizers.",
+      "not_withdrawable": "Your application can no longer be withdrawn: the organizers have decided on it, or it has ended in the meantime. This page now shows where it stands.",
+      "failed": "Withdrawing did not work. This page shows whether your application is still under review; if it is, please try again."
     },
     "CancellationRequest": {
       "request_cancellation": "Request cancellation",
@@ -2197,6 +2208,7 @@
       "cancellation_requested_badge": "CANCEL REQUESTED",
       "aborted": "aborted",
       "rejected": "Rejected",
+      "withdrawn": "Withdrawn",
       "cancelled": "Cancelled",
       "invitation_expired": "Invitation expired",
       "registered_account": "Registered with account",

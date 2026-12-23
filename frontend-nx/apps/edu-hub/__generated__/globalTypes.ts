@@ -685,6 +685,7 @@ export enum CourseEnrollment_select_column {
   updated_at = "updated_at",
   userId = "userId",
   vatRateAtPurchase = "vatRateAtPurchase",
+  withdrawnAt = "withdrawnAt",
 }
 
 /**
@@ -732,6 +733,7 @@ export enum CourseEnrollment_update_column {
   updated_at = "updated_at",
   userId = "userId",
   vatRateAtPurchase = "vatRateAtPurchase",
+  withdrawnAt = "withdrawnAt",
 }
 
 /**
@@ -6353,6 +6355,7 @@ export interface CourseEnrollment_bool_exp {
   updated_at?: timestamptz_comparison_exp | null;
   userId?: uuid_comparison_exp | null;
   vatRateAtPurchase?: numeric_comparison_exp | null;
+  withdrawnAt?: timestamptz_comparison_exp | null;
 }
 
 /**
@@ -6400,6 +6403,7 @@ export interface CourseEnrollment_insert_input {
   updated_at?: any | null;
   userId?: any | null;
   vatRateAtPurchase?: any | null;
+  withdrawnAt?: any | null;
 }
 
 /**
@@ -6427,6 +6431,7 @@ export interface CourseEnrollment_max_order_by {
   updated_at?: order_by | null;
   userId?: order_by | null;
   vatRateAtPurchase?: order_by | null;
+  withdrawnAt?: order_by | null;
 }
 
 /**
@@ -6454,6 +6459,7 @@ export interface CourseEnrollment_min_order_by {
   updated_at?: order_by | null;
   userId?: order_by | null;
   vatRateAtPurchase?: order_by | null;
+  withdrawnAt?: order_by | null;
 }
 
 /**
@@ -6522,6 +6528,7 @@ export interface CourseEnrollment_order_by {
   updated_at?: order_by | null;
   userId?: order_by | null;
   vatRateAtPurchase?: order_by | null;
+  withdrawnAt?: order_by | null;
 }
 
 /**

@@ -9,6 +9,7 @@ import UserCard from '../../common/UserCard';
 import { CourseFacts } from './CourseFacts';
 import { Registration } from './Registration';
 import { ParticipationExitOutcome } from './Registration/participationExit';
+import { WithdrawalOutcome } from './Registration/WithdrawApplicationButton';
 import { useCourseCalendarExport, useSessionAddressMap } from './sessionLocations';
 import { mergeSessions } from '../../../helpers/programSessions';
 
@@ -20,6 +21,7 @@ interface RegistrationRailProps {
   onRegistrationSuccess?: (info?: { waitlist: boolean }) => void;
   onParticipationExit?: (outcome: ParticipationExitOutcome) => void;
   onCancellationRequested?: (changed: boolean) => void;
+  onApplicationWithdrawn?: (outcome: WithdrawalOutcome) => void;
 }
 
 const Divider: FC = () => <div className="border-t border-border-primary my-6" />;
@@ -46,6 +48,7 @@ export const RegistrationRail: FC<RegistrationRailProps> = ({
   onRegistrationSuccess,
   onParticipationExit,
   onCancellationRequested,
+  onApplicationWithdrawn,
 }) => {
   const t = useTranslations('course');
   const isAdmin = useIsAdmin();
@@ -108,6 +111,7 @@ export const RegistrationRail: FC<RegistrationRailProps> = ({
         onRegistrationSuccess={onRegistrationSuccess}
         onParticipationExit={onParticipationExit}
         onCancellationRequested={onCancellationRequested}
+        onApplicationWithdrawn={onApplicationWithdrawn}
       />
 
       <Divider />

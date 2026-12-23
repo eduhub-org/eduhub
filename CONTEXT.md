@@ -33,6 +33,10 @@ _Avoid_: Promotion (in copy), automatic moving up — it is always the organizer
 **Declining**:
 An invited person giving up their invitation. Its place is free again and the organizers are told. On a course with application and payment nobody is invited; there, declining is the organizer's final "no" to an applicant, who always gets the full amount back.
 
+**Withdrawing**:
+An applicant ending their own paid application before the organizers have decided on it. They always get the full amount back and can apply again while applications are open. Once accepted, a person sends a cancellation request instead.
+_Avoid_: Cancelling (for a paid, undecided application), declining (that is the organizer's decision)
+
 **Event**:
 A Course whose Program has type `EVENTS`. It follows every Course rule; it is not a separate concept.
 _Avoid_: treating externally synced listings (e.g. Rausgegangen) as Events

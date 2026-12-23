@@ -52,15 +52,17 @@ jest.mock('../../../../common/TableGrid/hooks', () => ({
 
 interface TableProps {
   data: { id: number }[];
+  columns: { accessorKey?: string; cell?: (cell: { row: { original: { id: number } } }) => ReactNode }[];
   onBulkAction: (action: string, rows: { id: number }[]) => void;
   bulkActions: { value: string }[];
   toolbarActions: ReactNode;
   expandableRowComponent: FC<{ row: { id: number } }>;
 }
-// The table shows what the tab hands it: every bulk action (run on all rows), the toolbar and all rows opened.
+// The table shows what the tab hands it: every bulk action (run on all rows), the toolbar, all rows opened and
+// each row's status.
 jest.mock('../../../../common/TableGrid', () => ({
   __esModule: true,
-  default: ({ data, bulkActions, onBulkAction, toolbarActions, expandableRowComponent: Row }: TableProps) => (
+  default: ({ data, columns, bulkActions, onBulkAction, toolbarActions, expandableRowComponent: Row }: TableProps) => (
     <div>
       <ul>
         {bulkActions.map(({ value }) => (
@@ -73,14 +75,20 @@ jest.mock('../../../../common/TableGrid', () => ({
       {data.map((row) => (
         <Row key={row.id} row={row} />
       ))}
+      {data.map((row) => (
+        <div key={row.id} data-testid={`status-${row.id}`}>
+          {columns.find(({ accessorKey }) => accessorKey === 'status')?.cell?.({ row: { original: row } })}
+        </div>
+      ))}
     </div>
   ),
 }));
 
 const count = { aggregate: { count: 0 } };
-const enrollment = (id: number, status: string) => ({
+const enrollment = (id: number, status: string, withdrawnAt: string | null = null) => ({
   id,
   status,
+  withdrawnAt,
   courseId: 7,
   userId: `u${id}`,
   motivationRating: 'UNRATED',
@@ -149,6 +157,18 @@ describe('ApplicationsTab', () => {
     expect(screen.getAllByRole('button', { name: /rating\.accept/ })).toHaveLength(3);
     expect(screen.queryByText('rating.invite')).not.toBeInTheDocument();
     expect(screen.getByText('cancel_registrations_selected')).toBeInTheDocument();
+  });
+
+  it('tells an application its applicant withdrew from one an organizer cancelled (#2366)', () => {
+    renderTab('APPROVAL_WITH_INPUT_AND_PAYMENT', [
+      enrollment(1, 'CANCELLED', '2026-12-23T10:00:00Z'),
+      enrollment(2, 'CANCELLED'),
+      // Applied again since, and accepted.
+      enrollment(3, 'CONFIRMED', '2026-12-23T10:00:00Z'),
+    ]);
+    expect(screen.getByTestId('status-1')).toHaveTextContent('status.withdrawn');
+    expect(screen.getByTestId('status-2')).toHaveTextContent('status.cancelled');
+    expect(screen.getByTestId('status-3')).toHaveTextContent('status.confirmed_short');
   });
 
   it('still invites from the waitlist on direct registration with payment', () => {

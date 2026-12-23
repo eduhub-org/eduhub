@@ -120,7 +120,8 @@ describe('cancelEnrollments', () => {
       expect.objectContaining({ success: true, changedCount: 1, refundedCount: 1, refundTotal: 2900, failedRefundCount: 0 })
     );
     expect(calls(client, 'CancelEnrollmentsWithRefund')).toEqual([
-      expect.objectContaining({ enrollmentIds: [102], status: 'CANCELLED' }),
+      // Not withdrawn by the applicant.
+      expect.objectContaining({ enrollmentIds: [102], status: 'CANCELLED', withdrawnAt: null }),
     ]);
     expect(stripe.refunds.create).toHaveBeenCalledTimes(1);
     expect(stripe.refunds.create).toHaveBeenCalledWith(
@@ -582,15 +583,18 @@ describe('applications with payment (#2364)', () => {
 
   it('tells the dialog who can only be refunded in full', async () => {
     const free = applicant(203, { priceAtPurchase: 0, Order: applicationOrder(3, { Invoices: [] }) });
-    const client = createClient({ rows: [buyerTicket(), applicant(201), applicant(202, { Order: collecting(202) }), free] });
+    // The applicant withdrew (#2366), but the refund never got as far as its row.
+    const withdrawn = applicant(204, { status: 'CANCELLED', withdrawnAt: '2026-12-23T10:00:00Z' });
+    const client = createClient({ rows: [buyerTicket(), applicant(201), applicant(202, { Order: collecting(202) }), free, withdrawn] });
 
-    const { refunds } = await enrollmentRefunds(request({ enrollmentIds: [101, 201, 202, 203] }), logger, { client });
+    const { refunds } = await enrollmentRefunds(request({ enrollmentIds: [101, 201, 202, 203, 204] }), logger, { client });
 
     expect(refunds.map(({ enrollmentId, fullRefundOnly }) => [enrollmentId, fullRefundOnly])).toEqual([
       [101, false],
       [201, true],
       [202, true],
       [203, false],
+      [204, true],
     ]);
   });
 });

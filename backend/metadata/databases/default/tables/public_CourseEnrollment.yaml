@@ -246,6 +246,7 @@ select_permissions:
         - isTest
         - cancellationRequestedAt
         - cancellationRequestReason
+        - withdrawnAt
         - questionnaireResponse
         - orderId
         - ticketOptionId
@@ -279,6 +280,7 @@ select_permissions:
         - isTest
         - cancellationRequestedAt
         - cancellationRequestReason
+        - withdrawnAt
         - orderId
         - ticketOptionId
         - priceAtPurchase
@@ -330,6 +332,7 @@ select_permissions:
         - isTest
         - cancellationRequestedAt
         - cancellationRequestReason
+        - withdrawnAt
         - questionnaireResponse
         - orderId
         - ticketOptionId

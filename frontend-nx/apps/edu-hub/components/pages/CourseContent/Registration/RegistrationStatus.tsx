@@ -249,7 +249,7 @@ export const RegistrationStatus: FC<RegistrationStatusProps> = ({
     case CourseEnrollmentStatus_enum.CANCELLED: {
       return (
         <StatusCard status="warning" icon={<MdCancel />}>
-          {t('status.cancelled')}
+          {t(courseEnrollment.withdrawnAt ? 'status.application_withdrawn' : 'status.cancelled')}
         </StatusCard>
       );
     }

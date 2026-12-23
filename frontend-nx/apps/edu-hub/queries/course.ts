@@ -189,6 +189,7 @@ export const MANAGED_COURSE_APPLICATIONS = gql`
       ) {
         ...AdminEnrollmentFragment
         questionnaireResponse
+        withdrawnAt
         orderId
         ticketOptionId
         ticketAnswers

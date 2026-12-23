@@ -17,8 +17,9 @@ import { RegistrationPrivacyNotice } from './RegistrationPrivacyNotice';
 import { GuestRegistrationModal } from './GuestRegistrationModal';
 import { ParticipationExitButton } from './ParticipationExitButton';
 import { CancellationRequestButton } from './CancellationRequestButton';
+import { WithdrawApplicationButton, WithdrawalOutcome } from './WithdrawApplicationButton';
 import { useRegistrationHandler } from './hooks/useRegistrationHandler';
-import { ParticipationExitOutcome } from './participationExit';
+import { ParticipationExitOutcome, withdrawalRefund } from './participationExit';
 import { isInvitationExpired, isRegistrationClosed, placesOpenForRegistration } from './types';
 
 /**
@@ -41,6 +42,8 @@ interface RegistrationProps {
   onParticipationExit?: (outcome: ParticipationExitOutcome) => void;
   /** Called after a participant of a paid course asked the organizers to cancel. */
   onCancellationRequested?: (changed: boolean) => void;
+  /** Called after an applicant tried to withdraw their paid application, with what to tell them. */
+  onApplicationWithdrawn?: (outcome: WithdrawalOutcome) => void;
 }
 
 /**
@@ -67,6 +70,7 @@ export const Registration: FC<RegistrationProps> = ({
   onRegistrationSuccess,
   onParticipationExit,
   onCancellationRequested,
+  onApplicationWithdrawn,
 }) => {
   const isLoggedIn = useIsLoggedIn();
   const tGuest = useTranslations('guest');
@@ -185,6 +189,7 @@ export const Registration: FC<RegistrationProps> = ({
     const canRetry = isApplication
       ? isUnpaidApplication && sellsTicket && !isClosed
       : canRetryPayment(courseEnrollment.Invoices) || canResumeUnpaidRegistration;
+    const refundOnWithdrawal = withdrawalRefund(courseEnrollment, course.registrationType);
     // On a course with a Ticket an unfinished purchase is bought again on the buying page.
     const resumePayment = (enrollmentId: number) =>
       sellsTicket ? openTicket() : registrationHandler.retryPayment(enrollmentId);
@@ -196,20 +201,31 @@ export const Registration: FC<RegistrationProps> = ({
           onRetryPayment={canRetry ? () => resumePayment(courseEnrollment.id) : undefined}
           onPayInvitation={canPayInvitation ? () => registrationHandler.retryPayment(courseEnrollment.id) : undefined}
         />
-        {/* Nothing to withdraw yet when the application was not paid for. */}
-        {!isUnpaidApplication && (
-          <ParticipationExitButton
-            courseEnrollment={courseEnrollment}
+        {refundOnWithdrawal !== null ? (
+          <WithdrawApplicationButton
+            enrollmentId={courseEnrollment.id}
             courseTitle={course.title ?? ''}
-            sessions={course.Sessions ?? null}
-            onExit={onParticipationExit}
+            refund={refundOnWithdrawal}
+            onWithdrawn={onApplicationWithdrawn}
           />
+        ) : (
+          <>
+            {/* Nothing to withdraw yet when the application was not paid for. */}
+            {!isUnpaidApplication && (
+              <ParticipationExitButton
+                courseEnrollment={courseEnrollment}
+                courseTitle={course.title ?? ''}
+                sessions={course.Sessions ?? null}
+                onExit={onParticipationExit}
+              />
+            )}
+            <CancellationRequestButton
+              courseEnrollment={courseEnrollment}
+              sessions={course.Sessions ?? null}
+              onRequested={onCancellationRequested}
+            />
+          </>
         )}
-        <CancellationRequestButton
-          courseEnrollment={courseEnrollment}
-          sessions={course.Sessions ?? null}
-          onRequested={onCancellationRequested}
-        />
         {ticketDialog}
         {/* Always render modal so it can be opened for retry payment flow */}
         <RegistrationModal

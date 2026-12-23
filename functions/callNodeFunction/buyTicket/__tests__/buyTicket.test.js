@@ -784,6 +784,21 @@ describe('buyTicket: application with payment (#2361)', () => {
     expect(await buy({}, { client })).toMatchObject({ success: true });
   });
 
+  it('lets someone who withdrew apply and pay again, on a new Order (#2366)', async () => {
+    const client = createClient({
+      courseRow: application({
+        CourseEnrollments: [{ id: 1, status: 'CANCELLED', Order: { id: 3, status: 'COMPLETED', stripeCheckoutSessionId: 'cs_old' } }],
+      }),
+    });
+    const stripe = createStripe();
+
+    expect(await buy({}, { client, stripe })).toMatchObject({ success: true, checkoutUrl: 'https://checkout.stripe.com/c/cs_test_1' });
+    expect(variablesOf(client, 'UpsertTicketEnrollment')[0]).toMatchObject({ orderId: ORDER_ID });
+    // The first Order keeps its payment and refund.
+    expect(stripe.checkout.sessions.expire).not.toHaveBeenCalled();
+    expect(variablesOf(client, 'SetTicketOrderStatus')).toEqual([]);
+  });
+
   it('ends the other checkouts of an applicant who applies in two tabs', async () => {
     const client = createClient({
       courseRow: application(),

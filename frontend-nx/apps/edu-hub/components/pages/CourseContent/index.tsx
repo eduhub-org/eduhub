@@ -27,6 +27,7 @@ import { CourseParticipants } from './CourseParticipants';
 import { CompletedDegreeCourses, CurrentDegreeCourses } from './DegreeCourses';
 import PricingSummary from '../../common/PricingSummary';
 import { ParticipationExitKind, ParticipationExitOutcome } from './Registration/participationExit';
+import { WithdrawalOutcome } from './Registration/WithdrawApplicationButton';
 import { getRegistrationTypeConfig } from './Registration/types';
 import { getBackgroundImage } from '../../../helpers/imageHandling';
 import { Attendances } from './Attendances';
@@ -39,6 +40,7 @@ import {
 } from './Projects/projectEffectiveSubmissionDeadline';
 import { useIsCourseWithEnrollment } from '../../../hooks/course';
 import { coursePath } from '../../../helpers/coursePath';
+import { ErrorMessageDialog } from '../../common/dialogs/ErrorMessageDialog';
 import NotificationSnackbar from '../../common/dialogs/NotificationSnackbar';
 import { useDeclareParticipantPreview } from '../../../contexts/ParticipantPreviewContext';
 import { useCourseChatsAvailable } from '../../../hooks/courseChatsAvailable';
@@ -133,6 +135,7 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
   const [registrationSuccessWaitlist, setRegistrationSuccessWaitlist] = useState(false);
   const [participationExitKind, setParticipationExitKind] = useState<ParticipationExitKind | null>(null);
   const [cancellationRequested, setCancellationRequested] = useState(false);
+  const [withdrawal, setWithdrawal] = useState<WithdrawalOutcome | null>(null);
 
   // Query for authorized course data. Only with a user id: when a session expires or briefly drops
   // during a token refresh, userId turns undefined, and a query left running would go out
@@ -233,6 +236,12 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
       setCancellationRequested(true);
       setShowSuccessSnackbar(true);
     }
+    refetchCourse();
+  };
+
+  // An applicant withdrew their paid application, or could not. The refetch shows where it stands.
+  const handleApplicationWithdrawn = (outcome: WithdrawalOutcome) => {
+    setWithdrawal(outcome);
     refetchCourse();
   };
 
@@ -383,6 +392,7 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
                       onRegistrationSuccess={handleRegistrationSuccess}
                       onParticipationExit={handleParticipationExit}
                       onCancellationRequested={handleCancellationRequested}
+                      onApplicationWithdrawn={handleApplicationWithdrawn}
                     />
                   </div>
 
@@ -514,6 +524,17 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
         }}
         message={getSuccessMessage()}
         duration={4000}
+      />
+      <NotificationSnackbar
+        open={!!withdrawal && !withdrawal.isProblem}
+        onClose={() => setWithdrawal(null)}
+        message={withdrawal?.message ?? ''}
+        duration={8000}
+      />
+      <ErrorMessageDialog
+        open={!!withdrawal?.isProblem}
+        onClose={() => setWithdrawal(null)}
+        errorMessage={withdrawal?.message ?? ''}
       />
     </div>
   );
