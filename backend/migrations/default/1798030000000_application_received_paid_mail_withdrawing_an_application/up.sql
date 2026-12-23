@@ -8,7 +8,7 @@
 -- settings removes it). The rules for cancelling stay word for word.
 UPDATE "public"."MailTemplate"
 SET "content" = regexp_replace("content", "shipped"."section",
-      '\1\2<p>Bei bewerbungspflichtigen Angeboten können Bewerber:innen ihre Bewerbung bis zur Teilnahmebestätigung durch den Anbieter jederzeit kostenfrei zurückziehen. Der bereits gezahlte Betrag wird in diesem Fall vollständig auf das ursprünglich verwendete Zahlungsmittel zurückerstattet.</p>\2<p>Nach Vertragsschluss gelten die folgenden Regelungen zur Stornierung.</p>\2\3'),
+      '\1\2<p>Bei bewerbungspflichtigen Angeboten können Bewerber:innen ihre Bewerbung bis zur Teilnahmebestätigung durch den Anbieter jederzeit kostenfrei zurückziehen. Der bereits gezahlte Betrag wird in diesem Fall vollständig auf das ursprünglich verwendete Zahlungsmittel zurückerstattet.</p>\2<p>Nach Vertragsschluss richtet sich eine Stornierung durch Teilnehmende nach den beiden folgenden Absätzen.</p>\2\3'),
     "updated_at" = NOW()
 FROM (VALUES (
   '(<h2>§ 7 Stornierung</h2>)(\s*)(<p>Eine kostenfreie Stornierung ist bis 14 Tage vor Beginn des Angebots möglich\.</p>\s*<p>Bei späterer Stornierung besteht kein Anspruch auf Rückerstattung, es sei denn, es liegt ein wichtiger Grund vor \(z\. B\. Krankheit\)\.</p>\s*<p>Bei Absage durch den Anbieter wird die Teilnahmegebühr vollständig erstattet\.</p>\s*<h2>)'

@@ -31,11 +31,11 @@ const mailWithWithdrawal = () => {
   return shippedMail().replace(new RegExp(shippedSection), replacement.replace(/\\(\d)/g, '$$$1'));
 };
 
-/** The paragraphs under the heading of § 7. */
+/** The text of every element between the heading of § 7 and the next one. */
 const cancellationSection = (root: ParentNode) => {
   const heading = Array.from(root.querySelectorAll('h2')).find((h2) => h2.textContent?.startsWith('§ 7'));
   const paragraphs: string[] = [];
-  for (let next = heading?.nextElementSibling; next?.tagName === 'P'; next = next.nextElementSibling) {
+  for (let next = heading?.nextElementSibling; next && next.tagName !== 'H2'; next = next.nextElementSibling) {
     paragraphs.push(next.textContent ?? '');
   }
   return paragraphs;
@@ -65,5 +65,10 @@ describe('§ 7 of the terms', () => {
     const page = pageSection('en');
     expect(page).toHaveLength(pageSection('de').length);
     expect(page[0]).toContain('withdraw their application free of charge');
+    expect(page.slice(-3)).toEqual([
+      'Free cancellation is possible up to 14 days before the start of the offering.',
+      'For later cancellations, there is no right to a refund unless there is an important reason (e.g., illness).',
+      'If cancelled by the provider, the participation fee will be fully refunded.',
+    ]);
   });
 });

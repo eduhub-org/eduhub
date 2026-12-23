@@ -153,7 +153,8 @@ const Terms: FC = () => {
           </p>
 
           {/* The first two paragraphs of § 7 are a draft for the legal check (issue #2358): not for production before it.
-              The default APPLICATION_RECEIVED_PAID mail holds a copy of these terms; change § 7 there too. */}
+              The default mail APPLICATION_RECEIVED_PAID holds a copy with the same § 7: change both together. The copy in
+              REGISTRATION_CONFIRMED_PAID (no application) still has the § 7 from before the draft. */}
           <h2 className="text-2xl mt-6 mb-2">§ 7 {isEnglish ? 'Cancellation' : 'Stornierung'}</h2>
           <p>
             {isEnglish
@@ -162,8 +163,8 @@ const Terms: FC = () => {
           </p>
           <p>
             {isEnglish
-              ? 'After contract formation, the following cancellation rules apply.'
-              : 'Nach Vertragsschluss gelten die folgenden Regelungen zur Stornierung.'}
+              ? 'After contract formation, cancellation by participants is governed by the following two paragraphs.'
+              : 'Nach Vertragsschluss richtet sich eine Stornierung durch Teilnehmende nach den beiden folgenden Absätzen.'}
           </p>
           <p>
             {isEnglish
