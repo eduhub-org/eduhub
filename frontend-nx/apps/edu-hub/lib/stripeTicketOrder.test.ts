@@ -589,6 +589,15 @@ describe('handleRefundUpdated', () => {
     expect(state.refunds).toEqual([expect.objectContaining({ orderId: 7, stripeRefundId: 're_7', status: 'SUCCEEDED' })]);
   });
 
+  it('keeps a released Order refund failed when a late event says it succeeded', async () => {
+    const { client, calls } = makeClient();
+    const refund = { id: 're_7', status: 'succeeded', amount: 4900, currency: 'eur', metadata: { releasedOrderId: '7' } };
+
+    await handleRefundUpdated(client, refund as unknown as Stripe.Refund);
+
+    expect(calls[0].variables.from).toEqual(['REQUESTED', 'PENDING']);
+  });
+
   it('records a failed refund with its reason and tells a person', async () => {
     const { client, calls } = makeClient();
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);

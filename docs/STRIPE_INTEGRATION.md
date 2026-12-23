@@ -176,6 +176,7 @@ The code adds the rest of what §14 UStG requires:
      - `invoice.overdue`
      - `invoice.voided`
      - `refund.updated`
+     - `refund.failed`
    - Click **Add endpoint**
 
    > **`invoice.finalized` is required for StuJo job postings.** Their
@@ -197,10 +198,13 @@ The code adds the rest of what §14 UStG requires:
    > account (sandbox and live); otherwise issuing the invoice fails with
    > `INVOICE_PAYMENT_FAILED`.
 
-   > **`refund.updated` records how Ticket refunds end.** Card refunds usually
-   > succeed at once; SEPA refunds stay `PENDING` until Stripe reports them.
-   > Without the event those rows stay `PENDING`, and a refund that fails later
-   > goes unnoticed in EduHub.
+   > **`refund.updated` and `refund.failed` record how Ticket refunds end.**
+   > Card refunds usually succeed at once; SEPA refunds stay `PENDING` until
+   > Stripe reports them through `refund.updated`. A refund can still fail after
+   > it succeeded, e.g. because the card was closed, and Stripe reports that
+   > through `refund.failed` only. Without that event EduHub keeps showing the
+   > refund as made and nobody is told that the money did not arrive.
+   > To test it, pay with the card `4000 0000 0000 5126` and refund.
 
 2. **Get Webhook Signing Secret**:
    - Click on your newly created webhook endpoint
@@ -232,6 +236,7 @@ The code adds the rest of what §14 UStG requires:
      - `invoice.overdue`
      - `invoice.voided`
      - `refund.updated`
+     - `refund.failed`
    - Click **Add endpoint**
 
 3. **Get Live Webhook Signing Secret**:

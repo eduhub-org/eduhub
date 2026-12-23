@@ -28,7 +28,7 @@ import { generateInvoiceNumber, resolveStripeInvoice } from './stripeInvoice';
  * - a checkout paid after buyTicket released its Order (issue #2338): the Order stays FAILED, its
  *   places may be sold again, so the whole payment is refunded. A direct debit is refunded once
  *   it is collected (async_payment_succeeded).
- * - refund.updated: a Ticket refund (lib/ticketRefunds.js in the node functions) finished or failed.
+ * - refund.updated, refund.failed: a Ticket refund (lib/ticketRefunds.js in the node functions) finished or failed.
  *
  * Every handler can run twice for one event: Stripe retries deliveries.
  */
@@ -496,7 +496,8 @@ function recordReleasedOrderRefund(client: GraphQLClient, refund: Stripe.Refund,
     amount: refund.amount,
     currency: (refund.currency || 'eur').toUpperCase(),
     status,
-    from: REFUND_STATUS_FROM[status],
+    // Its row is found by the Stripe id only, so a FAILED one was failed by Stripe: that is final.
+    from: REFUND_STATUS_FROM[status].filter((from) => from !== 'FAILED'),
     stripeRefundId: refund.id,
     failureMessage: status === 'FAILED' ? refund.failure_reason ?? 'failed' : null,
   });
@@ -519,7 +520,7 @@ export async function refundReleasedTicketOrder(
 }
 
 /**
- * refund.updated: records where a refund EduHub issued now stands. Refunds made by hand in Stripe
+ * refund.updated, refund.failed: records where a refund EduHub issued now stands. Refunds made by hand in Stripe
  * have no row and change nothing.
  */
 export async function handleRefundUpdated(client: GraphQLClient, refund: Stripe.Refund): Promise<void> {

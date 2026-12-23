@@ -576,10 +576,12 @@ const handleStripeWebhook = async (
         return res.status(200).json({ received: true });
       }
 
-      // A Ticket refund finished or failed (issue #2338). NOTE: this event must
-      // be enabled on the endpoint in the Stripe Dashboard (sandbox and live)
-      // -- see docs/STRIPE_INTEGRATION.md.
-      case 'refund.updated': {
+      // A Ticket refund finished or failed (issue #2338). A refund that fails
+      // after it succeeded is reported by refund.failed only. NOTE: both events
+      // must be enabled on the endpoint in the Stripe Dashboard (sandbox and
+      // live) -- see docs/STRIPE_INTEGRATION.md.
+      case 'refund.updated':
+      case 'refund.failed': {
         await handleRefundUpdated(client, event.data.object as Stripe.Refund);
         return res.status(200).json({ received: true });
       }
