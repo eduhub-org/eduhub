@@ -1,11 +1,14 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
+
+import { signIn } from 'next-auth/react';
 
 import { TicketPurchase } from '..';
 import { saveTicketChoice } from '../ticketChoice';
 
 let mockRegistrationType = 'APPROVAL_WITH_INPUT_AND_PAYMENT';
 let mockCourseFields: Record<string, unknown> = {};
+let mockLoggedIn = true;
 const mockBuy = jest.fn();
 
 jest.mock('next-auth/react', () => ({ signIn: jest.fn() }));
@@ -18,7 +21,7 @@ jest.mock('next-intl', () => ({
   },
   useLocale: () => 'en',
 }));
-jest.mock('../../../../../hooks/authentication', () => ({ useIsLoggedIn: () => true }));
+jest.mock('../../../../../hooks/authentication', () => ({ useIsLoggedIn: () => mockLoggedIn }));
 jest.mock('../../../../../hooks/authedMutation', () => ({ useRoleMutation: () => [mockBuy, { loading: false }] }));
 jest.mock('../../../../../hooks/authedQuery', () => {
   const Ticket = [
@@ -72,6 +75,23 @@ describe('TicketPurchase on a course with application and payment (#2361)', () =
     await waitFor(() => expect(mockBuy).toHaveBeenCalled());
     expect(mockBuy.mock.calls[0][0].variables.order).toEqual({ buyerAttends: true, people: [person('')] });
     expect(await screen.findByRole('alert')).toHaveTextContent('errors.ALREADY_APPLIED');
+  });
+
+  it('comes back in the language of the page, from the checkout and from logging in', async () => {
+    const order = { buyerAttends: true, people: [person('')] };
+    saveTicketChoice(42, { tierId: '1', addonIds: [], order });
+    render(<TicketPurchase courseId={42} />);
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'apply_and_pay' }));
+    await waitFor(() => expect(mockBuy).toHaveBeenCalled());
+    expect(mockBuy.mock.calls[0][0].variables.locale).toBe('en');
+
+    cleanup();
+    mockLoggedIn = false;
+    saveTicketChoice(42, { tierId: '1', addonIds: [], order });
+    render(<TicketPurchase courseId={42} />);
+    fireEvent.click(screen.getAllByRole('button').slice(-1)[0]);
+    expect(signIn).toHaveBeenCalledWith('keycloak', { callbackUrl: `${window.location.origin}/en/course/42/ticket` });
   });
 
   it('announces a full course', () => {

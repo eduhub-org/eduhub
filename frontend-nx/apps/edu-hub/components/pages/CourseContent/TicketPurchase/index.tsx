@@ -1,6 +1,6 @@
 import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import { signIn } from 'next-auth/react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { buyerOnlyOrder, tidy, type Order } from '@opencampus/ticket-rules';
 
 import { useRoleQuery } from '../../../../hooks/authedQuery';
@@ -28,9 +28,9 @@ const choiceOf = (order: Order) => {
   return { tierId: first?.tierId ?? null, addonIds: first?.addonIds ?? [], answers: first?.answers ?? {}, order };
 };
 
-/** The full buying page's address, where a visitor comes back to after logging in. */
-export const ticketPagePath = (courseId: number, returnUrl?: string | null) =>
-  `/course/${courseId}/ticket${returnUrl ? `?return=${encodeURIComponent(returnUrl)}` : ''}`;
+/** The full buying page's address, where a visitor comes back to after logging in, in their language. */
+export const ticketPagePath = (courseId: number, returnUrl?: string | null, locale?: string) =>
+  `${locale === 'en' ? '/en' : ''}/course/${courseId}/ticket${returnUrl ? `?return=${encodeURIComponent(returnUrl)}` : ''}`;
 
 /**
  * Buying a Ticket (ADR 0015, #2334, add-ons #2335, several people #2337): one component for the course page's dialog and the page
@@ -39,6 +39,7 @@ export const ticketPagePath = (courseId: number, returnUrl?: string | null) =>
  */
 export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = null, showCourseTitle = false }) => {
   const t = useTranslations('ticketPurchase');
+  const locale = useLocale();
   const isLoggedIn = useIsLoggedIn();
   // Everyone the buyer buys for and what each chose (#2337); at first just the buyer.
   const [chosenOrder, setOrder] = useState<Order>(() => buyerOnlyOrder(null));
@@ -101,7 +102,7 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
     if (order.people.length === 0) return;
     if (!isLoggedIn) {
       saveTicketChoice(courseId, choiceOf(order));
-      signIn('keycloak', { callbackUrl: `${window.location.origin}${ticketPagePath(courseId, returnUrl)}` });
+      signIn('keycloak', { callbackUrl: `${window.location.origin}${ticketPagePath(courseId, returnUrl, locale)}` });
       return;
     }
     setErrorKey(null);
@@ -112,6 +113,7 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
           courseId,
           acceptTerms: termsAccepted,
           returnUrl,
+          locale,
           // Only what still fits each tier: a saved choice may hold add-ons gone since.
           order: {
             ...order,

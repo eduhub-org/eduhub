@@ -107,6 +107,8 @@ type Mutation {
     returnUrl: String
     answers: jsonb
     order: jsonb
+    """The language of the buyer's pages, "de" or "en", to come back to after the checkout."""
+    locale: String
   ): BuyTicketResult!
 }
 

@@ -237,6 +237,20 @@ describe('buyTicket: one Ticket', () => {
     expect(config.expires_at).toBeGreaterThanOrEqual(Math.floor(NOW.getTime() / 1000) + 30 * 60);
   });
 
+  it.each([
+    ['en', '/en'],
+    ['de', ''],
+    ['//evil.example', ''],
+  ])('comes back from Stripe to the pages of language %s', async (locale, prefix) => {
+    const stripe = createStripe();
+
+    await buy({ locale }, { stripe });
+
+    const [config] = stripe.checkout.sessions.create.mock.calls[0];
+    expect(config.success_url).toMatch(`https://edu.example.org${prefix}/course/${COURSE_ID}/payment-success?`);
+    expect(config.cancel_url).toMatch(`https://edu.example.org${prefix}/course/${COURSE_ID}/payment-cancelled?`);
+  });
+
   it("uses the tier's Stripe price when it still matches the price", async () => {
     const client = createClient({
       courseRow: course({

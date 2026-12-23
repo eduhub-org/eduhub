@@ -31,4 +31,5 @@ export interface BuyTicketVariables {
   returnUrl?: string | null;
   answers?: any | null;
   order?: any | null;
+  locale?: string | null;
 }

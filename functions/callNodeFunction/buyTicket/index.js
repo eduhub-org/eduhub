@@ -549,7 +549,7 @@ async function ticketOrderThrottled(client, logger, { buyerId, courseId, order, 
  */
 export default async function buyTicket(req, logger, { client: providedClient, stripe: providedStripe, now = () => new Date() } = {}) {
   const buyerId = req.body?.session_variables?.['x-hasura-user-id'];
-  const { courseId, tierId, addonIds = [], acceptTerms, returnUrl, answers, order: postedOrder } = req.body?.input ?? {};
+  const { courseId, tierId, addonIds = [], acceptTerms, returnUrl, answers, order: postedOrder, locale } = req.body?.input ?? {};
 
   if (!buyerId) return refuse('UNAUTHORIZED', 'Missing authenticated session user');
   if (addonIds !== null && !(Array.isArray(addonIds) && addonIds.every(Number.isInteger))) {
@@ -653,6 +653,8 @@ export default async function buyTicket(req, logger, { client: providedClient, s
 
     const frontendUrl = config.env('FRONTEND_URL')?.replace(/\/+$/, '');
     if (!frontendUrl) return refuse('FRONTEND_URL_NOT_CONFIGURED', 'Frontend URL not configured');
+    // German pages have no prefix (i18n.defaultLocale in the frontend's next.config.js).
+    const courseUrl = `${frontendUrl}${locale === 'en' ? '/en' : ''}/course/${courseId}`;
     let stripe = providedStripe ?? null;
     const earlierOrder = enrollment?.Order;
     if (earlierOrder?.status === 'OPEN') earlierOrders.set(earlierOrder.id, earlierOrder);
@@ -779,7 +781,7 @@ export default async function buyTicket(req, logger, { client: providedClient, s
         const completed = await client.request(selection ? COMPLETE_FREE_TICKET_APPLICATION : COMPLETE_FREE_TICKET_ORDER, { orderId });
         if (selection && !completed.update_Order.affected_rows) return refuse('CHECKOUT_CREATION_ERROR', 'Another checkout ended this Order');
         logger.info(selection ? 'Free Ticket application received' : 'Free Ticket confirmed', { orderId, courseId });
-        return { success: true, checkoutUrl: `${frontendUrl}/course/${courseId}/payment-success?order=${orderId}`, orderId };
+        return { success: true, checkoutUrl: `${courseUrl}/payment-success?order=${orderId}`, orderId };
       }
 
       const optionsById = new Map((course.Ticket.TicketOptions ?? []).map((o) => [String(o.id), o]));
@@ -816,8 +818,8 @@ export default async function buyTicket(req, logger, { client: providedClient, s
           customFields: [servicePeriod],
           metadata: { orderId: String(orderId), courseId: String(courseId), source },
         }),
-        success_url: `${frontendUrl}/course/${courseId}/payment-success?session_id={CHECKOUT_SESSION_ID}&order=${orderId}`,
-        cancel_url: `${frontendUrl}/course/${courseId}/payment-cancelled?order=${orderId}`,
+        success_url: `${courseUrl}/payment-success?session_id={CHECKOUT_SESSION_ID}&order=${orderId}`,
+        cancel_url: `${courseUrl}/payment-cancelled?order=${orderId}`,
         expires_at: Math.floor(expiresAt.getTime() / 1000),
         metadata,
         payment_intent_data: {

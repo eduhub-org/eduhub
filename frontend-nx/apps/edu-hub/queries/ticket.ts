@@ -233,6 +233,7 @@ export const BUY_TICKET = gql`
     $returnUrl: String
     $answers: jsonb
     $order: jsonb
+    $locale: String
   ) {
     buyTicket(
       courseId: $courseId
@@ -242,6 +243,7 @@ export const BUY_TICKET = gql`
       returnUrl: $returnUrl
       answers: $answers
       order: $order
+      locale: $locale
     ) {
       success
       checkoutUrl
