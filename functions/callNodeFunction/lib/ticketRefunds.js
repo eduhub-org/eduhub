@@ -30,8 +30,8 @@ import { queueEmail } from './queueEmail.js';
  * trigger makes the refund from the row alone (makeRecordedRefund): the enrollment may belong to
  * another Order by then, or to a deleted person. If the debit bounces, the row is deleted.
  *
- * Used by the cancelEnrollments, enrollmentRefunds and withdrawApplication actions, which query with
- * the admin secret.
+ * Used by the cancelEnrollments, enrollmentRefunds and withdrawApplication actions and by the
+ * deletion of a person's data (lib/erasedTickets.js), which query with the admin secret.
  */
 
 /** Statuses a registration can be cancelled from: the person still holds or waits for a place. */
@@ -436,6 +436,15 @@ export const isUnpaidApplication = ({ status, Order: order }) =>
 export const isUndecidedApplication = ({ status, Order: order }) =>
   DECLINE_FROM.includes(status) && isApplicationOrder(order) && order.status === 'COMPLETED';
 
+/** The same as a Hasura condition on CourseEnrollment. */
+export const UNDECIDED_APPLICATION = {
+  status: { _in: DECLINE_FROM },
+  Order: {
+    status: { _eq: 'COMPLETED' },
+    Course: { registrationType: { _in: ['APPROVAL_WITH_INPUT', 'APPROVAL_WITH_INPUT_AND_PAYMENT'] } },
+  },
+};
+
 /** Undecided or declined: until the organizers accept someone there is no contract to keep a fee from. */
 const REFUNDED_IN_FULL = [...DECLINE_FROM, 'REJECTED'];
 
@@ -504,6 +513,12 @@ const refundRow = ({ enrollment, amount, createdById, status }) => ({
 });
 
 /**
+ * Passes on the owed refunds of these Orders: one whose money is in becomes REQUESTED, and the
+ * refund_owed_ticket event trigger makes it; one whose debit bounced is deleted. The rest waits.
+ */
+export const settleOwedRefunds = (client, orderIds) => client.request(SETTLE_OWED_REFUNDS, { orderIds });
+
+/**
  * How long a refund may stay REQUESTED before it counts as failed: longer than an owed refund is
  * delivered again while Stripe can't be reached (refund_owed_ticket). Keep in step with the SQL
  * function refund_has_failed.
@@ -566,8 +581,7 @@ export async function endEnrollments({ client, logger, courseId, enrollmentIds, 
   if (recorded.length > 0) {
     const orderIds = [...new Set(recorded.map((row) => row.orderId))];
     logger.info('Ticket refunds owed once the direct debit is collected', { orderIds, status });
-    await client
-      .request(SETTLE_OWED_REFUNDS, { orderIds })
+    await settleOwedRefunds(client, orderIds)
       .catch((error) => logger.error('Could not check whether owed refunds are due', { orderIds, error: error.message }));
   }
   return { changedIds, owedRefundCount: recorded.length, owedRefundTotal: recorded.reduce((sum, row) => sum + row.amount, 0) };

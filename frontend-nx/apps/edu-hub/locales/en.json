@@ -1151,6 +1151,7 @@
       "delete_button": "Delete my account",
       "confirmation_title": "Permanently delete your account?",
       "confirmation_description": "You will lose access to your account. Your profile picture, questionnaire answers and personal application details will be deleted, and open enrollments will be cancelled. Job alerts will be stopped.",
+      "paid_registrations": "A paid application that hasn't been decided yet is refunded in full. For other paid registrations, the organizers decide about a refund.",
       "connected_services": "You will be unsubscribed from all newsletters you receive through EduHub. If you have an Element chat account, it will be deactivated: you will be removed from all chat rooms, your name and profile picture will be removed there, and your messages will no longer be shown to people who join later.",
       "retained_records": "Anonymous participation history, shared project content and existing invoices and payment records are retained.",
       "type_email": "To confirm, type your email address: {email}",
@@ -2994,7 +2995,7 @@
     "occupation": "Occupation",
     "organization": "Organization",
     "matriculation_number": "Matriculation number",
-    "deletion_confirmation_question": "Are you sure you want to delete the account of {firstName} {lastName}? The following steps will be performed:\n\n1. Deleting the user account from the authentication system\n2. Anonymizing all personal data\n3. Deleting the profile picture\n4. Deleting motivation letters\n5. Permanently deleting all certificates\n\nThis process cannot be undone. Do you want to proceed with deleting {firstName} {lastName}'s account?",
+    "deletion_confirmation_question": "Are you sure you want to delete the account of {firstName} {lastName}? The following steps will be performed:\n\n1. Deleting the user account from the authentication system\n2. Anonymizing all personal data\n3. Deleting the profile picture\n4. Deleting motivation letters\n5. Permanently deleting all certificates\n6. Cancelling open enrollments: paid applications that haven't been decided yet are refunded in full; for other paid registrations the organizers decide about a refund\n\nThis process cannot be undone. Do you want to proceed with deleting {firstName} {lastName}'s account?",
     "anonymization": {
       "ANONYMIZATION_SUCCESS": "User data anonymized successfully",
       "ANONYMIZATION_PARTIAL_SUCCESS": "User data partially anonymized",

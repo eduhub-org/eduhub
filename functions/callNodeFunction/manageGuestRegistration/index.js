@@ -2,7 +2,8 @@ import crypto from 'node:crypto';
 import { gql } from 'graphql-request';
 import { verifyManageToken } from '../lib/guestRegistration.js';
 import { createHasuraClient } from '../lib/hasura.js';
-import { notifyOrganizersOfErasedTickets, paidTicketsHeld } from '../lib/erasedTicketNotice.js';
+import { paidTicketsHeld } from '../lib/erasedTicketNotice.js';
+import { settleErasedTickets, undecidedApplicationsOf } from '../lib/erasedTickets.js';
 
 /**
  * Token-authenticated self-service for guests.
@@ -123,17 +124,22 @@ const CANCEL_ENROLLMENT = gql`
  * what the page promises ("storniert alle offenen Anmeldungen"), and now that
  * REGISTERED counts towards maxParticipants it also meant an erased guest held a
  * seat on an event they had asked to be forgotten from.
+ *
+ * Undecided applications with payment are left to settleErasedTickets, which refunds them.
  */
 const CANCEL_ALL_ENROLLMENTS = gql`
-  mutation CancelAllGuestEnrollments($userId: uuid!) {
+  mutation CancelAllGuestEnrollments($userId: uuid!, $undecided: CourseEnrollment_bool_exp!) {
     update_CourseEnrollment(
       where: {
         userId: { _eq: $userId }
         status: { _nin: [CANCELLED, REJECTED, ABORTED, COMPLETED] }
+        _not: $undecided
       }
       _set: { status: CANCELLED }
     ) {
-      affected_rows
+      returning {
+        id
+      }
     }
   }
 `;
@@ -253,7 +259,10 @@ export default async function manageGuestRegistration(req, logger, { client: pro
     }
 
     const guest = await client.request(GET_GUEST_STATUS, { userId });
-    if (!guest?.User_by_pk || guest.User_by_pk.status !== 'GUEST') {
+    const status = guest?.User_by_pk?.status;
+    // A deletion that stopped halfway can be repeated after the person is anonymous already.
+    const repeatsDeletion = operation === 'DELETE_ALL_DATA' && status === 'DELETED';
+    if (status !== 'GUEST' && !repeatsDeletion) {
       return { success: false, messageKey: 'INVALID_TOKEN' };
     }
 
@@ -288,12 +297,10 @@ export default async function manageGuestRegistration(req, logger, { client: pro
       // below, so it queues nothing usable -- and sendEnrollmentEmail now skips
       // anonymized recipients outright. Someone who asked to be forgotten should
       // not be mailed on the way out anyway.
-      const paidTickets = await paidTicketsHeld(client, logger, userId);
-      const cancelled = await client.request(CANCEL_ALL_ENROLLMENTS, { userId });
-      logger.info(
-        `Cancelled ${cancelled?.update_CourseEnrollment?.affected_rows ?? 0} ` +
-          `open enrollment(s) as part of erasing user ${userId}`
-      );
+      const held = await paidTicketsHeld(client, logger, userId);
+      const cancelled = await client.request(CANCEL_ALL_ENROLLMENTS, { userId, undecided: undecidedApplicationsOf(userId) });
+      const cancelledIds = (cancelled?.update_CourseEnrollment?.returning ?? []).map((row) => row.id);
+      logger.info(`Cancelled ${cancelledIds.length} open enrollment(s) as part of erasing user ${userId}`);
 
       const subscriptions = await client.request(GET_NEWSLETTER_SUBSCRIPTIONS, { userId });
       const hasSubscriptions = (subscriptions?.OrganizationNewsletterSubscription?.length ?? 0) > 0;
@@ -306,7 +313,7 @@ export default async function manageGuestRegistration(req, logger, { client: pro
       await client.request(ANONYMIZE_GUEST, { userId, email: anonymizedEmail() });
       await client.request(DELETE_TOKENS, { userId });
 
-      await notifyOrganizersOfErasedTickets(client, logger, userId, paidTickets);
+      await settleErasedTickets(client, logger, userId, { held, cancelledIds });
 
       logger.info(`Guest data erased on self-service request for user ${userId}`);
 

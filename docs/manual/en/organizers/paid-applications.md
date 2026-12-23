@@ -4,7 +4,7 @@ slug: organizers/paid-applications
 audience: [organizer, admin]
 order: 35
 language: en
-summary: Courses where people apply with a Ticket and pay in the same step - the registration type, the Ticket and its questions, publishing, how applying works, places and limits, unfinished payments, accepting and declining applications, applicants who withdraw, deciding by rating, automatic refunds, who gets money back, and the Applications tab.
+summary: Courses where people apply with a Ticket and pay in the same step - the registration type, the Ticket and its questions, publishing, how applying works, places and limits, unfinished payments, accepting and declining applications, applicants who withdraw or have their data deleted, deciding by rating, automatic refunds, who gets money back, and the Applications tab.
 ---
 
 On a course with application and payment, people choose a [Ticket](ticket.md), answer its questions and pay when they apply; the Organizers then decide who takes part. You accept or decline applications one by one, several at once, or by rating. Anyone you decline gets their money back in full.
@@ -77,6 +77,12 @@ Until you decide, applicants who paid can end their application themselves with 
 - If you accept someone at the moment they withdraw, only one of the two takes effect: they are either accepted or refunded, never both.
 - If the refund fails, the application is withdrawn all the same, and the applicant is asked to contact you. You get an email about it and can [try the refund again](registrations.md#when-a-refund-fails) on the person's row. The full amount is refunded.
 
+### When an applicant has their data deleted
+
+If applicants delete their account before you decide, or an Admin deletes it, that counts as withdrawing: the application shows the status **Withdrawn**, and the full amount is refunded without you doing anything. You don't get an email about it, and the application stays in the list without the person's name. If the direct debit has not been collected yet, the refund follows when the money arrives. If the refund fails, you get an email and can [try it again](registrations.md#when-a-refund-fails) on that row. After a free ticket type the status is **Cancelled**.
+
+If you had already accepted the person, their registration is cancelled without a refund. You get an email with the amount and [decide about a refund](registrations.md#cancelling-a-paid-ticket-with-a-refund).
+
 ## Deciding by rating
 
 On these courses green stands for **Accept** and red for **Decline**. **Accept and Decline by Rating** decides on everyone rated green or red whose application is still open:
@@ -95,6 +101,8 @@ On these courses green stands for **Accept** and red for **Decline**. **Accept a
 | Applicant withdraws before you decide | **Withdrawn** | Refunded in full | The applicant; the refund is automatic |
 | Accepted person wants to cancel | **Confirmed** until you agree | You decide: in full, in part or nothing | You, after a [cancellation request](registrations.md#cancelling-a-paid-ticket-with-a-refund) |
 | Direct debit bounces | **aborted** | Nothing to refund | EduHub |
+| Undecided applicant has their data deleted | **Withdrawn** | Refunded in full | EduHub |
+| Accepted person has their data deleted | **Cancelled** | You decide | You; you get an email |
 
 ## The Applications tab
 

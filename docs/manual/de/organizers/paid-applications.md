@@ -4,7 +4,7 @@ slug: organizers/paid-applications
 audience: [organizer, admin]
 order: 35
 language: de
-summary: Kurse, bei denen man sich mit einem Ticket bewirbt und im selben Schritt bezahlt - die Anmeldeart, das Ticket und seine Fragen, das Veröffentlichen, wie Bewerben abläuft, Plätze und Grenzen, nicht abgeschlossene Zahlungen, Bewerbungen annehmen und ablehnen, zurückgezogene Bewerbungen, nach Bewertung entscheiden, automatische Erstattungen, wer Geld zurückbekommt, und der Reiter Bewerbungen.
+summary: Kurse, bei denen man sich mit einem Ticket bewirbt und im selben Schritt bezahlt - die Anmeldeart, das Ticket und seine Fragen, das Veröffentlichen, wie Bewerben abläuft, Plätze und Grenzen, nicht abgeschlossene Zahlungen, Bewerbungen annehmen und ablehnen, zurückgezogene Bewerbungen und gelöschte Daten, nach Bewertung entscheiden, automatische Erstattungen, wer Geld zurückbekommt, und der Reiter Bewerbungen.
 ---
 
 Bei einem Kurs mit Bewerbung und Zahlung wählen die Leute ein [Ticket](ticket.md), beantworten dessen Fragen und bezahlen gleich bei der Bewerbung; danach entscheiden die Organisator:innen, wer teilnimmt. Du nimmst Bewerbungen einzeln, mehrere auf einmal oder nach Bewertung an oder lehnst sie ab. Wer abgelehnt wird, bekommt das Geld vollständig zurück.
@@ -77,6 +77,12 @@ Bis Du entscheidest, können Personen, die bezahlt haben, ihre Bewerbung auf der
 - Nimmst Du jemanden in dem Moment an, in dem die Person zurückzieht, gilt nur eines von beiden: Sie ist entweder angenommen oder bekommt ihr Geld zurück, nie beides.
 - Scheitert die Erstattung, ist die Bewerbung trotzdem zurückgezogen, und die Person wird gebeten, sich bei Dir zu melden. Du bekommst dazu eine E-Mail und kannst die [Erstattung in der Zeile der Person erneut versuchen](registrations.md#wenn-eine-erstattung-scheitert). Erstattet wird der volle Betrag.
 
+### Wenn jemand die eigenen Daten löschen lässt
+
+Löscht eine Person ihren Account, bevor Du entscheidest, oder löscht ihn ein Admin, zählt das als Zurückziehen: Die Bewerbung hat den Status **Zurückgezogen**, und der volle Betrag wird erstattet, ohne dass Du etwas tun musst. Eine E-Mail bekommst Du dazu nicht, und die Bewerbung bleibt ohne den Namen der Person in der Liste. Ist die Lastschrift noch nicht eingezogen, folgt die Erstattung, sobald das Geld da ist. Scheitert die Erstattung, bekommst Du eine E-Mail und kannst sie in dieser Zeile [erneut versuchen](registrations.md#wenn-eine-erstattung-scheitert). Bei einer kostenfreien Ticketart ist der Status **Storniert**.
+
+Hattest Du die Person schon angenommen, wird ihre Registrierung ohne Erstattung storniert. Du bekommst eine E-Mail mit dem Betrag und [entscheidest über eine Erstattung](registrations.md#ein-bezahltes-ticket-mit-erstattung-stornieren).
+
 ## Nach Bewertung entscheiden
 
 Bei diesen Kursen steht Grün für **Annehmen** und Rot für **Ablehnen**. **Nach Bewertung annehmen und ablehnen** entscheidet über alle grün oder rot bewerteten Bewerbungen, die noch offen sind:
@@ -95,6 +101,8 @@ Bei diesen Kursen steht Grün für **Annehmen** und Rot für **Ablehnen**. **Nac
 | Die Person zieht vor Deiner Entscheidung zurück | **Zurückgezogen** | Volle Erstattung | Die Person; die Erstattung läuft automatisch |
 | Eine angenommene Person möchte stornieren | **Bestätigt**, bis Du zustimmst | Du entscheidest: ganz, teilweise oder nichts | Du, nach einer [Stornierungsanfrage](registrations.md#ein-bezahltes-ticket-mit-erstattung-stornieren) |
 | Die Lastschrift platzt | **Abgebrochen** | Nichts zu erstatten | EduHub |
+| Eine Person mit offener Bewerbung lässt ihre Daten löschen | **Zurückgezogen** | Volle Erstattung | EduHub |
+| Eine angenommene Person lässt ihre Daten löschen | **Storniert** | Du entscheidest | Du; Du bekommst eine E-Mail |
 
 ## Der Reiter Bewerbungen
 

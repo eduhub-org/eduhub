@@ -23,7 +23,7 @@ jest.unstable_mockModule('../../lib/matrixInvite.js', () => ({
   getMatrixDeactivationConfig,
   toMatrixUserId: (handle, server) => `@${handle}:${server}`,
 }));
-const paidTicketsHeld = jest.fn();
+const paidTicketsHeld = jest.fn(async () => []);
 const notifyOrganizersOfErasedTickets = jest.fn();
 jest.unstable_mockModule('../../lib/erasedTicketNotice.js', () => ({ paidTicketsHeld, notifyOrganizersOfErasedTickets }));
 const { default: anonymizeUser, deleteMyAccount } = await import('../index.js');
@@ -58,7 +58,7 @@ beforeEach(() => {
       User_by_pk: user(), CourseInstructor: [{ id: 9, certificateURL: 'instructor.pdf' }],
       SessionSpeaker: [], Attendance: [], Session: [],
     };
-    return { update_User_by_pk: { id: USER } };
+    return { update_User_by_pk: { id: USER }, cancelEnrollments: { returning: [{ id: 8 }] } };
   });
   deleteFile.mockReset().mockResolvedValue(undefined);
   listFiles.mockReset().mockResolvedValue([{ name: 'users/test/public/photo-64.webp' }]);

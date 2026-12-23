@@ -8,7 +8,8 @@ import { deactivateMatrixUser, getMatrixDeactivationConfig, toMatrixUserId } fro
 import { http } from '../lib/http.js';
 import path from 'node:path';
 import { GET_DELETION_DATA, ERASE_PERSONAL_DATA, getErasureVariables } from './personalData.js';
-import { notifyOrganizersOfErasedTickets, paidTicketsHeld } from '../lib/erasedTicketNotice.js';
+import { paidTicketsHeld } from '../lib/erasedTicketNotice.js';
+import { settleErasedTickets } from '../lib/erasedTickets.js';
 import * as appConfig from '../lib/config.js';
 
 // Stay below the 180 s action/function limit, so the caller gets the retryable
@@ -68,7 +69,7 @@ async function removeMatrixAccount(matrixUserHandle, logger, userId, timeoutMs) 
   });
 }
 
-async function eraseAccount(req, logger, userId) {
+async function eraseAccount(req, logger, userId, { client: providedClient } = {}) {
   const result = {
     anonymizedUserId: userId,
     messageKey: 'ANONYMIZATION_FAILED',
@@ -87,14 +88,16 @@ async function eraseAccount(req, logger, userId) {
   const checkpoint = () => {
     if (timeLeft() <= 0) throw new Error('DEADLINE_EXCEEDED');
   };
-  const query = (document, variables) => {
-    const { endpoint, adminSecret } = appConfig.hasuraConfig();
-    return request(endpoint, document, variables, { 'x-hasura-admin-secret': adminSecret });
+  const client = providedClient ?? {
+    request: (document, variables, headers = {}) => {
+      const { endpoint, adminSecret } = appConfig.hasuraConfig();
+      return request(endpoint, document, variables, { ...headers, 'x-hasura-admin-secret': adminSecret });
+    },
   };
 
   try {
     if (!UUID.test(userId || '')) throw new Error('ERROR_INVALID_UUID');
-    const data = await query(GET_DELETION_DATA, { userId });
+    const data = await client.request(GET_DELETION_DATA, { userId });
     const user = data.User_by_pk;
     if (!user) throw new Error('ERROR_USER_NOT_FOUND');
 
@@ -129,13 +132,14 @@ async function eraseAccount(req, logger, userId) {
     // One Hasura mutation is one database transaction. Keep anonymous historical
     // rows and financial documents, but remove personal fields and access grants.
     checkpoint();
-    const client = { request: query };
-    const paidTickets = await paidTicketsHeld(client, logger, userId);
-    await query(ERASE_PERSONAL_DATA, getErasureVariables(data, userId));
-    // Right after the erasure: a retry of a later step finds the Tickets cancelled already.
-    await notifyOrganizersOfErasedTickets(client, logger, userId, paidTickets);
+    const held = await paidTicketsHeld(client, logger, userId);
+    const erased = await client.request(ERASE_PERSONAL_DATA, getErasureVariables(data, userId));
     result.steps.user_data_anonymization = true;
     result.steps.motivation_letter_anonymization = true;
+    // Right after the erasure: a retry of a later step finds the Tickets cancelled already. Before
+    // the identity goes, so that the person can repeat a deletion that stops here.
+    const cancelledIds = (erased.cancelEnrollments?.returning ?? []).map((row) => row.id);
+    await settleErasedTickets(client, logger, userId, { held, cancelledIds });
 
     // Last: preserve a working session for retries until all cleanup has landed.
     const token = await getKeycloakToken();
@@ -159,19 +163,19 @@ async function eraseAccount(req, logger, userId) {
 }
 
 // The existing arbitrary-target action remains admin-only in Hasura and here.
-export default async function anonymizeUser(req, logger) {
+export default async function anonymizeUser(req, logger, deps) {
   if (req.body?.session_variables?.['x-hasura-role'] !== 'admin') {
     return { error: 'UNAUTHORIZED', messageKey: 'UNAUTHORIZED' };
   }
-  return eraseAccount(req, logger, req.body?.input?.userId);
+  return eraseAccount(req, logger, req.body?.input?.userId, deps);
 }
 
 // No target input: identity comes only from Hasura's verified session variables.
-export async function deleteMyAccount(req, logger) {
+export async function deleteMyAccount(req, logger, deps) {
   const session = req.body?.session_variables;
   if (!['user', 'instructor', 'org_admin', 'admin'].includes(session?.['x-hasura-role']) ||
       !UUID.test(session?.['x-hasura-user-id'] || '')) {
     return { error: 'UNAUTHORIZED', messageKey: 'UNAUTHORIZED' };
   }
-  return eraseAccount(req, logger, session['x-hasura-user-id']);
+  return eraseAccount(req, logger, session['x-hasura-user-id'], deps);
 }
