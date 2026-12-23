@@ -181,15 +181,26 @@ export const MANAGED_COURSE_APPLICATIONS = gql`
         startDateTime
       }
       # Someone who left the checkout unpaid has not applied (#2361): in no list, count or bulk action.
+      # Except in this list while the refund of an earlier application failed (#2368): it stays
+      # visible and can be tried again.
       CourseEnrollments(
         limit: $limit
         offset: $offset
-        where: { _and: [{ isTest: { _eq: false }, isUnpaidApplication: { _eq: false } }, $filter] }
+        where: {
+          _and: [
+            { isTest: { _eq: false } }
+            { _or: [{ isUnpaidApplication: { _eq: false } }, { failedRefundAmount: { _gt: 0 } }] }
+            $filter
+          ]
+        }
         order_by: $order_by
       ) {
         ...AdminEnrollmentFragment
         questionnaireResponse
         withdrawnAt
+        isUnpaidApplication
+        failedRefundAmount
+        refundToRetryAmount
         orderId
         ticketOptionId
         ticketAnswers
@@ -215,7 +226,15 @@ export const MANAGED_COURSE_APPLICATIONS = gql`
           }
         }
       }
-      CourseEnrollments_aggregate(where: { _and: [{ isTest: { _eq: false }, isUnpaidApplication: { _eq: false } }, $filter] }) {
+      CourseEnrollments_aggregate(
+        where: {
+          _and: [
+            { isTest: { _eq: false } }
+            { _or: [{ isUnpaidApplication: { _eq: false } }, { failedRefundAmount: { _gt: 0 } }] }
+            $filter
+          ]
+        }
+      ) {
         aggregate {
           count
         }

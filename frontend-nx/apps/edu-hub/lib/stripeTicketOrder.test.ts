@@ -85,6 +85,11 @@ const makeClient = ({
       case 'RecordReleasedOrderRefund':
         if (!state.refunds.some((r) => r.stripeRefundId === variables.stripeRefundId)) state.refunds.push(variables);
         return { insert_Refund_one: null };
+      case 'GetRefusedReleasedRefund':
+        return { Refund: state.refunds.filter((r) => r.orderId === variables.orderId && r.status === 'FAILED' && !r.stripeRefundId) };
+      case 'RecordRefusedReleasedRefund':
+        state.refunds.push({ ...variables, status: 'FAILED' });
+        return { insert_Refund_one: { id: 1 } };
       case 'UpdateRefundStatus':
         return { update_Refund: { affected_rows: 1, returning: [{ id: 1, orderId: ORDER_ID, courseEnrollmentId: 99 }] } };
       case 'FailTicketOrder':
@@ -230,7 +235,8 @@ describe('handleTicketOrderCompleted', () => {
     expect(state.refunds).toEqual([
       expect.objectContaining({ orderId: ORDER_ID, amount: 4900, currency: 'EUR', status: 'SUCCEEDED', stripeRefundId: 're_1' }),
     ]);
-    expect(calls.map((c) => c.operation)).toEqual(['GetTicketOrderForWebhook', 'RecordReleasedOrderRefund']);
+    expect(calls.map((c) => c.operation)).not.toContain('CompleteTicketOrder');
+    expect(calls.map((c) => c.operation)).not.toContain('InsertTicketOrderInvoice');
     warn.mockRestore();
   });
 
@@ -245,6 +251,31 @@ describe('handleTicketOrderCompleted', () => {
     expect(refundingStripe.refunds.create).toHaveBeenCalledTimes(1);
     expect(state.refunds).toHaveLength(1);
     jest.restoreAllMocks();
+  });
+
+  it('records once that Stripe refused the refund of a released Order, so the organizers are mailed (#2368)', async () => {
+    const { client, state } = makeClient({ orderStatus: 'FAILED' });
+    const refusingStripe = makeRefundingStripe();
+    const refusal = Object.assign(new Error('insufficient_funds'), { type: 'StripeInvalidRequestError' });
+    refusingStripe.refunds.create.mockRejectedValueOnce(refusal);
+
+    await handleTicketOrderCompleted(client, refusingStripe, session(), ORDER_ID);
+    // Delivered again: the organizers settle it by hand now, so it is not tried again either.
+    await handleTicketOrderCompleted(client, refusingStripe, session(), ORDER_ID);
+
+    expect(state.refunds).toEqual([
+      { orderId: ORDER_ID, amount: 4900, currency: 'EUR', failureMessage: 'insufficient_funds', status: 'FAILED' },
+    ]);
+    expect(refusingStripe.refunds.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets Stripe deliver the event again when it could not be reached for that refund', async () => {
+    const { client, state } = makeClient({ orderStatus: 'FAILED' });
+    const downStripe = makeRefundingStripe();
+    downStripe.refunds.create.mockRejectedValueOnce(new Error('ECONNRESET'));
+
+    await expect(handleTicketOrderCompleted(client, downStripe, session(), ORDER_ID)).rejects.toThrow('ECONNRESET');
+    expect(state.refunds).toEqual([]);
   });
 
   it('refunds a released Order paid by direct debit only once the debit is collected', async () => {
@@ -532,7 +563,7 @@ describe('handleRefundUpdated', () => {
 
     expect(calls[0]).toEqual({
       operation: 'UpdateRefundStatus',
-      variables: { stripeRefundId: 're_9', refundId: 0, status: 'SUCCEEDED', from: ['REQUESTED', 'PENDING'], failureMessage: null },
+      variables: { stripeRefundId: 're_9', refundId: 0, status: 'SUCCEEDED', from: ['REQUESTED', 'PENDING', 'FAILED'], failureMessage: null },
     });
   });
 

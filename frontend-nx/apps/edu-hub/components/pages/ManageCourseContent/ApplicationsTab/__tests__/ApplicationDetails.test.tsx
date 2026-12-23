@@ -8,6 +8,7 @@ import { CourseEnrollmentStatus_enum, CourseRegistrationType_enum, MotivationRat
 
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => 'en',
 }));
 
 const enrollment = {

@@ -33,6 +33,20 @@ export const CANCEL_ENROLLMENTS = gql`
   }
 `;
 
+/** An organizer tries the failed refunds of a registration again (issue #2368). */
+export const RETRY_REFUND = gql`
+  mutation RetryRefund($courseId: Int!, $enrollmentId: Int!) {
+    retryRefund(courseId: $courseId, enrollmentId: $enrollmentId) {
+      success
+      refundedCount
+      refundTotal
+      failedRefundCount
+      error
+      messageKey
+    }
+  }
+`;
+
 /** What cancelling or declining these registrations would refund, for the confirmation dialog. */
 export const ENROLLMENT_REFUNDS = gql`
   query EnrollmentRefunds($courseId: Int!, $enrollmentIds: [Int!]!) {

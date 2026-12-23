@@ -126,6 +126,13 @@ type Mutation {
 }
 
 type Mutation {
+  retryRefund(
+    courseId: Int!
+    enrollmentId: Int!
+  ): RetryRefundResult!
+}
+
+type Mutation {
   withdrawApplication(enrollmentId: Int!): WithdrawApplicationResult!
 }
 
@@ -811,6 +818,18 @@ type CancelEnrollmentsResult {
   owedRefundCount: Int
   owedRefundTotal: Int
   error: String
+  messageKey: String
+}
+
+type RetryRefundResult {
+  success: Boolean!
+  """Refunds made now, and their gross total in cents."""
+  refundedCount: Int
+  refundTotal: Int
+  """Refunds that failed again; the organizers are mailed again."""
+  failedRefundCount: Int
+  error: String
+  """NOTHING_TO_RETRY when none failed, e.g. another organizer was faster; REFUND_FAILED when one failed again."""
   messageKey: String
 }
 

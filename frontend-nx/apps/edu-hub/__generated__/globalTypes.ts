@@ -3191,6 +3191,7 @@ export enum Refund_select_column {
   id = "id",
   invoiceId = "invoiceId",
   orderId = "orderId",
+  refusedCount = "refusedCount",
   status = "status",
   stripeCreditNoteId = "stripeCreditNoteId",
   stripeRefundId = "stripeRefundId",
@@ -3213,6 +3214,7 @@ export enum Refund_update_column {
   id = "id",
   invoiceId = "invoiceId",
   orderId = "orderId",
+  refusedCount = "refusedCount",
   status = "status",
   stripeCreditNoteId = "stripeCreditNoteId",
   stripeRefundId = "stripeRefundId",
@@ -6337,6 +6339,7 @@ export interface CourseEnrollment_bool_exp {
   cancellationRequestedAt?: timestamptz_comparison_exp | null;
   courseId?: Int_comparison_exp | null;
   created_at?: timestamptz_comparison_exp | null;
+  failedRefundAmount?: Int_comparison_exp | null;
   id?: Int_comparison_exp | null;
   invitationExpirationDate?: date_comparison_exp | null;
   isPaid?: Boolean_comparison_exp | null;
@@ -6348,6 +6351,7 @@ export interface CourseEnrollment_bool_exp {
   orderId?: Int_comparison_exp | null;
   priceAtPurchase?: Int_comparison_exp | null;
   questionnaireResponse?: jsonb_comparison_exp | null;
+  refundToRetryAmount?: Int_comparison_exp | null;
   status?: CourseEnrollmentStatus_enum_comparison_exp | null;
   termsAcceptedAt?: timestamptz_comparison_exp | null;
   ticketAnswers?: jsonb_comparison_exp | null;
@@ -6510,6 +6514,7 @@ export interface CourseEnrollment_order_by {
   cancellationRequestedAt?: order_by | null;
   courseId?: order_by | null;
   created_at?: order_by | null;
+  failedRefundAmount?: order_by | null;
   id?: order_by | null;
   invitationExpirationDate?: order_by | null;
   isPaid?: order_by | null;
@@ -6521,6 +6526,7 @@ export interface CourseEnrollment_order_by {
   orderId?: order_by | null;
   priceAtPurchase?: order_by | null;
   questionnaireResponse?: order_by | null;
+  refundToRetryAmount?: order_by | null;
   status?: order_by | null;
   termsAcceptedAt?: order_by | null;
   ticketAnswers?: order_by | null;
@@ -14886,6 +14892,7 @@ export interface Refund_avg_order_by {
   id?: order_by | null;
   invoiceId?: order_by | null;
   orderId?: order_by | null;
+  refusedCount?: order_by | null;
 }
 
 /**
@@ -14910,6 +14917,7 @@ export interface Refund_bool_exp {
   id?: Int_comparison_exp | null;
   invoiceId?: Int_comparison_exp | null;
   orderId?: Int_comparison_exp | null;
+  refusedCount?: Int_comparison_exp | null;
   status?: RefundStatus_enum_comparison_exp | null;
   stripeCreditNoteId?: String_comparison_exp | null;
   stripeRefundId?: String_comparison_exp | null;
@@ -14936,6 +14944,7 @@ export interface Refund_insert_input {
   id?: number | null;
   invoiceId?: number | null;
   orderId?: number | null;
+  refusedCount?: number | null;
   status?: RefundStatus_enum | null;
   stripeCreditNoteId?: string | null;
   stripeRefundId?: string | null;
@@ -14958,6 +14967,7 @@ export interface Refund_max_order_by {
   id?: order_by | null;
   invoiceId?: order_by | null;
   orderId?: order_by | null;
+  refusedCount?: order_by | null;
   stripeCreditNoteId?: order_by | null;
   stripeRefundId?: order_by | null;
   updated_at?: order_by | null;
@@ -14978,6 +14988,7 @@ export interface Refund_min_order_by {
   id?: order_by | null;
   invoiceId?: order_by | null;
   orderId?: order_by | null;
+  refusedCount?: order_by | null;
   stripeCreditNoteId?: order_by | null;
   stripeRefundId?: order_by | null;
   updated_at?: order_by | null;
@@ -15001,6 +15012,7 @@ export interface Refund_stddev_order_by {
   id?: order_by | null;
   invoiceId?: order_by | null;
   orderId?: order_by | null;
+  refusedCount?: order_by | null;
 }
 
 /**
@@ -15012,6 +15024,7 @@ export interface Refund_stddev_pop_order_by {
   id?: order_by | null;
   invoiceId?: order_by | null;
   orderId?: order_by | null;
+  refusedCount?: order_by | null;
 }
 
 /**
@@ -15023,6 +15036,7 @@ export interface Refund_stddev_samp_order_by {
   id?: order_by | null;
   invoiceId?: order_by | null;
   orderId?: order_by | null;
+  refusedCount?: order_by | null;
 }
 
 /**
@@ -15034,6 +15048,7 @@ export interface Refund_sum_order_by {
   id?: order_by | null;
   invoiceId?: order_by | null;
   orderId?: order_by | null;
+  refusedCount?: order_by | null;
 }
 
 /**
@@ -15045,6 +15060,7 @@ export interface Refund_var_pop_order_by {
   id?: order_by | null;
   invoiceId?: order_by | null;
   orderId?: order_by | null;
+  refusedCount?: order_by | null;
 }
 
 /**
@@ -15056,6 +15072,7 @@ export interface Refund_var_samp_order_by {
   id?: order_by | null;
   invoiceId?: order_by | null;
   orderId?: order_by | null;
+  refusedCount?: order_by | null;
 }
 
 /**
@@ -15067,6 +15084,7 @@ export interface Refund_variance_order_by {
   id?: order_by | null;
   invoiceId?: order_by | null;
   orderId?: order_by | null;
+  refusedCount?: order_by | null;
 }
 
 export interface SavedJobPosting_aggregate_bool_exp {

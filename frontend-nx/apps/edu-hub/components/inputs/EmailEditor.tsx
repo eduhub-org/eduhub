@@ -192,6 +192,8 @@ const EMAIL_PLACEHOLDERS: EditorVariable[] = [
   { text: '[Refund:ManageLink]', label: 'Course Management Link', categories: ['refund'] },
   { text: '[CreditNote:Number]', label: 'Credit Note Number', categories: ['refund'] },
   { text: '[CreditNote:PdfUrl]', label: 'Credit Note PDF Link', categories: ['refund'] },
+  { text: '[#if:RetryInEduHub][/if:RetryInEduHub]', label: 'Block: refund can be retried', categories: ['refund'] },
+  { text: '[#if:SettleByHand][/if:SettleByHand]', label: 'Block: settle refund by hand', categories: ['refund'] },
 ];
 
 const sanitizeEmailHtml = (content: string): string =>

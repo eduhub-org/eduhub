@@ -252,17 +252,50 @@ const RECORD_RELEASED_ORDER_REFUND = gql`
   }
 `;
 
+// Stripe refused to refund a released Order: there is no Stripe refund to key the row on.
+const GET_REFUSED_RELEASED_REFUND = gql`
+  query GetRefusedReleasedRefund($orderId: Int!) {
+    Refund(
+      where: {
+        orderId: { _eq: $orderId }
+        courseEnrollmentId: { _is_null: true }
+        status: { _eq: FAILED }
+        stripeRefundId: { _is_null: true }
+      }
+      limit: 1
+    ) {
+      id
+    }
+  }
+`;
+
+const RECORD_REFUSED_RELEASED_REFUND = gql`
+  mutation RecordRefusedReleasedRefund($orderId: Int!, $amount: Int!, $currency: String!, $failureMessage: String!) {
+    insert_Refund_one(
+      object: { orderId: $orderId, amount: $amount, currency: $currency, status: FAILED, failureMessage: $failureMessage }
+    ) {
+      id
+    }
+  }
+`;
+
 type RefundStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED';
 
-/** Which recorded statuses a refund may move on from: never back. */
+/**
+ * Which recorded statuses a refund may move on from: never back. FAILED only while the row knows no
+ * Stripe refund (see UPDATE_REFUND_STATUS).
+ */
 const REFUND_STATUS_FROM: Record<RefundStatus, string[]> = {
-  PENDING: ['REQUESTED'],
-  SUCCEEDED: ['REQUESTED', 'PENDING'],
+  PENDING: ['REQUESTED', 'FAILED'],
+  SUCCEEDED: ['REQUESTED', 'PENDING', 'FAILED'],
   FAILED: ['REQUESTED', 'PENDING', 'SUCCEEDED'],
 };
 
 // Found by its Stripe id, or - when this event beats the action that made the refund to writing
-// that id - by the row id the action put into the refund's metadata.
+// that id - by the row id the action put into the refund's metadata. While a failed refund is tried
+// again (REQUESTED), the row still has the id of the earlier attempt: a late event about that one
+// must not end the new attempt, and an event about the new one has to find the row. A row that is
+// FAILED without a Stripe id got no clear answer, e.g. a timeout: an event for it says it was paid.
 const UPDATE_REFUND_STATUS = gql`
   mutation UpdateRefundStatus(
     $stripeRefundId: String!
@@ -273,8 +306,16 @@ const UPDATE_REFUND_STATUS = gql`
   ) {
     update_Refund(
       where: {
-        _or: [{ stripeRefundId: { _eq: $stripeRefundId } }, { id: { _eq: $refundId }, stripeRefundId: { _is_null: true } }]
         status: { _in: $from }
+        _or: [
+          { stripeRefundId: { _eq: $stripeRefundId }, status: { _nin: [REQUESTED, FAILED] } }
+          { id: { _eq: $refundId }, status: { _eq: FAILED }, stripeRefundId: { _is_null: true } }
+          {
+            id: { _eq: $refundId }
+            status: { _eq: REQUESTED }
+            _or: [{ stripeRefundId: { _is_null: true } }, { stripeRefundId: { _neq: $stripeRefundId } }]
+          }
+        ]
       }
       _set: { status: $status, failureMessage: $failureMessage, stripeRefundId: $stripeRefundId }
     ) {
@@ -402,9 +443,14 @@ export async function handleTicketOrderExpired(client: GraphQLClient, orderId: n
   await client.request(EXPIRE_TICKET_ORDER, { orderId });
 }
 
+/** Whether Stripe answered and said no. Keep in step with isRefusal in the node functions' lib/ticketRefunds.js. */
+const isRefusal = (error: unknown): error is Error =>
+  error instanceof Error && ['StripeInvalidRequestError', 'StripeCardError'].includes((error as { type?: string }).type ?? '');
+
 /**
  * Refunds the whole payment of a checkout whose Order buyTicket released. Stripe's idempotency key
- * lasts a day; a delivery retried later finds the refund by its metadata instead.
+ * lasts a day; a delivery retried later finds the refund by its metadata instead. A refund Stripe
+ * refuses is recorded FAILED, which mails the organizers (issue #2368).
  */
 async function refundReleasedOrderPayment(
   client: GraphQLClient,
@@ -414,13 +460,31 @@ async function refundReleasedOrderPayment(
 ): Promise<void> {
   const paymentIntent = paymentIntentIdOf(session);
   if (!paymentIntent) throw new Error(`Paid checkout ${session.id} of released Order ${orderId} has no payment intent`);
+  // Refused before: the organizers were mailed and settle it with the buyer.
+  const { Refund: refused } = await client.request<{ Refund: Array<{ id: number }> }>(GET_REFUSED_RELEASED_REFUND, { orderId });
+  if (refused.length > 0) return;
+
   const earlier = await stripe.refunds.list({ payment_intent: paymentIntent, limit: 100 });
-  const refund =
-    earlier.data.find((r) => r.metadata?.releasedOrderId === String(orderId)) ??
-    (await stripe.refunds.create(
-      { payment_intent: paymentIntent, metadata: { releasedOrderId: String(orderId) } },
-      { idempotencyKey: `eduhub-released-order-${orderId}-${paymentIntent}` }
-    ));
+  let refund = earlier.data.find((r) => r.metadata?.releasedOrderId === String(orderId));
+  if (!refund) {
+    try {
+      refund = await stripe.refunds.create(
+        { payment_intent: paymentIntent, metadata: { releasedOrderId: String(orderId) } },
+        { idempotencyKey: `eduhub-released-order-${orderId}-${paymentIntent}` }
+      );
+    } catch (error) {
+      // Anything but a refusal goes back to Stripe, which delivers the event again.
+      if (!isRefusal(error)) throw error;
+      await client.request(RECORD_REFUSED_RELEASED_REFUND, {
+        orderId,
+        amount: session.amount_total ?? 0,
+        currency: (session.currency || 'eur').toUpperCase(),
+        failureMessage: error.message.slice(0, 500),
+      });
+      console.error('Stripe refused to refund a released Ticket Order', { orderId, sessionId: session.id, reason: error.message });
+      return;
+    }
+  }
   await recordReleasedOrderRefund(client, refund, orderId);
   console.warn('A released Ticket Order was paid; the payment was refunded', { orderId, sessionId: session.id, refundId: refund.id });
 }

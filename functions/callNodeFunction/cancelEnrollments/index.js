@@ -32,7 +32,7 @@ import * as config from '../lib/config.js';
  * unfinished checkout of an application with payment is left alone: it can still be paid.
  * Each refund gets a credit note once Stripe reports it succeeded. A registration already
  * cancelled or declined is not changed again, but its refund (or its credit note) is issued when
- * it has none yet - that is how a refund Stripe did not accept is tried again. Free Tickets and registrations without a Ticket never reach Stripe.
+ * it has none yet. A refund Stripe did not accept is tried again that way too, or with retryRefund. Free Tickets and registrations without a Ticket never reach Stripe.
  *
  * The status change carries the organizer's user id as a session variable, so the enrollment
  * event says who cancelled (the buyer notice leaves out cancellations by the buyer). A second one
@@ -121,6 +121,9 @@ export default async function cancelEnrollments(req, logger, { client: providedC
       enrollmentIds: toChange.map((row) => row.id),
       from,
       status,
+      due: toChange
+        .filter((row) => plans.get(row.id)?.refundable && !keepsAll(row.id))
+        .map((row) => ({ enrollment: row, amount: chosenAmounts.get(row.id) ?? plans.get(row.id).amount })),
       owing: toRefund.filter((row) => isOwedLater(plans.get(row.id))),
       userId: caller.userId,
     });

@@ -10,6 +10,7 @@ import { ExpandedRowProps } from '../../../common/TableGrid/types';
 import { MotivationRating_enum } from '../../../../__generated__/globalTypes';
 import { ManagedCourseApplications_Course_by_pk_CourseEnrollments } from '../../../../queries/__generated__/ManagedCourseApplications';
 import { ClampedText } from './ClampedText';
+import { FailedRefundNotice } from './FailedRefundNotice';
 import { FormbricksResponsesDisplay } from './FormbricksResponsesDisplay';
 import { RegistrationFeatures } from './registrationConfig';
 
@@ -64,6 +65,9 @@ interface Props extends Omit<ExpandedRowProps<ApplicationEnrollment>, 'row'> {
   onPromote?: () => void;
   /** Declines this person with a full refund; omitted when it does not apply. */
   onDecline?: () => void;
+  /** Tries this person's failed refunds again; omitted when it does not apply. */
+  onRetryRefund?: () => void;
+  isRetryingRefund?: boolean;
   promoteLabelKey?: string;
   /** 1-based place on the waitlist, for people on it. */
   waitlistPosition?: number;
@@ -85,6 +89,8 @@ export const ApplicationDetails: FC<Props> = ({
   onRenewInvitation,
   onPromote,
   onDecline,
+  onRetryRefund,
+  isRetryingRefund = false,
   promoteLabelKey,
   waitlistPosition,
   isInvitationExpired = false,
@@ -323,7 +329,7 @@ export const ApplicationDetails: FC<Props> = ({
     </div>
   );
 
-  return (
+  const details = (
     <div
       className={`grid w-full text-label-primary ${
         !hasAnswers
@@ -337,5 +343,17 @@ export const ApplicationDetails: FC<Props> = ({
       {answers}
       {decision}
     </div>
+  );
+
+  return (
+    <>
+      <FailedRefundNotice
+        failedAmount={enrollment.failedRefundAmount}
+        retryAmount={enrollment.refundToRetryAmount}
+        onRetry={onRetryRefund}
+        isRetrying={isRetryingRefund}
+      />
+      {details}
+    </>
   );
 };
