@@ -529,7 +529,7 @@ export function createVariableReplacer(data, formatDate) {
     const addonsTotal = data.enrollmentAddons && Array.isArray(data.enrollmentAddons)
       ? data.enrollmentAddons.reduce((sum, addon) => sum + (addon.priceAtPurchase || 0), 0)
       : 0;
-    const totalCost = basePrice + addonsTotal;
+    const totalCost = data.totalCost ?? basePrice + addonsTotal;
     const formattedTotalCost = (totalCost / 100).toFixed(2).replace('.', ',');
     result = result.replaceAll('[Enrollment:TotalCost]', formattedTotalCost);
     
@@ -632,9 +632,11 @@ export function createVariableReplacer(data, formatDate) {
  *   course's .ics file; sets the [#if:Calendar] block
  * @param {{ amount: string, afterDebit: boolean }} [options.refund] - What goes back when a paid
  *   application ends; `afterDebit` sets the [#if:RefundAfterDebit] block
+ * @param {number | null} [options.totalCost] - Cents for [Enrollment:TotalCost] when what was paid
+ *   is known, instead of the sum of base price and add-ons
  * @returns {Function} Variable replacement function
  */
-export function createEnrollmentVariableReplacer(enrollmentDetails, formatDate, { calendarAttached = false, refund = null } = {}) {
+export function createEnrollmentVariableReplacer(enrollmentDetails, formatDate, { calendarAttached = false, refund = null, totalCost = null } = {}) {
   const courseLink = `${config.frontendUrl()}/course/${enrollmentDetails.Course.id}`;
   // An invitation can only be accepted when logged in; logged out, the course page offers to apply
   // instead. force_login sends a logged-out recipient through the login first (withAuthRedirect).
@@ -647,6 +649,7 @@ export function createEnrollmentVariableReplacer(enrollmentDetails, formatDate, 
     enrollmentAddons: enrollmentDetails.CourseEnrollmentAddons || [],
     orderBuyer: enrollmentDetails.Order?.User ?? null,
     refund,
+    totalCost,
     courseLink: forceLogin ? `${courseLink}?force_login=true` : courseLink,
     certificateLink: enrollmentDetails.certificateLink || null,
     courseSchedule: { ...describeCourseSchedule(enrollmentDetails.Course), calendarAttached }

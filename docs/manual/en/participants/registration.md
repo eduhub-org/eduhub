@@ -50,7 +50,7 @@ Your registration is confirmed straight away and you get a confirmation email. W
 
 On a paid course the button reads **Register Now** and opens a summary of the price and any add-ons. Accept the terms and click **Proceed to Payment**. You then pay by card or by direct debit (SEPA). Your place is confirmed once the payment is completed.
 
-- Your invoice is sent to you by email. With a direct debit the money is collected a few days later, and the invoice follows once it has been collected.
+- Your invoice is sent to you by email. With a direct debit the money is collected a few days later, and the invoice follows once it has been collected, with an email that confirms the payment. If your registration or application has ended by then, you don't get that confirmation.
 - If a payment was not completed, the course page shows **Retry Payment**.
 - If a direct debit fails later, your registration is cancelled.
 

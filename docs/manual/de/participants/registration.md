@@ -50,7 +50,7 @@ Deine Anmeldung ist sofort bestätigt, und Du bekommst eine Bestätigungs-E-Mail
 
 Bei einem kostenpflichtigen Kurs heißt der Button **Jetzt Registrieren** und öffnet eine Übersicht über den Preis und mögliche Zusatzleistungen. Akzeptiere die Bedingungen und klicke auf **Zur Zahlung**. Du bezahlst dann per Karte oder per Lastschrift (SEPA). Dein Platz ist bestätigt, sobald die Zahlung abgeschlossen ist.
 
-- Deine Rechnung bekommst Du per E-Mail. Bei einer Lastschrift wird das Geld einige Tage später eingezogen, und die Rechnung kommt, sobald es eingezogen ist.
+- Deine Rechnung bekommst Du per E-Mail. Bei einer Lastschrift wird das Geld einige Tage später eingezogen, und die Rechnung kommt, sobald es eingezogen ist, und dazu eine E-Mail, die die Zahlung bestätigt. Ist Deine Anmeldung oder Bewerbung bis dahin beendet, bekommst Du diese Bestätigung nicht.
 - Wurde eine Zahlung nicht abgeschlossen, zeigt die Kursseite **Zahlung erneut versuchen**.
 - Scheitert eine Lastschrift später, wird Deine Anmeldung storniert.
 
