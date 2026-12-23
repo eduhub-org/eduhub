@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { CancelRegistrationsDialog } from '../CancelRegistrationsDialog';
+import { endEmails } from '../useDeclineApplications';
 
 const mockCancel = jest.fn();
 let mockPreview: { data?: unknown; loading: boolean; error?: Error };
@@ -117,10 +118,21 @@ describe('CancelRegistrationsDialog', () => {
     expect(mockCancel.mock.calls[0][0].variables.refund).toBe(false);
   });
 
-  it('hands on which undecided applications it refunds, for the mail they get', () => {
-    mockPreview = previewOf([refund(102, 2900, true), refund(103, 4900, true, null, true), refund(104, 4900, false, 'NOT_COLLECTED', true)]);
-    renderDialog({ enrollmentIds: [102, 103, 104], children: (ids) => <p>refunded: {ids.join()}</p> });
-    expect(screen.getByText('refunded: 103,104')).toBeInTheDocument();
+  it('announces the refund mail to undecided applicants only, also with a refund still owed from before', () => {
+    mockPreview = previewOf([
+      refund(102, 2900, true),
+      refund(103, 4900, true, null, true),
+      refund(104, 4900, false, 'NOT_COLLECTED', true),
+      refund(105, 4900, false, 'REFUND_OWED', true),
+      refund(106, 4900, false, 'ALREADY_REFUNDED', true),
+    ]);
+    const ids = [102, 103, 104, 105, 106];
+    renderDialog({
+      enrollmentIds: ids,
+      children: (refunds) => endEmails('CANCELLED', ids, refunds).map((e) => <p key={e.template}>{`${e.template}: ${e.count}`}</p>),
+    });
+    expect(screen.getByText('APPLICATION_DECLINED_PAID: 3')).toBeInTheDocument();
+    expect(screen.getByText('ENROLLMENT_CANCELLED: 2')).toBeInTheDocument();
   });
 
   it('asks nothing about refunds for free Tickets', async () => {

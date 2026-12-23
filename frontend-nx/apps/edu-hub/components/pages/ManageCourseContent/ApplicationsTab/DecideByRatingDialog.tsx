@@ -17,8 +17,7 @@ import { freePlacesOf } from './overbooking';
 import {
   DeclineResult,
   NOBODY_DECLINED,
-  declineEmails,
-  isRefundedByDeclining,
+  endEmails,
   useDeclineApplications,
   useDeclineRefunds,
 } from './useDeclineApplications';
@@ -60,8 +59,6 @@ export const DecideByRatingDialog: FC<{
   const green = course?.ToAccept ?? [];
   const toDecline = course?.ToDecline ?? [];
   const preview = useDeclineRefunds(courseId, toDecline.length > 0 ? toDecline.map(({ id }) => id) : null);
-
-  const refundedCount = preview.refunds.filter(isRefundedByDeclining).length;
 
   const toAccept = green.slice(0, freePlacesOf(course) ?? green.length);
   const withheldCount = green.length - toAccept.length;
@@ -151,7 +148,11 @@ export const DecideByRatingDialog: FC<{
                   template: enrollmentStatusMailTemplate({ oldStatus: 'APPLIED', newStatus: 'CONFIRMED', registrationType }),
                   count: toAccept.length,
                 },
-                ...declineEmails(refundedCount, toDecline.length - refundedCount),
+                ...endEmails(
+                  'REJECTED',
+                  toDecline.map((e) => e.id),
+                  preview.refunds
+                ),
               ]}
             />
           )}

@@ -34,11 +34,12 @@ const refundRow = (fields = {}) => ({
   courseEnrollmentId: 1,
   orderId: 700,
   amount: 6400,
+  ticketParts: [{ name: 'Regular', price: 4900, vatRate: 0 }, { name: 'Dinner', price: 1500, vatRate: 0 }],
   currency: 'EUR',
   status: 'REQUESTED',
   stripeCreditNoteId: null,
-  created_at: ENDED_AT,
-  Order: { status: 'COMPLETED', Course: { registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT' } },
+  updated_at: ENDED_AT,
+  Order: { status: 'COMPLETED' },
   ...fields,
 });
 
@@ -89,7 +90,9 @@ async function end({
   return mails;
 }
 
-const typeOf = (mail) => Object.keys(shipped).find((type) => mail.content.includes(shipped[type].content.match(/<p>(vielen Dank für Deine Bewerbung|Du hast Deine Bewerbung)/)[1])) ?? mail.subject;
+/** The shipped template a mail was written from; for any other type its subject, which end() sets to the type. */
+const templateTypeOf = (mail) =>
+  Object.keys(shipped).find((type) => mail.subject.startsWith(shipped[type].subject.split('[')[0])) ?? mail.subject;
 const DEBIT = [/Lastschrift/, /direct debit/];
 
 afterEach(() => jest.restoreAllMocks());
@@ -101,12 +104,13 @@ describe('the end of a paid application', () => {
     ['cancelled by an organizer', { to: 'CANCELLED' }, DECLINED],
     ['declined from the waitlist', { from: 'WAITLIST' }, DECLINED],
     ['declined after the course went back to applications without payment', { registrationType: 'APPROVAL_WITH_INPUT' }, DECLINED],
+    ['cancelled after the course was switched to direct registration', { to: 'CANCELLED', registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT' }, DECLINED],
   ])('%s: one mail, with the full amount in both languages', async (_, change, type) => {
     const mails = await end(change);
 
     expect(mails).toHaveLength(1);
     const [mail] = mails;
-    expect(typeOf(mail)).toBe(type);
+    expect(templateTypeOf(mail)).toBe(type);
     expect(mail.to).toBe(APPLICANT.email);
     expect(mail.content.match(/64,00\s€/g)).toHaveLength(2);
     expect(`${mail.subject} ${mail.content}`).not.toMatch(/\[[#/A-Z][^\]]*\]/i);
@@ -127,16 +131,25 @@ describe('the end of a paid application', () => {
       to: 'CANCELLED',
       withdrawnAt: ENDED_AT,
       now: { status: 'APPLIED', priceAtPurchase: 9900, Order: { id: 701, userId: APPLICANT.id, status: 'OPEN', User: APPLICANT } },
-      refunds: [refundRow(), refundRow({ orderId: 701, amount: 9900 })],
+      refunds: [refundRow(), refundRow({ orderId: 701, amount: 9900, ticketParts: [{ name: 'Regular', price: 9900, vatRate: 0 }] })],
     });
-    expect(typeOf(mail)).toBe(WITHDRAWN);
+    expect(templateTypeOf(mail)).toBe(WITHDRAWN);
     expect(mail.content).toMatch(/64,00\s€/);
     expect(mail.content).not.toContain('99,00');
   });
 
   it('announces the refund also when Stripe has refused it by now: it is still owed', async () => {
     const [mail] = await end({ refunds: [refundRow({ status: 'FAILED' })] });
-    expect(typeOf(mail)).toBe(DECLINED);
+    expect(templateTypeOf(mail)).toBe(DECLINED);
+  });
+
+  it.each([
+    ['not retried yet', { status: 'FAILED', updated_at: '2026-11-01T10:00:00+00:00' }],
+    ['made again already', { status: 'SUCCEEDED', updated_at: '2026-12-01T10:00:05+00:00' }],
+  ])('names the full amount when an earlier partial refund failed, %s', async (_, fields) => {
+    const [mail] = await end({ refunds: [refundRow({ amount: 3000, ...fields })] });
+    expect(templateTypeOf(mail)).toBe(DECLINED);
+    expect(mail.content.match(/64,00\s€/g)).toHaveLength(2);
   });
 
   it('mails nobody whose data was deleted', async () => {
@@ -151,20 +164,11 @@ describe("today's mail stays", () => {
     ['a declined application without payment', { registrationType: 'APPROVAL_WITH_INPUT', refunds: [], now: { Order: null } }, 'DECLINE'],
     ['an accepted person who is cancelled with a refund', { from: 'CONFIRMED', to: 'CANCELLED' }, 'ENROLLMENT_CANCELLED'],
     [
-      'a Ticket of a course without selection',
-      {
-        to: 'CANCELLED',
-        registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT',
-        refunds: [refundRow({ Order: { status: 'COMPLETED', Course: { registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT' } } })],
-      },
-      'ENROLLMENT_CANCELLED',
-    ],
-    [
       'someone put back on the list and declined again after the money went back',
-      { refunds: [refundRow({ status: 'SUCCEEDED', created_at: '2026-11-01T10:00:00+00:00' })] },
+      { refunds: [refundRow({ status: 'SUCCEEDED', updated_at: '2026-11-01T10:00:00+00:00' })] },
       'DECLINE',
     ],
-    ['someone whose direct debit bounced in the meantime', { refunds: [refundRow({ Order: { status: 'FAILED', Course: { registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT' } } })] }, 'DECLINE'],
+    ['someone whose direct debit bounced in the meantime', { refunds: [refundRow({ Order: { status: 'FAILED' } })] }, 'DECLINE'],
   ])('for %s', async (_, change, subject) => {
     const mails = await end(change);
     expect(mails).toHaveLength(1);

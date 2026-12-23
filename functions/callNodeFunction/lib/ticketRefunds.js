@@ -424,7 +424,7 @@ export function refundByVatRate(parts, amount) {
  * Whether the Order pays for an application. By any approval type, as the computed field does it:
  * the course may have been switched to applications without payment since.
  */
-export const isApplicationOrder = (order) => (order?.Course?.registrationType ?? '').startsWith('APPROVAL');
+const isApplicationOrder = (order) => (order?.Course?.registrationType ?? '').startsWith('APPROVAL');
 
 /** The same as a Hasura condition on Order; add a new approval type here. */
 export const APPLICATION_ORDER = { Course: { registrationType: { _in: ['APPROVAL_WITH_INPUT', 'APPROVAL_WITH_INPUT_AND_PAYMENT'] } } };

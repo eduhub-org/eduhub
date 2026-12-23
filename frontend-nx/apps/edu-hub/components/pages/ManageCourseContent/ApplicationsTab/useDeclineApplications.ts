@@ -55,15 +55,30 @@ export const isRefundedLater = (refund: Refund) =>
 /** Whether declining pays anything back, now or later. */
 export const isRefundedByDeclining = (refund: Refund) => refund.refundable || isRefundedLater(refund);
 
-/** The mails declining sends: to those who get money back the one that announces it. */
-export const declineEmails = (refunded: number, others: number): StatusChangeEmail[] =>
-  [
-    { refundsApplication: true, count: refunded },
-    { refundsApplication: false, count: others },
-  ].map(({ refundsApplication, count }) => ({
-    template: enrollmentStatusMailTemplate({ oldStatus: 'APPLIED', newStatus: 'REJECTED', refundsApplication }),
-    count,
+/** Whether the mail about the end of this application names its full refund, also one owed since an earlier end. */
+export const isRefundAnnounced = (refund: Refund) =>
+  refund.fullRefundOnly && refund.reason !== RefundBlockReason.ALREADY_REFUNDED;
+
+/** The mails ending these registrations sends: to those whose refund is announced the one that names it. */
+export const endEmails = (
+  newStatus: 'REJECTED' | 'CANCELLED',
+  enrollmentIds: number[],
+  refunds: Refund[]
+): StatusChangeEmail[] => {
+  const announced = new Set(refunds.filter(isRefundAnnounced).map((r) => r.enrollmentId));
+  const count = enrollmentIds.filter((id) => announced.has(id)).length;
+  return [
+    { refundsApplication: true, count },
+    { refundsApplication: false, count: enrollmentIds.length - count },
+  ].map((mail) => ({
+    template: enrollmentStatusMailTemplate({
+      oldStatus: 'APPLIED',
+      newStatus,
+      refundsApplication: mail.refundsApplication,
+    }),
+    count: mail.count,
   }));
+};
 
 /** What declining these applications would refund; null `enrollmentIds` asks nothing. */
 export const useDeclineRefunds = (courseId: number, enrollmentIds: number[] | null) => {

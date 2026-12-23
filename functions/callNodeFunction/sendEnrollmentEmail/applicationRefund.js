@@ -1,6 +1,6 @@
 import { gql } from 'graphql-request';
 
-import { DECLINE_FROM, formatRefundAmount, isApplicationOrder } from '../lib/ticketRefunds.js';
+import { DECLINE_FROM, formatRefundAmount } from '../lib/ticketRefunds.js';
 
 /**
  * Issue #2374: someone whose paid application ends before the organizers accepted it gets the full
@@ -14,30 +14,39 @@ const GET_REFUND = gql`
   query GetRefundOfEndedApplication($enrollmentId: Int!, $orderId: Int!) {
     Refund(where: { courseEnrollmentId: { _eq: $enrollmentId }, orderId: { _eq: $orderId } }) {
       amount
+      ticketParts
       currency
       status
       stripeCreditNoteId
-      created_at
+      updated_at
       Order {
         status
-        Course {
-          registrationType
-        }
       }
     }
   }
 `;
 
-/** Paid back before the status changed: the person was put back on the list and has ended again. */
+/**
+ * Paid back before the status changed: the person was put back on the list and has ended again. By
+ * `updated_at`, since a refund that failed back then is made now on the same row.
+ */
 const isEarlierRefund = (refund, endedAt) =>
-  new Date(refund.created_at) < new Date(endedAt) &&
+  new Date(refund.updated_at) < new Date(endedAt) &&
   (['PENDING', 'SUCCEEDED'].includes(refund.status) || !!refund.stripeCreditNoteId);
+
+/**
+ * What the Ticket cost. Before a decision all of it goes back; the row's own amount can still be the
+ * smaller one of an earlier refund that failed, until refundTickets gets to it.
+ */
+const fullAmount = ({ ticketParts, amount }) => ticketParts?.reduce((sum, part) => sum + part.price, 0) || amount;
 
 /**
  * The mail for an enrollment event that ended an undecided paid application, or null when the
  * event is something else, or nothing goes back (a free ticket type, an application without payment).
  *
- * An organizer cancelling an undecided application comes to the same as declining it.
+ * An organizer cancelling an undecided application comes to the same as declining it. Whether the
+ * course still takes applications doesn't matter: before a decision the full amount goes back either
+ * way (refundPlanOf).
  *
  * @param {{ op: string, data: { old?: object, new: object } }} event of the CourseEnrollment trigger
  * @param {{ request: Function }} client
@@ -49,13 +58,13 @@ export async function endedPaidApplication({ op, data }, client) {
   if (!['REJECTED', 'CANCELLED'].includes(now.status) || now.orderId == null) return null;
 
   const { Refund: [refund] } = await client.request(GET_REFUND, { enrollmentId: now.id, orderId: now.orderId });
-  if (!refund || refund.Order.status !== 'COMPLETED' || !isApplicationOrder(refund.Order)) return null;
+  if (!refund || refund.Order.status !== 'COMPLETED') return null;
   if (isEarlierRefund(refund, now.updated_at)) return null;
 
   return {
     templateType: now.withdrawnAt ? 'APPLICATION_WITHDRAWN_PAID' : 'APPLICATION_DECLINED_PAID',
     refund: {
-      amount: formatRefundAmount(refund.amount, refund.currency),
+      amount: formatRefundAmount(fullAmount(refund), refund.currency),
       afterDebit: refund.status === 'OWED',
     },
   };

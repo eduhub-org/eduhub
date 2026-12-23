@@ -12,7 +12,7 @@ import {
 import { DeclineNotices } from './DeclineNotices';
 import {
   DeclineResult,
-  declineEmails,
+  endEmails,
   isRefundedByDeclining,
   useDeclineApplications,
   useDeclineRefunds,
@@ -54,7 +54,6 @@ export const DeclineApplicationsDialog: FC<{
 
   const chosenCount = enrollmentIds?.length ?? 0;
   const count = toDecline.length;
-  const refundedCount = toDecline.filter(({ id }) => refundableIds.has(id)).length;
   const skippedCount = chosenCount - included.size;
 
   const handleConfirm = async () => {
@@ -108,7 +107,11 @@ export const DeclineApplicationsDialog: FC<{
       {isReady && count > 0 && (
         <StatusChangeEmailNotice
           courseId={courseId}
-          emails={declineEmails(refundedCount, count - refundedCount)}
+          emails={endEmails(
+            'REJECTED',
+            toDecline.map((e) => e.id),
+            preview.refunds
+          )}
         />
       )}
     </QuestionConfirmationDialog>

@@ -91,7 +91,7 @@ import { ApplicationDetails, RATING_OPTIONS, ratingLabelKey } from './Applicatio
 import { AcceptApplicationsDialog } from './AcceptApplicationsDialog';
 import { DecideByRatingDialog, RatingDecisionResult } from './DecideByRatingDialog';
 import { DeclineApplicationsDialog } from './DeclineApplicationsDialog';
-import { DeclineResult } from './useDeclineApplications';
+import { DeclineResult, endEmails } from './useDeclineApplications';
 import { useRetryRefund } from './useRetryRefund';
 import { CancelRegistrationsDialog } from './CancelRegistrationsDialog';
 import { formatCents } from '../../../../helpers/ticket';
@@ -2189,28 +2189,12 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         onCancelled={handleRegistrationsCancelled}
         onError={handleCancelRegistrationsError}
       >
-        {(refundedApplicationIds) => {
-          const refundedCount = cancelMailIds.filter((id) => refundedApplicationIds.includes(id)).length;
-          return (
-            <StatusChangeEmailNotice
-              courseId={course.id}
-              emails={[
-                {
-                  template: enrollmentStatusMailTemplate({
-                    oldStatus: 'APPLIED',
-                    newStatus: 'CANCELLED',
-                    refundsApplication: true,
-                  }),
-                  count: refundedCount,
-                },
-                {
-                  template: enrollmentStatusMailTemplate({ oldStatus: 'CONFIRMED', newStatus: 'CANCELLED' }),
-                  count: cancelMailIds.length - refundedCount,
-                },
-              ]}
-            />
-          );
-        }}
+        {(refunds) => (
+          <StatusChangeEmailNotice
+            courseId={course.id}
+            emails={endEmails('CANCELLED', cancelMailIds, refunds)}
+          />
+        )}
       </CancelRegistrationsDialog>
 
       <QuestionConfirmationDialog

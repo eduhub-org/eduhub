@@ -11,7 +11,11 @@ import {
   CancelEnrollmentsVariables,
   CancelEnrollments_cancelEnrollments,
 } from '../../../../queries/__generated__/CancelEnrollments';
-import { EnrollmentRefunds, EnrollmentRefundsVariables } from '../../../../queries/__generated__/EnrollmentRefunds';
+import {
+  EnrollmentRefunds,
+  EnrollmentRefundsVariables,
+  EnrollmentRefunds_enrollmentRefunds_refunds,
+} from '../../../../queries/__generated__/EnrollmentRefunds';
 import { EnrollmentCancellationStatus, RefundBlockReason } from '../../../../__generated__/globalTypes';
 import { isRefundedLater } from './useDeclineApplications';
 
@@ -32,8 +36,8 @@ export const CancelRegistrationsDialog: FC<{
   onClose: () => void;
   onCancelled: (result: CancelEnrollments_cancelEnrollments) => void;
   onError: (message: string) => void;
-  /** Below the refund: the mails the cancellation sends, given the undecided applications it refunds. */
-  children?: (refundedApplicationIds: number[]) => ReactNode;
+  /** Below the refund: the mails the cancellation sends, given what it would refund. */
+  children?: (refunds: EnrollmentRefunds_enrollmentRefunds_refunds[]) => ReactNode;
 }> = ({ courseId, enrollmentIds, participantNames = {}, onClose, onCancelled, onError, children }) => {
   const t = useTranslations('manageCourse');
   const locale = useLocale();
@@ -217,7 +221,7 @@ export const CancelRegistrationsDialog: FC<{
         )}
         <p className="text-label-secondary">{t('bulk_actions.refund_by_hand_note')}</p>
       </div>
-      {!preview.loading && children?.(undecided.map((r) => r.enrollmentId))}
+      {!preview.loading && children?.(refunds)}
     </QuestionConfirmationDialog>
   );
 };
