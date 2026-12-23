@@ -8,6 +8,7 @@ export const CREATE_STRIPE_CHECKOUT = gql`
     $userEmail: String
     $course: CourseInput
     $addonMappings: [AddonMappingInput!]
+    $locale: String
   ) {
     createStripeCheckout(
       courseId: $courseId
@@ -16,6 +17,7 @@ export const CREATE_STRIPE_CHECKOUT = gql`
       userEmail: $userEmail
       course: $course
       addonMappings: $addonMappings
+      locale: $locale
     ) {
       success
       checkoutUrl

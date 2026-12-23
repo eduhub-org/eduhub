@@ -32,4 +32,5 @@ export interface CreateStripeCheckoutVariables {
   userEmail?: string | null;
   course?: CourseInput | null;
   addonMappings?: AddonMappingInput[] | null;
+  locale?: string | null;
 }
