@@ -83,6 +83,9 @@ function createDatabase(enrollments, { userStatus = 'ACTIVE', failOnce = [], bef
     for (const row of open) row.status = 'CANCELLED';
     return { affected_rows: open.length, returning: open.map(({ id }) => ({ id })) };
   };
+  const release = (openCheckouts) => {
+    for (const { Order: order } of enrollments) if (openCheckouts && matches(order, openCheckouts)) order.status = 'FAILED';
+  };
   const erase = () => Object.assign(user, { firstName: 'ANON_USER', lastName: 'ANON_USER', email: 'anon_1@example.com', status: 'DELETED' });
 
   const operations = {
@@ -93,12 +96,16 @@ function createDatabase(enrollments, { userStatus = 'ACTIVE', failOnce = [], bef
     GetTicketsHeldBeforeErasure: ({ statuses }) => ({
       CourseEnrollment: enrollments.filter((row) => statuses.includes(row.status) && row.Order?.status === 'COMPLETED').map((row) => ({ ...row })),
     }),
-    EraseAccountPersonalData: ({ undecided }) => {
+    EraseAccountPersonalData: ({ undecided, openCheckouts }) => {
       erase();
+      release(openCheckouts);
       return { update_User_by_pk: { id: PERSON }, cancelEnrollments: cancelOpen((row) => !undecided || !matches(row, undecided)) };
     },
     GetGuestStatus: () => ({ User_by_pk: { id: PERSON, status: user.status } }),
-    CancelAllGuestEnrollments: ({ undecided }) => ({ update_CourseEnrollment: cancelOpen((row) => !undecided || !matches(row, undecided)) }),
+    CancelAllGuestEnrollments: ({ undecided, openCheckouts }) => {
+      release(openCheckouts);
+      return { update_CourseEnrollment: cancelOpen((row) => !undecided || !matches(row, undecided)) };
+    },
     GetGuestNewsletterSubscriptions: () => ({ OrganizationNewsletterSubscription: [] }),
     AnonymizeGuest: () => ({ update_User_by_pk: { id: erase().id } }),
     DeleteGuestTokens: () => ({ delete_GuestRegistrationToken: { affected_rows: 0 } }),
@@ -317,6 +324,17 @@ describe.each(DELETIONS)('paid applications when %s (#2367)', (_label, userStatu
     expect(application).toMatchObject({ status: 'CANCELLED', withdrawnAt: null });
     expect(database.refunds).toEqual([]);
     expect(database.mails).toHaveLength(1);
+  });
+
+  it('releases an unfinished checkout, so that the webhook refunds a payment that still arrives', async () => {
+    const unfinished = { isPaid: false, order: { status: 'OPEN', Invoices: [] } };
+    const database = databaseOf([ticket(1, unfinished), ticket(2, { ...unfinished, type: 'DIRECT_WITH_INPUT_AND_PAYMENT' })]);
+
+    expect(succeeded(await erase(database))).toBe(true);
+
+    expect(database.enrollments.map((row) => [row.status, row.Order.status])).toEqual([['CANCELLED', 'FAILED'], ['CANCELLED', 'OPEN']]);
+    expect(database.refunds).toEqual([]);
+    expect(database.mails).toEqual([]);
   });
 
   it('leaves an application alone that an organizer declined at the same moment', async () => {

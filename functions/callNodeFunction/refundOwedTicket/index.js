@@ -8,7 +8,8 @@ import * as config from '../lib/config.js';
  * Event trigger refund_owed_ticket on Refund (UPDATE of status), issue #2365.
  *
  * An application ended while its direct debit was still being collected, so its refund was only
- * recorded (OWED). Now the money is in and the row is REQUESTED: the refund is made, in full.
+ * recorded (OWED). Now the money is in and the row is REQUESTED: the refund is made, in full. So is
+ * that of an undecided applicant whose data was deleted (issue #2367), however they paid.
  *
  * Safe to repeat: a refund under way is left alone, and one Stripe made before is found by the row's
  * id. One Stripe refuses is recorded FAILED and not tried again by itself. While Stripe or Hasura

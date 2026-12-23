@@ -44,17 +44,22 @@ const GuestManage: FC = () => {
   const [organizationName, setOrganizationName] = useState('');
   const [email, setEmail] = useState('');
   const [registrations, setRegistrations] = useState<Registration[]>([]);
+  const [deletionFailed, setDeletionFailed] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   const run = useCallback(
     async (operation: 'LIST' | 'CANCEL_ENROLLMENT' | 'DELETE_ALL_DATA', activeToken: string, courseId?: number) => {
+      const fail = (key: string) => {
+        setErrorKey(key);
+        setDeletionFailed(operation === 'DELETE_ALL_DATA');
+        setState('error');
+      };
       try {
         const result = await manage({ variables: { token: activeToken, operation, courseId: courseId ?? null } });
         const response = result.data?.manageGuestRegistration;
 
         if (!response?.success) {
-          setErrorKey(`errors.${(response?.messageKey ?? 'INVALID_TOKEN').toLowerCase()}`);
-          setState('error');
+          fail(`errors.${(response?.messageKey ?? 'INVALID_TOKEN').toLowerCase()}`);
           return;
         }
 
@@ -70,8 +75,7 @@ const GuestManage: FC = () => {
         setRegistrations((response.registrations ?? []) as Registration[]);
         setState('ready');
       } catch {
-        setErrorKey('errors.guest_manage_failed');
-        setState('error');
+        fail('errors.guest_manage_failed');
       }
     },
     [manage]
@@ -109,6 +113,14 @@ const GuestManage: FC = () => {
             <>
               <h1 className="text-3xl font-bold">{t('manage.error_title')}</h1>
               <p>{t(errorKey)}</p>
+              {/* It may have stopped halfway, and then the link does nothing else any more. */}
+              {deletionFailed && (
+                <div>
+                  <Button onClick={() => run('DELETE_ALL_DATA', token)} disabled={loading}>
+                    {t('manage.delete_button')}
+                  </Button>
+                </div>
+              )}
               <Link href="/" className="text-brand hover:underline">
                 {t('confirm.to_home')}
               </Link>

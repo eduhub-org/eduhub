@@ -2,8 +2,8 @@ table:
   name: Refund
   schema: public
 # Money paid back from an Order's payment (issue #2338). Written only by the
-# cancelEnrollments, withdrawApplication and retryRefund actions and the Stripe webhook
-# (admin secret); buyers read the refunds of their own Orders.
+# cancelEnrollments, withdrawApplication and retryRefund actions, the deletion of a person's data
+# and the Stripe webhook (admin secret); buyers read the refunds of their own Orders.
 object_relationships:
   - name: Order
     using:
@@ -79,8 +79,8 @@ event_triggers:
       - name: Hasura-Secret
         value_from_env: HASURA_CLOUD_FUNCTION_SECRET
   # The direct debit of an application that ended meanwhile was collected (OWED -> REQUESTED, set by
-  # the Stripe webhook, or by cancelEnrollments when the money arrived at the same moment): the
-  # refund is made now. Safe to repeat, as a refund made before is found in Stripe by the row's id.
+  # the Stripe webhook, or by cancelEnrollments when the money arrived at the same moment), or an
+  # undecided applicant had their data deleted: the refund is made now. Safe to repeat, as a refund made before is found in Stripe by the row's id.
   - name: refund_owed_ticket
     definition:
       enable_manual: true

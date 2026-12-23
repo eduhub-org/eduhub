@@ -79,7 +79,7 @@ Until you decide, applicants who paid can end their application themselves with 
 
 ### When an applicant has their data deleted
 
-If applicants delete their account before you decide, or an Admin deletes it, that counts as withdrawing: the application shows the status **Withdrawn**, and the full amount is refunded without you doing anything. You don't get an email about it, and the application stays in the list without the person's name. If the direct debit has not been collected yet, the refund follows when the money arrives. If the refund fails, you get an email and can [try it again](registrations.md#when-a-refund-fails) on that row. After a free ticket type the status is **Cancelled**.
+If applicants delete their account before you decide, or an Admin deletes it, that counts as withdrawing: the application shows the status **Withdrawn**, and the full amount is refunded without you doing anything. You don't get an email about it, and the application stays in the list without the person's name. If the direct debit has not been collected yet, the refund follows when the money arrives. If the refund fails, you get an email and can [try it again](registrations.md#when-a-refund-fails) on that row. If the ticket type was free, the status is **Cancelled**.
 
 If you had already accepted the person, their registration is cancelled without a refund. You get an email with the amount and [decide about a refund](registrations.md#cancelling-a-paid-ticket-with-a-refund).
 

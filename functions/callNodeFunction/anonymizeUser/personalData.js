@@ -1,5 +1,5 @@
 import { gql } from 'graphql-request';
-import { undecidedApplicationsOf } from '../lib/erasedTickets.js';
+import { openCheckoutsOf, undecidedApplicationsOf } from '../lib/erasedTickets.js';
 
 export const GET_DELETION_DATA = gql`
   query AccountDeletionData($userId: uuid!) {
@@ -74,6 +74,7 @@ export function getErasureVariables(data, userId) {
     email: `anon_${userId.replace(/-/g, '')}@example.com`,
     mailFilter: { _or: mailFilters },
     undecided: undecidedApplicationsOf(userId),
+    openCheckouts: openCheckoutsOf(userId),
     sessions: data.Session.map((session) => ({
       where: { id: { _eq: session.id }, attendanceData: { _eq: session.attendanceData } },
       _set: { attendanceData: eraseRawAttendance(session.attendanceData, identifiers) },
@@ -85,7 +86,7 @@ export const ERASE_PERSONAL_DATA = gql`
   # occupation and CourseEnrollment.location stay for funder reports (ADR 0011).
   mutation EraseAccountPersonalData(
     $userId: uuid!, $email: String!, $mailFilter: MailLog_bool_exp!, $sessions: [Session_updates!]!,
-    $undecided: CourseEnrollment_bool_exp!
+    $undecided: CourseEnrollment_bool_exp!, $openCheckouts: Order_bool_exp!
   ) {
     update_User_by_pk(pk_columns: { id: $userId }, _set: {
       firstName: "ANON_USER", lastName: "ANON_USER", email: $email,
@@ -99,6 +100,8 @@ export const ERASE_PERSONAL_DATA = gql`
       cancellationRequestReason: null, billingOrganizationId: null,
       achievementCertificateURL: null, attendanceCertificateURL: null, ticketAnswers: {}
     }) { affected_rows }
+    # Before the enrollments are cancelled: see openCheckoutsOf.
+    update_Order(where: $openCheckouts, _set: { status: FAILED }) { affected_rows }
     # Not the undecided applications with payment: settleErasedTickets ends them with their refund.
     cancelEnrollments: update_CourseEnrollment(where: {
       userId: { _eq: $userId }, status: { _nin: [CANCELLED, REJECTED, ABORTED, COMPLETED] }, _not: $undecided

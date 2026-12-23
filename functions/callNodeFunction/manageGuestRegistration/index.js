@@ -3,7 +3,7 @@ import { gql } from 'graphql-request';
 import { verifyManageToken } from '../lib/guestRegistration.js';
 import { createHasuraClient } from '../lib/hasura.js';
 import { paidTicketsHeld } from '../lib/erasedTicketNotice.js';
-import { settleErasedTickets, undecidedApplicationsOf } from '../lib/erasedTickets.js';
+import { openCheckoutsOf, settleErasedTickets, undecidedApplicationsOf } from '../lib/erasedTickets.js';
 
 /**
  * Token-authenticated self-service for guests.
@@ -125,10 +125,14 @@ const CANCEL_ENROLLMENT = gql`
  * REGISTERED counts towards maxParticipants it also meant an erased guest held a
  * seat on an event they had asked to be forgotten from.
  *
- * Undecided applications with payment are left to settleErasedTickets, which refunds them.
+ * Undecided applications with payment are left to settleErasedTickets, which refunds them;
+ * their unfinished checkouts are released.
  */
 const CANCEL_ALL_ENROLLMENTS = gql`
-  mutation CancelAllGuestEnrollments($userId: uuid!, $undecided: CourseEnrollment_bool_exp!) {
+  mutation CancelAllGuestEnrollments($userId: uuid!, $undecided: CourseEnrollment_bool_exp!, $openCheckouts: Order_bool_exp!) {
+    update_Order(where: $openCheckouts, _set: { status: FAILED }) {
+      affected_rows
+    }
     update_CourseEnrollment(
       where: {
         userId: { _eq: $userId }
@@ -251,7 +255,7 @@ export default async function manageGuestRegistration(req, logger, { client: pro
     const client = providedClient ?? createHasuraClient();
 
     // Stateless HMAC: valid signature proves the link came from us, but says
-    // nothing about whether the guest still exists. The overview query below is
+    // nothing about whether the guest still exists. The status query below is
     // what rejects an already-erased record.
     const userId = verifyManageToken(input.token);
     if (!userId) {
@@ -298,7 +302,11 @@ export default async function manageGuestRegistration(req, logger, { client: pro
       // anonymized recipients outright. Someone who asked to be forgotten should
       // not be mailed on the way out anyway.
       const held = await paidTicketsHeld(client, logger, userId);
-      const cancelled = await client.request(CANCEL_ALL_ENROLLMENTS, { userId, undecided: undecidedApplicationsOf(userId) });
+      const cancelled = await client.request(CANCEL_ALL_ENROLLMENTS, {
+        userId,
+        undecided: undecidedApplicationsOf(userId),
+        openCheckouts: openCheckoutsOf(userId),
+      });
       const cancelledIds = (cancelled?.update_CourseEnrollment?.returning ?? []).map((row) => row.id);
       logger.info(`Cancelled ${cancelledIds.length} open enrollment(s) as part of erasing user ${userId}`);
 
