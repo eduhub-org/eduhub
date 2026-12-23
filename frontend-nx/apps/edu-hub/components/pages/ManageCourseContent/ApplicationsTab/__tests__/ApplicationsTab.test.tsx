@@ -242,4 +242,70 @@ describe('ApplicationsTab', () => {
     expect(mockBulkAction.fail).toHaveBeenCalled();
     expect(mockBulkAction.succeed).not.toHaveBeenCalled();
   });
+
+  describe('a failed refund (#2368)', () => {
+    const withFailedRefund = (status: string, fields = {}) => ({
+      ...enrollment(1, status),
+      isUnpaidApplication: false,
+      failedRefundAmount: 5900,
+      refundToRetryAmount: 5900,
+      ...fields,
+    });
+    const retryAnswer = (fields = {}) => ({
+      data: { retryRefund: { success: true, refundedCount: 1, refundTotal: 5900, failedRefundCount: 0, messageKey: null, ...fields } },
+    });
+    const retryButton = () => screen.getByRole('button', { name: 'failed_refund.retry' });
+
+    it('is shown on the row, and trying again refunds it', async () => {
+      mockMutate.mockResolvedValue(retryAnswer());
+      renderTab('APPROVAL_WITH_INPUT_AND_PAYMENT', [withFailedRefund('REJECTED'), enrollment(2, 'REJECTED')]);
+
+      expect(screen.getByTestId('status-1')).toHaveTextContent('status.refund_failed');
+      expect(screen.getByTestId('status-2')).not.toHaveTextContent('status.refund_failed');
+
+      fireEvent.click(retryButton());
+      expect(await screen.findByText('bulk_actions.tickets_refunded')).toBeInTheDocument();
+      expect(mockMutate).toHaveBeenCalledWith({ variables: { courseId: 7, enrollmentId: 1 } });
+    });
+
+    it('cannot be tried twice at once', async () => {
+      let answer: (value: unknown) => void = () => undefined;
+      mockMutate.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      renderTab('DIRECT_WITH_INPUT_AND_PAYMENT', [withFailedRefund('CANCELLED')]);
+
+      fireEvent.click(retryButton());
+      await waitFor(() => expect(retryButton()).toBeDisabled());
+      answer(retryAnswer());
+      await waitFor(() => expect(retryButton()).toBeEnabled());
+      expect(mockMutate).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['it failed again', retryAnswer({ refundedCount: 0, refundTotal: 0, failedRefundCount: 1, messageKey: 'REFUND_FAILED' }), 'failed_refund.failed_again'],
+      ['nothing is left to try', retryAnswer({ success: false, messageKey: 'NOTHING_TO_RETRY' }), 'failed_refund.nothing_to_retry'],
+      ['the request was refused', retryAnswer({ success: false, messageKey: 'RETRY_ERROR' }), 'failed_refund.error'],
+    ])('says so when %s', async (_, answer, text) => {
+      mockMutate.mockResolvedValue(answer);
+      renderTab('APPROVAL_WITH_INPUT_AND_PAYMENT', [withFailedRefund('REJECTED')]);
+      fireEvent.click(retryButton());
+      expect(await screen.findByText(text)).toBeInTheDocument();
+    });
+
+    it('stays visible after the person applied again, also while that checkout is unfinished', () => {
+      renderTab('APPROVAL_WITH_INPUT_AND_PAYMENT', [withFailedRefund('APPLIED', { isUnpaidApplication: true })]);
+      expect(screen.getByTestId('status-1')).toHaveTextContent('status.payment_unfinished');
+      expect(screen.getByTestId('status-1')).toHaveTextContent('status.refund_failed');
+      expect(retryButton()).toBeEnabled();
+      // Not an application yet: nothing to decide.
+      expect(screen.queryByText('application_details.accept_single')).not.toBeInTheDocument();
+      expect(screen.queryByText('application_details.decline_single')).not.toBeInTheDocument();
+    });
+
+    it('has no button once its credit note is issued', () => {
+      renderTab('APPROVAL_WITH_INPUT_AND_PAYMENT', [withFailedRefund('REJECTED', { refundToRetryAmount: null })]);
+      expect(screen.getByTestId('status-1')).toHaveTextContent('status.refund_failed');
+      expect(screen.getByText('failed_refund.settle_by_hand')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'failed_refund.retry' })).not.toBeInTheDocument();
+    });
+  });
 });

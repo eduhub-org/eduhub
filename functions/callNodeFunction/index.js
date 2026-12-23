@@ -28,6 +28,7 @@ import buyTicket from "./buyTicket/index.js";
 import cancelEnrollments from "./cancelEnrollments/index.js";
 import enrollmentRefunds from "./enrollmentRefunds/index.js";
 import withdrawApplication from "./withdrawApplication/index.js";
+import retryRefund from "./retryRefund/index.js";
 import syncStripeTicketPrice from "./syncStripeTicketPrice/index.js";
 import createStripeBasePrice from "./createStripeBasePrice/index.js";
 import createStripeAddonPrices from "./createStripeAddonPrices/index.js";
@@ -154,6 +155,7 @@ export const callNodeFunctionHandlers = {
   cancelEnrollments,
   enrollmentRefunds,
   withdrawApplication,
+  retryRefund,
   syncStripeTicketPrice,
   createStripeBasePrice,
   createStripeAddonPrices,

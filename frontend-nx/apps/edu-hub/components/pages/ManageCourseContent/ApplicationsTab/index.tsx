@@ -92,6 +92,8 @@ import { AcceptApplicationsDialog } from './AcceptApplicationsDialog';
 import { DecideByRatingDialog, RatingDecisionResult } from './DecideByRatingDialog';
 import { DeclineApplicationsDialog } from './DeclineApplicationsDialog';
 import { DeclineResult } from './useDeclineApplications';
+import { RETRY_REFUND } from '../../../../queries/ticketRefunds';
+import { RetryRefund, RetryRefundVariables } from '../../../../queries/__generated__/RetryRefund';
 import { CancelRegistrationsDialog } from './CancelRegistrationsDialog';
 import { formatCents } from '../../../../helpers/ticket';
 import { getRegistrationFeatures, RegistrationFeatures } from './registrationConfig';
@@ -156,6 +158,10 @@ const statusDisplay = (
   if (enrollment.status === 'EXPIRED' || (isExpired(enrollment) && enrollment.status === 'INVITED')) {
     return { icon: MdOutlineTimerOff, color: 'var(--eduhub-label-disabled)', labelKey: 'status.invitation_expired', muted: true };
   }
+  // Listed only because the refund of an earlier application failed.
+  if (enrollment.isUnpaidApplication) {
+    return { icon: MdRadioButtonChecked, color: 'var(--eduhub-label-disabled)', labelKey: 'status.payment_unfinished', muted: true };
+  }
   switch (enrollment.status) {
     case 'INVITED':
       return { icon: MdMailOutline, color: 'var(--eduhub-info)', labelKey: 'status.invited' };
@@ -181,8 +187,8 @@ const statusDisplay = (
 };
 
 /**
- * Status as icon and short label, followed by "· Guest" for guests and, while a paid participant's
- * cancellation request awaits the organizer, a "cancellation requested" pill.
+ * Status as icon and short label, followed by "· Guest" for guests, a "cancellation requested" pill
+ * while a paid participant's request awaits the organizer, and a "refund failed" one.
  */
 const renderStatus = (enrollment: ApplicationEnrollment, t: (key: string) => string, features: RegistrationFeatures) => {
   const { icon: Icon, color, labelKey, muted } = statusDisplay(enrollment, features.hasApplicationProcess);
@@ -215,6 +221,12 @@ const renderStatus = (enrollment: ApplicationEnrollment, t: (key: string) => str
           {t('status.cancellation_requested_badge')}
         </span>
       )}
+      {!!enrollment.failedRefundAmount && (
+        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-error px-2 py-0.5 text-[11px] font-semibold text-error">
+          <MdWarningAmber className="flex-shrink-0" aria-hidden="true" />
+          {t('status.refund_failed')}
+        </span>
+      )}
     </div>
   );
 };
@@ -223,6 +235,7 @@ const statusLabelKey = (enrollment: ApplicationEnrollment, features: Registratio
   if (enrollment.status === 'EXPIRED' || (isExpired(enrollment) && enrollment.status === 'INVITED')) {
     return 'status.invitation_expired';
   }
+  if (enrollment.isUnpaidApplication) return 'status.payment_unfinished';
   switch (enrollment.status) {
     case 'APPLIED':
       return 'status.applied';
@@ -1043,6 +1056,48 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     [showBulkNotice, t, tCommon, templateLabel, dialogBulkAction, qResult, refundNotices]
   );
 
+  // Trying someone's failed refund again: whose is under way, and what went wrong.
+  const [retryRefund] = useRoleMutation<RetryRefund, RetryRefundVariables>(RETRY_REFUND);
+  const [retryingRefundOf, setRetryingRefundOf] = useState<number | null>(null);
+  const [retryRefundError, setRetryRefundError] = useState<string | null>(null);
+
+  const handleRetryRefund = useCallback(
+    async (enrollmentId: number) => {
+      setRetryingRefundOf(enrollmentId);
+      try {
+        const { data } = await retryRefund({ variables: { courseId: course.id, enrollmentId } });
+        const outcome = data?.retryRefund;
+        if (!outcome?.success) {
+          setRetryRefundError(
+            t(outcome?.messageKey === 'NOTHING_TO_RETRY' ? 'failed_refund.nothing_to_retry' : 'failed_refund.error')
+          );
+        } else {
+          if (outcome.failedRefundCount) setRetryRefundError(t('failed_refund.failed_again'));
+          if (outcome.refundedCount) {
+            showBulkNotice(
+              t('bulk_actions.tickets_refunded', {
+                count: outcome.refundedCount,
+                amount: formatCents(outcome.refundTotal ?? 0, locale),
+              }),
+              5000
+            );
+          }
+        }
+      } catch (error) {
+        console.error('ApplicationsTab: trying a refund again failed', error);
+        setRetryRefundError(t('failed_refund.error'));
+      }
+      try {
+        await qResult.refetch();
+      } catch (refetchError) {
+        console.error('ApplicationsTab: refetch after trying a refund again failed', refetchError);
+      } finally {
+        setRetryingRefundOf(null);
+      }
+    },
+    [course.id, locale, qResult, retryRefund, showBulkNotice, t]
+  );
+
   // Moving one person up from the waitlist on a direct-registration course: confirmed straight away.
   const [waitlistConfirmCandidate, setWaitlistConfirmCandidate] = useState<ApplicationEnrollment | null>(null);
   const [isConfirmingWaitlist, setIsConfirmingWaitlist] = useState(false);
@@ -1729,7 +1784,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
    * them to pay for it by a deadline.
    */
   const promotionOf = (enrollment: ApplicationEnrollment) => {
-    if (!canDecideRegistrations) return {};
+    if (!canDecideRegistrations || enrollment.isUnpaidApplication) return {};
     const isWaiting = enrollment.status === CourseEnrollmentStatus_enum.WAITLIST;
     if (features.hasApplicationProcess) {
       if (features.canAcceptApplications) {
@@ -1752,8 +1807,9 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
   };
 
   /** Declining with a full refund: until someone was accepted, on a course with application and payment. */
-  const canDecline = ({ status }: ApplicationEnrollment) =>
+  const canDecline = ({ status, isUnpaidApplication }: ApplicationEnrollment) =>
     canDecideRegistrations &&
+    !isUnpaidApplication &&
     features.canAcceptApplications &&
     (status === CourseEnrollmentStatus_enum.APPLIED ||
       status === CourseEnrollmentStatus_enum.WAITLIST ||
@@ -1778,6 +1834,8 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       waitlistPosition={waitlistPositions.get(enrollment.id)}
       {...promotionOf(enrollment)}
       onDecline={canDecline(enrollment) ? () => setDeclineEnrollmentIds([enrollment.id]) : undefined}
+      onRetryRefund={canDecideRegistrations ? () => handleRetryRefund(enrollment.id) : undefined}
+      isRetryingRefund={retryingRefundOf === enrollment.id}
       isInvitationExpired={enrollment.status === 'EXPIRED' || isExpired(enrollment)}
       displayDate={displayDate}
       {...navigation}
@@ -2352,6 +2410,11 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         errorMessage={cancelError || ''}
         open={!!cancelError}
         onClose={() => setCancelError(null)}
+      />
+      <ErrorMessageDialog
+        errorMessage={retryRefundError || ''}
+        open={!!retryRefundError}
+        onClose={() => setRetryRefundError(null)}
       />
       <NotificationSnackbar
         open={bulkNoticeOpen}

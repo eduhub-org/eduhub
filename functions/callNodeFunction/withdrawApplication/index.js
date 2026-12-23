@@ -77,6 +77,7 @@ export default async function withdrawApplication(req, logger, { client: provide
       enrollmentIds: [enrollmentId],
       from: DECLINE_FROM,
       status: 'CANCELLED',
+      due: plan.refundable ? [{ enrollment: application, amount: plan.amount }] : [],
       owing: isOwedLater(plan) ? [application] : [],
       userId,
       withdrawn: true,

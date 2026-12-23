@@ -57,10 +57,13 @@ function createClient({ rows, instructor = true, changedIds, refundRowIds = [501
           update_CourseEnrollment: {
             returning: (changedIds ?? variables.enrollmentIds).filter((id) => variables.enrollmentIds.includes(id)).map((id) => ({ id })),
           },
+          due: { returning: variables.due.map(({ courseEnrollmentId }) => ({ id: 900 + courseEnrollmentId, courseEnrollmentId })) },
           insert_Refund: { returning: variables.owed.map(({ orderId, courseEnrollmentId, amount }) => ({ orderId, courseEnrollmentId, amount })) },
         };
       case 'UpsertTicketRefund':
         return { insert_Refund: { returning: [{ id: ids.shift() }] } };
+      case 'DropUnfoundedRefunds':
+        return { delete_Refund: { affected_rows: variables.ids.length } };
       case 'SettleOwedRefunds':
         return { update_Refund: { affected_rows: 0 }, delete_Refund: { affected_rows: 0 } };
       case 'RecordStripeRefund':
@@ -138,7 +141,7 @@ describe('cancelEnrollments', () => {
         ticketParts: [{ name: 'Regular', price: 2900, vatRate: 19 }],
         createdById: ORGANIZER_ID,
         status: 'REQUESTED',
-        from: ['OWED', 'REQUESTED', 'FAILED'],
+        stuckSince: expect.any(String),
       },
     ]);
     expect(calls(client, 'RecordStripeRefund')).toEqual([{ id: 501, status: 'SUCCEEDED', stripeRefundId: 're_test_1', amount: 2900 }]);
@@ -323,6 +326,41 @@ describe('cancelEnrollments', () => {
     expect((await cancelEnrollments(request({ enrollmentIds: [101], status: 'CONFIRMED' }), logger, { client })).messageKey).toBe(
       'INVALID_INPUT'
     );
+  });
+});
+
+describe('the refund is recorded together with the status (#2368)', () => {
+  const recorded = (client) => calls(client, 'CancelEnrollmentsWithRefund')[0].due.map((r) => [r.courseEnrollmentId, r.amount, r.status]);
+
+  it('so none is lost when the function dies before asking Stripe', async () => {
+    const client = createClient({ rows: [buyerTicket(), secondTicket()] });
+    await cancelEnrollments(
+      request({ enrollmentIds: [101, 102], refundAmounts: [{ enrollmentId: 101, amount: 3000 }] }),
+      logger,
+      { client, stripe: createStripe() }
+    );
+    expect(recorded(client)).toEqual([[101, 3000, 'REQUESTED'], [102, 2900, 'REQUESTED']]);
+  });
+
+  it('but only when something is to be refunded', async () => {
+    const free = enrollment(103, { priceAtPurchase: 0 });
+    const client = createClient({ rows: [buyerTicket(), free] });
+    await cancelEnrollments(
+      request({ enrollmentIds: [101, 103], refundAmounts: [{ enrollmentId: 101, amount: 0 }] }),
+      logger,
+      { client, stripe: createStripe() }
+    );
+    expect(recorded(client)).toEqual([]);
+
+    const unticked = createClient({ rows: [buyerTicket()] });
+    await cancelEnrollments(request({ enrollmentIds: [101], refund: false }), logger, { client: unticked, stripe: createStripe() });
+    expect(recorded(unticked)).toEqual([]);
+  });
+
+  it('and taken back for someone who moved on meanwhile and was not cancelled', async () => {
+    const client = createClient({ rows: [buyerTicket(), secondTicket()], changedIds: [101] });
+    await cancelEnrollments(request({ enrollmentIds: [101, 102] }), logger, { client, stripe: createStripe() });
+    expect(calls(client, 'DropUnfoundedRefunds')).toEqual([{ ids: [1002] }]);
   });
 });
 

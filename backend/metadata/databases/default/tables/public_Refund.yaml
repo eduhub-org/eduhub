@@ -2,7 +2,7 @@ table:
   name: Refund
   schema: public
 # Money paid back from an Order's payment (issue #2338). Written only by the
-# cancelEnrollments and withdrawApplication actions and the Stripe webhook
+# cancelEnrollments, withdrawApplication and retryRefund actions and the Stripe webhook
 # (admin secret); buyers read the refunds of their own Orders.
 object_relationships:
   - name: Order
@@ -37,19 +37,20 @@ select_permissions:
           userId:
             _eq: X-Hasura-User-Id
 event_triggers:
-  # Stripe reported a refund failed after accepting it (refund.updated): the
-  # organizers are mailed. A refund Stripe refuses at once is shown to the
-  # organizer who asked for it and needs no mail (one owed on a direct debit is
-  # only logged until #2368); the handler tells them apart by stripeRefundId.
+  # A refund failed: the organizers are mailed, whether Stripe refused it at once or reported it
+  # later (refund.updated). The insert is a released Order's refund that is FAILED from the start.
+  # Delivered again only while nobody was mailed (the handler answers `retryable`).
   - name: refund_failed_email
     definition:
       enable_manual: true
+      insert:
+        columns: '*'
       update:
         columns:
           - status
     retry_conf:
-      interval_sec: 10
-      num_retries: 0
+      interval_sec: 60
+      num_retries: 5
       timeout_sec: 120
     webhook_from_env: CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION
     headers:

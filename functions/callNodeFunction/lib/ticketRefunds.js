@@ -115,8 +115,9 @@ const GET_COURSE_INSTRUCTOR = gql`
   }
 `;
 
-// A new row, or the earlier one of a refund that did not get through (`from`). A row that pays the
-// Ticket back already is left alone, and then nothing is returned.
+// A new row, or the earlier one of a refund that did not get through. A row that pays the Ticket back
+// already is left alone, and then nothing is returned. So is one that somebody else is making with
+// another amount: the two would have different idempotency keys and both be paid.
 const UPSERT_REFUND = gql`
   mutation UpsertTicketRefund(
     $orderId: Int!
@@ -126,7 +127,7 @@ const UPSERT_REFUND = gql`
     $ticketParts: jsonb!
     $createdById: uuid
     $status: RefundStatus_enum!
-    $from: [RefundStatus_enum!]!
+    $stuckSince: timestamptz!
   ) {
     insert_Refund(
       objects: {
@@ -144,18 +145,27 @@ const UPSERT_REFUND = gql`
         # A row with a credit note is settled, even when its refund failed later: the organizers pay
         # that amount back another way, and the note (which Stripe cannot void on a paid invoice)
         # documents it.
-        where: { status: { _in: $from }, stripeCreditNoteId: { _is_null: true } }
+        where: {
+          stripeCreditNoteId: { _is_null: true }
+          _or: [
+            { status: { _in: [OWED, FAILED] } }
+            { status: { _eq: REQUESTED }, amount: { _eq: $amount } }
+            { status: { _eq: REQUESTED }, updated_at: { _lt: $stuckSince } }
+          ]
+        }
       }
     ) {
       returning {
         id
+        refusedCount
       }
     }
   }
 `;
 
-// Ends registrations and records what is owed on them, in one transaction. The last step takes back
-// the record of someone who moved on in the meantime and so was not ended.
+// Ends registrations and records what is refunded on them, now (`due`) or once the direct debit is
+// collected (`owed`), in one transaction. The last step takes back an owed refund of someone who
+// moved on in the meantime and so was not ended; for `due` see DROP_UNFOUNDED_REFUNDS.
 const END_ENROLLMENTS = gql`
   mutation CancelEnrollmentsWithRefund(
     $courseId: Int!
@@ -163,6 +173,7 @@ const END_ENROLLMENTS = gql`
     $from: [CourseEnrollmentStatus_enum!]!
     $status: CourseEnrollmentStatus_enum!
     $withdrawnAt: timestamptz
+    $due: [Refund_insert_input!]!
     $owed: [Refund_insert_input!]!
     $owedEnrollmentIds: [Int!]!
     $owedOrderIds: [Int!]!
@@ -173,6 +184,15 @@ const END_ENROLLMENTS = gql`
     ) {
       returning {
         id
+      }
+    }
+    due: insert_Refund(
+      objects: $due
+      on_conflict: { constraint: Refund_courseEnrollmentId_orderId_key, update_columns: [] }
+    ) {
+      returning {
+        id
+        courseEnrollmentId
       }
     }
     insert_Refund(
@@ -197,6 +217,16 @@ const END_ENROLLMENTS = gql`
         CourseEnrollment: { status: { _neq: $status } }
       }
     ) {
+      affected_rows
+    }
+  }
+`;
+
+// Refunds recorded for registrations that turned out not to be ended by the same write. By id: only
+// the rows it wrote itself, never one somebody else is making.
+const DROP_UNFOUNDED_REFUNDS = gql`
+  mutation DropUnfoundedRefunds($ids: [Int!]!) {
+    delete_Refund(where: { id: { _in: $ids }, status: { _eq: REQUESTED } }) {
       affected_rows
     }
   }
@@ -228,6 +258,7 @@ const GET_RECORDED_REFUND = gql`
       id
       status
       amount
+      refusedCount
       courseEnrollmentId
       Order {
         id
@@ -248,13 +279,41 @@ const GET_RECORDED_REFUND = gql`
   }
 `;
 
+// The failed refunds of a registration, whichever Order they were paid with, to be made now. One
+// that stayed REQUESTED counts too: whoever was making it stopped halfway. In one write, so of two
+// organizers trying at the same moment only one gets the row. One with a credit note is settled (see
+// UPSERT_REFUND).
+const CLAIM_FAILED_REFUNDS = gql`
+  mutation ClaimFailedRefunds($courseId: Int!, $enrollmentId: Int!, $stuckSince: timestamptz!) {
+    update_Refund(
+      where: {
+        courseEnrollmentId: { _eq: $enrollmentId }
+        CourseEnrollment: { courseId: { _eq: $courseId } }
+        stripeCreditNoteId: { _is_null: true }
+        _or: [{ status: { _eq: FAILED } }, { status: { _eq: REQUESTED }, updated_at: { _lt: $stuckSince } }]
+      }
+      _set: { status: REQUESTED }
+    ) {
+      returning {
+        id
+      }
+    }
+  }
+`;
+
 // Only from REQUESTED: refund.updated may have moved the row on already (even to FAILED), and
 // the answer to the create call must not write over that.
 const RECORD_STRIPE_REFUND = gql`
-  mutation RecordStripeRefund($id: Int!, $status: RefundStatus_enum!, $stripeRefundId: String, $amount: Int!) {
+  mutation RecordStripeRefund(
+    $id: Int!
+    $status: RefundStatus_enum!
+    $stripeRefundId: String
+    $amount: Int!
+    $failureMessage: String = null
+  ) {
     update_Refund(
       where: { id: { _eq: $id }, status: { _eq: REQUESTED } }
-      _set: { status: $status, stripeRefundId: $stripeRefundId, failureMessage: null, amount: $amount }
+      _set: { status: $status, stripeRefundId: $stripeRefundId, failureMessage: $failureMessage, amount: $amount }
     ) {
       affected_rows
     }
@@ -273,8 +332,12 @@ const RECORD_CREDIT_NOTE = gql`
 `;
 
 const RECORD_FAILED_REFUND = gql`
-  mutation RecordFailedRefund($id: Int!, $failureMessage: String!) {
-    update_Refund(where: { id: { _eq: $id }, status: { _eq: REQUESTED } }, _set: { status: FAILED, failureMessage: $failureMessage }) {
+  mutation RecordFailedRefund($id: Int!, $failureMessage: String!, $refused: Int! = 0) {
+    update_Refund(
+      where: { id: { _eq: $id }, status: { _eq: REQUESTED } }
+      _set: { status: FAILED, failureMessage: $failureMessage }
+      _inc: { refusedCount: $refused }
+    ) {
       affected_rows
     }
   }
@@ -439,30 +502,42 @@ const refundRow = ({ enrollment, amount, createdById, status }) => ({
   status,
 });
 
-/** Writes a Ticket's Refund row, to be made now, and returns its id, or null when it is being paid back already. */
+/**
+ * How long a refund may stay REQUESTED before it counts as failed: longer than an owed refund is
+ * delivered again while Stripe can't be reached (refund_owed_ticket). Keep in step with the SQL
+ * function refund_has_failed.
+ */
+const STUCK_AFTER_MS = 2 * 60 * 60 * 1000;
+const stuckSince = () => new Date(Date.now() - STUCK_AFTER_MS).toISOString();
+
+/** Writes a Ticket's Refund row, to be made now, and returns it, or null when it is being paid back already. */
 async function recordRefund({ client, enrollment, amount, createdById }) {
   const { insert_Refund } = await client.request(UPSERT_REFUND, {
     ...refundRow({ enrollment, amount, createdById, status: 'REQUESTED' }),
-    from: REFUND_NOT_MADE,
+    stuckSince: stuckSince(),
   });
-  return insert_Refund?.returning?.[0]?.id ?? null;
+  return insert_Refund?.returning?.[0] ?? null;
 }
 
 /**
- * Ends registrations and, in the same write, records that these applications among them are refunded
- * in full once their direct debit is collected (issue #2365): neither happens without the other.
+ * Ends registrations and, in the same write, records what is refunded on them: neither happens
+ * without the other.
  *
- * `owing` are rows of GET_ENROLLMENTS_FOR_REFUND, read before, whose plan is `fullRefundOnly` with
- * the reason NOT_COLLECTED. One that already has `status` gets its missing record; one that moved on
+ * `due` are the refunds the caller makes next with refundTickets, as `{ enrollment, amount }`. When it
+ * dies before that, the recorded refund stays REQUESTED and the organizers find it as failed, to be
+ * tried again (issue #2368).
+ *
+ * `owing` are applications refunded in full once their direct debit is collected (#2365): rows of
+ * GET_ENROLLMENTS_FOR_REFUND, read before, whose plan is `fullRefundOnly` with the reason NOT_COLLECTED. One that already has `status` gets its missing record; one that moved on
  * meanwhile (someone accepted it) is neither ended nor owed anything. `userId` is who ends them: the
  * status mail sees it. `withdrawn`: the applicant does, which the organizers
  * are shown. Throws when nothing was written.
  *
  * @returns {Promise<{ changedIds: number[], owedRefundCount: number, owedRefundTotal: number }>}
  */
-export async function endEnrollments({ client, logger, courseId, enrollmentIds, from, status, owing = [], userId = null, withdrawn = false }) {
+export async function endEnrollments({ client, logger, courseId, enrollmentIds, from, status, due = [], owing = [], userId = null, withdrawn = false }) {
   if (enrollmentIds.length === 0 && owing.length === 0) return { changedIds: [], owedRefundCount: 0, owedRefundTotal: 0 };
-  const { update_CourseEnrollment, insert_Refund } = await client.request(
+  const { update_CourseEnrollment, insert_Refund, due: insertedDue } = await client.request(
     END_ENROLLMENTS,
     {
       courseId,
@@ -470,6 +545,10 @@ export async function endEnrollments({ client, logger, courseId, enrollmentIds, 
       from,
       status,
       withdrawnAt: withdrawn ? new Date().toISOString() : null,
+      // A Ticket with a Refund row for this Order has its record; refundTickets updates it.
+      due: due
+        .filter(({ enrollment }) => !(enrollment.Order.Refunds ?? []).some((r) => r.courseEnrollmentId === enrollment.id))
+        .map(({ enrollment, amount }) => refundRow({ enrollment, amount, createdById: userId, status: 'REQUESTED' })),
       owed: owing.map((enrollment) => refundRow({ enrollment, amount: ticketAmount(enrollment), createdById: userId, status: 'OWED' })),
       owedEnrollmentIds: owing.map((enrollment) => enrollment.id),
       owedOrderIds: owing.map((enrollment) => enrollment.Order.id),
@@ -478,6 +557,12 @@ export async function endEnrollments({ client, logger, courseId, enrollmentIds, 
     { ...(userId ? { 'x-hasura-user-id': userId } : {}), 'x-hasura-refunds-ticket': 'true' }
   );
   const changedIds = (update_CourseEnrollment?.returning ?? []).map((row) => row.id);
+  const unfounded = (insertedDue?.returning ?? []).filter((row) => !changedIds.includes(row.courseEnrollmentId)).map((row) => row.id);
+  if (unfounded.length > 0) {
+    await client
+      .request(DROP_UNFOUNDED_REFUNDS, { ids: unfounded })
+      .catch((error) => logger.error('Could not take back refunds of registrations that were not ended', { refundIds: unfounded, error: error.message }));
+  }
   const ended = new Set([...changedIds, ...owing.filter((row) => row.status === status).map((row) => row.id)]);
   const recorded = (insert_Refund?.returning ?? []).filter((row) => ended.has(row.courseEnrollmentId));
   if (recorded.length > 0) {
@@ -513,13 +598,15 @@ const isRefusal = (error) => error.type === 'StripeInvalidRequestError' || error
  * @returns {Promise<{ refunded: number, recorded: boolean }>} cents on their way back, 0 when it
  *   failed; `recorded` is false when the row does not tell the outcome
  */
-async function payBack({ client, stripe, logger, payment, refundId, orderId, enrollmentId, amount, willRetry = false }) {
+async function payBack({ client, stripe, logger, payment, refundId, orderId, enrollmentId, amount, refusedCount = 0, willRetry = false }) {
   try {
     if (!payment.paymentIntent) throw new Error('The payment of the Order could not be read');
     const madeForRow = payment.earlierRefunds.filter((r) => r.metadata?.refundId === String(refundId));
-    // A refund Stripe gave up on is made anew; its key must change with it (and with the
-    // amount, which the organizer may have changed), or Stripe would answer with the old one.
-    const attempt = madeForRow.filter(stripeGaveUp).length;
+    // For a day Stripe answers a key it knows with its first answer, also when that was a refusal. So
+    // the key changes with every attempt that is known to have paid nothing: a refund Stripe gave up
+    // on, or refused to make (and with the amount, which the organizer may have changed). After an
+    // unclear end, e.g. a timeout, it stays: that attempt may have paid.
+    const attempt = madeForRow.filter(stripeGaveUp).length + refusedCount;
     const refund =
       madeForRow.find((r) => !stripeGaveUp(r)) ??
       (await stripe.refunds.create(
@@ -538,7 +625,13 @@ async function payBack({ client, stripe, logger, payment, refundId, orderId, enr
     // A refund adopted from an earlier attempt went back with its own amount, which may differ
     // from the one asked for now: the row and the credit note follow the money.
     const refunded = refund.amount ?? amount;
-    await client.request(RECORD_STRIPE_REFUND, { id: refundId, status, stripeRefundId: refund.id, amount: refunded });
+    await client.request(RECORD_STRIPE_REFUND, {
+      id: refundId,
+      status,
+      stripeRefundId: refund.id,
+      amount: refunded,
+      ...(status === 'FAILED' ? { failureMessage: refund.failure_reason ?? 'failed' } : {}),
+    });
     if (status === 'FAILED') return { refunded: 0, recorded: true };
     // Its credit note follows once the row is SUCCEEDED: the refund_succeeded_credit_note
     // trigger fires for this very write when Stripe answered succeeded at once.
@@ -548,7 +641,11 @@ async function payBack({ client, stripe, logger, payment, refundId, orderId, enr
     logger.error('Could not refund a Ticket', { orderId, enrollmentId, amount, error: error.message });
     if (willRetry && !isRefusal(error)) return { refunded: 0, recorded: false };
     try {
-      await client.request(RECORD_FAILED_REFUND, { id: refundId, failureMessage: String(error.message).slice(0, 500) });
+      await client.request(RECORD_FAILED_REFUND, {
+        id: refundId,
+        failureMessage: String(error.message).slice(0, 500),
+        ...(isRefusal(error) ? { refused: 1 } : {}),
+      });
       return { refunded: 0, recorded: true };
     } catch (recordError) {
       logger.error('Could not record a failed refund', { refundId, error: recordError.message });
@@ -593,9 +690,9 @@ export async function refundTickets({ client, stripe, logger, enrollments, creat
     let newlyRefunded = 0;
     for (const enrollment of tickets) {
       const amount = amounts.get(enrollment.id) ?? ticketAmount(enrollment);
-      let refundId;
+      let row;
       try {
-        refundId = await recordRefund({ client, enrollment, amount, createdById });
+        row = await recordRefund({ client, enrollment, amount, createdById });
       } catch (error) {
         result.failedRefundCount += 1;
         logger.error('Could not record a Ticket refund, so it was not made', {
@@ -607,9 +704,19 @@ export async function refundTickets({ client, stripe, logger, enrollments, creat
         continue;
       }
       // Someone else's request paid it back in the meantime.
-      if (!refundId) continue;
+      if (!row) continue;
 
-      const { refunded } = await payBack({ client, stripe, logger, payment, refundId, orderId, enrollmentId: enrollment.id, amount });
+      const { refunded } = await payBack({
+        client,
+        stripe,
+        logger,
+        payment,
+        refundId: row.id,
+        refusedCount: row.refusedCount,
+        orderId,
+        enrollmentId: enrollment.id,
+        amount,
+      });
       if (refunded === 0) {
         result.failedRefundCount += 1;
         continue;
@@ -627,11 +734,12 @@ export async function refundTickets({ client, stripe, logger, enrollments, creat
  * Makes the refund of a Refund row that is REQUESTED, with the amount and the Order recorded there,
  * whatever has become of the enrollment since. Throws only when the row cannot be read. `willRetry`:
  * the caller tries again when the outcome is not `recorded`, so an outage does not end the refund.
- * @returns {Promise<{ outcome: 'NOT_DUE' | 'REFUNDED' | 'FAILED', recorded: boolean }>}
+ * @returns {Promise<{ outcome: 'NOT_DUE' | 'REFUNDED' | 'FAILED', recorded: boolean, refunded: number }>}
+ *   `refunded` are the cents on their way back
  */
 export async function makeRecordedRefund({ client, stripe, logger, refundId, willRetry = false }) {
   const { Refund_by_pk: refund } = await client.request(GET_RECORDED_REFUND, { refundId });
-  if (refund?.status !== 'REQUESTED') return { outcome: 'NOT_DUE', recorded: true };
+  if (refund?.status !== 'REQUESTED') return { outcome: 'NOT_DUE', recorded: true, refunded: 0 };
   const order = refund.Order;
   const payment = await readPayment({ stripe, logger, order });
   const { refunded, recorded } = await payBack({
@@ -643,11 +751,44 @@ export async function makeRecordedRefund({ client, stripe, logger, refundId, wil
     orderId: order.id,
     enrollmentId: refund.courseEnrollmentId,
     amount: refund.amount,
+    refusedCount: refund.refusedCount,
     willRetry,
   });
-  if (refunded === 0) return { outcome: 'FAILED', recorded };
+  if (refunded === 0) return { outcome: 'FAILED', recorded, refunded };
   await markInvoiceWhenRefunded({ client, logger, order, newlyRefunded: refunded });
-  return { outcome: 'REFUNDED', recorded };
+  return { outcome: 'REFUNDED', recorded, refunded };
+}
+
+/**
+ * An organizer tries the failed refunds of a registration again (issue #2368): each with the amount
+ * and the Order on its own row, so also after the person applied again under a new Order.
+ *
+ * @returns {Promise<{ refundedCount: number, refundTotal: number, failedRefundCount: number } | null>}
+ *   null when there was nothing to try again
+ */
+export async function retryFailedRefunds({ client, stripe, logger, courseId, enrollmentId }) {
+  const { update_Refund } = await client.request(CLAIM_FAILED_REFUNDS, { courseId, enrollmentId, stuckSince: stuckSince() });
+  const claimed = update_Refund?.returning ?? [];
+  if (claimed.length === 0) return null;
+
+  const result = { refundedCount: 0, refundTotal: 0, failedRefundCount: 0 };
+  for (const { id: refundId } of claimed) {
+    try {
+      const { outcome, refunded } = await makeRecordedRefund({ client, stripe, logger, refundId });
+      if (outcome === 'FAILED') result.failedRefundCount += 1;
+      if (outcome !== 'REFUNDED') continue;
+      result.refundedCount += 1;
+      result.refundTotal += refunded;
+    } catch (error) {
+      result.failedRefundCount += 1;
+      logger.error('Could not try a refund again', { refundId, error: error.message });
+      // Nothing was asked of Stripe. If this fails too, the row counts as stuck later on.
+      await client
+        .request(RECORD_FAILED_REFUND, { id: refundId, failureMessage: String(error.message).slice(0, 500) })
+        .catch((recordError) => logger.error('Could not record a failed refund', { refundId, error: recordError.message }));
+    }
+  }
+  return result;
 }
 
 /** A person as mails and credit notes name them; not by the placeholder an erased person is stored with. */

@@ -219,6 +219,21 @@ actions:
       # org_admin_access action permission.
       - role: org_admin
     comment: What cancelling or declining registrations would refund (issue 2338), for the confirmation dialog. Authorization as cancelEnrollments.
+  - name: retryRefund
+    definition:
+      kind: synchronous
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      headers:
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+        - name: Function-Name
+          value: retryRefund
+    permissions:
+      - role: instructor_access
+      # Listed as org_admin itself: the inherited role does not pick up an
+      # org_admin_access action permission.
+      - role: org_admin
+    comment: An organizer tries the failed refunds of a registration again, each with the amount and Order recorded for it (issue 2368). Authorization as cancelEnrollments.
   - name: withdrawApplication
     definition:
       kind: synchronous
@@ -1022,6 +1037,7 @@ custom_types:
     - name: BuyTicketResult
     - name: WithdrawApplicationResult
     - name: CancelEnrollmentsResult
+    - name: RetryRefundResult
     - name: EnrollmentRefundsResult
     - name: EnrollmentRefund
     - name: CreateStripeCheckoutResult

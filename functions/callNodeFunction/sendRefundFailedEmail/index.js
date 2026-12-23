@@ -1,5 +1,6 @@
 import { gql } from 'graphql-request';
 
+import { applyConditionalBlocks } from '../lib/conditionalBlocks.js';
 import { createRefundVariableReplacer } from '../lib/emailTemplateVariables.js';
 import { queueEmail } from '../lib/queueEmail.js';
 import { collectOrganizerRecipients } from '../sendCancellationRequestEmail/index.js';
@@ -8,18 +9,15 @@ import { formatRefundAmount, personName } from '../lib/ticketRefunds.js';
 import * as config from '../lib/config.js';
 
 /**
- * Event trigger refund_failed_email on Refund (UPDATE of status), issue #2338.
+ * Event trigger refund_failed_email on Refund (INSERT, UPDATE of status), issues #2338 and #2368.
  *
- * Stripe accepted a refund and later reported it failed (refund.updated, e.g. a closed card): the
- * money did not go back, and nobody would know but the error log. The course's organizers - its
- * instructors and the org admins whose grant covers its program type, as for cancellation
- * requests - get REFUND_FAILED_ORGANIZER with the buyer, the Ticket's holder, the amount and
- * Stripe's reason.
+ * A refund became FAILED: Stripe refused it at once, or accepted it and reported later that it did
+ * not get through (refund.updated, e.g. a closed card). Either way the money did not go back. The
+ * course's organizers - its instructors and the org admins whose grant covers its program type, as
+ * for cancellation requests - get REFUND_FAILED_ORGANIZER with the buyer, the Ticket's holder, the
+ * amount and Stripe's reason, also when one of them is at the screen: the others are not.
  *
- * Any refund that reached Stripe and failed counts (it has a stripeRefundId): usually PENDING or
- * SUCCEEDED -> FAILED, but also REQUESTED -> FAILED when refund.updated beats the action's own
- * write. A refund that never reached Stripe is reported in the cancel dialog that asked for it; one
- * owed on a direct debit (refundOwedTicket) has no dialog and is only logged until #2368.
+ * Each failure is one event, so a new attempt that fails is mailed again.
  */
 
 const GET_REFUND_DETAILS = gql`
@@ -29,7 +27,9 @@ const GET_REFUND_DETAILS = gql`
       amount
       currency
       failureMessage
+      stripeCreditNoteId
       CourseEnrollment {
+        id
         User {
           firstName
           lastName
@@ -77,6 +77,16 @@ const GET_REFUND_DETAILS = gql`
 `;
 
 /**
+ * What the organizers can do, as blocks of the template. The refund is tried again on the person's
+ * row in EduHub, except where that is not possible: a released Order's refund is on nobody's row,
+ * and a refund with a credit note counts as settled (see UPSERT_REFUND in lib/ticketRefunds.js).
+ */
+const adviceFlags = (refund) => {
+  const canRetry = !!refund.CourseEnrollment && !refund.stripeCreditNoteId;
+  return { RetryInEduHub: canRetry, SettleByHand: !canRetry };
+};
+
+/**
  * Mails `templateType` about a refund to every organizer of its course.
  * @returns {Promise<number | null>} mails queued, or null when the refund does not exist
  */
@@ -96,11 +106,13 @@ export async function mailOrganizersAboutRefund({ client, logger, refundId, temp
     manageLink: `${config.frontendUrl()}/manage/course/${course.id}`,
   };
 
+  const flags = adviceFlags(refund);
   let queued = 0;
   for (const organizer of collectOrganizerRecipients(course, null)) {
+    const replacer = createRefundVariableReplacer(organizer, course, details);
     const result = await queueEmail({
       templateType,
-      variableReplacer: createRefundVariableReplacer(organizer, course, details),
+      variableReplacer: (text, options) => replacer(applyConditionalBlocks(text, flags), options),
       recipientEmail: organizer.email,
       courseId: course.id,
       // One event, several organizers: the template's own copies go out once.
@@ -122,19 +134,20 @@ export async function mailOrganizersAboutRefund({ client, logger, refundId, temp
  */
 export default async function sendRefundFailedEmail(req, logger, { client: providedClient } = {}) {
   const { op, data } = req.body?.event ?? {};
-  const failedLater =
-    op === 'UPDATE' && data?.new?.status === 'FAILED' && data?.old?.status !== 'FAILED' && !!data?.new?.stripeRefundId;
-  if (!failedLater) {
-    return { success: true, messageKey: 'NO_ACTION_NEEDED', message: 'Not a refund that failed after Stripe accepted it' };
+  const failedNow = (op === 'INSERT' || op === 'UPDATE') && data?.new?.status === 'FAILED' && data?.old?.status !== 'FAILED';
+  if (!failedNow) {
+    return { success: true, messageKey: 'NO_ACTION_NEEDED', message: 'Not a refund that just failed' };
   }
 
   try {
     const client = providedClient ?? createHasuraClient();
     const queued = await mailOrganizersAboutRefund({ client, logger, refundId: data.new.id, templateType: 'REFUND_FAILED_ORGANIZER' });
     if (queued === null) return { success: false, messageKey: 'REFUND_NOT_FOUND', error: `Refund ${data.new.id} not found` };
+    // Delivered again only while nobody was mailed, so nobody is mailed twice.
+    if (queued === 0) return { success: false, retryable: true, messageKey: 'EMAIL_QUEUE_FAILED', error: 'No organizer could be mailed' };
     return { success: true, messageKey: 'EMAIL_QUEUED_SUCCESS', queued };
   } catch (error) {
     logger.error(`Could not mail the organizers about a failed refund: ${error.message}`, { refundId: data.new.id });
-    return { success: false, messageKey: 'EMAIL_PROCESSING_FAILED', error: error.message };
+    return { success: false, retryable: true, messageKey: 'EMAIL_PROCESSING_FAILED', error: error.message };
   }
 }

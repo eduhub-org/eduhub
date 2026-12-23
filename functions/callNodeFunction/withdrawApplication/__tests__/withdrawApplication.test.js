@@ -100,6 +100,14 @@ describe('withdrawApplication (#2366)', () => {
     expect(stripe.refunds.create.mock.calls[0][0]).toMatchObject({ payment_intent: 'pi_1', amount: 5900 });
   });
 
+  it('records the refund together with the withdrawal, so it is not lost when the function dies (#2368)', async () => {
+    const client = createClient(application());
+    await withdrawApplication(request(), logger, { client, stripe: createStripe() });
+    expect(calls(client, 'CancelEnrollmentsWithRefund')[0].due).toEqual([
+      expect.objectContaining({ orderId: 1, courseEnrollmentId: ENROLLMENT_ID, amount: 5900, status: 'REQUESTED' }),
+    ]);
+  });
+
   it('writes as the applicant, marks the withdrawal and leaves only undecided statuses', async () => {
     const client = createClient(application());
     await withdrawApplication(request(), logger, { client, stripe: createStripe() });

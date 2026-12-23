@@ -8,7 +8,10 @@ const operationName = (document) => String(document?.loc?.source?.body ?? docume
 
 const person = (id, firstName, email) => ({ id, firstName, lastName: 'Test', email });
 
-function createClient({ refund }) {
+const CONTENT =
+  '<p>[User:FirstName]: [Refund:BuyerName] ([Refund:BuyerEmail]) [Refund:ParticipantName] [Refund:Amount] [Refund:FailureReason] [Refund:ManageLink]</p>';
+
+function createClient({ refund, content = CONTENT }) {
   const mails = [];
   const request = jest.fn(async (document, variables) => {
     switch (operationName(document)) {
@@ -19,7 +22,7 @@ function createClient({ refund }) {
           MailTemplate: [
             {
               subject: 'Refund failed - [Enrollment:CourseId--Course:Name]',
-              content: '<p>[User:FirstName]: [Refund:BuyerName] ([Refund:BuyerEmail]) [Refund:ParticipantName] [Refund:Amount] [Refund:FailureReason] [Refund:ManageLink]</p>',
+              content,
               from: 'noreply@example.com',
             },
           ],
@@ -87,13 +90,62 @@ describe('sendRefundFailedEmail', () => {
     expect(mails).toHaveLength(2);
   });
 
-  it('mails nobody for a refund that never reached Stripe', async () => {
-    const { client } = createClient({ refund: REFUND });
+  it('mails also when Stripe refused the refund at once, so it has no Stripe id', async () => {
+    const { client, mails } = createClient({ refund: { ...REFUND, failureMessage: 'charge_disputed' } });
 
-    const result = await sendRefundFailedEmail(event('REQUESTED', 'FAILED', null), logger, { client });
+    await sendRefundFailedEmail(event('REQUESTED', 'FAILED', null), logger, { client });
 
-    expect(result.messageKey).toBe('NO_ACTION_NEEDED');
-    expect(client.request).not.toHaveBeenCalled();
+    expect(mails.map((m) => m.to)).toEqual(['ines@example.com', 'olaf@example.com']);
+    expect(mails[0].content).toContain('charge_disputed');
+  });
+
+  it("mails about a released Order's refund that is recorded as failed from the start", async () => {
+    const { client, mails } = createClient({ refund: { ...REFUND, CourseEnrollment: null } });
+    const inserted = { body: { event: { op: 'INSERT', data: { old: null, new: { id: 501, status: 'FAILED' } } } } };
+
+    await sendRefundFailedEmail(inserted, logger, { client });
+
+    expect(mails).toHaveLength(2);
+  });
+
+  it('mails again when a new attempt fails', async () => {
+    const { client, mails } = createClient({ refund: REFUND });
+    await sendRefundFailedEmail(event('REQUESTED', 'FAILED'), logger, { client });
+    await sendRefundFailedEmail(event('FAILED', 'REQUESTED'), logger, { client });
+    expect(mails).toHaveLength(2);
+    await sendRefundFailedEmail(event('REQUESTED', 'FAILED'), logger, { client });
+    expect(mails).toHaveLength(4);
+  });
+
+  it.each([
+    ['a refund EduHub can make again', REFUND, 'try again'],
+    ['one with a credit note, which counts as settled', { ...REFUND, stripeCreditNoteId: 'cn_1' }, 'by hand'],
+    ["a released Order's, which is on nobody's row", { ...REFUND, CourseEnrollment: null }, 'by hand'],
+  ])('says what to do about %s', async (_, refund, advice) => {
+    const { client, mails } = createClient({
+      refund,
+      content: '<p>[#if:RetryInEduHub]try again[/if:RetryInEduHub][#if:SettleByHand]by hand[/if:SettleByHand]</p>',
+    });
+    await sendRefundFailedEmail(event('SUCCEEDED', 'FAILED'), logger, { client });
+    expect(mails[0].content).toBe(`<p>${advice}</p>`);
+  });
+
+  it('asks Hasura to deliver the event again only while nobody was mailed', async () => {
+    const { client, mails } = createClient({ refund: REFUND });
+    const answer = client.request.getMockImplementation();
+    client.request.mockImplementation(async (document, variables) => {
+      if (operationName(document) === 'InsertMailLog') throw new Error('timeout');
+      return answer(document, variables);
+    });
+    expect(await sendRefundFailedEmail(event('REQUESTED', 'FAILED'), logger, { client })).toMatchObject({ success: false, retryable: true });
+
+    // One organizer got the mail: a second delivery would mail them twice.
+    client.request.mockImplementation(async (document, variables) => {
+      if (operationName(document) === 'InsertMailLog' && variables.to === 'olaf@example.com') throw new Error('timeout');
+      return answer(document, variables);
+    });
+    expect((await sendRefundFailedEmail(event('REQUESTED', 'FAILED'), logger, { client })).retryable).toBeFalsy();
+    expect(mails.map((m) => m.to)).toEqual(['ines@example.com']);
   });
 
   it.each([

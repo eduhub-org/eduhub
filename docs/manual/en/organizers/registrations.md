@@ -102,20 +102,31 @@ When you cancel registrations with **Cancel selected registrations**, the dialog
 
 - Cancellation fees are not computed. Under the cancellation terms you decide per case: refund in full (the default), lower the amount under **Refund for …** to keep the rest as a fee, or untick the box and cancel without a refund. The dialog shows what is refunded and what you keep. An amount above what the Ticket cost is not accepted.
 - Once Stripe reports a refund as completed, EduHub issues a **credit note** (Gutschrift) on the purchase's invoice in Stripe, with its own number, the refunded amount and the VAT per rate, and emails it to the buyer. A refund that is still in progress (for example a direct debit) gets its credit note when it completes. Once every Ticket of a purchase is refunded in full, the invoice counts as refunded.
-- If Stripe accepts a refund but reports later that it failed (for example because the card was closed), the course's instructors and org admins get an email with the buyer, the amount and Stripe's reason. Settle the money with the buyer then, for example by bank transfer. A credit note already issued stays valid and documents the amount you pay back that way; the Ticket is not refunded a second time.
+- A refund can fail, at once or days later: see [When a refund fails](#when-a-refund-fails).
 - If EduHub can't issue a credit note, it keeps trying for a day. After that, the course's instructors and org admins get an email that says what to do; the refund itself is not affected.
 - If a person with a paid Ticket has their data deleted, their registration is cancelled and nothing is refunded. The course's instructors and org admins get an email with the amount and the buyer, and decide on a refund. The registration is then listed without the person's name.
 - Free Tickets are cancelled without a refund.
 - An [application with payment](paid-applications.md#declining-applications) you haven't decided on yet is always refunded in full; there is no fee and no box to untick. If its direct debit has not been collected yet, the cancellation takes effect at once and the refund follows by itself when the money arrives.
 - For any other Ticket, a direct debit that has not been collected yet can't be refunded. Cancel without a refund for now, or wait until the money is in.
-- To refund later (a debit collected since, or a refund that failed), select the cancelled registration and cancel it again with the box ticked. Nothing else changes and no second email is sent.
+- To refund later, for example a debit collected since, select the cancelled registration and cancel it again with the box ticked. Nothing else changes and no second email is sent.
 - A Ticket is never refunded twice.
 - Registrations paid without a Ticket are refunded in Stripe, as before.
-- If Stripe does not accept a refund, the registration is cancelled all the same and you are told. Try again as above; don't refund it in Stripe by hand, or the buyer is paid twice.
+- If Stripe does not accept a refund, the registration is cancelled all the same and you are told.
 
 A person whose paid Ticket someone else bought can't cancel it themselves, neither from their account nor as a guest with the link in their emails: it becomes a cancellation request, which reaches you like any other. If you agree, cancel the registration as above; the refund goes to the buyer. A free Ticket can still be cancelled by its holder. Whenever a Ticket bought for someone else is cancelled, the buyer gets an email; a refund comes with the credit note email.
 
 If someone pays a checkout after EduHub had already given up its places (rare: a payment completed just after a failure), the payment goes back automatically.
+
+### When a refund fails
+
+A refund can fail at once, because Stripe refuses it, or days later, for example because the card was closed. Whether it fails after you cancel or decline, or after an applicant withdraws, it goes the same way:
+
+- The course's instructors and org admins get an email with the buyer, the amount and Stripe's reason. Every failed refund is mailed, also when you tried it yourself and saw the message.
+- The person's row in the applications overview shows **Refund failed**. It stays there until the refund has worked, also when the person has applied again since. If they haven't paid the new application yet, the row shows **Payment not completed** next to it.
+- To try again, expand the row and click **Try refund again**. EduHub refunds the amount that is owed and never pays it twice, even if several people click at the same time. If it fails again, you get another email.
+- If it keeps failing, agree with the buyer how the money gets back to them, for example by bank transfer. Don't try again in EduHub after that: EduHub doesn't know about the transfer, and the row keeps showing **Refund failed**.
+- Don't refund in Stripe by hand and in EduHub as well, or the person is paid twice.
+- If the refund fails after its credit note was issued, it can't be tried again in EduHub, and the row has no button. Pay the money back another way; the credit note stays valid and documents that amount.
 
 ## Other actions
 

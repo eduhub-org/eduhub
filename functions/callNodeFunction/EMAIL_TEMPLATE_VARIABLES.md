@@ -216,6 +216,14 @@ postings. Blocks may nest.
 `InvoicePdf` is deliberately separate from `Invoice`: the mail must not claim a
 PDF is attached when the fallback sweep had to send without one.
 
+The mail about a failed refund (`REFUND_FAILED_ORGANIZER`) has two more, of which
+exactly one is true:
+
+| Flag | True when |
+| --- | --- |
+| `RetryInEduHub` | The refund can be tried again on the person's row |
+| `SettleByHand` | It can't: its credit note is issued, or its Order was released and is on nobody's row |
+
 ## Date Formatting
 
 All date variables are automatically formatted based on the app's timezone setting:

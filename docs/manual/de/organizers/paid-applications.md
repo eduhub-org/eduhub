@@ -62,7 +62,7 @@ Klappe die Zeile der Person auf und klicke auf **Ablehnen**, oder wähle mehrere
 - Eine Ablehnung lässt sich nicht rückgängig machen, und die Person kann sich nicht noch einmal bewerben. War sie ein Versehen, füge die Person über **Teilnehmende hinzufügen/bearbeiten** hinzu und kläre die Zahlung außerhalb von EduHub.
 - Ablehnen lassen sich nur offene Bewerbungen. Wen Du schon angenommen hast, [stornierst](registrations.md#ein-bezahltes-ticket-mit-erstattung-stornieren) Du stattdessen.
 - **Lastschrift noch nicht eingezogen**: Die Ablehnung gilt sofort, ob über **Ablehnen**, **Ausgewählte ablehnen** oder **Nach Bewertung annehmen und ablehnen**. Die Erstattung folgt von selbst, sobald das Geld da ist; der Dialog sagt, für wie viele Personen. Platzt die Lastschrift, gibt es nichts zu erstatten, und die Ablehnung bleibt bestehen.
-- **Eine Erstattung lässt sich nicht auslösen**: Die Bewerbung ist trotzdem abgelehnt, die anderen sind nicht betroffen, und EduHub sagt es Dir. Wähle die Person aus und lehne sie noch einmal ab, um es erneut zu versuchen. Erstatte nicht von Hand in Stripe, sonst bekommt die Person das Geld doppelt.
+- **Eine Erstattung scheitert**: Die Bewerbung ist trotzdem abgelehnt, die anderen sind nicht betroffen, und EduHub sagt es Dir. In der Zeile der Person kannst Du die [Erstattung erneut versuchen](registrations.md#wenn-eine-erstattung-scheitert).
 - Bei vielen Personen dauert es eine Weile. Lass die Seite geöffnet, bis alles erledigt ist.
 
 Stornierst Du eine noch offene Bewerbung über **Ausgewählte Registrierungen stornieren**, wird sie ebenfalls vollständig erstattet. Den Betrag senken oder die Erstattung weglassen kannst Du dort nicht. Ist die Lastschrift noch nicht eingezogen, gilt die Stornierung sofort, und die Erstattung folgt, sobald das Geld da ist.
@@ -75,7 +75,7 @@ Bis Du entscheidest, können Personen, die bezahlt haben, ihre Bewerbung auf der
 - Die Bewerbung hat den Status **Zurückgezogen** statt **Storniert**. So unterscheidest Du sie von einer, die Du storniert hast. Bei einer kostenfreien Ticketart gibt es nichts zu erstatten; dort heißt der Button **Anmeldung stornieren**, und der Status ist **Storniert** oder, nach Kursbeginn, **Abgebrochen**.
 - Solange Bewerbungen möglich sind, können sie sich erneut bewerben und bezahlen. Die Bewerbung ist dann wieder offen, mit der neuen Ticketart und den neuen Antworten.
 - Nimmst Du jemanden in dem Moment an, in dem die Person zurückzieht, gilt nur eines von beiden: Sie ist entweder angenommen oder bekommt ihr Geld zurück, nie beides.
-- Lässt sich die Erstattung nicht auslösen, ist die Bewerbung trotzdem zurückgezogen, und die Person wird gebeten, sich bei Dir zu melden. Um es erneut zu versuchen, wähle sie aus und storniere sie noch einmal über **Ausgewählte Registrierungen stornieren**. Erstattet wird der volle Betrag.
+- Scheitert die Erstattung, ist die Bewerbung trotzdem zurückgezogen, und die Person wird gebeten, sich bei Dir zu melden. Du bekommst dazu eine E-Mail und kannst die [Erstattung in der Zeile der Person erneut versuchen](registrations.md#wenn-eine-erstattung-scheitert). Erstattet wird der volle Betrag.
 
 ## Nach Bewertung entscheiden
 

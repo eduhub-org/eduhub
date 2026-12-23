@@ -110,6 +110,20 @@ computed_fields:
         name: course_enrollment_is_unpaid_application
         schema: public
     comment: Whether this is an unfinished checkout of an application with payment
+  # Refunds that did not get through, of any Order of this registration (#2368). The organizers see
+  # these two sums and no Refund rows: they have no select permission there.
+  - name: failedRefundAmount
+    definition:
+      function:
+        name: course_enrollment_failed_refund_amount
+        schema: public
+    comment: Gross cents of this registration's failed refunds; null when none failed
+  - name: refundToRetryAmount
+    definition:
+      function:
+        name: course_enrollment_refund_to_retry_amount
+        schema: public
+    comment: The part of failedRefundAmount that can be tried again (retryRefund); null when none can
 insert_permissions:
   - role: user_access
     permission:
@@ -255,6 +269,8 @@ select_permissions:
         - buyerName
         - buyerEmail
         - isUnpaidApplication
+        - failedRefundAmount
+        - refundToRetryAmount
       filter: {}
       allow_aggregations: true
   - role: user_access
@@ -341,6 +357,8 @@ select_permissions:
         - buyerName
         - buyerEmail
         - isUnpaidApplication
+        - failedRefundAmount
+        - refundToRetryAmount
       filter:
         _or:
           - Course:
