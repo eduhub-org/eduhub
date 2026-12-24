@@ -167,6 +167,8 @@ select_permissions:
         - aliases
         # StuJo "Kauf auf Rechnung" approval; read-only here, set by admins
         - allowInvoicePayment
+        # Event Announcements in the News Channel (ADR 0014); read-only here, set by admins
+        - announceEvents
         - city
         - country
         - created_at

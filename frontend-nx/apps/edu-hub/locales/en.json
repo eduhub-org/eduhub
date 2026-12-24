@@ -3084,6 +3084,17 @@
         "create_failed": "The badge could not be created.",
         "duplicate_title": "A badge with this title already exists."
       }
+    },
+    "announcements": {
+      "title": "Event Announcements",
+      "help": "EduHub announces public Events in the News Channel once an Approver has approved the draft. As long as no room is set, the feature is off. Which organizations get announced is set under Organizations.",
+      "newsChannelRoomId": "News Channel room ID",
+      "newsChannelRoomIdHelp": "The Matrix room ID (starts with \"!\"). You can also paste a link to the room from Element. Leave empty to turn announcements off.",
+      "approverEmails": "Approvers (email addresses)",
+      "approverEmailsHelp": "One address per line. These people get new drafts by email and decide on them; the first decision counts.",
+      "invalidRoomId": "This is not a valid Matrix room ID. It starts with \"!\", e.g. !abc123:opencampus.sh.",
+      "invalidEmails": "Not a valid email address: {entries}",
+      "saved": "Saved."
     }
   },
   "manageExperts": {
@@ -3342,6 +3353,10 @@
       "title": "Rausgegangen",
       "test_mode": "Test mode",
       "test_mode_help": "In test mode, events are sent to Rausgegangen unpublished. Check them via the preview link, then switch test mode off. Outside production nothing is ever published anyway."
+    },
+    "announce_events": {
+      "label": "Announce Events in opencampus News",
+      "help": "This organization's public Events get an announcement draft for the News Channel. Nothing is posted without approval."
     }
   },
   "manageLocationAddresses": {
@@ -3749,8 +3764,8 @@
           "description": "FAQ section on the homepage"
         },
         "chat": {
-          "label": "Course chat",
-          "description": "Turn the embedded Matrix chat on course pages on or off"
+          "label": "Chat",
+          "description": "Course chat on course pages and the News Channel for Event Announcements"
         },
         "emails": {
           "label": "Email templates",
