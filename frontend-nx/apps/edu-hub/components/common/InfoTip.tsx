@@ -7,6 +7,10 @@ interface InfoTipProps {
   label: string;
 }
 
+/** Widest the explanation gets, and the gap it keeps to the edges of the screen, in px. */
+const TIP_WIDTH = 256;
+const SCREEN_GAP = 8;
+
 /**
  * An optional explanation behind a small (i) (ADR 0015). Opens on hover and keyboard focus on a
  * computer, and by tap on a touch screen; a second tap, a tap elsewhere or Escape closes it. Put it
@@ -16,6 +20,18 @@ export const InfoTip: FC<InfoTipProps> = ({ text, label }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   const tooltipId = useId();
+  const [box, setBox] = useState({ left: 0, width: TIP_WIDTH });
+
+  // Centred below the (i), but never past the edge of the screen.
+  const place = () => {
+    if (!ref.current) return;
+    const button = ref.current.getBoundingClientRect();
+    const screen = document.documentElement.clientWidth;
+    const width = Math.min(TIP_WIDTH, screen - 2 * SCREEN_GAP);
+    const centred = button.left + button.width / 2 - width / 2;
+    const left = Math.max(SCREEN_GAP, Math.min(centred, screen - SCREEN_GAP - width));
+    setBox({ left: left - button.left, width });
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -35,13 +51,21 @@ export const InfoTip: FC<InfoTipProps> = ({ text, label }) => {
   if (!text.trim()) return null;
 
   return (
-    <span ref={ref} className="group relative inline-block align-middle">
+    <span
+      ref={ref}
+      onPointerEnter={place}
+      onFocus={place}
+      className="group relative inline-block align-middle"
+    >
       <button
         type="button"
         aria-label={label}
         aria-expanded={open}
         aria-describedby={open ? tooltipId : undefined}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          place();
+          setOpen((o) => !o);
+        }}
         className="inline-flex h-11 w-11 items-center justify-center"
       >
         <span className="inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-label-secondary text-[10px] font-semibold text-label-secondary">
@@ -51,7 +75,8 @@ export const InfoTip: FC<InfoTipProps> = ({ text, label }) => {
       <span
         id={tooltipId}
         role="tooltip"
-        className={`absolute left-1/2 top-full z-20 mt-1 w-64 -translate-x-1/2 rounded border border-border-primary bg-bg-primary p-2 text-sm font-normal text-label-primary shadow-lg ${
+        style={box}
+        className={`absolute top-full z-20 mt-1 rounded border border-border-primary bg-bg-primary p-2 text-sm font-normal text-label-primary shadow-lg ${
           open ? 'block' : 'hidden group-hover:block group-focus-within:block'
         }`}
       >
