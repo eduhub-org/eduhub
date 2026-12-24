@@ -57,12 +57,13 @@ interface TableProps {
   bulkActions: { value: string }[];
   toolbarActions: ReactNode;
   expandableRowComponent: FC<{ row: { id: number } }>;
+  renderMobileRow: (row: { id: number }) => ReactNode;
 }
 // The table shows what the tab hands it: every bulk action (run on all rows), the toolbar, all rows opened and
 // each row's status.
 jest.mock('../../../../common/TableGrid', () => ({
   __esModule: true,
-  default: ({ data, columns, bulkActions, onBulkAction, toolbarActions, expandableRowComponent: Row }: TableProps) => (
+  default: ({ data, columns, bulkActions, onBulkAction, toolbarActions, expandableRowComponent: Row, renderMobileRow }: TableProps) => (
     <div>
       <ul>
         {bulkActions.map(({ value }) => (
@@ -78,6 +79,11 @@ jest.mock('../../../../common/TableGrid', () => ({
       {data.map((row) => (
         <div key={row.id} data-testid={`status-${row.id}`}>
           {columns.find(({ accessorKey }) => accessorKey === 'status')?.cell?.({ row: { original: row } })}
+        </div>
+      ))}
+      {data.map((row) => (
+        <div key={row.id} data-testid={`card-${row.id}`}>
+          {renderMobileRow(row)}
         </div>
       ))}
     </div>
@@ -100,11 +106,13 @@ const enrollment = (id: number, status: string, withdrawnAt: string | null = nul
 
 const renderTab = (
   registrationType: string,
-  enrollments = [enrollment(1, 'APPLIED'), enrollment(2, 'INVITED'), enrollment(3, 'WAITLIST')]
+  enrollments = [enrollment(1, 'APPLIED'), enrollment(2, 'INVITED'), enrollment(3, 'WAITLIST')],
+  ticket: object | null = null
 ) => {
   mockCourse = {
     id: 7,
     registrationType,
+    Ticket: ticket,
     Sessions: [],
     maxParticipants: null,
     CourseEnrollments: enrollments,
@@ -174,6 +182,31 @@ describe('ApplicationsTab', () => {
   it('still invites from the waitlist on direct registration with payment', () => {
     renderTab('DIRECT_CONFIRMATION_AND_PAYMENT');
     expect(screen.getAllByText('application_details.invite_single')).toHaveLength(1);
+  });
+
+  it('shows on phones what was bought on a direct registration, and by whom', () => {
+    const guest = {
+      ...enrollment(1, 'CONFIRMED'),
+      ticketOptionId: 5,
+      orderId: 9,
+      ticketAnswers: { 3: 'Vegan' },
+      TicketAddons: [{ orderId: 9, ticketOptionId: 6 }],
+      buyerName: 'Mia Sommer',
+      buyerEmail: 'mia@example.com',
+    };
+    renderTab('DIRECT_CONFIRMATION_AND_PAYMENT', [guest], {
+      TicketOptions: [
+        { id: 5, kind: 'TIER', name: 'Student' },
+        { id: 6, kind: 'ADDON', name: 'Dinner' },
+      ],
+      TicketQuestions: [{ id: 3, label: 'Food?', sortOrder: 1 }],
+    });
+
+    expect(screen.getAllByRole('definition').map((e) => e.textContent)).toEqual(['Student', 'Dinner', 'Vegan']);
+    expect(screen.getByTestId('card-1')).toHaveTextContent('Student');
+    expect(screen.getByTestId('card-1')).toHaveTextContent('buyer Mia Sommer');
+    // "None" would read as unpaid; the payment is on the buyer's row.
+    expect(screen.getByTestId('card-1')).not.toHaveTextContent('payment_status_values.NONE');
   });
 
   it('accepts an applicant from the row on an application with payment', async () => {

@@ -5,6 +5,9 @@
  * their current order and wording; answers to deleted questions are kept but not shown.
  */
 
+export const TICKET_TIER_COLUMN = 'ticket.tier';
+export const TICKET_ADDONS_COLUMN = 'ticket.addons';
+
 interface TicketOptionName {
   id: number;
   /** TIER or ADDON; needed for the add-ons column only. */
@@ -55,14 +58,14 @@ export const ticketColumns = (
   const questions = [...ticket.TicketQuestions].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
   return [
     {
-      id: 'ticket.tier',
+      id: TICKET_TIER_COLUMN,
       header: labels.tier,
       value: (e) => (e.ticketOptionId != null ? names.get(e.ticketOptionId) ?? '' : ''),
     },
     ...(labels.addons && ticket.TicketOptions.some((o) => o.kind === 'ADDON')
       ? [
           {
-            id: 'ticket.addons',
+            id: TICKET_ADDONS_COLUMN,
             header: labels.addons,
             value: (e: TicketColumnsEnrollment) =>
               (e.TicketAddons ?? [])

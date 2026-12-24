@@ -1867,6 +1867,7 @@
     "statistics_registrations_cancelled": "Stornierte Registrierungen",
     "payment_status": "Zahlung",
     "buyer": "Gekauft von",
+    "payment_via_buyer": "Über Käufer:in",
     "payment_status_values": {
       "NONE": "Keine",
       "PENDING": "Ausstehend",

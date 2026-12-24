@@ -104,6 +104,31 @@ describe('ApplicationDetails', () => {
     expect(screen.getByRole('button', { name: /rating\.accept/ })).toBeInTheDocument();
   });
 
+  describe('a Ticket on a direct registration', () => {
+    const ticketDetails = [
+      { id: 'ticket.tier', header: 'Ticket', text: 'Student' },
+      { id: 'ticket.question.1', header: 'Food?', text: 'Vegan' },
+    ];
+    const features = getRegistrationFeatures(CourseRegistrationType_enum.DIRECT_WITH_INPUT_AND_PAYMENT);
+
+    it('shows the answers without an empty application, and who bought it', () => {
+      renderDetails({
+        enrollment: { ...enrollment, motivationLetter: '', buyerName: 'Mia Sommer', buyerEmail: 'mia@example.com' },
+        features,
+        ticketDetails,
+      });
+      expect(screen.getAllByRole('definition').map((e) => e.textContent)).toEqual(['Student', 'Vegan']);
+      expect(screen.queryByText('application')).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Mia Sommer' })).toHaveAttribute('href', 'mailto:mia@example.com');
+    });
+
+    it('keeps what the person wrote beside it', () => {
+      renderDetails({ features, ticketDetails });
+      expect(screen.getByText('Student')).toBeInTheDocument();
+      expect(screen.getByText('I want to learn.')).toBeInTheDocument();
+    });
+  });
+
   it('offers to invite again once an invitation has expired', () => {
     const onRenewInvitation = jest.fn();
     renderDetails({

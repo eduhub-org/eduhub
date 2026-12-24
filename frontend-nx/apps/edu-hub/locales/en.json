@@ -1885,6 +1885,7 @@
     "statistics_registrations_cancelled": "Cancelled Registrations",
     "payment_status": "Payment",
     "buyer": "Bought by",
+    "payment_via_buyer": "Via buyer",
     "payment_status_values": {
       "NONE": "None",
       "PENDING": "Pending",

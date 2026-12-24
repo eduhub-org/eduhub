@@ -102,7 +102,7 @@ import NotificationSnackbar from '../../../common/dialogs/NotificationSnackbar';
 import Loading from '../../../common/Loading';
 import { StatusChangeEmail, StatusChangeEmailNotice, useMailTemplateLabel } from '../../../common/StatusChangeEmailNotice';
 import { enrollmentStatusMailTemplate } from '../../../../helpers/enrollmentStatusEmail';
-import { ticketColumns } from '../../../../helpers/ticketColumns';
+import { TICKET_ADDONS_COLUMN, TICKET_TIER_COLUMN, ticketColumns } from '../../../../helpers/ticketColumns';
 
 /** Matches TableGrid `gap-3` between columns; keep in sync with expandable row width math. */
 const BULK_EMAIL_MAILTO_URL_LIMIT = 1800;
@@ -469,13 +469,17 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     () =>
       ticketColumns(course.Ticket, {
         tier: tTicket('column_tier'),
-        // Choosing applicants takes everything they bought; the list of direct registrations and
-        // its CSV export keep the same columns.
-        addons: features.hasTicketAnswers ? tTicket('column_addons') : undefined,
+        addons: tTicket('column_addons'),
         yes: tTicket('answer_yes'),
         unlabelled: tTicket('unlabelled_question'),
       }),
-    [course.Ticket, features.hasTicketAnswers, tTicket]
+    [course.Ticket, tTicket]
+  );
+  // Choosing applicants takes everything they bought; the list of direct registrations and its CSV
+  // export keep the same columns, and the add-ons are in the opened row.
+  const ticketTableColumns = useMemo(
+    () => ticketDetails.filter(({ id }) => features.canAcceptApplications || id !== TICKET_ADDONS_COLUMN),
+    [ticketDetails, features.canAcceptApplications]
   );
 
   
@@ -1699,7 +1703,9 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
             return (
               <div className="text-center">
                 <span className="text-sm">
-                  {t(`payment_status_values.${paymentStatus}`)}
+                  {paymentStatus === 'NONE' && (row.original.buyerName || row.original.buyerEmail)
+                    ? t('payment_via_buyer')
+                    : t(`payment_status_values.${paymentStatus}`)}
                 </span>
               </div>
             );
@@ -1708,7 +1714,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       }
 
       // On a course that sells Tickets: tier, add-ons and the answer to each Ticket Question.
-      ticketDetails.forEach((column, index) => {
+      ticketTableColumns.forEach((column, index) => {
         baseColumns.push({
           id: column.id,
           header: column.header,
@@ -1740,7 +1746,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
 
       return baseColumns;
     },
-    [t, ratingSortFn, statusSortFn, features, displayDate, ticketDetails, hasBuyers]
+    [t, ratingSortFn, statusSortFn, features, displayDate, ticketTableColumns, hasBuyers]
   );
 
   // Effective Formbricks survey URL: the course setting overrides the program default.
@@ -1801,7 +1807,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       features={features}
       surveyUrl={effectiveSurveyUrl}
       ticketDetails={
-        features.hasTicketAnswers && enrollment.ticketOptionId != null
+        ticketDetails.length > 0 && enrollment.ticketOptionId != null
           ? ticketDetails.map(({ id, header, value }) => ({ id, header, text: value(enrollment) }))
           : undefined
       }
@@ -1827,12 +1833,21 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     (enrollment: ApplicationEnrollment) => {
       const orgName = enrollment.User.Organization?.name ?? enrollment.User.organizationName;
       const rating = RATING_OPTIONS.find((option) => option.value === enrollment.motivationRating);
+      const tier = ticketDetails.find(({ id }) => id === TICKET_TIER_COLUMN)?.value(enrollment);
+      const buyer = enrollment.buyerName || enrollment.buyerEmail;
+      const paymentStatus = getPaymentStatusForOrganizers(enrollment);
       return (
         <div className="flex flex-col gap-1">
           <div className="font-semibold">
             {enrollment.User.firstName} {enrollment.User.lastName}
           </div>
           {orgName && <div className="truncate text-xs text-label-secondary">{orgName}</div>}
+          {tier && <div className="truncate text-xs text-label-secondary">{tier}</div>}
+          {buyer && (
+            <div className="truncate text-xs text-label-secondary">
+              {t('buyer')} {buyer}
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1 text-xs text-label-secondary">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {features.hasApplicationProcess && enrollment.created_at && (
@@ -1846,8 +1861,9 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
                   {t(ratingLabelKey(rating.value, features))}
                 </span>
               )}
-              {features.hasPayment && (
-                <span>{t(`payment_status_values.${getPaymentStatusForOrganizers(enrollment)}`)}</span>
+              {/* The payment for a Ticket someone else bought is on the buyer's row. */}
+              {features.hasPayment && !(buyer && paymentStatus === 'NONE') && (
+                <span>{t(`payment_status_values.${paymentStatus}`)}</span>
               )}
             </div>
             {renderStatus(enrollment, t, features)}
@@ -1855,7 +1871,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         </div>
       );
     },
-    [features, displayDate, t]
+    [features, displayDate, t, ticketDetails]
   );
 
   // The emails the open invite dialog sends, and how far it would overbook the course.

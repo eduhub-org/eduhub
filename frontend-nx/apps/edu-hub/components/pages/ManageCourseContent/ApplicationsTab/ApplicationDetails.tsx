@@ -2,7 +2,7 @@ import { FC, ReactNode, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { Tooltip } from '@mui/material';
 import { HelpOutline } from '@mui/icons-material';
-import { MdArrowDownward, MdCalendarToday, MdHourglassEmpty, MdMailOutline, MdOutlineBusiness } from 'react-icons/md';
+import { MdArrowDownward, MdCalendarToday, MdHourglassEmpty, MdMailOutline, MdOutlineBusiness, MdOutlineShoppingCart } from 'react-icons/md';
 
 import Dot, { DotColor } from '../../../common/Dot';
 import { EnrollmentHistory } from '../../../common/EnrollmentHistory';
@@ -53,7 +53,7 @@ interface Props extends Omit<ExpandedRowProps<ApplicationEnrollment>, 'row'> {
   features: RegistrationFeatures;
   /** Formbricks survey of the course (or the program default); null shows the motivation letter. */
   surveyUrl: string | null;
-  /** An application with payment: tier, add-ons and each answer, in full, instead of a survey. */
+  /** The person's Ticket: tier, add-ons and each answer, in full. */
   ticketDetails?: { id: string; header: string; text: string }[];
   onRate: (rating: MotivationRating_enum) => void;
   /** Sends the invitation again with a new deadline; omitted when it cannot be renewed. */
@@ -101,7 +101,11 @@ export const ApplicationDetails: FC<Props> = ({
 }) => {
   const t = useTranslations('manageCourse');
   const tHistory = useTranslations('enrollmentHistory');
-  const hasAnswers = features.hasQuestionnaire || !!ticketDetails;
+  const buyer = enrollment.buyerName || enrollment.buyerEmail;
+  // A Ticket asks its own questions, so beside one an empty application is left out.
+  const hasQuestionnaire =
+    features.hasQuestionnaire && (!ticketDetails || !!surveyUrl || !!enrollment.motivationLetter);
+  const hasAnswers = hasQuestionnaire || !!ticketDetails;
   const hasRating = features.hasApplicationProcess;
   // Desktop side panel: rating on top, then contact and history.
   const sideHasRating = hasAnswers && hasRating;
@@ -168,6 +172,21 @@ export const ApplicationDetails: FC<Props> = ({
           <span className="min-w-0 break-words">{orgName}</span>
         </div>
       )}
+      {buyer && (
+        <div className="flex items-center gap-2">
+          <MdOutlineShoppingCart className="flex-shrink-0 text-label-secondary" />
+          <span className="min-w-0 break-words">
+            {t('buyer')}{' '}
+            {enrollment.buyerEmail ? (
+              <a href={`mailto:${enrollment.buyerEmail}`} className="underline">
+                {buyer}
+              </a>
+            ) : (
+              buyer
+            )}
+          </span>
+        </div>
+      )}
       {enrollment.created_at && (
         <div className="flex items-center gap-2">
           <MdCalendarToday className="flex-shrink-0 text-label-secondary" />
@@ -199,9 +218,9 @@ export const ApplicationDetails: FC<Props> = ({
 
   const answers = hasAnswers && (
     <div className="min-w-0 px-4 py-4 md:px-6 lg:py-6 lg:pr-10 [grid-area:answers]">
-      {ticketDetails ? (
+      {ticketDetails && (
         <>
-          <SectionHeading>{t('application')}</SectionHeading>
+          <SectionHeading>{t(features.canAcceptApplications ? 'application' : 'TicketTab.column_tier')}</SectionHeading>
           <dl>
             {ticketDetails.map(({ id, header, text }) => (
               <div key={id} className="border-t border-table-divider py-4">
@@ -211,7 +230,8 @@ export const ApplicationDetails: FC<Props> = ({
             ))}
           </dl>
         </>
-      ) : surveyUrl ? (
+      )}
+      {hasQuestionnaire && (surveyUrl ? (
         <FormbricksResponsesDisplay
           storedResponse={enrollment.questionnaireResponse}
           courseId={enrollment.courseId}
@@ -230,7 +250,7 @@ export const ApplicationDetails: FC<Props> = ({
             )}
           </div>
         </>
-      )}
+      ))}
     </div>
   );
 
