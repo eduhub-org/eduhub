@@ -4,7 +4,7 @@ slug: organizers/paid-applications
 audience: [organizer, admin]
 order: 35
 language: de
-summary: Kurse, bei denen man sich mit einem Ticket bewirbt und im selben Schritt bezahlt - die Anmeldeart, das Ticket und seine Fragen, das Veröffentlichen, wie Bewerben abläuft, Plätze und Grenzen, nicht abgeschlossene Zahlungen, Bewerbungen annehmen und ablehnen, zurückgezogene Bewerbungen und gelöschte Daten, nach Bewertung entscheiden, automatische Erstattungen, wer Geld zurückbekommt, und der Reiter Bewerbungen.
+summary: Kurse, bei denen man sich mit einem Ticket bewirbt und im selben Schritt bezahlt - die Anmeldeart, das Ticket und seine Fragen, das Veröffentlichen, wie Bewerben abläuft, Plätze und Grenzen, nicht abgeschlossene Zahlungen, Bewerbungen annehmen und ablehnen, offene Bewerbungen vor dem Kursstart, zurückgezogene Bewerbungen und gelöschte Daten, nach Bewertung entscheiden, automatische Erstattungen, wer Geld zurückbekommt, und der Reiter Bewerbungen.
 ---
 
 Bei einem Kurs mit Bewerbung und Zahlung wählen die Leute ein [Ticket](ticket.md), beantworten dessen Fragen und bezahlen gleich bei der Bewerbung; danach entscheiden die Organisator:innen, wer teilnimmt. Du nimmst Bewerbungen einzeln, mehrere auf einmal oder nach Bewertung an oder lehnst sie ab. Wer abgelehnt wird, bekommt das Geld vollständig zurück.
@@ -67,6 +67,16 @@ Klappe die Zeile der Person auf und klicke auf **Ablehnen**, oder wähle mehrere
 
 Stornierst Du eine noch offene Bewerbung über **Ausgewählte Registrierungen stornieren**, wird sie ebenfalls vollständig erstattet. Den Betrag senken oder die Erstattung weglassen kannst Du dort nicht. Ist die Lastschrift noch nicht eingezogen, gilt die Stornierung sofort, und die Erstattung folgt, sobald das Geld da ist. Die Person bekommt dieselbe E-Mail wie bei einer Ablehnung.
 
+## Offene Bewerbungen vor dem Kursstart
+
+Die Bewerber:innen haben schon bezahlt, deshalb darf eine Bewerbung nicht bis nach dem Kurs offen bleiben. Darum kümmert sich EduHub einmal am Tag:
+
+- **Eine Woche vor der ersten Session** bekommen alle Organisator:innen des Kurses eine E-Mail mit der Zahl der Bewerbungen, über die noch niemand entschieden hat, und einem Link dorthin. Sie kommt einmal und nur, wenn es offene Bewerbungen gibt.
+- **Am Tag der ersten Session** lehnt EduHub alle Bewerbungen ab, die dann noch offen sind, genau wie [Ablehnen](#bewerbungen-ablehnen): Der volle Betrag wird erstattet, und die Bewerber:innen bekommen die übliche E-Mail, dass ihre Bewerbung abgelehnt wurde. Ist eine Lastschrift noch nicht eingezogen, folgt die Erstattung, sobald das Geld da ist. Scheitert eine Erstattung, bekommst Du eine E-Mail und kannst sie [erneut versuchen](registrations.md#wenn-eine-erstattung-scheitert).
+- **Ohne Session-Termin** wird nichts automatisch abgelehnt. Die E-Mail kommt dann zwei Wochen nach dem Bewerbungsschluss. Sobald Du einen Session-Termin einträgst, gelten die beiden Schritte oben.
+
+Bewerbungen, deren Zahlung nicht abgeschlossen ist, bleiben unberührt, ebenso Bewerbungskurse ohne Zahlung.
+
 ## Wenn jemand die Bewerbung zurückzieht
 
 Bis Du entscheidest, können Personen, die bezahlt haben, ihre Bewerbung auf der Kursseite mit **Bewerbung zurückziehen** selbst beenden. Du musst dafür nichts tun:
@@ -102,6 +112,7 @@ Bei diesen Kursen steht Grün für **Annehmen** und Rot für **Ablehnen**. **Nac
 | Eine angenommene Person möchte stornieren | **Bestätigt**, bis Du zustimmst | Du entscheidest: ganz, teilweise oder nichts | Du, nach einer [Stornierungsanfrage](registrations.md#ein-bezahltes-ticket-mit-erstattung-stornieren) |
 | Die Lastschrift platzt | **Abgebrochen** | Nichts zu erstatten | EduHub |
 | Eine Person mit offener Bewerbung lässt ihre Daten löschen | **Zurückgezogen** | Volle Erstattung | EduHub |
+| Am Tag der ersten Session noch nicht entschieden | **Abgelehnt** | Volle Erstattung | EduHub; Du wirst eine Woche vorher erinnert |
 | Eine angenommene Person lässt ihre Daten löschen | **Storniert** | Du entscheidest | Du; Du bekommst eine E-Mail |
 
 ## Der Reiter Bewerbungen

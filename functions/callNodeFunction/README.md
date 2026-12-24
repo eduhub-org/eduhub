@@ -31,6 +31,14 @@ Mails an applicant on a course with application and payment once their Order is
 `COMPLETED` (event trigger on `Order.status`): APPLICATION_RECEIVED_PAID with
 the Ticket's total, or APPLICATION_RECEIVED when it costs nothing. Once per Order.
 
+### settleUndecidedApplications
+Daily cron job (`settle_undecided_applications`) for paid applications nobody has
+decided on (issue #2357, ADR 0015). A week before the first Session each organizer
+gets UNDECIDED_APPLICATIONS_REMINDER once; on the day of the first Session the rest
+are declined and refunded in full through `endRegistrations` (the code of
+`cancelEnrollments`). A course without a Session is only reminded, two weeks after
+its application deadline. Berlin calendar days; running twice changes nothing.
+
 ### sendSessionReminders
 Sends automated session reminder emails for the **first session only** of each course.
 

@@ -38,6 +38,7 @@ On some courses you apply and pay in one step. **Apply now** opens the buying pa
 - **You delete your account before they decide**: that counts as withdrawing, and you get the full amount back in the same way. As your email address is deleted too, you get no credit note by email. If you had already been accepted, the Organizers decide about a refund.
 - **You are accepted**: your place is confirmed at once and you get an email. There is no invitation to confirm. If you paid and want to cancel after that, you send the Organizers a cancellation request, and they decide about a refund.
 - **You are not accepted**: you get the full amount back, to the payment method you paid with, and an email that names it. If you paid by direct debit and the money has not been collected yet, the refund follows once it has. The credit note comes by email. You can't apply for the same course again.
+- **Nobody has decided by the day of the first Session**: your application is declined then, and you get the full amount back in the same way.
 - **You didn't finish the payment**: then you have not applied yet and get no email. The course page says so, and **Continue application** takes you back to the buying page until the application deadline.
 - You can also apply when all places are taken; the page tells you so. You then get a place only if one becomes free.
 - If you pay by direct debit and it bounces later, your application ends and you get an email.

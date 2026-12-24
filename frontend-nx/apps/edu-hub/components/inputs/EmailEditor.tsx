@@ -58,6 +58,8 @@ export function getTemplateCategory(templateType?: string): string {
     'CREDIT_NOTE_FAILED_ORGANIZER',
     'TICKET_HOLDER_DELETED_ORGANIZER',
   ];
+  // Paid applications nobody decided on (#2357): [User:*] is the organizer.
+  const undecidedApplicationsTemplates = ['UNDECIDED_APPLICATIONS_REMINDER'];
   // StuJo job board mails address employers, not participants, so none of the
   // enrollment placeholders apply to them.
   const jobPostingTemplates = [
@@ -81,6 +83,7 @@ export function getTemplateCategory(templateType?: string): string {
   if (cancellationRequestTemplates.includes(templateType)) return 'cancellationrequest';
   if (applicationRefundTemplates.includes(templateType)) return 'applicationrefund';
   if (refundTemplates.includes(templateType)) return 'refund';
+  if (undecidedApplicationsTemplates.includes(templateType)) return 'undecidedapplications';
   if (jobPostingTemplates.includes(templateType)) return 'jobposting';
   if (organizationClaimTemplates.includes(templateType)) return 'organizationclaim';
 
@@ -122,9 +125,9 @@ export const INSTRUCTOR_CERTIFICATE_HTML_VARIABLES: EditorVariable[] = [
 ];
 
 const EMAIL_PLACEHOLDERS: EditorVariable[] = [
-  { text: '[User:FirstName]', label: 'User Firstname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest', 'refund', 'applicationrefund'] },
-  { text: '[User:LastName]', label: 'User Lastname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest', 'refund', 'applicationrefund'] },
-  { text: '[Enrollment:CourseId--Course:Name]', label: 'Course Name', categories: ['enrollment', 'session', 'organizer', 'cancellationrequest', 'refund', 'applicationrefund'] },
+  { text: '[User:FirstName]', label: 'User Firstname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest', 'refund', 'applicationrefund', 'undecidedapplications'] },
+  { text: '[User:LastName]', label: 'User Lastname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest', 'refund', 'applicationrefund', 'undecidedapplications'] },
+  { text: '[Enrollment:CourseId--Course:Name]', label: 'Course Name', categories: ['enrollment', 'session', 'organizer', 'cancellationrequest', 'refund', 'applicationrefund', 'undecidedapplications'] },
   { text: '[Course:StartTime]', label: 'Course Start', categories: ['enrollment', 'applicationrefund'] },
   { text: '[Course:EndTime]', label: 'Course End', categories: ['enrollment', 'applicationrefund'] },
   { text: '[Course:DateTime]', label: 'Course Date & Time', categories: ['enrollment'] },
@@ -198,6 +201,11 @@ const EMAIL_PLACEHOLDERS: EditorVariable[] = [
   { text: '[#if:RefundAfterDebit][/if:RefundAfterDebit]', label: 'Block: direct debit not collected yet', categories: ['applicationrefund'] },
   { text: '[#if:RetryInEduHub][/if:RetryInEduHub]', label: 'Block: refund can be retried', categories: ['refund'] },
   { text: '[#if:SettleByHand][/if:SettleByHand]', label: 'Block: settle refund by hand', categories: ['refund'] },
+  { text: '[Applications:UndecidedCount]', label: 'Undecided Applications', categories: ['undecidedapplications'] },
+  { text: '[Applications:DeclineDate]', label: 'Automatic Decline Date', categories: ['undecidedapplications'] },
+  { text: '[Applications:ManageLink]', label: 'Applications Link', categories: ['undecidedapplications'] },
+  { text: '[#if:BeforeStart][/if:BeforeStart]', label: 'Block: first Session is set', categories: ['undecidedapplications'] },
+  { text: '[#if:NoSessionDate][/if:NoSessionDate]', label: 'Block: no Session date', categories: ['undecidedapplications'] },
 ];
 
 const sanitizeEmailHtml = (content: string): string =>

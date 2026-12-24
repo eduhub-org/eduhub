@@ -4,7 +4,7 @@ slug: organizers/paid-applications
 audience: [organizer, admin]
 order: 35
 language: en
-summary: Courses where people apply with a Ticket and pay in the same step - the registration type, the Ticket and its questions, publishing, how applying works, places and limits, unfinished payments, accepting and declining applications, applicants who withdraw or have their data deleted, deciding by rating, automatic refunds, who gets money back, and the Applications tab.
+summary: Courses where people apply with a Ticket and pay in the same step - the registration type, the Ticket and its questions, publishing, how applying works, places and limits, unfinished payments, accepting and declining applications, undecided applications before the start, applicants who withdraw or have their data deleted, deciding by rating, automatic refunds, who gets money back, and the Applications tab.
 ---
 
 On a course with application and payment, people choose a [Ticket](ticket.md), answer its questions and pay when they apply; the Organizers then decide who takes part. You accept or decline applications one by one, several at once, or by rating. Anyone you decline gets their money back in full.
@@ -67,6 +67,16 @@ Expand the person's row and click **Decline**, or select several people and choo
 
 If you cancel an application you haven't decided on with **Cancel selected registrations**, it is refunded in full as well. You can't lower the amount or leave the refund out there. If the direct debit has not been collected yet, the cancellation takes effect at once, and the refund follows when the money arrives. The person gets the same email as after a decline.
 
+## Undecided applications before the start
+
+Applicants have paid already, so an application must not stay undecided until the course is over. EduHub takes care of it once a day:
+
+- **A week before the first Session** every Organizer of the course gets an email with the number of applications nobody has decided on yet and a link to them. It comes once, and only if there are undecided applications.
+- **On the day of the first Session** EduHub declines every application that is still undecided, exactly as [Decline](#declining-applications) does: the full amount is refunded, and the applicants get the usual email that their application was declined. If a direct debit has not been collected yet, the refund follows when the money arrives. If a refund fails, you get an email and can [try it again](registrations.md#when-a-refund-fails).
+- **Without a Session date** nothing is declined automatically. You get the email two weeks after the application deadline instead. Once you set a Session date, the two steps above apply.
+
+Applications whose payment was not finished are not affected, and neither are free application courses.
+
 ## When an applicant withdraws
 
 Until you decide, applicants who paid can end their application themselves with **Withdraw application** on the course page. You don't have to do anything:
@@ -102,6 +112,7 @@ On these courses green stands for **Accept** and red for **Decline**. **Accept a
 | Accepted person wants to cancel | **Confirmed** until you agree | You decide: in full, in part or nothing | You, after a [cancellation request](registrations.md#cancelling-a-paid-ticket-with-a-refund) |
 | Direct debit bounces | **aborted** | Nothing to refund | EduHub |
 | Undecided applicant has their data deleted | **Withdrawn** | Refunded in full | EduHub |
+| Still undecided on the day of the first Session | **Rejected** | Refunded in full | EduHub; you are reminded a week before |
 | Accepted person has their data deleted | **Cancelled** | You decide | You; you get an email |
 
 ## The Applications tab
