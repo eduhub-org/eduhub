@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl';
 import { Box, Typography, CircularProgress, Button } from '@mui/material';
 import { CheckCircle, Error as ErrorIcon } from '@mui/icons-material';
 
-import { useAuthedQuery } from '../../../hooks/authedQuery';
+import { useRoleQuery } from '../../../hooks/authedQuery';
+import { useIsLoggedIn, useIsSessionLoading } from '../../../hooks/authentication';
 import { COURSE } from '../../../queries/course';
 import { Course, CourseVariables } from '../../../queries/__generated__/Course';
 import { isApplicationWithPayment } from '../../../helpers/ticket';
@@ -24,11 +25,15 @@ export default function PaymentSuccessPage() {
   const [polling, setPolling] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const { data: courseData, loading: courseLoading } = useAuthedQuery<Course, CourseVariables>(
+  // Back from Stripe the page loads anew. Asked before the session is there, the course would be
+  // read as anonymous, which may not see all of it, and an application would look like a purchase.
+  const isLoggedIn = useIsLoggedIn();
+  const isSessionLoading = useIsSessionLoading();
+  const { data: courseData, loading: courseLoading } = useRoleQuery<Course, CourseVariables>(
     COURSE,
     {
       variables: { id: parseInt(courseId as string) },
-      skip: !courseId,
+      skip: !courseId || !isLoggedIn,
     }
   );
 
@@ -115,7 +120,7 @@ export default function PaymentSuccessPage() {
     );
   }
 
-  if (polling || courseLoading) {
+  if (polling || isSessionLoading || courseLoading) {
     return (
       <Box
         sx={{
