@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { signIn, useSession } from 'next-auth/react';
 import { useApolloClient } from '@apollo/client';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { CourseRegistrationType_enum, CourseEnrollmentStatus_enum } from '../../../../../__generated__/globalTypes';
 import { Course_Course_by_pk } from '../../../../../queries/__generated__/Course';
@@ -80,6 +80,7 @@ export const useRegistrationHandler = ({
   const [retryEnrollmentId, setRetryEnrollmentId] = useState<number | null>(null);
   const userId = useUserId();
   const t = useTranslations('course');
+  const locale = useLocale();
   const apolloClient = useApolloClient();
   const { data: sessionData } = useSession();
   const currentRole = useCurrentRole();
@@ -281,6 +282,7 @@ export const useRegistrationHandler = ({
             userEmail: null, // Will be fetched from user context server-side
             course: null, // Will be fetched server-side from Hasura
             addonMappings: null, // Will be fetched server-side from Hasura
+            locale, // Language of the pages Stripe sends the user back to
           },
         });
 
@@ -317,6 +319,7 @@ export const useRegistrationHandler = ({
       createStripeCheckoutMutation,
       recordTermsAcceptance,
       t,
+      locale,
     ]
   );
 
