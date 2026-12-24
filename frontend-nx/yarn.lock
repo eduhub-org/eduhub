@@ -2248,10 +2248,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@next/env@npm:16.5.2":
-  version: 16.5.2
-  resolution: "@next/env@npm:16.5.2"
-  checksum: cd8210d5c87c37b4ab244545900c0664cef12555e87824b115dd4d9578f101e132ae111a18c59ce477442296c08f30eb890fffd5df03fa0d3aaf7cdf10a76a3f
+"@next/env@npm:16.5.3":
+  version: 16.5.3
+  resolution: "@next/env@npm:16.5.3"
+  checksum: 6b98e9b986b2ba476d1a04b0417352bf0909ca51bedb16f3fa0a1ea8fc81ddb303ca7038b01c081e814cf329623234f6d96dd732327adb5423a44e2a8308fb56
   languageName: node
   linkType: hard
 
@@ -2388,58 +2388,58 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@next/swc-darwin-arm64@npm:16.5.2":
-  version: 16.5.2
-  resolution: "@next/swc-darwin-arm64@npm:16.5.2"
+"@next/swc-darwin-arm64@npm:16.5.3":
+  version: 16.5.3
+  resolution: "@next/swc-darwin-arm64@npm:16.5.3"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"@next/swc-darwin-x64@npm:16.5.2":
-  version: 16.5.2
-  resolution: "@next/swc-darwin-x64@npm:16.5.2"
+"@next/swc-darwin-x64@npm:16.5.3":
+  version: 16.5.3
+  resolution: "@next/swc-darwin-x64@npm:16.5.3"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
-"@next/swc-linux-arm64-gnu@npm:16.5.2":
-  version: 16.5.2
-  resolution: "@next/swc-linux-arm64-gnu@npm:16.5.2"
+"@next/swc-linux-arm64-gnu@npm:16.5.3":
+  version: 16.5.3
+  resolution: "@next/swc-linux-arm64-gnu@npm:16.5.3"
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@next/swc-linux-arm64-musl@npm:16.5.2":
-  version: 16.5.2
-  resolution: "@next/swc-linux-arm64-musl@npm:16.5.2"
+"@next/swc-linux-arm64-musl@npm:16.5.3":
+  version: 16.5.3
+  resolution: "@next/swc-linux-arm64-musl@npm:16.5.3"
   conditions: os=linux & cpu=arm64 & libc=musl
   languageName: node
   linkType: hard
 
-"@next/swc-linux-x64-gnu@npm:16.5.2":
-  version: 16.5.2
-  resolution: "@next/swc-linux-x64-gnu@npm:16.5.2"
+"@next/swc-linux-x64-gnu@npm:16.5.3":
+  version: 16.5.3
+  resolution: "@next/swc-linux-x64-gnu@npm:16.5.3"
   conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@next/swc-linux-x64-musl@npm:16.5.2":
-  version: 16.5.2
-  resolution: "@next/swc-linux-x64-musl@npm:16.5.2"
+"@next/swc-linux-x64-musl@npm:16.5.3":
+  version: 16.5.3
+  resolution: "@next/swc-linux-x64-musl@npm:16.5.3"
   conditions: os=linux & cpu=x64 & libc=musl
   languageName: node
   linkType: hard
 
-"@next/swc-win32-arm64-msvc@npm:16.5.2":
-  version: 16.5.2
-  resolution: "@next/swc-win32-arm64-msvc@npm:16.5.2"
+"@next/swc-win32-arm64-msvc@npm:16.5.3":
+  version: 16.5.3
+  resolution: "@next/swc-win32-arm64-msvc@npm:16.5.3"
   conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
 
-"@next/swc-win32-x64-msvc@npm:16.5.2":
-  version: 16.5.2
-  resolution: "@next/swc-win32-x64-msvc@npm:16.5.2"
+"@next/swc-win32-x64-msvc@npm:16.5.3":
+  version: 16.5.3
+  resolution: "@next/swc-win32-x64-msvc@npm:16.5.3"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
@@ -14044,20 +14044,20 @@ __metadata:
   languageName: node
   linkType: hard
 
-"next@npm:^16.5.2":
-  version: 16.5.2
-  resolution: "next@npm:16.5.2"
+"next@npm:^16.5.3":
+  version: 16.5.3
+  resolution: "next@npm:16.5.3"
   dependencies:
-    "@next/env": 16.5.2
+    "@next/env": 16.5.3
     "@next/safe-image-optimization": 0.0.5
-    "@next/swc-darwin-arm64": 16.5.2
-    "@next/swc-darwin-x64": 16.5.2
-    "@next/swc-linux-arm64-gnu": 16.5.2
-    "@next/swc-linux-arm64-musl": 16.5.2
-    "@next/swc-linux-x64-gnu": 16.5.2
-    "@next/swc-linux-x64-musl": 16.5.2
-    "@next/swc-win32-arm64-msvc": 16.5.2
-    "@next/swc-win32-x64-msvc": 16.5.2
+    "@next/swc-darwin-arm64": 16.5.3
+    "@next/swc-darwin-x64": 16.5.3
+    "@next/swc-linux-arm64-gnu": 16.5.3
+    "@next/swc-linux-arm64-musl": 16.5.3
+    "@next/swc-linux-x64-gnu": 16.5.3
+    "@next/swc-linux-x64-musl": 16.5.3
+    "@next/swc-win32-arm64-msvc": 16.5.3
+    "@next/swc-win32-x64-msvc": 16.5.3
     "@swc/helpers": 0.5.24
     baseline-browser-mapping: ^2.9.19
     caniuse-lite: ^1.0.30001579
@@ -14101,7 +14101,7 @@ __metadata:
       optional: true
   bin:
     next: ./dist/bin/next
-  checksum: 38f85c2b5f2b5d6f7a3aeac3bebb9a63e5d25116eab1f4ffd0b924b0e7ba4d25bb4ea3a17f84453d828eba0b320bcfea858776838ab84887670d6faa01da3b1c
+  checksum: 1a6231185c19ff00229222167dc852cf0e4bc470088037861d913e3da718058fcbbf71c378977e05b2bcaea3cf4f4b942574fa94633b7dc5974f68be4b5ff069
   languageName: node
   linkType: hard
 
@@ -14836,7 +14836,7 @@ __metadata:
     loglevel: ^1.9.1
     lucide-react: ^0.456.0
     matrix-js-sdk: ^45.4.0
-    next: ^16.5.2
+    next: ^16.5.3
     next-auth: ^4.24.15
     next-intl: ^4.9.2
     pdf-lib: ^1.17.1
