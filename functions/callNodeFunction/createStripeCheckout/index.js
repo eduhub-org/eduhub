@@ -93,7 +93,7 @@ const GET_ENROLLMENT_ADDONS = `
  * Builds success and cancel URLs server-side from FRONTEND_URL for security.
  * Reads addons from CourseEnrollmentAddon table using enrollmentId.
  * 
- * @param {Object} req - Request object containing body with courseId, enrollmentId, formbricksResponseId
+ * @param {Object} req - Request object containing body with courseId, enrollmentId, formbricksResponseId, locale
  *   (a userEmail in the input is ignored; the enrolled user's email is used)
  * @param {Object} logger - Winston logger instance
  * @param {{ client?: { request: Function } }} [deps]
@@ -109,6 +109,7 @@ export default async function createStripeCheckout(req, logger, { client: provid
       courseId,
       enrollmentId,
       formbricksResponseId,
+      locale,
     } = req.body.input || req.body;
 
     if (!courseId) {
@@ -147,8 +148,10 @@ export default async function createStripeCheckout(req, logger, { client: provid
     }
 
     // Build success and cancel URLs server-side
-    const successUrl = `${frontendUrl}/course/${courseId}/payment-success?session_id={CHECKOUT_SESSION_ID}`;
-    const cancelUrl = `${frontendUrl}/course/${courseId}/payment-cancelled`;
+    // German pages have no prefix (i18n.defaultLocale in the frontend's next.config.js).
+    const courseUrl = `${frontendUrl}${locale === 'en' ? '/en' : ''}/course/${courseId}`;
+    const successUrl = `${courseUrl}/payment-success?session_id={CHECKOUT_SESSION_ID}`;
+    const cancelUrl = `${courseUrl}/payment-cancelled`;
 
     const stripeSecretKey = config.stripeSecretKey();
     if (!stripeSecretKey) {

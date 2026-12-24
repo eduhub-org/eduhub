@@ -95,6 +95,8 @@ type Mutation {
     userEmail: String
     course: CourseInput
     addonMappings: [AddonMappingInput!]
+    """The language of the user's pages, "de" or "en", to come back to after the checkout."""
+    locale: String
   ): CreateStripeCheckoutResult!
 }
 
