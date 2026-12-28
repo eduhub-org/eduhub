@@ -334,17 +334,6 @@ export interface AdminCourseFragment_CourseFundingOrganizations {
   Organization: AdminCourseFragment_CourseFundingOrganizations_Organization;
 }
 
-export interface AdminCourseFragment_CourseAddonMappings {
-  __typename: "CourseAddonMapping";
-  id: number;
-  description: string;
-  /**
-   * Admin-validated price (in cents), can override extracted price
-   */
-  validatedPrice: number;
-  currency: string;
-}
-
 export interface AdminCourseFragment_Ticket_TicketOptions {
   __typename: "TicketOption";
   id: number;
@@ -535,18 +524,6 @@ export interface AdminCourseFragment {
    */
   CourseFundingOrganizations: AdminCourseFragment_CourseFundingOrganizations[];
   /**
-   * Base price in cents (e.g., 5000 = €50.00)
-   */
-  basePrice: number | null;
-  /**
-   * Currency code (EUR, USD, etc.)
-   */
-  currency: string | null;
-  /**
-   * An array relationship
-   */
-  CourseAddonMappings: AdminCourseFragment_CourseAddonMappings[];
-  /**
    * An object relationship
    */
   Ticket: AdminCourseFragment_Ticket | null;
@@ -563,12 +540,4 @@ export interface AdminCourseFragment {
    * How many hours before the first session participants get the session reminder email. Null sends none.
    */
   sessionReminderLeadHours: number | null;
-  /**
-   * Stripe Product ID for the base course price
-   */
-  stripeProductId: string | null;
-  /**
-   * Stripe Price ID for the base course price
-   */
-  stripePriceId: string | null;
 }

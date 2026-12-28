@@ -43,8 +43,9 @@ The email system consists of:
 - **Trigger**: the enrollment's status, as above. `buyTicket` writes it as `APPLIED` when the checkout opens, which sends nothing; once the Order is `COMPLETED` (paid, direct debit confirmed, or free tier) it becomes `CONFIRMED`
 - **Function**: `sendEnrollmentEmail` in `callNodeFunction`
 - **Templates**: for the buyer's own Ticket `REGISTRATION_CONFIRMED_PAID` when the Ticket with its add-ons costs something, otherwise `REGISTRATION_CONFIRMED`. The invoice doesn't matter: it is written after the confirmation, and a direct debit's stays `ISSUED` for days. A buyer whom organizers add again after a cancellation gets `REGISTRATION_CONFIRMED`. People the buyer registered get `TICKET_BOUGHT_FOR_YOU`
+- **The buyer of Tickets for others**: `TICKET_ORDER_CONFIRMED` with every Ticket, the total and the AGB (`ticket_order_confirmed_email` on `Order.status`, `sendTicketOrderConfirmedEmail`), if the buyer takes no part, or their own Ticket was free while others cost something. Other buyers get the AGB with `REGISTRATION_CONFIRMED_PAID`. Once per Order, like the mail for applications above
 - **Amounts**: the prices stored with the Ticket at purchase, as for applications above
-- **Without a Ticket**: `REGISTRATION_CONFIRMED_PAID` when the latest invoice is `PAID`, with the course's base price
+- **Without a Ticket**: `REGISTRATION_CONFIRMED`, also on a course with payment (someone added by an organizer)
 
 ### Session Reminder Emails
 - **Trigger**: Hasura scheduled event (every 15 minutes) or manual Hasura action
@@ -110,6 +111,7 @@ The system includes the following email templates:
 - **`DECLINE`**: Sent when admin rejects applications (status: `REJECTED`), unless the application was paid
 - **`APPLICATION_DECLINED_PAID`**: Sent when a paid application is declined, or cancelled before the organizers accepted it, announcing the full refund
 - **`APPLICATION_WITHDRAWN_PAID`**: Sent when an applicant withdraws their paid application, announcing the full refund
+- **`ORDER_REVOKED`**: Sent when a buyer withdraws from the contract of an Order (Widerruf, § 356a BGB), with its content, date and time (`order_revoked` on `Order.revokedAt`, `settleRevokedOrder`)
 - **`REGISTRATION_CONFIRMED`**: Sent when a user directly registers for a course/event (status: `REGISTERED` for guests, `CONFIRMED` for accounts), or with a Ticket that costs nothing
 - **`REGISTRATION_CONFIRMED_PAID`**: Sent when a user has bought their own Ticket on a course with direct registration, with the Ticket's total. With a direct debit the money is still to be collected, so the text must not say that it has arrived
 

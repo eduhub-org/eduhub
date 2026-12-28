@@ -28,6 +28,7 @@ export interface BuyTicketVariables {
   tierId?: number | null;
   addonIds?: number[] | null;
   acceptTerms: boolean;
+  acceptEarlyStart?: boolean | null;
   returnUrl?: string | null;
   answers?: any | null;
   order?: any | null;

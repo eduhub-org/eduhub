@@ -82,7 +82,7 @@ describe('toRulesTicket', () => {
   });
 
   it('gives a course without a Ticket an empty one', () => {
-    expect(toRulesTicket(null)).toEqual({ tiers: [], addons: [], questions: [], maxPerOrder: 10 });
+    expect(toRulesTicket(null)).toEqual({ tiers: [], addons: [], questions: [], maxPerOrder: 10, rightOfWithdrawal: null });
   });
 });
 
@@ -105,10 +105,10 @@ describe('tierPriceSummary', () => {
 });
 
 describe('coursesWithTicketProblems', () => {
-  const direct = (id: number) => ({ id, registrationType: 'DIRECT_CONFIRMATION' });
-  const paidApplication = (id: number) => ({ id, registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT' });
+  const direct = (id: number, type = 'COURSES') => ({ id, registrationType: 'DIRECT_CONFIRMATION', Program: { type } });
+  const paidApplication = (id: number) => ({ id, registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT', Program: { type: 'COURSES' } });
 
-  it('names the courses whose Ticket blocks publishing; direct registration without a Ticket is not checked', () => {
+  it('names the courses whose Ticket blocks publishing; free direct registration without a Ticket is not checked', () => {
     const tickets = [
       { courseId: 1, maxPerOrder: 10, TicketOptions: [row()] },
       { courseId: 2, maxPerOrder: 10, TicketOptions: [] },
@@ -117,14 +117,29 @@ describe('coursesWithTicketProblems', () => {
     expect(coursesWithTicketProblems([direct(1), direct(2), direct(3), direct(4)], tickets)).toEqual([2, 3]);
   });
 
+  it('blocks a paid event until its right of withdrawal is chosen (#2358)', () => {
+    const tickets = [
+      { courseId: 1, maxPerOrder: 10, TicketOptions: [row()] },
+      { courseId: 2, maxPerOrder: 10, rightOfWithdrawal: false, TicketOptions: [row()] },
+    ];
+    expect(coursesWithTicketProblems([direct(1, 'EVENTS'), direct(2, 'EVENTS')], tickets)).toEqual([1]);
+  });
+
   it('blocks an application with payment that has no Ticket: nobody could apply', () => {
     const tickets = [{ courseId: 1, maxPerOrder: 10, TicketOptions: [row()] }];
     expect(coursesWithTicketProblems([paidApplication(1), paidApplication(2)], tickets)).toEqual([2]);
   });
 
+  it.each(['DIRECT_CONFIRMATION_AND_PAYMENT', 'DIRECT_WITH_INPUT_AND_PAYMENT'])(
+    'blocks direct registration with payment that has no Ticket (%s)',
+    (registrationType) => {
+      expect(coursesWithTicketProblems([{ id: 1, registrationType, Program: { type: 'COURSES' } }], [])).toEqual([1]);
+    }
+  );
+
   it('ignores the unfinished Ticket of a course switched back to a free application', () => {
     const tickets = [{ courseId: 1, maxPerOrder: 10, TicketOptions: [] }];
-    expect(coursesWithTicketProblems([{ id: 1, registrationType: 'APPROVAL_WITH_INPUT' }], tickets)).toEqual([]);
+    expect(coursesWithTicketProblems([{ id: 1, registrationType: 'APPROVAL_WITH_INPUT', Program: { type: 'COURSES' } }], tickets)).toEqual([]);
   });
 });
 

@@ -214,6 +214,28 @@ describe('Registration on other courses', () => {
   });
 });
 
+describe('Registration on a course with direct registration and payment, but no Ticket', () => {
+  it.each([false, true])('offers no way in (logged in: %s)', (loggedIn) => {
+    mockIsLoggedIn = loggedIn;
+    render(<Registration course={course({ registrationType: 'DIRECT_WITH_INPUT_AND_PAYMENT', Ticket: null })} />);
+
+    expect(screen.getByText('not_on_sale')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('offers no second try of a failed payment', () => {
+    mockIsLoggedIn = true;
+    render(
+      <Registration
+        course={course({ registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', Ticket: null })}
+        courseEnrollment={enrollment('APPLIED', { Invoices: [{ status: 'FAILED' }] })}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: 'retry payment' })).not.toBeInTheDocument();
+  });
+});
+
 describe('Registration of someone invited from the waitlist', () => {
   const invited = enrollment('INVITED', { invitationExpirationDate: new Date('2099-01-31') });
 
@@ -226,13 +248,12 @@ describe('Registration of someone invited from the waitlist', () => {
     expect(mockHandler.retryPayment).not.toHaveBeenCalled();
   });
 
-  it('pays the base price when the course has no Ticket', () => {
+  it('cannot pay while the course has no Ticket', () => {
     mockIsLoggedIn = true;
     render(
       <Registration course={course({ registrationType: 'DIRECT_WITH_INPUT_AND_PAYMENT', Ticket: null })} courseEnrollment={invited} />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'accept invitation' }));
-    expect(mockHandler.retryPayment).toHaveBeenCalledWith(9);
+    expect(screen.queryByRole('button', { name: 'accept invitation' })).not.toBeInTheDocument();
   });
 });

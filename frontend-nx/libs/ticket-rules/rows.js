@@ -42,6 +42,7 @@ export const DEFAULT_MAX_PER_ORDER = 10;
 /**
  * @typedef {object} TicketRow
  * @property {number} maxPerOrder
+ * @property {boolean | null} [rightOfWithdrawal]
  * @property {TicketOptionRow[]} TicketOptions
  * @property {TicketQuestionRow[]} [TicketQuestions] documents that do not select them read none
  */
@@ -98,6 +99,7 @@ export function ticketFromRow(ticket) {
     addons: options.filter((o) => o.kind === 'ADDON').map(toOption),
     questions: [...(ticket?.TicketQuestions ?? [])].sort(bySortOrder).map(toQuestion),
     maxPerOrder: ticket?.maxPerOrder ?? DEFAULT_MAX_PER_ORDER,
+    rightOfWithdrawal: ticket?.rightOfWithdrawal ?? null,
   };
 }
 

@@ -68,7 +68,6 @@ const GET_COURSE = `
       coverImage
       coverImageCredits
       registrationType
-      basePrice
       cost
       published
       maxParticipants

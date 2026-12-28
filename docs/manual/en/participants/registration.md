@@ -49,7 +49,7 @@ Your registration is confirmed straight away and you get a confirmation email. W
 
 ## Paid courses
 
-On a paid course the button reads **Register Now** and opens a summary of the price and any add-ons. Accept the terms and click **Proceed to Payment**. You then pay by card or by direct debit (SEPA). Your place is confirmed once the payment is completed.
+For a paid course you buy a Ticket, see [Buying a Ticket](#buying-a-ticket). You pay by card or by direct debit (SEPA).
 
 - Your invoice is sent to you by email. With a direct debit the money is collected a few days later, and the invoice follows once it has been collected, with an email that confirms the payment. If your registration or application has ended by then, you don't get that confirmation.
 - If a payment was not completed, the course page shows **Retry Payment**.
@@ -63,8 +63,8 @@ Some courses sell **Tickets**: the course page lists ticket types such as "Stude
 2. Under **Extras**, tick any extras you want, such as a dinner. Some extras are only offered with certain ticket types: they appear and disappear as you choose, and an extra that no longer fits your ticket is removed from your order.
 3. If the course asks questions, answer them under **About you**. Questions marked * are required. Some questions only appear with a certain ticket type.
 4. If you are not logged in yet, click **Log in to continue**. Your choice and your answers are kept while you log in, and you come back to the buying page.
-5. Under **Your order** you see what you chose and the **Total**. Accept the terms and conditions; this also confirms that you have taken note of the privacy policy. **Still missing** lists what you have to do before you can continue, for example a required question you haven't answered yet.
-6. Click **Continue to payment** and pay by card or SEPA direct debit. A free ticket type reads **Register** instead and confirms you at once, without payment.
+5. Under **Your order** you see what you chose and the **Total**. It also says whether you can withdraw from the order. If the course may start within the next 14 days, tick that you ask for this. Accept the terms and conditions; this also confirms that you have taken note of the privacy policy. **Still missing** lists what you have to do before you can continue, for example a required question you haven't answered yet.
+6. Click **Order with obligation to pay** and pay by card or SEPA direct debit. A free ticket type reads **Register** instead and confirms you at once, without payment.
 
 ### Tickets for other people
 
@@ -79,9 +79,20 @@ Each other person is registered under their name and email: with their account i
 
 The people you bought paid Tickets for can't cancel them themselves; they ask the organizers, who decide on the cancellation and on a refund under the cancellation terms. If a Ticket you bought for someone else is cancelled, you get an email. A refund goes back to the payment method you paid with, and you get the credit note for it by email.
 
+If you don't take part yourself, you get an email after the purchase that confirms your order: with every ticket and, if they cost something, the total and the terms and conditions. You get the same email if your own ticket was free and the others were not.
+
 If a direct debit for the order bounces, every registration in it is cancelled, and each person gets an email that the payment failed.
 
-Once the payment is completed your place is confirmed. You get a confirmation email with your ticket type's price, any extras and the total, and your invoice comes by email. With a direct debit your place is confirmed and the confirmation sent straight away, and the invoice is marked paid once the money has been collected. If there was nothing to pay, the confirmation names no amount. Until you have finished the checkout you get no email. No place is held for you while you choose: only after **Continue to payment** is it kept for you, for about 30 minutes. If you cancel the payment or don't finish it in time, the place goes back on sale after that time. You can buy again from the course page at once: the places of your own unfinished order don't count against you. If your registration is cancelled while you are still paying, you get the amount back automatically.
+Once the payment is completed your place is confirmed. You get a confirmation email with your ticket type's price, any extras and the total, and your invoice comes by email. With a direct debit your place is confirmed and the confirmation sent straight away, and the invoice is marked paid once the money has been collected. If there was nothing to pay, the confirmation names no amount. Until you have finished the checkout you get no email. No place is held for you while you choose: only after **Order with obligation to pay** is it kept for you, for about 30 minutes. If you cancel the payment or don't finish it in time, the place goes back on sale after that time. You can buy again from the course page at once: the places of your own unfinished order don't count against you. If your registration is cancelled while you are still paying, you get the amount back automatically.
+
+## Withdrawing from the contract
+
+As a consumer you can withdraw from many paid orders within 14 days, without giving a reason. The buying page and your confirmation email say whether this applies to yours. There is no such right for free tickets and for some leisure events on a fixed date, and it ends early once a course you asked to start is completely over.
+
+1. Click **Withdraw from contract** at the bottom of any page, or on the course page, and log in with the account you ordered with.
+2. Choose the order with **Withdraw from contract**, check the details and click **Confirm withdrawal**.
+
+You get an email with the date and time your withdrawal arrived. All tickets of the order are cancelled, also those of other people, and you get the full amount back to the payment method you paid with. If a direct debit has not been collected yet, the refund follows once it has. If an order is missing there, for example an older booking without a Ticket, withdraw by email to edu@opencampus.sh.
 
 ## When the course is full
 

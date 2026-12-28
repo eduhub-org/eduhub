@@ -28,29 +28,50 @@ const renderSwitches = (registrationType: string, hasTicketTab = true) =>
       courseId={7}
       registrationType={registrationType as CourseRegistrationType_enum}
       hasTicketTab={hasTicketTab}
+      ticketTabPath="/manage/course/7#ticket"
     />
   );
 
 beforeEach(() => mockUpdate.mockClear());
 
 describe('RegistrationTypeSwitches', () => {
+  // Switching payment on also drops an old external link, which would keep the Ticket off sale.
   it.each([
-    ['APPROVAL_WITH_INPUT', 'APPROVAL_WITH_INPUT_AND_PAYMENT'],
-    ['APPROVAL_WITH_INPUT_AND_PAYMENT', 'APPROVAL_WITH_INPUT'],
-  ])('switches payment on an application: %s → %s', (from, to) => {
+    ['APPROVAL_WITH_INPUT', { registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT', externalRegistrationLink: null }],
+    ['DIRECT_CONFIRMATION', { registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', externalRegistrationLink: null }],
+    ['APPROVAL_WITH_INPUT_AND_PAYMENT', { registrationType: 'APPROVAL_WITH_INPUT' }],
+  ])('switches payment from %s', (from, changes) => {
     renderSwitches(from);
     fireEvent.click(payment());
-    expect(mockUpdate).toHaveBeenCalledWith({ variables: { itemId: 7, value: to } });
+    expect(mockUpdate).toHaveBeenCalledWith({ variables: { id: 7, changes } });
   });
 
-  it('does not combine application and payment on a degree, which has no Ticket', () => {
-    renderSwitches('APPROVAL_WITH_INPUT', false);
+  it('leads to the Ticket with payment only', () => {
+    const { unmount } = renderSwitches('DIRECT_CONFIRMATION_AND_PAYMENT');
+    expect(screen.getByRole('link', { name: 'registration_switches.to_ticket' })).toHaveAttribute(
+      'href',
+      '/manage/course/7#ticket'
+    );
+    unmount();
+    renderSwitches('DIRECT_CONFIRMATION');
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it.each(['APPROVAL_WITH_INPUT', 'DIRECT_CONFIRMATION'])('has no payment on a degree, which has no Ticket (%s)', (type) => {
+    renderSwitches(type, false);
     expect(payment()).toBeDisabled();
+  });
+
+  it('lets a paid degree switch the payment off', () => {
+    renderSwitches('DIRECT_CONFIRMATION_AND_PAYMENT', false);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    fireEvent.click(payment());
+    expect(mockUpdate).toHaveBeenCalledWith({ variables: { id: 7, changes: { registrationType: 'DIRECT_CONFIRMATION' } } });
   });
 
   it('drops the payment when a paid degree gets an application process', () => {
     renderSwitches('DIRECT_CONFIRMATION_AND_PAYMENT', false);
     fireEvent.click(application());
-    expect(mockUpdate).toHaveBeenCalledWith({ variables: { itemId: 7, value: 'APPROVAL_WITH_INPUT' } });
+    expect(mockUpdate).toHaveBeenCalledWith({ variables: { id: 7, changes: { registrationType: 'APPROVAL_WITH_INPUT' } } });
   });
 });

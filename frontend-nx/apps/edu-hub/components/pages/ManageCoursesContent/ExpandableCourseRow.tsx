@@ -1,4 +1,4 @@
-import { FC, Fragment, useCallback, useMemo, useState, useEffect } from 'react';
+import { FC, Fragment, useCallback, useMemo, useState } from 'react';
 import 'react-datepicker/dist/react-datepicker.css';
 import { MdAddCircle, MdEdit, MdForum } from 'react-icons/md';
 import { useManageMutation } from '../../../hooks/authedMutation';
@@ -53,13 +53,9 @@ import {
   UPDATE_COURSE_EXTERNAL_REGISTRATION_LINK,
   UPDATE_COURSE_GUEST_REGISTRATION_ENABLED,
   SAVE_COURSE_FORMBRICKS_ENROLLMENT_SURVEY,
-  UPDATE_COURSE_BASE_PRICE,
-  UPDATE_COURSE_CURRENCY,
   UPDATE_COURSE_REQUIRED_ECTS,
   UPDATE_COURSE_REQUIRED_EVENT_COUNT,
 } from '../../../queries/course';
-import { VALIDATE_FORMBRICKS_SURVEY, SAVE_ADDON_MAPPINGS, CREATE_STRIPE_BASE_PRICE, GET_COURSE_ADDON_MAPPINGS } from '../../../queries/stripe';
-import { AddonValidationDialog } from './AddonValidationDialog';
 import CreateMatrixRoomDialog from './CreateMatrixRoomDialog';
 import RegistrationButtonLabelDialog from './RegistrationButtonLabelDialog';
 import { Button } from '../../common/Button';
@@ -67,6 +63,7 @@ import Card from '../../common/Card';
 import InstructorPaymentSection from './InstructorPaymentSection';
 import InstructorCertificatesButton from './InstructorCertificatesButton';
 import { ProgramType } from '../../../types/enums';
+import { manageCoursePath } from '../../../helpers/coursePath';
 import { isLastInstructorOfPublishedCourse } from '../../../helpers/courseInstructorRequirement';
 import { UPDATE_COURSE_COVER_IMAGE_CREDITS, UPDATE_COURSE_PROPERTY } from '../../../queries/mutateCourse';
 import useErrorHandler from '../../../hooks/useErrorHandler';
@@ -76,7 +73,6 @@ import { translateErrorMessage } from '../../../helpers/errorHandling';
 import { useRoleQuery, useLazyRoleQuery } from '../../../hooks/authedQuery';
 import { useCurrentRole } from '../../../hooks/authentication';
 import { useManagementRoleContext } from '../../../hooks/managementRole';
-import PricingSummary from '../../common/PricingSummary';
 import RegistrationTypeSwitches from './RegistrationTypeSwitches';
 import CourseEmailTemplatesSection from './CourseEmailTemplatesSection';
 import CertificatesSection, { LearningGoalsField } from './CertificatesSection';
@@ -145,173 +141,13 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
     (course.registrationType === CourseRegistrationType_enum.DIRECT_CONFIRMATION ||
       course.registrationType === CourseRegistrationType_enum.DIRECT_WITH_INPUT);
 
-  // Check if course requires payment
-  const requiresPayment = course.registrationType === 'DIRECT_WITH_INPUT_AND_PAYMENT' ||
-    course.registrationType === 'DIRECT_CONFIRMATION_AND_PAYMENT';
+  // With payment the Ticket asks the questions, not a Formbricks survey.
   const requiresQuestionnaire =
     course.registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT ||
-    course.registrationType === CourseRegistrationType_enum.DIRECT_WITH_INPUT ||
-    course.registrationType === CourseRegistrationType_enum.DIRECT_WITH_INPUT_AND_PAYMENT;
-
-  // Payment and add-on validation state
-  const [isValidationDialogOpen, setIsValidationDialogOpen] = useState(false);
-  const [addonQuestions, setAddonQuestions] = useState<any[]>([]);
-  const [isValidatingSurvey, setIsValidatingSurvey] = useState(false);
-  const [isSavingMappings, setIsSavingMappings] = useState(false);
+    course.registrationType === CourseRegistrationType_enum.DIRECT_WITH_INPUT;
 
   // Formbricks help dialog state
   const [isFormbricksHelpDialogOpen, setIsFormbricksHelpDialogOpen] = useState(false);
-
-  // Base price help dialog state
-  const [isBasePriceHelpDialogOpen, setIsBasePriceHelpDialogOpen] = useState(false);
-
-  // Stripe sync state
-  const [isStripeSyncing, setIsStripeSyncing] = useState(false);
-  const [stripeSyncStatus, setStripeSyncStatus] = useState<'idle' | 'syncing' | 'success' | 'error'>('idle');
-
-  const [validateSurvey] = useManageMutation(VALIDATE_FORMBRICKS_SURVEY);
-  const [saveAddonMappings] = useManageMutation(SAVE_ADDON_MAPPINGS);
-  const [createStripeBasePrice] = useManageMutation(CREATE_STRIPE_BASE_PRICE);
-
-  // Fetch addon mappings for the course
-  const { data: addonMappingsData, refetch: refetchAddonMappings } = useRoleQuery(GET_COURSE_ADDON_MAPPINGS, {
-    variables: { courseId: course.id },
-    skip: !requiresPayment, // Only fetch for payment-enabled courses
-  });
-  const addonMappings = addonMappingsData?.CourseAddonMapping || [];
-
-
-  // Handle survey validation
-  const handleValidateSurvey = useCallback(async () => {
-    const surveyUrl = course.formbricksEnrollmentSurveyUrl || course.Program?.defaultFormbricksEnrollmentSurveyUrl;
-    if (!surveyUrl) {
-      handleError(t('manageCourse.formbricks.no_survey_url'));
-      return;
-    }
-
-    setIsValidatingSurvey(true);
-    try {
-      const result = await validateSurvey({
-        variables: {
-          surveyUrl,
-          courseId: course.id,
-        },
-      });
-
-      if (result.data?.validateFormbricksSurvey?.success) {
-        setAddonQuestions(result.data.validateFormbricksSurvey.addonQuestions || []);
-        setIsValidationDialogOpen(true);
-      } else {
-        handleError(result.data?.validateFormbricksSurvey?.error || 'Validation failed');
-      }
-    } catch (err: any) {
-      handleError(err?.message || 'Validation failed');
-    } finally {
-      setIsValidatingSurvey(false);
-    }
-  }, [course, validateSurvey, handleError, t]);
-
-  // Handle saving add-on mappings
-  const handleSaveAddonMappings = useCallback(async (mappings: any[]) => {
-    setIsSavingMappings(true);
-    try {
-      const result = await saveAddonMappings({
-        variables: {
-          courseId: course.id,
-          mappings,
-        },
-        refetchQueries: [
-          //{ query: GET_COURSE_ADDON_MAPPINGS, variables: { courseId: course.id } },
-          'AdminCourseList'
-        ],
-        awaitRefetchQueries: true,
-        errorPolicy: 'all', // Return partial data even if there are errors
-      });
-
-      // Check if mutation succeeded even if there were GraphQL errors
-      if (result.data?.saveAddonMappings?.success) {
-        setIsValidationDialogOpen(false);
-        //Manually refetch to ensure UI updates immediately
-        if (refetchAddonMappings) {
-          await refetchAddonMappings();
-        }
-      } else if (result.errors && result.errors.length > 0) {
-        // Check if it's just a stripeResults field error but mutation succeeded
-        const hasStripeResultsError = result.errors.some(
-          (e: any) => e.message?.includes('stripeResults') || e.message?.includes('Cannot query field')
-        );
-        if (hasStripeResultsError && result.data?.saveAddonMappings) {
-          // Mutation likely succeeded, just schema mismatch
-          console.warn('GraphQL schema mismatch with stripeResults field, but mutation may have succeeded');
-          setIsValidationDialogOpen(false);
-          // The refetchQueries should update the UI
-        } else {
-          handleError(result.data?.saveAddonMappings?.error || result.errors[0]?.message || 'Failed to save mappings');
-        }
-      } else {
-        handleError(result.data?.saveAddonMappings?.error || 'Failed to save mappings');
-      }
-    } catch (err: any) {
-      const errorMessage = err?.message || err?.graphQLErrors?.[0]?.message || 'Failed to save mappings';
-      handleError(errorMessage);
-    } finally {
-      setIsSavingMappings(false);
-    }
-  }, [course.id, saveAddonMappings, handleError, refetchAddonMappings]);
-
-  // Handle Stripe base price sync
-  const handleSyncStripeBasePrice = useCallback(async () => {
-    const basePrice = (course as any).basePrice || 0;
-    const currency = (course as any).currency || 'EUR';
-    
-    if (basePrice <= 0) {
-      setStripeSyncStatus('idle');
-      return;
-    }
-    
-    setIsStripeSyncing(true);
-    setStripeSyncStatus('syncing');
-    
-    try {
-      const result = await createStripeBasePrice({
-        variables: {
-          courseId: course.id,
-          basePrice: basePrice,
-          currency: currency,
-          courseTitle: course.title,
-        },
-        refetchQueries: ['AdminCourseList'],
-      });
-      
-      if (result.data?.createStripeBasePrice?.success) {
-        setStripeSyncStatus('success');
-        // Reset to idle after 3 seconds
-        setTimeout(() => setStripeSyncStatus('idle'), 3000);
-      } else {
-        setStripeSyncStatus('error');
-        handleError(result.data?.createStripeBasePrice?.error || 'Stripe sync failed');
-      }
-    } catch (err: any) {
-      setStripeSyncStatus('error');
-      handleError(err?.message || 'Failed to sync with Stripe');
-    } finally {
-      setIsStripeSyncing(false);
-    }
-  }, [course, createStripeBasePrice, handleError]);
-
-  // Auto-sync on mount if base price exists but no Stripe product
-  useEffect(() => {
-    const basePrice = (course as any).basePrice || 0;
-    const hasStripeProduct = !!(course as any).stripeProductId;
-    if (requiresPayment && basePrice > 0 && !hasStripeProduct && stripeSyncStatus === 'idle' && !isStripeSyncing) {
-      // Auto-sync after a short delay to avoid blocking render
-      const timer = setTimeout(() => {
-        handleSyncStripeBasePrice();
-      }, 1000);
-      return () => clearTimeout(timer);
-    }
-    return undefined;
-  }, [course, requiresPayment, stripeSyncStatus, isStripeSyncing, handleSyncStripeBasePrice]);
 
   // Helper function
   const makeFullName = (firstName: string, lastName: string): string => {
@@ -601,8 +437,8 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
     <div className="w-full flex-1 min-w-0 light">
       <div className="bg-bg-secondary p-4 sm:p-6 w-full">
         {/* Left: how people sign up and hear from the offering. Right: what is shown about it and
-            what it awards. The cards that grow with the registration options (questionnaire,
-            payment) sit on the left, the ones that grow with certificates on the right, so the
+            what it awards. The card that comes with the registration options (questionnaire)
+            sits on the left, the ones that grow with certificates on the right, so the
             columns stay about the same length. */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 w-full items-start">
           {/* Left Column */}
@@ -613,6 +449,7 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
                 courseId={course.id}
                 registrationType={course.registrationType}
                 hasTicketTab={!isDegreeCourse}
+                ticketTabPath={`${manageCoursePath(course.id, course.Program?.type)}#ticket`}
               />
 
               {isExternalRegistration && (
@@ -664,7 +501,7 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
               )}
             </Card>
 
-            {/* Questionnaire - for every registration type that asks for input */}
+            {/* Questionnaire - for every free registration type that asks for input */}
             {requiresQuestionnaire && (
               <Card title={t('manageCourse.formbricks.title')} description={t('manageCourse.formbricks.help_text')}>
                 <InputField
@@ -685,81 +522,6 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
                 >
                   {t('manageCourse.formbricks.learn_more')}
                 </button>
-              </Card>
-            )}
-
-            {/* Pricing - configuration and the resulting summary together */}
-            {requiresPayment && (
-              <Card title={t('manageCourse.pricing.title')} description={t('manageCourse.pricing.base_price_help')}>
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <InputField
-                        variant="material"
-                        type="number"
-                        label={t('manageCourse.pricing.base_price')}
-                        placeholder="0"
-                        itemId={course.id}
-                        value={(course as any).basePrice?.toString() || '0'}
-                        updateValueMutation={UPDATE_COURSE_BASE_PRICE}
-                        refetchQueries={['AdminCourseList']}
-                        min={0}
-                        onValueUpdated={handleSyncStripeBasePrice}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setIsBasePriceHelpDialogOpen(true)}
-                        className="text-xs text-blue-600 hover:text-blue-800 mt-1 underline"
-                      >
-                        {t('manageCourse.pricing.base_price_learn_more')}
-                      </button>
-                    </div>
-
-                    <DropDownSelector
-                      variant="material"
-                      label={t('manageCourse.pricing.currency')}
-                      value={(course as any).currency || 'EUR'}
-                      options={[
-                        { value: 'EUR', label: 'EUR (€)' },
-                        { value: 'USD', label: 'USD ($)' },
-                        { value: 'GBP', label: 'GBP (£)' },
-                      ]}
-                      updateValueMutation={UPDATE_COURSE_CURRENCY}
-                      identifierVariables={{ itemId: course.id }}
-                      refetchQueries={['AdminCourseList']}
-                      onValueUpdated={handleSyncStripeBasePrice}
-                    />
-                  </div>
-
-                  {/* Survey Validation - Show if survey URL exists */}
-                  {(course.formbricksEnrollmentSurveyUrl || course.Program?.defaultFormbricksEnrollmentSurveyUrl) && (
-                    <div>
-                      <Button onClick={handleValidateSurvey} disabled={isValidatingSurvey}>
-                        {isValidatingSurvey ? t('manageCourse.pricing.validating') : t('manageCourse.pricing.validate_addons')}
-                      </Button>
-                      <FieldHint>{t('manageCourse.pricing.validate_help')}</FieldHint>
-                    </div>
-                  )}
-
-                  {(course as any).basePrice > 0 || (addonMappings && addonMappings.length > 0) ? (
-                    <div>
-                      <PricingSummary
-                        basePrice={(course as any).basePrice || 0}
-                        currency={(course as any).currency || 'EUR'}
-                        stripeProductId={(course as any).stripeProductId}
-                        stripePriceId={(course as any).stripePriceId}
-                        addons={addonMappings || []}
-                        showStripeStatus={true}
-                        showTotal={false}
-                      />
-                      {addonMappings && addonMappings.length > 0 && (
-                        <FieldHint className="italic">{t('manageCourse.addons.manage_hint')}</FieldHint>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-label-secondary italic">{t('manageCourse.pricing.no_pricing_configured')}</p>
-                  )}
-                </div>
               </Card>
             )}
 
@@ -1072,29 +834,12 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
       {/* Error Message Dialog */}
       {error && <ErrorMessageDialog errorMessage={error} open={!!error} onClose={resetError} />}
       
-      <AddonValidationDialog
-        open={isValidationDialogOpen}
-        onClose={() => setIsValidationDialogOpen(false)}
-        onSave={handleSaveAddonMappings}
-        addonQuestions={addonQuestions}
-        courseId={course.id}
-        isLoading={isSavingMappings}
-      />
-
       {/* Formbricks Help Dialog */}
       <InfoDialog
         open={isFormbricksHelpDialogOpen}
         onClose={() => setIsFormbricksHelpDialogOpen(false)}
         title={t('manageCourse.formbricks.setup_dialog_title')}
         content={t('manageCourse.formbricks.setup_dialog_content')}
-      />
-
-      {/* Base Price Help Dialog */}
-      <InfoDialog
-        open={isBasePriceHelpDialogOpen}
-        onClose={() => setIsBasePriceHelpDialogOpen(false)}
-        title={t('manageCourse.pricing.base_price_dialog_title')}
-        content={t('manageCourse.pricing.base_price_dialog_content')}
       />
 
       <CreateMatrixRoomDialog

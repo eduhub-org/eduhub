@@ -27,7 +27,7 @@ const ticket: Ticket = {
 
 describe('ticket rules import', () => {
   it('checks and prices a Ticket through the shared module', () => {
-    expect(publishProblems(ticket)).toEqual([]);
+    expect(publishProblems(ticket, { isEvent: false })).toEqual([]);
     const order = { buyerAttends: true, people: [{ tierId: 't1', addonIds: [], answers: {}, name: '', email: '' }] };
     expect(orderTotal(ticket, order)).toBe(9900);
   });

@@ -25,7 +25,6 @@ import { LearningGoals } from './LearningGoals';
 import { Sessions } from './Sessions';
 import { CourseParticipants } from './CourseParticipants';
 import { CompletedDegreeCourses, CurrentDegreeCourses } from './DegreeCourses';
-import PricingSummary from '../../common/PricingSummary';
 import { ParticipationExitKind, ParticipationExitOutcome } from './Registration/participationExit';
 import { WithdrawalOutcome } from './Registration/WithdrawApplicationButton';
 import { getRegistrationTypeConfig } from './Registration/types';
@@ -297,22 +296,6 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
   const isDegreeCourse = course.Program?.type === 'DEGREES';
   const isEventCourse = course.Program?.type === 'EVENTS';
 
-  // Check if registration requires payment
-  const registrationConfig = course.registrationType 
-    ? getRegistrationTypeConfig(course.registrationType)
-    : null;
-  const requiresPayment = registrationConfig?.requiresPayment ?? false;
-  // An application with payment never costs the base price, only what its Ticket says (#2339).
-  const requiresApproval = registrationConfig?.requiresApproval ?? false;
-
-  // Map CourseAddonMappings to AddonItem format for PricingSummary
-  const addonItems = course.CourseAddonMappings?.map((mapping) => ({
-    id: mapping.id,
-    description: mapping.description,
-    validatedPrice: mapping.validatedPrice,
-    currency: mapping.currency || course.currency || 'EUR',
-  })) || [];
-
   const isLoggedInParticipant =
     isLoggedIn &&
     (courseEnrollment?.status === CourseEnrollmentStatus_enum.CONFIRMED ||
@@ -413,19 +396,6 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
                       />
                     ) : (
                       <CurrentDegreeCourses degreeCourses={course.DegreeCourses} />
-                    )}
-                    {/* A course with Ticket Tiers lists their prices in its facts instead (ADR 0015). */}
-                    {!!(requiresPayment && !requiresApproval && !(course.Ticket?.TicketOptions?.length) && (course.basePrice || course.basePrice === 0 || course.basePrice === null || addonItems.length > 0)) && (
-                      <div>
-                        <span className="text-3xl font-semibold block mb-6">{tCoursePage('pricing_section_title')}</span>
-                        <PricingSummary
-                          basePrice={course.basePrice || 0}
-                          currency={course.currency || 'EUR'}
-                          addons={addonItems}
-                          showStripeStatus={false}
-                          showTotal={false}
-                        />
-                      </div>
                     )}
                   </div>
                 </div>

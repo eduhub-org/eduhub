@@ -43,11 +43,11 @@ function createClient(order, { failingInserts = 0 } = {}) {
   return { client: { request }, mails };
 }
 
-/** An application for 49 € with a dinner for 15,50 €, on a course whose base price is not charged. */
+/** An application for 49 € with a dinner for 15,50 €. */
 const applicationOrder = ({ enrollment = {}, user = {}, ...order } = {}) => ({
   id: 700,
   created_at: '2026-12-20T10:00:00+00:00',
-  Course: { id: 42, title: 'Design Thinking', registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT', basePrice: 99900, Sessions: [] },
+  Course: { id: 42, title: 'Design Thinking', registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT', Sessions: [] },
   CourseEnrollments: [
     {
       id: 9,
@@ -86,7 +86,7 @@ describe('sendApplicationReceivedEmail', () => {
     expect(mails[0].content).toContain('Total 64,50 €');
   });
 
-  it('mails a free tier without speaking of a payment or of the base price', async () => {
+  it('mails a free tier without speaking of a payment', async () => {
     const { client, mails } = createClient(applicationOrder({ enrollment: { priceAtPurchase: 0 }, TicketAddons: [] }));
     await send(client);
     expect(mails.map((m) => m.subject)).toEqual(['[APPLICATION_RECEIVED]']);

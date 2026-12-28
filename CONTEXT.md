@@ -37,6 +37,10 @@ An invited person giving up their invitation. Its place is free again and the or
 An applicant ending their own paid application before the organizers have decided on it. They always get the full amount back and can apply again while applications are open. Having their data deleted before a decision counts as withdrawing. Once accepted, a person sends a cancellation request instead.
 _Avoid_: Cancelling (for a paid, undecided application), declining (that is the organizer's decision)
 
+**Revoking an Order**:
+A buyer withdrawing from the contract within 14 days (Widerruf, § 355 BGB), for all Tickets of the Order at once and with the full amount back. Only where the Order carries a right of withdrawal, which the Ticket sets when it is bought. In copy: "Vertrag widerrufen" / "Withdraw from contract".
+_Avoid_: Withdrawing (that ends an undecided application), cancelling
+
 **Event**:
 A Course whose Program has type `EVENTS`. It follows every Course rule; it is not a separate concept.
 _Avoid_: treating externally synced listings (e.g. Rausgegangen) as Events
@@ -100,7 +104,7 @@ What is chosen for one person registering for a course, free or paid: exactly on
 _Avoid_: Enrollment survey, questionnaire (for the ticket itself)
 
 **Ticket Tier**:
-One of the mutually exclusive choices of a Ticket (e.g. student, regular, supporter), each with its own price, which may be 0. Its price replaces the base price. Eligibility is the buyer's own statement; nobody checks proof.
+One of the mutually exclusive choices of a Ticket (e.g. student, regular, supporter), each with its own price, which may be 0. A paid Course has no other price. Eligibility is the buyer's own statement; nobody checks proof.
 _Avoid_: Discount, price level
 
 **Add-on**:
@@ -108,7 +112,7 @@ An optional extra with its own price, bought on top of the Ticket Tier (e.g. a d
 _Avoid_: Addon mapping (in copy), choice
 
 **Ticket Question**:
-A question answered when buying a Ticket. It never changes the price (e.g. dietary needs, T-shirt size). Where organizers select participants, the Ticket Questions are the application, answered together with paying.
+A question answered when buying a Ticket. It never changes the price (e.g. meal choice, T-shirt size). Where organizers select participants, the Ticket Questions are the application, answered together with paying.
 
 **Order**:
 One checkout in which a buyer pays for one or more Tickets, their own and other people's, each other person named with at least name and email (ADR 0015).

@@ -21,7 +21,7 @@ describe('sendEnrollmentEmail', () => {
 
   it('should handle DELETE operations correctly', async () => {
     const { default: sendEnrollmentEmail } = await import('../index.js');
-    
+
     const req = {
       body: {
         event: {
@@ -35,7 +35,7 @@ describe('sendEnrollmentEmail', () => {
     };
 
     const result = await sendEnrollmentEmail(req, mockLogger);
-    
+
     expect(result.success).toBe(true);
     expect(result.messageKey).toBe('NO_ACTION_NEEDED');
     expect(result.message).toBe('No action needed for this operation');
@@ -43,7 +43,7 @@ describe('sendEnrollmentEmail', () => {
 
   it('should handle UPDATE operations (Hasura filters unchanged values)', async () => {
     const { default: sendEnrollmentEmail } = await import('../index.js');
-    
+
     const req = {
       body: {
         event: {
@@ -59,7 +59,7 @@ describe('sendEnrollmentEmail', () => {
     // Note: In practice, Hasura event triggers only fire when values actually change
     // This test scenario shouldn't occur in real usage, but we test the function behavior
     const result = await sendEnrollmentEmail(req, mockLogger);
-    
+
     // Function will attempt to process but fail due to missing GraphQL setup in test
     expect(result.success).toBe(false);
     expect(result.messageKey).toBe('EMAIL_PROCESSING_FAILED');
@@ -67,21 +67,21 @@ describe('sendEnrollmentEmail', () => {
 
   it('should attempt to process valid enrollment status changes', async () => {
     const { default: sendEnrollmentEmail } = await import('../index.js');
-    
+
     const req = {
       body: {
         event: {
           op: 'UPDATE',
           data: {
-            new: { 
-              id: 1, 
+            new: {
+              id: 1,
               status: 'INVITED',
               userId: 'user-123',
               courseId: 101,
               created_at: '2024-01-15T10:00:00Z'
             },
-            old: { 
-              id: 1, 
+            old: {
+              id: 1,
               status: 'APPLIED',
               userId: 'user-123',
               courseId: 101
@@ -98,7 +98,7 @@ describe('sendEnrollmentEmail', () => {
       // This is expected since we don't have a real GraphQL endpoint
       expect(error).toBeDefined();
     }
-    
+
     // At minimum, it should have logged the start message
     expect(mockLogger.info).toHaveBeenCalledWith('########## Send Enrollment Email ##########');
   });
@@ -118,14 +118,6 @@ describe('registration confirmation templates', () => {
     ['CONFIRMED', 'ACTIVE', 'APPROVAL_WITH_INPUT_AND_PAYMENT', 'APPLICATION_CONFIRMED'],
   ])('%s / %s / %s queues %s', async (status, userStatus, registrationType, templateType) => {
     await checkMail({ status, userStatus, registrationType, templateType });
-  });
-
-  it('uses the paid confirmation variant after direct registration payment', async () => {
-    await checkMail({
-      status: 'CONFIRMED', userStatus: 'ACTIVE',
-      registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT',
-      templateType: 'REGISTRATION_CONFIRMED_PAID', paid: true,
-    });
   });
 
   it('falls back to the default registration template', async () => {
@@ -280,7 +272,6 @@ describe('Ticket bought by someone else', () => {
         User: { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', firstName: 'Gus', email: 'gus@example.com', status: 'GUEST' },
         Course: { id: 101, title: 'Test event', registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', Sessions: [] },
         Invoices: [],
-        CourseEnrollmentAddons: [],
         Order: BOUGHT_BY_OTHER,
       },
     });
@@ -312,7 +303,7 @@ describe('application received', () => {
         id: 1, status: 'APPLIED',
         User: { id: APPLICANT_ID, firstName: 'Ada', email: 'ada@example.com', status: 'ACTIVE' },
         Course: { id: 101, title: 'Test course', registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT', Sessions: [] },
-        Invoices: [], CourseEnrollmentAddons: [],
+        Invoices: [],
         Order: { userId: APPLICANT_ID, status: orderStatus, User: { id: APPLICANT_ID } },
       },
     });
@@ -365,7 +356,7 @@ describe("the buyer's own Ticket on a course with direct registration", () => {
         id: 1, status: 'APPLIED', priceAtPurchase: 4900, TicketAddons: [],
         User: { id: BUYER_ID, firstName: 'Ada', email: 'ada@example.com', status: 'ACTIVE' },
         Course: { id: 101, title: 'Test event', registrationType, Sessions: [] },
-        Invoices: [], CourseEnrollmentAddons: [], Order: ownOrder(orderStatus),
+        Invoices: [], Order: ownOrder(orderStatus),
       },
     });
 
@@ -385,19 +376,17 @@ describe("the buyer's own Ticket on a course with direct registration", () => {
     ['paid, with the invoice already there', [{ status: 'PAID' }]],
   ])('confirms a Ticket %s with the paid template and what it cost', async (_, invoices) => {
     const mail = await confirmed({
-      templateType: 'REGISTRATION_CONFIRMED_PAID', invoices, basePrice: 9900,
+      templateType: 'REGISTRATION_CONFIRMED_PAID', invoices,
       ticket: {
         priceAtPurchase: 4900,
         // The second add-on is from an earlier, abandoned Order of the same enrollment.
         TicketAddons: [DINNER, { orderId: 650, priceAtPurchase: 800, TicketOption: { name: 'Old shirt' } }],
-        CourseEnrollmentAddons: [{ priceAtPurchase: 300, CourseAddonMapping: { description: 'Formbricks add-on' } }],
       },
     });
     expect(mail.content).toContain('| 49,00 |');
     expect(mail.content).toContain('Dinner: 15,00');
     expect(mail.content).toContain('| 64,00');
     expect(mail.content).not.toContain('Old shirt');
-    expect(mail.content).not.toContain('Formbricks add-on');
   });
 
   it('counts paid extras on a free tier as paid', async () => {
@@ -405,7 +394,7 @@ describe("the buyer's own Ticket on a course with direct registration", () => {
   });
 
   it('confirms a free tier without speaking of a payment', async () => {
-    const mail = await confirmed({ templateType: 'REGISTRATION_CONFIRMED', basePrice: 9900, ticket: { priceAtPurchase: 0 } });
+    const mail = await confirmed({ templateType: 'REGISTRATION_CONFIRMED', ticket: { priceAtPurchase: 0 } });
     expect(mail.content).toContain('| 0,00 |');
   });
 
@@ -425,8 +414,8 @@ const SESSION = {
 };
 
 async function checkMail({
-  status, userStatus, registrationType, templateType, paid, fallback, oldStatus, sessions = [], order = null,
-  invoices = paid ? [{ status: 'PAID' }] : [], basePrice, ticket = {},
+  status, userStatus, registrationType, templateType, fallback, oldStatus, sessions = [], order = null,
+  invoices = [], ticket = {},
   content = '<html><body>Hello [User:FirstName]</body></html>',
 }) {
   process.env.GUEST_TOKEN_SECRET = 'test-guest-token-secret';
@@ -440,9 +429,8 @@ async function checkMail({
     CourseEnrollment_by_pk: {
       id: 1, status,
       User: { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', firstName: 'Test', email: 'test@example.com', status: userStatus },
-      Course: { id: 101, title: 'Test event', registrationType, basePrice, Sessions: sessions },
+      Course: { id: 101, title: 'Test event', registrationType, Sessions: sessions },
       Invoices: invoices,
-      CourseEnrollmentAddons: [],
       TicketAddons: [],
       Order: order,
       ...ticket,
@@ -490,7 +478,7 @@ describe('Ticket given up or not paid', () => {
               id: 1, status,
               User: { id: HOLDER_ID, ...holder, email: 'gus@example.com', status: holderStatus },
               Course: { id: 101, title: 'Test event', registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', Sessions: [] },
-              Invoices: [], CourseEnrollmentAddons: [],
+              Invoices: [],
               Order: { userId: BUYER.id, status: orderStatus, User: BUYER },
             },
           };

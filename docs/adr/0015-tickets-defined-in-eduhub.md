@@ -90,8 +90,8 @@ its prices is above 0.
 Formbricks remains only for applications to free courses; paid courses with
 selection use Ticket Questions instead (decided 2026-12-18). The Formbricks
 enrollment survey, "Validate Add-ons", `CourseAddonMapping` and the response
-polling are removed (no course used them in the 2026-11-05 backup; confirm
-before removing).
+polling are removed (no course used them in the 2026-11-05 backup). Done with
+#2358, together with the base price and its checkout.
 
 Setting up: a **Ticket** tab on the course's manage page, with a live preview
 of what the buyer sees. Prices are entered in euros with decimals. A course
@@ -183,6 +183,16 @@ just "Ticket", "Extras" and "About you", unnumbered. An option's explanation
 sits behind a small (i), opened by hover, focus or tap, not as text under
 the option. Places chosen within the Order count against Option Capacity at
 once ("None left" for the next person).
+
+## Right of withdrawal (#2358)
+
+`Ticket.rightOfWithdrawal` says whether consumers can withdraw within 14 days.
+Courses and degrees have the right unless it is switched off; a paid event has
+no default and cannot be published or sold before its organizers choose,
+because the exemption only covers leisure events on a fixed date. The Order
+keeps what applied when it was bought (`rightOfWithdrawal`,
+`earlyStartAcceptedAt`, `contractFormedAt`). A withdrawal covers the whole
+Order and refunds it in full, also when Sessions have been held.
 
 ## To check before release
 

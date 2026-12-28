@@ -6,7 +6,7 @@ import { Course_Course_by_pk } from '../../../../queries/__generated__/Course';
 import { CourseWithEnrollment_Course_by_pk_CourseEnrollments } from '../../../../queries/__generated__/CourseWithEnrollment';
 import { useIsLoggedIn } from '../../../../hooks/authentication';
 import { useTranslations } from 'next-intl';
-import { isApplicationWithPayment, joinsByTicket } from '../../../../helpers/ticket';
+import { isApplicationWithPayment, joinsByTicket, requiresTicket } from '../../../../helpers/ticket';
 import { DialogShell } from '../../../common/dialogs/DialogShell';
 import { TicketPurchase } from '../TicketPurchase';
 
@@ -105,9 +105,9 @@ export const Registration: FC<RegistrationProps> = ({
     </DialogShell>
   ) : null;
 
-  // An application with payment is only made by buying a Ticket. Without one the page offers no
-  // way in at all: not the application form, the waitlist or a checkout.
-  const isNotOnSale = isApplication && !sellsTicket;
+  // A course with payment is only joined by buying a Ticket. Without one the page offers no way in
+  // at all: not the application form, the waitlist or a checkout.
+  const isNotOnSale = requiresTicket(course.registrationType) && !sellsTicket;
   const isClosed = isRegistrationClosed(course.applicationEnd);
 
   const canRegisterAsGuest =
@@ -156,8 +156,6 @@ export const Registration: FC<RegistrationProps> = ({
           registrationType={registrationHandler.registrationType}
           onSubmit={registrationHandler.submitRegistration}
           isLoading={registrationHandler.isLoading}
-          retryEnrollmentId={registrationHandler.retryEnrollmentId}
-          isCourseFull={isCourseFull && !registrationHandler.retryEnrollmentId}
         />
       </div>
     );
@@ -166,18 +164,17 @@ export const Registration: FC<RegistrationProps> = ({
   // If user has an enrollment, show status
   if (courseEnrollment) {
     // An invitation to a paid course - someone moved up from the waitlist - is accepted by paying
-    // through the same checkout as a registration, for the place it holds. With a Ticket it is
-    // accepted by buying one, free tiers included.
+    // for the place it holds: by buying a Ticket, free tiers included.
     const canPayInvitation =
       !isApplication &&
-      (registrationHandler.config.requiresPayment || sellsTicket) &&
+      sellsTicket &&
       courseEnrollment.status === CourseEnrollmentStatus_enum.INVITED &&
       !isInvitationExpired(courseEnrollment.invitationExpirationDate);
     // A paid registration that never reached the checkout (the tab was closed first) has no
     // invoice yet; it continues to the checkout the same way a failed payment is retried.
     const canResumeUnpaidRegistration =
       !isApplication &&
-      (registrationHandler.config.requiresPayment || sellsTicket) &&
+      sellsTicket &&
       courseEnrollment.status === CourseEnrollmentStatus_enum.APPLIED &&
       !hasPaidInvoice(courseEnrollment.Invoices);
     // An application whose checkout was left unpaid is taken up again while applying is possible.
@@ -186,18 +183,15 @@ export const Registration: FC<RegistrationProps> = ({
     const isUnpaidApplication = isApplication && !!courseEnrollment.isUnpaidApplication;
     const canRetry = isApplication
       ? isUnpaidApplication && sellsTicket && !isClosed
-      : canRetryPayment(courseEnrollment.Invoices) || canResumeUnpaidRegistration;
+      : (sellsTicket && canRetryPayment(courseEnrollment.Invoices)) || canResumeUnpaidRegistration;
     const refundOnWithdrawal = withdrawalRefund(courseEnrollment, course.registrationType);
-    // On a course with a Ticket an unfinished purchase, or an invitation, continues on the buying page.
-    const resumePayment = (enrollmentId: number) =>
-      sellsTicket ? openTicket() : registrationHandler.retryPayment(enrollmentId);
     return (
       <div className="w-full">
         <RegistrationStatus 
           courseEnrollment={courseEnrollment} 
           course={course}
-          onRetryPayment={canRetry ? () => resumePayment(courseEnrollment.id) : undefined}
-          onPayInvitation={canPayInvitation ? () => resumePayment(courseEnrollment.id) : undefined}
+          onRetryPayment={canRetry ? openTicket : undefined}
+          onPayInvitation={canPayInvitation ? openTicket : undefined}
         />
         {refundOnWithdrawal !== null ? (
           <WithdrawApplicationButton
@@ -225,7 +219,6 @@ export const Registration: FC<RegistrationProps> = ({
           </>
         )}
         {ticketDialog}
-        {/* Always render modal so it can be opened for retry payment flow */}
         <RegistrationModal
           visible={registrationHandler.isModalOpen}
           closeModal={registrationHandler.closeModal}
@@ -233,8 +226,6 @@ export const Registration: FC<RegistrationProps> = ({
           registrationType={registrationHandler.registrationType}
           onSubmit={registrationHandler.submitRegistration}
           isLoading={registrationHandler.isLoading}
-          retryEnrollmentId={registrationHandler.retryEnrollmentId}
-          isCourseFull={isCourseFull && !registrationHandler.retryEnrollmentId}
         />
       </div>
     );
@@ -309,8 +300,6 @@ export const Registration: FC<RegistrationProps> = ({
         registrationType={registrationHandler.registrationType}
         onSubmit={registrationHandler.submitRegistration}
         isLoading={registrationHandler.isLoading}
-        retryEnrollmentId={registrationHandler.retryEnrollmentId}
-        isCourseFull={isCourseFull && !registrationHandler.retryEnrollmentId}
       />
     </div>
   );

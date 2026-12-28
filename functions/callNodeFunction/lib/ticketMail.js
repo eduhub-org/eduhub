@@ -6,15 +6,15 @@ export const sellsTickets = (registrationType) =>
 
 /**
  * The enrollment as createEnrollmentVariableReplacer takes it, with what its Ticket cost at
- * purchase instead of the course's base price and the Formbricks add-ons.
+ * purchase.
  *
  * @param {object} enrollment with `Course` and `priceAtPurchase` (cents)
  * @param {Array<{ priceAtPurchase: number, TicketOption?: { name: string } }>} addons the Ticket's own, of its current Order
  */
 export const withTicketPrices = (enrollment, addons) => ({
   ...enrollment,
-  Course: { ...enrollment.Course, basePrice: enrollment.priceAtPurchase ?? 0 },
-  CourseEnrollmentAddons: addons.map((addon) => ({
+  ticketPrice: enrollment.priceAtPurchase ?? 0,
+  ticketAddons: addons.map((addon) => ({
     name: addon.TicketOption?.name,
     priceAtPurchase: addon.priceAtPurchase,
   })),

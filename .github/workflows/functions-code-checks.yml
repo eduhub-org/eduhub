@@ -13,6 +13,8 @@ on:
       - backend/metadata/**
       # The Ticket rules, linked into callNodeFunction as ./ticketRules.
       - frontend-nx/libs/ticket-rules/**
+      # The AGB, linked into callNodeFunction as ./legalTexts.
+      - frontend-nx/libs/legal-texts/**
       - .github/workflows/functions-code-checks.yml
     branches:
       - develop
@@ -25,6 +27,8 @@ on:
       - backend/metadata/**
       # The Ticket rules, linked into callNodeFunction as ./ticketRules.
       - frontend-nx/libs/ticket-rules/**
+      # The AGB, linked into callNodeFunction as ./legalTexts.
+      - frontend-nx/libs/legal-texts/**
       - .github/workflows/functions-code-checks.yml
     branches:
       - develop
@@ -90,6 +94,9 @@ jobs:
 
       - name: node --test (Ticket rules, frontend-nx/libs/ticket-rules)
         run: node --test '../frontend-nx/libs/ticket-rules/*.test.js'
+
+      - name: node --test (AGB, frontend-nx/libs/legal-texts)
+        run: node --test '../frontend-nx/libs/legal-texts/*.test.js'
 
   python:
     name: Python tests (${{ matrix.unit }})

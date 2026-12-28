@@ -1,5 +1,5 @@
 /**
- * Instructor payment amounts are stored in cents (like Course.basePrice) and edited in euros.
+ * Instructor payment amounts are stored in cents and edited in euros.
  */
 
 export const formatEuro = (cents: number, locale: string): string =>

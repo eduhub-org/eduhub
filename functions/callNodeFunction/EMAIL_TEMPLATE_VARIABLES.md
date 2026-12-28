@@ -161,6 +161,27 @@ The email template variable system is centralized in `lib/emailTemplateVariables
   - Example: `https://edu.opencampus.sh/privacy`
   - Available in: all emails except the job board mails, which use their own replacers
 
+- **`[System:Terms]`**: The full current terms (AGB) in German, the text of the terms page
+  (`frontend-nx/libs/legal-texts`). Nothing in a subject. Above them stands
+  what applies to this Order: the right of withdrawal, or that there is none (#2358)
+  - Used in: `REGISTRATION_CONFIRMED_PAID`, `APPLICATION_RECEIVED_PAID`, `TICKET_ORDER_CONFIRMED`
+
+### Ticket Order Variables
+*Available in: `TICKET_ORDER_CONFIRMED`, where `[User:*]` is the buyer*
+
+- **`[Order:CreatedAt]`**: Date of the order
+- **`[Order:TicketList]`**: Bulleted list of every ticket: person, ticket type, extras and price
+- **`[Order:TotalCost]`**: What the whole order cost, without currency
+- **`[#if:OrderPaid]…[/if:OrderPaid]`**: Kept only when the order cost something
+
+### Order Revoked Variables
+*Available in: `ORDER_REVOKED`, where `[User:*]` is the buyer who withdrew from the contract*
+
+- **`[Order:CreatedAt]`**: Date of the order
+- **`[Revocation:OrderNumber]`**: Number of the order
+- **`[Revocation:Email]`**: Email address the receipt goes to
+- **`[Revocation:ReceivedAt]`**: Date and time the withdrawal arrived
+
 ### StuJo Job Board Variables
 *Available in: job posting emails (employer-facing)*
 

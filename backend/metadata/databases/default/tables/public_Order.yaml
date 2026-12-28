@@ -56,9 +56,15 @@ select_permissions:
       columns:
         - id
         - courseId
+        # Own Orders only (the filter); lets a page ask for them whatever the viewer's role.
+        - userId
         - status
         - returnUrl
         - expiresAt
+        - rightOfWithdrawal
+        - earlyStartAcceptedAt
+        - contractFormedAt
+        - revokedAt
         - created_at
         - updated_at
       computed_fields:
@@ -85,5 +91,41 @@ event_triggers:
     headers:
       - name: Function-Name
         value: sendApplicationReceivedEmail
+      - name: Hasura-Secret
+        value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+  # The same moment on a course with direct registration: a buyer whose own enrollment mail would
+  # not carry the terms, above all one who only buys for others (issue #2358). Once per Order too.
+  - name: ticket_order_confirmed_email
+    definition:
+      enable_manual: true
+      update:
+        columns:
+          - status
+    retry_conf:
+      interval_sec: 60
+      num_retries: 10
+      timeout_sec: 120
+    webhook_from_env: CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION
+    headers:
+      - name: Function-Name
+        value: sendTicketOrderConfirmedEmail
+      - name: Hasura-Secret
+        value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+  # The buyer withdrew from the contract (issue #2358): mails the receipt, cancels the Tickets and
+  # refunds them. Every step can be repeated, so a failed one is tried again.
+  - name: order_revoked
+    definition:
+      enable_manual: true
+      update:
+        columns:
+          - revokedAt
+    retry_conf:
+      interval_sec: 60
+      num_retries: 10
+      timeout_sec: 120
+    webhook_from_env: CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION
+    headers:
+      - name: Function-Name
+        value: settleRevokedOrder
       - name: Hasura-Secret
         value_from_env: HASURA_CLOUD_FUNCTION_SECRET

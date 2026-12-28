@@ -14,6 +14,8 @@
  * translate them.
  */
 
+import { rightOfWithdrawalOf } from './withdrawal.js';
+
 /**
  * VAT choice of an option: like the organization, 19 %, 7 % or exempt.
  * @typedef {'org' | '19' | '7' | '0'} Vat
@@ -54,6 +56,8 @@
  * @property {Option[]} addons
  * @property {Question[]} questions
  * @property {number} maxPerOrder most Tickets in one Order
+ * @property {boolean | null} [rightOfWithdrawal] whether consumers can withdraw from the contract;
+ *   null = the organizers have not chosen (see `rightOfWithdrawalOf`)
  */
 
 /**
@@ -77,7 +81,7 @@
 /**
  * @typedef {'noTier' | 'unnamedTier' | 'unnamedAddon' | 'unlabelledQuestion'
  *   | 'tooFewChoices' | 'unconfirmedFreeTier' | 'unknownCondition'
- *   | 'chainedCondition'} PublishProblemCode
+ *   | 'chainedCondition' | 'withdrawalUndecided'} PublishProblemCode
  */
 
 /**
@@ -118,9 +122,10 @@ export const isPaid = (ticket) => [...ticket.tiers, ...ticket.addons].some((o) =
 /**
  * What blocks publishing the course: the organizer's checklist.
  * @param {Ticket} ticket
+ * @param {{ isEvent: boolean }} course whether it belongs to a program of type EVENTS
  * @returns {Problem[]}
  */
-export function publishProblems(ticket) {
+export function publishProblems(ticket, { isEvent }) {
   /** @type {Problem[]} */
   const out = [];
   const paid = isPaid(ticket);
@@ -160,6 +165,8 @@ export function publishProblems(ticket) {
     }
     checkCondition(q.onlyWith, { questionId: q.id });
   }
+
+  if (paid && rightOfWithdrawalOf(ticket, { isEvent }) === null) out.push({ code: 'withdrawalUndecided' });
 
   return out;
 }
@@ -429,3 +436,4 @@ export const buyerOnlyOrder = (tierId, addonIds = [], answers = {}) => ({
 export const orderTotal = (ticket, order) => lineItems(ticket, order, 0).reduce((sum, i) => sum + i.price, 0);
 
 export { ticketFromRow, withoutCheckouts, DEFAULT_MAX_PER_ORDER } from './rows.js';
+export { asksForEarlyStart, isRevocable, rightOfWithdrawalOf } from './withdrawal.js';

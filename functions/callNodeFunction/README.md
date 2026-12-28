@@ -31,6 +31,20 @@ Mails an applicant on a course with application and payment once their Order is
 `COMPLETED` (event trigger on `Order.status`): APPLICATION_RECEIVED_PAID with
 the Ticket's total, or APPLICATION_RECEIVED when it costs nothing. Once per Order.
 
+### sendTicketOrderConfirmedEmail
+Mails TICKET_ORDER_CONFIRMED to a buyer on a course with direct registration once their Order is
+`COMPLETED` (event trigger on `Order.status`), if they only bought for others or their own Ticket was
+free while others cost something: every Ticket, the total and the terms (AGB). Once per Order.
+
+### revokeOrder
+Hasura action of the withdrawal function (Widerruf, § 356a BGB, #2358): the buyer withdraws from the
+contract of an Order. Only records `Order.revokedAt`, so a withdrawal counts even if Stripe or the mail
+is down. Who may, and until when, is `isRevocable` in `ticketRules`.
+
+### settleRevokedOrder
+Event trigger `order_revoked` on `Order.revokedAt`: mails the receipt ORDER_REVOKED once, cancels every
+registration of the Order and refunds it in full. Hasura retries it until all of that is done.
+
 ### settleUndecidedApplications
 Daily cron job (`settle_undecided_applications`) for paid applications nobody has
 decided on (issue #2357, ADR 0015). A week before the first Session each organizer

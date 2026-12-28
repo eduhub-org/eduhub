@@ -13,11 +13,11 @@ On a course with application and payment, people choose a [Ticket](ticket.md), a
 
 Under **Manage Courses**, expand the course's row and switch on **Application process** and **Payment**. The line **Registration type** then reads "Approval Required with Application Process and Payment".
 
-- **Questionnaire** stays on and can't be changed: the questions are those of the Ticket, not a Formbricks survey. The **Base Price** doesn't apply either; the Ticket's prices do.
+- **Questionnaire** stays on and can't be changed: the questions are those of the Ticket, not a Formbricks survey.
 - Switching **Payment** off again gives you a free application course with its questionnaire, as before. The Ticket stays stored and is there again when you switch **Payment** back on.
 - People who applied before you switched **Payment** on stay in the list with their status. The answers they gave in the questionnaire are only shown while **Payment** is off. They have not paid, and the course page doesn't ask them to. Anyone still holding an open invitation can no longer accept it, so wait for the answers before you switch **Payment** on, or add the person as confirmed.
 
-Degrees have no Ticket, so for them **Payment** can't be combined with an application process.
+Degrees have no Ticket, so **Payment** can't be switched on for them.
 
 ## The Ticket
 

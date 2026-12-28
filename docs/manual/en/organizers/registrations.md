@@ -117,6 +117,10 @@ A person whose paid Ticket someone else bought can't cancel it themselves, neith
 
 If someone pays a checkout after EduHub had already given up its places (rare: a payment completed just after a failure), the payment goes back automatically.
 
+### When someone withdraws from the contract
+
+Buyers with a [right of withdrawal](ticket.md#right-of-withdrawal) can withdraw from a paid order in EduHub within 14 days. EduHub then cancels every registration of that order and refunds the full amount. The people appear as **Cancelled**, and the **Payment** column shows **Refunded** once the refund is completed. You get no separate email. If someone withdraws by email or letter instead, cancel their registrations yourself and refund the full amount.
+
 ### When a refund fails
 
 A refund can fail at once, because Stripe refuses it, or days later, for example because the card was closed. Whether it fails after you cancel or decline, or after an applicant withdraws or has their data deleted, it goes the same way:

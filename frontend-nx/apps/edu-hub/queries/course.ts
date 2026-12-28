@@ -953,18 +953,6 @@ export const UPDATE_COURSE_MAX_MISSED_SESSION = gql`
   }
 `;
 
-export const UPDATE_COURSE_REGISTRATION_TYPE = gql`
-  mutation UpdateCourseRegistrationType($itemId: Int!, $value: CourseRegistrationType_enum!) {
-    update_Course_by_pk(
-      pk_columns: { id: $itemId }
-      _set: { registrationType: $value }
-    ) {
-      id
-      registrationType
-    }
-  }
-`;
-
 export const SAVE_COURSE_FORMBRICKS_ENROLLMENT_SURVEY = gql`
   mutation UpdateCourseFormbricksEnrollmentSurvey(
     $itemId: Int!
@@ -980,30 +968,6 @@ export const SAVE_COURSE_FORMBRICKS_ENROLLMENT_SURVEY = gql`
       courseId
       surveyId
       formbricksEnrollmentSurveyUrl
-    }
-  }
-`;
-
-export const UPDATE_COURSE_BASE_PRICE = gql`
-  mutation UpdateCourseBasePrice($itemId: Int!, $text: Int!) {
-    update_Course_by_pk(
-      pk_columns: { id: $itemId }
-      _set: { basePrice: $text }
-    ) {
-      id
-      basePrice
-    }
-  }
-`;
-
-export const UPDATE_COURSE_CURRENCY = gql`
-  mutation UpdateCourseCurrency($itemId: Int!, $value: String!) {
-    update_Course_by_pk(
-      pk_columns: { id: $itemId }
-      _set: { currency: $value }
-    ) {
-      id
-      currency
     }
   }
 `;

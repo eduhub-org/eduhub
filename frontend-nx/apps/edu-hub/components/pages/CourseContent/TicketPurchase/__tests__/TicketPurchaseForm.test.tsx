@@ -38,6 +38,16 @@ const tier = (id: string, fields: Partial<Option> = {}): Option => ({
 
 const ticket = (tiers: Option[]): Ticket => ({ tiers, addons: [], questions: [], maxPerOrder: 10 });
 
+const baseProps: TicketPurchaseFormProps = {
+  ticket: ticket([]),
+  tierId: null,
+  onTierChange: jest.fn(),
+  account: 'loggedIn',
+  termsAccepted: false,
+  onTermsChange: jest.fn(),
+  onContinue: jest.fn(),
+};
+
 const renderForm = (props: Partial<TicketPurchaseFormProps> = {}) => {
   const onContinue = jest.fn();
   const onTierChange = jest.fn();
@@ -69,7 +79,7 @@ describe('TicketPurchaseForm', () => {
   it('keeps Continue disabled and says what is missing until a tier is chosen and the terms accepted', () => {
     renderForm();
 
-    expect(screen.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Order with obligation to pay' })).toBeDisabled();
     expect(screen.getByText('Choose a ticket type.')).toBeInTheDocument();
     expect(screen.getByText('Accept the terms and conditions.')).toBeInTheDocument();
   });
@@ -77,7 +87,7 @@ describe('TicketPurchaseForm', () => {
   it('lets a logged-in buyer continue with a tier and the terms accepted', () => {
     const { onContinue } = renderForm({ tierId: '1', termsAccepted: true });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Continue to payment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Order with obligation to pay' }));
 
     expect(onContinue).toHaveBeenCalled();
     expect(screen.getAllByText('€29.00').length).toBeGreaterThan(1); // the tier and the total
@@ -141,7 +151,7 @@ describe('TicketPurchaseForm', () => {
   it('cannot be submitted as a preview', () => {
     renderForm({ account: 'preview', tierId: '1', termsAccepted: true });
 
-    expect(screen.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Order with obligation to pay' })).toBeDisabled();
   });
 
   it('shows why the server refused', () => {
@@ -240,7 +250,7 @@ describe('TicketPurchaseForm: add-ons', () => {
 
     expect(screen.getByRole('checkbox', { name: /Dinner/ })).toBeEnabled();
     expect(screen.getByText('Dinner is sold out. Remove it to continue.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Order with obligation to pay' })).toBeDisabled();
   });
 
   it('opens the explanation of an add-on on click, without ticking it', () => {
@@ -279,7 +289,7 @@ describe('TicketPurchaseForm: Ticket Questions', () => {
 
     expect(screen.getByRole('heading', { name: 'About you' })).toBeInTheDocument();
     expect(screen.getByText('Answer “Your city”.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Order with obligation to pay' })).toBeDisabled();
   });
 
   it('lets the buyer continue once the required answers are given', () => {
@@ -293,7 +303,7 @@ describe('TicketPurchaseForm: Ticket Questions', () => {
       answers: { q1: 'Kiel', q2: true },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Continue to payment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Order with obligation to pay' }));
 
     expect(onContinue).toHaveBeenCalled();
   });
@@ -418,5 +428,36 @@ describe('TicketPurchaseForm: applying with payment (#2361)', () => {
 
     expect(screen.getByText('Sold out')).toBeInTheDocument();
     expect(screen.getByRole('radio')).toBeDisabled();
+  });
+});
+
+describe('the right of withdrawal (#2358)', () => {
+  const oneTier = ticket([tier('1')]);
+
+  it('says before paying whether one can withdraw, and nothing for a free Order', () => {
+    const { unmount } = render(<TicketPurchaseForm {...baseProps} ticket={oneTier} tierId="1" rightOfWithdrawal />);
+    expect(screen.getByText(/withdraw from this order within 14 days/)).toBeInTheDocument();
+    unmount();
+    const second = render(<TicketPurchaseForm {...baseProps} ticket={oneTier} tierId="1" rightOfWithdrawal={false} />);
+    expect(screen.getByText(/No right of withdrawal/)).toBeInTheDocument();
+    second.unmount();
+    render(<TicketPurchaseForm {...baseProps} ticket={ticket([tier('1', { price: 0 })])} tierId="1" rightOfWithdrawal asksEarlyStart />);
+    expect(screen.queryByText(/withdrawal/)).not.toBeInTheDocument();
+  });
+
+  it('holds the purchase until the early start is asked for', () => {
+    const onEarlyStartChange = jest.fn();
+    const props = { ...baseProps, ticket: oneTier, tierId: '1', termsAccepted: true, rightOfWithdrawal: true, asksEarlyStart: true, onEarlyStartChange };
+    const { rerender } = render(<TicketPurchaseForm {...props} />);
+    expect(screen.getByText('Agree to the start during the withdrawal period.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: /I ask for the offering to start/ }));
+    expect(onEarlyStartChange).toHaveBeenCalledWith(true);
+    rerender(<TicketPurchaseForm {...props} earlyStartAccepted />);
+    expect(screen.queryByText('Agree to the start during the withdrawal period.')).not.toBeInTheDocument();
+  });
+
+  it('does not ask for it where there is no right to lose', () => {
+    render(<TicketPurchaseForm {...baseProps} ticket={oneTier} tierId="1" rightOfWithdrawal={false} asksEarlyStart />);
+    expect(screen.queryByRole('checkbox', { name: /I ask for the offering to start/ })).not.toBeInTheDocument();
   });
 });

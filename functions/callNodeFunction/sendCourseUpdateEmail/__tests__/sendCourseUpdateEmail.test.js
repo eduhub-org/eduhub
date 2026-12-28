@@ -29,7 +29,7 @@ function createClient(enrollment) {
   return { client: { request }, mails };
 }
 
-/** A Ticket for 49 € with a dinner for 15,50 €, on a course without a base price. */
+/** A Ticket for 49 € with a dinner for 15,50 €. */
 const ticketEnrollment = ({ user = {}, ...fields } = {}) => ({
   id: 9,
   status: 'CONFIRMED',
@@ -38,8 +38,7 @@ const ticketEnrollment = ({ user = {}, ...fields } = {}) => ({
   priceAtPurchase: 4900,
   created_at: '2026-12-20T10:00:00+00:00',
   User: { id: 'u-1', firstName: 'Ada', lastName: 'Test', email: 'ada@example.com', status: 'ACTIVE', ...user },
-  Course: { id: 42, title: 'Design Thinking', basePrice: null, currency: 'EUR', Sessions: [] },
-  CourseEnrollmentAddons: [],
+  Course: { id: 42, title: 'Design Thinking', Sessions: [] },
   TicketAddons: [
     { orderId: 650, priceAtPurchase: 9900, TicketOption: { name: 'Earlier choice' } },
     { orderId: 700, priceAtPurchase: 1550, TicketOption: { name: 'Dinner' } },
@@ -67,7 +66,7 @@ const collected = (client, invoice = {}) =>
   );
 
 describe('sendCourseUpdateEmail: a direct debit was collected', () => {
-  it('confirms what the Ticket cost, not the base price of the course', async () => {
+  it('confirms what the Ticket cost', async () => {
     const { client, mails } = createClient(ticketEnrollment());
 
     expect(await collected(client)).toMatchObject({ success: true, messageKey: 'PAYMENT_RECEIPT_QUEUED' });
@@ -86,21 +85,10 @@ describe('sendCourseUpdateEmail: a direct debit was collected', () => {
     expect(mails[0].content).toContain('Total 129,00 €');
   });
 
-  it('keeps base price and add-ons for a course without a Ticket', async () => {
-    const { client, mails } = createClient(
-      ticketEnrollment({
-        orderId: null,
-        Order: null,
-        priceAtPurchase: null,
-        TicketAddons: [],
-        Course: { id: 42, title: 'Design Thinking', basePrice: 2000, currency: 'EUR', Sessions: [] },
-        CourseEnrollmentAddons: [{ id: 1, priceAtPurchase: 500, currency: 'EUR', CourseAddonMapping: { id: 1, description: 'Lunch' } }],
-      })
-    );
-    await collected(client, { orderId: null, grossTotal: 2500 });
-    expect(mails[0].content).toContain('20,00 €');
-    expect(mails[0].content).toContain('Lunch: 5,00 €');
-    expect(mails[0].content).toContain('Total 25,00 €');
+  it('mails nothing for an invoice without a Ticket Order', async () => {
+    const { client, mails } = createClient(ticketEnrollment());
+    expect(await collected(client, { orderId: null })).toMatchObject({ messageKey: 'NO_ACTION_NEEDED' });
+    expect(mails).toEqual([]);
   });
 
   it('still confirms the payment of an application nobody has decided on', async () => {

@@ -711,15 +711,8 @@
     "modal": {
       "title_approval": "Bewerbung",
       "title_direct": "Registrierung",
-      "title_with_payment": "Registrierung und Bezahlung",
       "motivation_letter_label": "Motivationsschreiben",
       "motivation_letter_placeholder": "Bitte erzähle uns, warum du teilnehmen möchtest...",
-      "summary_description": "Du bist dabei, deine Teilnahme an \"{title}\" zu bestätigen und wirst zur Zahlungsseite weitergeleitet.",
-      "pricing_summary": "Preisübersicht",
-      "base_price": "Grundpreis",
-      "addons": "Zusatzoptionen",
-      "no_addons": "Keine Zusatzoptionen",
-      "total": "Gesamtpreis",
       "accept_terms": "Ich akzeptiere die <terms>Allgemeinen Geschäftsbedingungen (AGB)</terms>. Die <privacy>Datenschutzerklärung</privacy> habe ich zur Kenntnis genommen.",
       "cancel": "Abbrechen",
       "payment": {
@@ -744,7 +737,6 @@
       "close": "Schließen",
       "submit_approval": "Bewerbung absenden",
       "submit_direct": "Anmeldung absenden",
-      "proceed_to_payment": "Zur Zahlung",
       "submitting": "Wird gesendet...",
       "success_message_approval": "Deine Bewerbung wurde erfolgreich eingereicht. Du erhältst eine E-Mail-Benachrichtigung, sobald deine Bewerbung geprüft wurde.",
       "success_message_direct": "Deine Anmeldung war erfolgreich. Du erhältst in Kürze eine Bestätigungs-E-Mail.",
@@ -752,8 +744,6 @@
     },
     "errors": {
       "motivation_letter_required": "Bitte schreib uns, warum du teilnehmen möchtest",
-      "terms_required": "Bitte akzeptiere die Allgemeinen Geschäftsbedingungen",
-      "terms_record_failed": "Deine Zustimmung zu den Allgemeinen Geschäftsbedingungen konnte nicht gespeichert werden. Bitte versuche es erneut.",
       "registration_failed": "Registrierung fehlgeschlagen. Bitte versuche es erneut.",
       "complete_survey_first": "Bitte fülle zuerst den Fragebogen vollständig aus.",
       "failed_to_load_organization_options": "Organisationsoptionen konnten nicht geladen werden."
@@ -762,7 +752,6 @@
       "survey_title": "Bewerbungsfragebogen",
       "survey_completed": "Vielen Dank! Dein Fragebogen wurde erfolgreich eingereicht.",
       "embed_error": "Der Fragebogen konnte nicht geladen werden. Bitte versuche es später erneut.",
-      "loading_addons": "Lade Zahlungsdaten",
       "survey_title_registration": "Anmeldefragebogen"
     },
     "onboarding_modal": {
@@ -794,7 +783,6 @@
       "location": "Ort",
       "language": "Sprache",
       "price": "Preis",
-      "price_depends_on_add_ons": "je nach Zusatzoptionen",
       "price_from": "ab {price}",
       "places": "Plätze",
       "places_left": "Noch {count} frei",
@@ -878,6 +866,7 @@
         "sold_out": "Diese Ticketart ist ausverkauft. Wähle eine andere.",
         "addon_sold_out": "{name} ist ausverkauft. Entferne es, um weiterzumachen.",
         "terms": "Akzeptiere die AGB.",
+        "early_start": "Stimme dem Beginn während der Widerrufsfrist zu.",
         "answer_missing": "Beantworte „{label}“.",
         "invalid_answer": "Prüfe Deine Antwort auf „{label}“.",
         "name_missing": "Gib den Namen ein.",
@@ -898,12 +887,15 @@
       "none_left": "Keine mehr frei",
       "login_to_continue": "Anmelden und weiter",
       "login_hint": "Deine Auswahl bleibt erhalten, während Du Dich anmeldest.",
-      "continue_to_payment": "Weiter zur Bezahlung",
+      "order_with_payment": "Zahlungspflichtig bestellen",
       "apply_and_pay": "Bewerben und bezahlen",
       "register_free": "Anmelden",
       "apply_free": "Bewerben",
       "refund_promise": "Du bezahlst jetzt und bewirbst Dich damit. Wirst Du nicht angenommen, bekommst Du den vollen Betrag zurück.",
       "payment_hint": "Auf der nächsten Seite bezahlst Du per Karte oder SEPA-Lastschrift (Stripe).",
+      "withdrawal_applies": "Als Verbraucher:in kannst Du diese Bestellung binnen 14 Tagen widerrufen (<terms>Widerrufsbelehrung</terms>).",
+      "withdrawal_none": "Kein Widerrufsrecht: Das ist eine Freizeitveranstaltung mit festem Termin (<terms>§ 6 der AGB</terms>).",
+      "accept_early_start": "Ich verlange, dass das Angebot auch dann beginnt, wenn die Widerrufsfrist von 14 Tagen noch läuft. Ich weiß, dass mein Widerrufsrecht erlischt, sobald es vollständig erbracht ist.",
       "loading": "Tickets werden geladen …",
       "load_failed": "Die Tickets konnten nicht geladen werden. Bitte versuche es noch einmal.",
       "not_on_sale": "Für dieses Angebot gibt es keine Tickets zu kaufen.",
@@ -915,6 +907,7 @@
         "INVITATION_EXPIRED": "Deine Einladung ist abgelaufen.",
         "COURSE_FULL": "Alle Plätze sind vergeben.",
         "TERMS_NOT_ACCEPTED": "Akzeptiere zuerst die AGB.",
+        "EARLY_START_NOT_ACCEPTED": "Stimme zuerst dem Beginn während der Widerrufsfrist zu.",
         "ALREADY_ENROLLED": "Du bist schon angemeldet.",
         "ALREADY_APPLIED": "Du hast Dich schon beworben.",
         "APPLICATION_DECLINED": "Deine Bewerbung wurde abgelehnt. Du kannst Dich für dieses Angebot nicht noch einmal bewerben.",
@@ -935,14 +928,8 @@
     }
   },
   "coursePage": {
-    "courseCosts": "Der Kurs kostet {price}",
     "courseIsFree": "Der Kurs ist kostenfrei",
-    "price_label": "Kursgebühr",
-    "add_ons": "Zusatzoptionen",
     "free_course": "Kostenfrei",
-    "variable_price": "Preis: variabel",
-    "total": "Gesamt",
-    "pricing_section_title": "Preise",
     "starts_at": "Startet am",
     "courseGroups": "Kursgruppen",
     "courseDegree": "Degrees",
@@ -1624,11 +1611,13 @@
       },
       "payment": {
         "label": "Zahlung",
-        "help_text": "Die Teilnahme ist kostenpflichtig und wird bei der Anmeldung bezahlt."
+        "help_text": "Die Teilnahme ist kostenpflichtig. Preise und Fragen kommen aus dem Ticket."
       },
       "application_locks_hint": "Ein Bewerbungsprozess enthält immer einen Fragebogen.",
-      "application_no_ticket_hint": "Ein Bewerbungsprozess enthält immer einen Fragebogen und lässt sich hier nicht mit einer Zahlung kombinieren, weil es dafür ein Ticket braucht.",
-      "application_payment_hint": "Fragen und Preise legst Du im Ticket-Reiter fest. Wer sich bewirbt, bezahlt sofort.",
+      "no_ticket_hint": "Eine Zahlung ist hier nicht möglich, weil es dafür ein Ticket braucht.",
+      "application_payment_hint": "Wer sich bewirbt, bezahlt sofort.",
+      "payment_ticket_hint": "Preise und Fragen legst Du im Ticket fest. Veröffentlichen geht erst, wenn es fertig ist.",
+      "to_ticket": "Zum Ticket",
       "summary": "Anmeldeart: {mode}"
     },
     "registration_button_label": {
@@ -2204,10 +2193,10 @@
       "open_survey": "Fragebogen öffnen",
       "remove_survey": "Fragebogen entfernen",
       "invalid_url": "Bitte gib eine gültige Formbricks Survey URL ein",
-      "help_text": "Sammle Anmeldeinformationen und optionale Zusatzoptionen über einen Formbricks-Fragebogen.",
+      "help_text": "Sammle Anmeldeinformationen über einen Formbricks-Fragebogen.",
       "learn_more": "Mehr erfahren",
       "setup_dialog_title": "Formbricks Fragebogen Einrichtung",
-      "setup_dialog_content": "Der Formbricks-Fragebogen erfüllt zwei Zwecke:\n\n1. Anmeldeinformationen sammeln\nSammle Bewerberinformationen, Motivationsschreiben und andere Anmeldedetails, die in der Bewerbungsübersicht angezeigt werden.\n\n2. Add-On-Preise definieren (für kostenpflichtige Angebote)\nWenn dein Angebot kostenpflichtig ist, kannst du Fragen zu optionalen Zusatzoptionen einbinden (z.B. \"Möchtest du ein Zertifikat hinzufügen? (+€50)\"). Das System extrahiert automatisch Preise, die in den Fragen erwähnt werden.\n\nTipp: Wenn du verschiedene Preiskategorien über Add-Ons anbietest (z.B. Basis, Standard, Premium), setze den Grundpreis auf 0. Das InfoPanel zeigt dann \"Preis: variabel\" an. Weitere Details findest du im Hilfetext des Grundpreises.\n\n---\n\nHidden Fields Konfiguration\n\nWichtig: Du musst Hidden Fields in deinem Formbricks Survey konfigurieren!\n\nErforderliche Hidden Fields:\n• eduhubUserId - Wird automatisch mit der EduHub Benutzer-ID befüllt\n• eduhubCourseId - Wird automatisch mit der ID des Angebots befüllt\n• eduhubEnrollmentId - Wird automatisch mit der Anmeldungs-ID befüllt (optional)\n\nIn Formbricks: Survey bearbeiten → Hidden Fields aktivieren → Diese Feld-IDs hinzufügen. Ohne diese Konfiguration können Antworten nicht korrekt zugeordnet werden.\n\nHinweis: eduhubEnrollmentId ist optional, da die Anmeldung erst nach Abschluss des Fragebogens erstellt wird.\n\n---\n\nAdd-On-Preis Extraktion\n\nFür kostenpflichtige Angebote:\n1. Füge Auswahloptionen für Add-Ons mit Preisinformationen in deine Fragen ein (z.B. \"Zertifikat (+€50)\" oder \"Workshop-Materialien: €25\")\n2. Verwende den Button \"Add-Ons validieren\" im Bereich Preiseinstellungen\n3. Das System analysiert deinen Fragebogen und extrahiert erkannte Preise\n4. Überprüfe und validiere die extrahierten Preise im Validierungsdialog\n5. Validierte Add-Ons werden automatisch mit Stripe synchronisiert für die Zahlungsabwicklung",
+      "setup_dialog_content": "Mit dem Formbricks-Fragebogen sammelst Du Bewerberinformationen, Motivationsschreiben und andere Anmeldedetails. Sie werden in der Bewerbungsübersicht angezeigt.\n\nHat das Angebot ein Ticket, gelten stattdessen die Fragen des Tickets.\n\n---\n\nHidden Fields Konfiguration\n\nWichtig: Du musst Hidden Fields in deinem Formbricks Survey konfigurieren!\n\nErforderliche Hidden Fields:\n• eduhubUserId - Wird automatisch mit der EduHub Benutzer-ID befüllt\n• eduhubCourseId - Wird automatisch mit der ID des Angebots befüllt\n• eduhubEnrollmentId - Wird automatisch mit der Anmeldungs-ID befüllt (optional)\n\nIn Formbricks: Survey bearbeiten → Hidden Fields aktivieren → Diese Feld-IDs hinzufügen. Ohne diese Konfiguration können Antworten nicht korrekt zugeordnet werden.\n\nHinweis: eduhubEnrollmentId ist optional, da die Anmeldung erst nach Abschluss des Fragebogens erstellt wird.",
       "help_text_hidden_fields": "Wichtig: Du musst Hidden Fields in deinem Formbricks Survey konfigurieren!\n\nErforderliche Hidden Fields:\n• eduhubUserId - Wird automatisch mit der EduHub Benutzer-ID befüllt\n• eduhubCourseId - Wird automatisch mit der ID des Angebots befüllt\n• eduhubEnrollmentId - Wird automatisch mit der Anmeldungs-ID befüllt (optional)\n\nIn Formbricks: Survey bearbeiten → Hidden Fields aktivieren → Diese Feld-IDs hinzufügen. Ohne diese Konfiguration können Antworten nicht korrekt zugeordnet werden.\n\nHinweis: eduhubEnrollmentId ist optional, da die Anmeldung erst nach Abschluss des Fragebogens erstellt wird.",
       "errors": {
         "FORMBRICKS_NOT_CONFIGURED": "Formbricks ist nicht konfiguriert. Bitte wende dich an die Administration.",
@@ -2227,33 +2216,6 @@
       "no_responses": "Keine Fragebogen-Antworten vorhanden",
       "questionnaire_responses": "Fragebogen-Antworten",
       "incomplete_response": "Fragebogen nicht vollständig ausgefüllt"
-    },
-    "pricing": {
-      "title": "Preiseinstellungen",
-      "base_price": "Grundpreis (in Cent)",
-      "base_price_help": "Der Grundpreis für die Teilnahme in der kleinsten Währungseinheit (z.B. Cent für EUR). Bei 0 gelten Sonderregeln.",
-      "base_price_learn_more": "Mehr erfahren",
-      "base_price_dialog_title": "Grundpreis und variable Preise",
-      "base_price_dialog_content": "Der Grundpreis ist der Basisbetrag für die Teilnahme und wird in der kleinsten Währungseinheit angegeben (z.B. Cent für EUR).\n\n--- Standardfall: Grundpreis > 0 ---\n\nWenn du einen Grundpreis über 0 festlegst, wird dieser Betrag im InfoPanel des Angebots angezeigt. Falls du zusätzlich Zusatzoptionen (Add-Ons) definiert hast, erscheint ein Hinweis \"+ Zusatzoptionen\".\n\nBeispiel:\n• Grundpreis: 5000 Cent (50,00 EUR)\n• Add-On: Zertifikat für 1500 Cent (15,00 EUR)\n→ InfoPanel zeigt: \"50,00 EUR + Zusatzoptionen\"\n\n--- Sonderfall: Grundpreis = 0 ---\n\nDer Grundpreis 0 hat eine besondere Bedeutung und bietet Flexibilität für verschiedene Preiskategorien:\n\n1. Mit Zusatzoptionen (Add-Ons):\n   Das InfoPanel zeigt \"Preis: variabel\" an. Dies ist besonders nützlich, wenn:\n   • Verschiedene Preiskategorien über den Fragebogen angeboten werden\n   • Teilnehmende zwischen verschiedenen Paketen wählen können\n   • Der finale Preis von individuellen Add-On-Auswahlen abhängt\n\n   Beispiel: Du bietest verschiedene Teilnahmepakete an:\n   • Basis-Teilnahme: 0 EUR (Grundpreis)\n   • Standard-Paket: +50 EUR (Add-On)\n   • Premium-Paket: +100 EUR (Add-On)\n   → InfoPanel zeigt: \"Preis: variabel\"\n\n2. Ohne Zusatzoptionen:\n   Das InfoPanel zeigt \"Kostenfrei\" an.\n   Das Angebot ist vollständig kostenfrei ohne Zahlungsoptionen.\n\n--- Integration mit Fragebogen ---\n\nAdd-Ons werden über den Formbricks-Fragebogen definiert und validiert:\n1. Füge Auswahloptionen mit Preisinformationen in deinen Fragebogen ein\n2. Verwende den Button \"Add-Ons validieren\" um Preise zu extrahieren\n3. Validierte Add-Ons werden mit Stripe synchronisiert\n4. Bei der Anmeldung wählen Teilnehmende ihre gewünschten Optionen\n\nWeitere Details zur Fragebogen-Integration findest du im Hilfetext der Fragebogen URL.",
-      "currency": "Währung",
-      "validate_addons": "Add-Ons validieren",
-      "validating": "Validiere...",
-      "validate_help": "Analysiere den Fragebogen und extrahiere Add-On-Preise zur Validierung",
-      "stripe_status": "Stripe Status",
-      "stripe_syncing": "Synchronisiere...",
-      "stripe_synced": "Synchronisiert",
-      "stripe_sync_error": "Synchronisierung fehlgeschlagen",
-      "stripe_product": "Produkt",
-      "stripe_price": "Preis",
-      "price_amount": "Preisbetrag",
-      "view_in_stripe": "In Stripe ansehen",
-      "no_stripe_product": "Noch kein Stripe-Produkt erstellt. Speichere einen Preis > 0 um zu synchronisieren.",
-      "no_pricing_configured": "Noch keine Preise konfiguriert. Setze einen Grundpreis oder validiere Add-ons.",
-      "sync_hint": "Die Synchronisation wird automatisch gestartet...",
-      "sync_now": "Jetzt synchronisieren"
-    },
-    "addons": {
-      "manage_hint": "Um Add-ons zu bearbeiten, nutze \"Add-Ons validieren\" im Bereich Preiseinstellungen."
     },
     "common": {
       "edit": "Bearbeiten",
@@ -2806,6 +2768,12 @@
       "max_per_order_label": "Höchstens Tickets pro Bestellung",
       "max_per_order_hint": "So viele Personen kann jemand in einer Bestellung anmelden, sich selbst mitgezählt.",
       "max_per_order_invalid": "Gib eine ganze Zahl ab 1 ein.",
+      "withdrawal_heading": "Widerrufsrecht",
+      "withdrawal_hint": "Vor der Bezahlung steht, was hier gilt. Eine Änderung wirkt nur auf neue Bestellungen.",
+      "withdrawal_applies": "14 Tage Widerrufsrecht",
+      "withdrawal_applies_hint": "Verbraucher:innen können ihre Bestellung in EduHub widerrufen und bekommen den vollen Betrag zurück.",
+      "withdrawal_none": "Kein Widerrufsrecht: Freizeitveranstaltung mit festem Termin",
+      "withdrawal_none_hint": "Erlaubt das Gesetz nur für Freizeitangebote wie ein Konzert oder eine Feier. Für Kurse, Workshops und Fachkonferenzen passt es in der Regel nicht.",
       "tier_name_label": "Name der Ticketart {number}",
       "tier_name_placeholder": "z. B. Studierende",
       "tier_price_label": "Preis der Ticketart {number} in Euro",
@@ -2828,6 +2796,7 @@
       "problems_heading": "{count, plural, one {Eine Sache} other {# Dinge}} vor der Veröffentlichung zu klären",
       "problems": {
         "no_tier": "Lege mindestens eine Ticketart an.",
+        "withdrawal_undecided": "Wähle, ob ein Widerrufsrecht gilt.",
         "unnamed_tier": "Ticketart {number} hat noch keinen Namen.",
         "unconfirmed_free_tier": "Bestätige, dass „{name}“ absichtlich kostenlos ist.",
         "unnamed_addon": "Extra {number} hat noch keinen Namen.",
@@ -3878,7 +3847,9 @@
       "JOB_ORGANIZATION_CLAIMED": "Stellen-Zugang: neu übernommen",
       "JOB_ORGANIZATION_ACCESS_REQUEST": "Stellen-Zugang: Anfrage an Verwalter:innen",
       "GUEST_ENROLLED_BY_ORGANIZER": "Gast von Veranstalter:innen angemeldet",
-      "TICKET_BOUGHT_FOR_YOU": "Ticket von jemand anderem gekauft"
+      "TICKET_BOUGHT_FOR_YOU": "Ticket von jemand anderem gekauft",
+      "ORDER_REVOKED": "Widerruf eingegangen",
+      "TICKET_ORDER_CONFIRMED": "Ticket-Bestellung bestätigt"
     },
     "placeholders": {
       "subject": "E-Mail-Betreff eingeben...",
@@ -3947,7 +3918,9 @@
       "JOB_ORGANIZATION_CLAIMED": "Geht an die StuJo-Kontaktadresse, wenn jemand die Stellen-Verwaltung eines Unternehmens selbst übernimmt",
       "JOB_ORGANIZATION_ACCESS_REQUEST": "Geht an die bisherigen Verwalter:innen, wenn jemand anderes Zugang zu ihren Stellenanzeigen anfragt",
       "GUEST_ENROLLED_BY_ORGANIZER": "Gesendet, wenn Veranstalter:innen einen Gast ohne Konto direkt anmelden (Info-E-Mail mit Datenschutzerklärung und Link zum Stornieren und Löschen)",
-      "TICKET_BOUGHT_FOR_YOU": "Geht an jede weitere Person einer Ticket-Bestellung, sobald sie bezahlt ist: wer sie angemeldet hat, wann und wo"
+      "TICKET_BOUGHT_FOR_YOU": "Geht an jede weitere Person einer Ticket-Bestellung, sobald sie bezahlt ist: wer sie angemeldet hat, wann und wo",
+      "ORDER_REVOKED": "Geht an Käufer:innen, die eine Bestellung in EduHub widerrufen haben: die gesetzlich vorgeschriebene Bestätigung mit Inhalt, Datum und Uhrzeit.",
+      "TICKET_ORDER_CONFIRMED": "Geht an Käufer:innen, die nur Tickets für andere kaufen oder deren eigenes Ticket kostenfrei war, sobald die Bestellung abgeschlossen ist: alle Tickets, der Gesamtbetrag und die AGB"
     },
     "delete_confirmation": "Bist du sicher, dass du die E-Mail-Vorlage „{title}“ löschen möchtest?",
     "unknown_trigger": "Unbekannter Auslöser-Typ",
@@ -3972,27 +3945,6 @@
     "title": "Titel",
     "delete": "Löschen",
     "upload": "Upload"
-  },
-  "AddonValidationDialog": {
-    "title": "Add-on-Validierung",
-    "close": "Schließen",
-    "no_addons_found": "Keine Add-ons gefunden.",
-    "price_label": "Preis",
-    "description_label": "Beschreibung",
-    "question_id": "Fragen-ID",
-    "choice_id": "Auswahl-ID",
-    "cancel": "Abbrechen",
-    "saving": "Speichern...",
-    "save_and_create_stripe": "Speichern und Stripe-Produkte erstellen"
-  },
-  "pricing_summary": {
-    "title": "Preisübersicht",
-    "base_price": "Teilnahmegebühr",
-    "addons": "Zusatzoptionen",
-    "total": "Gesamt",
-    "no_pricing": "Keine Preise konfiguriert.",
-    "synced": "Synchronisiert",
-    "not_synced": "Nicht synchronisiert"
   },
   "calendar": {
     "title": "Kalender",
@@ -4024,7 +3976,29 @@
     "filter_address": "Adresse",
     "filter_address_placeholder": "Adresse eingeben…"
   },
+  "contractWithdrawal": {
+    "title": "Vertrag widerrufen",
+    "intro": "Als Verbraucher:in kannst Du viele bezahlte Bestellungen binnen 14 Tagen ohne Angabe von Gründen widerrufen. Was genau gilt, steht in der <terms>Widerrufsbelehrung</terms>.",
+    "by_email": "Fehlt hier eine Bestellung, oder hast Du ohne Ticket gebucht? Dann widerrufe per E-Mail an <email></email>.",
+    "login": "Anmelden",
+    "login_hint": "Melde Dich mit dem Nutzerkonto an, mit dem Du bestellt hast.",
+    "load_failed": "Deine Bestellungen konnten nicht geladen werden. Bitte versuche es noch einmal oder widerrufe per E-Mail.",
+    "none": "Du hast zurzeit keine Bestellung, die Du hier widerrufen kannst.",
+    "order": "{title}, Bestellung Nr. {number} vom {date}",
+    "unnamed_course": "Angebot",
+    "withdraw": "Vertrag widerrufen",
+    "confirm": "Widerruf bestätigen",
+    "statement": "Hiermit widerrufe ich diesen Vertrag:",
+    "contract": "Vertrag",
+    "name": "Name",
+    "receipt_to": "Bestätigung an",
+    "consequences": "Der Widerruf gilt für alle Tickets dieser Bestellung. Alle Personen darin verlieren ihren Platz, und Du bekommst zurück, was Du bezahlt hast. Das lässt sich nicht rückgängig machen.",
+    "received": "Dein Widerruf ist am {date} eingegangen. Du bekommst eine Bestätigung per E-Mail. Danach werden die Tickets storniert und erstattet.",
+    "not_revocable": "Diese Bestellung lässt sich hier nicht mehr widerrufen. Meinst Du, dass das nicht stimmt, schreib uns eine E-Mail.",
+    "failed": "Der Widerruf konnte nicht gespeichert werden. Bitte versuche es noch einmal oder widerrufe per E-Mail."
+  },
   "footer": {
+    "withdraw_from_contract": "Vertrag widerrufen",
     "imprint": "Impressum",
     "privacy": "Datenschutz",
     "manual": "Handbuch",

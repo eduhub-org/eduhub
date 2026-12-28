@@ -117,6 +117,10 @@ Wer ein bezahltes Ticket hat, das jemand anderes gekauft hat, kann es nicht selb
 
 Bezahlt jemand einen Checkout, nachdem EduHub dessen Plätze schon freigegeben hatte (selten: eine Zahlung, die kurz nach einem Fehler abgeschlossen wird), geht das Geld automatisch zurück.
 
+### Wenn jemand den Vertrag widerruft
+
+Käufer:innen mit [Widerrufsrecht](ticket.md#widerrufsrecht) können eine bezahlte Bestellung binnen 14 Tagen in EduHub widerrufen. EduHub storniert dann jede Anmeldung dieser Bestellung und erstattet den vollen Betrag. Die Personen stehen als **Storniert** in der Liste, und die Spalte **Zahlung** zeigt **Erstattet**, sobald die Erstattung abgeschlossen ist. Du bekommst dazu keine eigene E-Mail. Widerruft jemand stattdessen per E-Mail oder Brief, storniere die Anmeldungen selbst und erstatte den vollen Betrag.
+
 ### Wenn eine Erstattung scheitert
 
 Eine Erstattung kann sofort scheitern, weil Stripe sie ablehnt, oder erst Tage später, zum Beispiel weil die Karte gekündigt wurde. Ob Du storniert oder abgelehnt hast oder eine Person ihre Bewerbung zurückgezogen hat oder ihre Daten löschen ließ, der Ablauf ist derselbe:

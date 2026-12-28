@@ -77,6 +77,9 @@ export const Footer: FC = () => {
                 <Link href="/privacy">{t('privacy')}</Link>
               </p>
               <p>
+                <Link href="/withdrawal">{t('withdraw_from_contract')}</Link>
+              </p>
+              <p>
                 <Link href="/help">{t('manual')}</Link>
               </p>
               <p>

@@ -48,6 +48,10 @@ export interface CourseTicket_Ticket {
   id: number;
   maxPerOrder: number;
   /**
+   * Whether consumers who buy this Ticket can withdraw within 14 days. NULL = not chosen: the right applies to courses and degrees, and a paid event cannot be published or sold before it is chosen.
+   */
+  rightOfWithdrawal: boolean | null;
+  /**
    * An array relationship
    */
   TicketOptions: CourseTicket_Ticket_TicketOptions[];

@@ -552,17 +552,6 @@ export interface ManagedCourse_Course_by_pk_CourseFundingOrganizations {
   Organization: ManagedCourse_Course_by_pk_CourseFundingOrganizations_Organization;
 }
 
-export interface ManagedCourse_Course_by_pk_CourseAddonMappings {
-  __typename: "CourseAddonMapping";
-  id: number;
-  description: string;
-  /**
-   * Admin-validated price (in cents), can override extracted price
-   */
-  validatedPrice: number;
-  currency: string;
-}
-
 export interface ManagedCourse_Course_by_pk_Ticket_TicketOptions {
   __typename: "TicketOption";
   id: number;
@@ -753,18 +742,6 @@ export interface ManagedCourse_Course_by_pk {
    */
   CourseFundingOrganizations: ManagedCourse_Course_by_pk_CourseFundingOrganizations[];
   /**
-   * Base price in cents (e.g., 5000 = €50.00)
-   */
-  basePrice: number | null;
-  /**
-   * Currency code (EUR, USD, etc.)
-   */
-  currency: string | null;
-  /**
-   * An array relationship
-   */
-  CourseAddonMappings: ManagedCourse_Course_by_pk_CourseAddonMappings[];
-  /**
    * An object relationship
    */
   Ticket: ManagedCourse_Course_by_pk_Ticket | null;
@@ -781,14 +758,6 @@ export interface ManagedCourse_Course_by_pk {
    * How many hours before the first session participants get the session reminder email. Null sends none.
    */
   sessionReminderLeadHours: number | null;
-  /**
-   * Stripe Product ID for the base course price
-   */
-  stripeProductId: string | null;
-  /**
-   * Stripe Price ID for the base course price
-   */
-  stripePriceId: string | null;
 }
 
 export interface ManagedCourse {

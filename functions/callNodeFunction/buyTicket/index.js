@@ -1,7 +1,17 @@
 import Stripe from 'stripe';
 import { gql } from 'graphql-request';
 
-import { buyerOnlyOrder, lineItems, orderProblems, publishProblems, ticketFromRow, tidy, withoutCheckouts } from '../ticketRules/index.js';
+import {
+  asksForEarlyStart,
+  buyerOnlyOrder,
+  lineItems,
+  orderProblems,
+  publishProblems,
+  rightOfWithdrawalOf,
+  ticketFromRow,
+  tidy,
+  withoutCheckouts,
+} from '../ticketRules/index.js';
 import {
   buildCoursePaymentDescription,
   buildCourseSource,
@@ -70,8 +80,10 @@ import * as config from '../lib/config.js';
  * the reserve and only accepted people hold places. The enrollment stays APPLIED, paid or free,
  * until the organizer decides.
  *
- * Courses without a Ticket keep the Formbricks flow (createEnrollmentWithAddons,
- * createStripeCheckout).
+ * The right of withdrawal (#2358) is recorded on the Order as it applied when buying. When the course
+ * may start within the withdrawal period, the buyer must have asked for that (`acceptEarlyStart`).
+ *
+ * With payment there is no other way in.
  */
 
 const GET_TICKET_PURCHASE = gql`
@@ -105,6 +117,10 @@ const GET_TICKET_PURCHASE = gql`
         lectureStart
         lectureEnd
         allowedReturnOrigins
+        Sessions {
+          startDateTime
+          endDateTime
+        }
         Organization {
           id
           name
@@ -113,9 +129,14 @@ const GET_TICKET_PURCHASE = gql`
           invoiceFooterText
         }
       }
+      Sessions {
+        startDateTime
+        endDateTime
+      }
       Ticket {
         id
         maxPerOrder
+        rightOfWithdrawal
         TicketOptions {
           id
           kind
@@ -222,9 +243,19 @@ const INSERT_TICKET_ORDER = gql`
     $courseId: Int!
     $expiresAt: timestamptz!
     $returnUrl: String
+    $rightOfWithdrawal: Boolean!
+    $earlyStartAcceptedAt: timestamptz
   ) {
     insert_Order_one(
-      object: { userId: $userId, courseId: $courseId, status: OPEN, expiresAt: $expiresAt, returnUrl: $returnUrl }
+      object: {
+        userId: $userId
+        courseId: $courseId
+        status: OPEN
+        expiresAt: $expiresAt
+        returnUrl: $returnUrl
+        rightOfWithdrawal: $rightOfWithdrawal
+        earlyStartAcceptedAt: $earlyStartAcceptedAt
+      }
     ) {
       id
     }
@@ -616,7 +647,7 @@ async function ticketOrderThrottled(client, logger, { buyerId, courseId, order, 
  */
 export default async function buyTicket(req, logger, { client: providedClient, stripe: providedStripe, now = () => new Date() } = {}) {
   const buyerId = req.body?.session_variables?.['x-hasura-user-id'];
-  const { courseId, tierId, addonIds = [], acceptTerms, returnUrl, answers, order: postedOrder, locale } = req.body?.input ?? {};
+  const { courseId, tierId, addonIds = [], acceptTerms, acceptEarlyStart, returnUrl, answers, order: postedOrder, locale } = req.body?.input ?? {};
 
   if (!buyerId) return refuse('UNAUTHORIZED', 'Missing authenticated session user');
   if (addonIds !== null && !(Array.isArray(addonIds) && addonIds.every(Number.isInteger))) {
@@ -652,7 +683,8 @@ export default async function buyTicket(req, logger, { client: providedClient, s
       ticketFromRow(course.Ticket),
       ownCheckouts.flatMap((o) => o.heldOptionIds ?? [])
     );
-    if (publishProblems(ticket).length > 0) return refuse('TICKET_NOT_READY', 'The Ticket is not ready for sale');
+    const isEvent = course.Program.type === 'EVENTS';
+    if (publishProblems(ticket, { isEvent }).length > 0) return refuse('TICKET_NOT_READY', 'The Ticket is not ready for sale');
 
     // The buyer's own enrollment matters only when they take a place.
     const [enrollment] = order.buyerAttends ? course.CourseEnrollments ?? [] : [];
@@ -692,6 +724,18 @@ export default async function buyTicket(req, logger, { client: providedClient, s
       return refuse(isValidName(person.name) ? 'EMAIL_INVALID' : 'NAME_INVALID', 'A person is not valid', badPersonIndex);
     }
 
+    const organization = course.Program?.Organization ?? null;
+    const orgVatRate = organization?.defaultVatRate != null ? Number(organization.defaultVatRate) : null;
+    const items = lineItems(ticket, order, orgVatRate);
+    const total = items.reduce((sum, item) => sum + item.price, 0);
+    // Only a contract for money can be withdrawn from.
+    const rightOfWithdrawal = total > 0 && rightOfWithdrawalOf(ticket, { isEvent }) === true;
+    const sessions = [...(course.Sessions ?? []), ...(course.Program.Sessions ?? [])];
+    const needsEarlyStart = rightOfWithdrawal && asksForEarlyStart({ selection, sessions, now: now() });
+    if (needsEarlyStart && acceptEarlyStart !== true) {
+      return refuse('EARLY_START_NOT_ACCEPTED', 'The course may start within the withdrawal period');
+    }
+
     // Not too many people, nor mail to one address, in an hour, before anyone is looked up or made a
     // guest. Paid tiers too: their guests are created before payment.
     const throttled = await ticketOrderThrottled(client, logger, { buyerId, courseId, order, ticket, now: now() });
@@ -727,11 +771,6 @@ export default async function buyTicket(req, logger, { client: providedClient, s
       const held = personEnrollment?.Order;
       if (held?.status === 'OPEN' && (userId === buyerId || held.userId === buyerId)) earlierOrders.set(held.id, held);
     }
-
-    const organization = course.Program?.Organization ?? null;
-    const orgVatRate = organization?.defaultVatRate != null ? Number(organization.defaultVatRate) : null;
-    const items = lineItems(ticket, order, orgVatRate);
-    const total = items.reduce((sum, item) => sum + item.price, 0);
 
     const frontendUrl = config.env('FRONTEND_URL')?.replace(/\/+$/, '');
     if (!frontendUrl) return refuse('FRONTEND_URL_NOT_CONFIGURED', 'Frontend URL not configured');
@@ -789,6 +828,8 @@ export default async function buyTicket(req, logger, { client: providedClient, s
       courseId,
       expiresAt: expiresAt.toISOString(),
       returnUrl: allowedReturnUrl(returnUrl, course.Program?.allowedReturnOrigins),
+      rightOfWithdrawal,
+      earlyStartAcceptedAt: needsEarlyStart ? startedAt.toISOString() : null,
     });
     const orderId = createdOrder.id;
     const release = () => client.request(SET_TICKET_ORDER_STATUS, { id: orderId, status: 'FAILED' });

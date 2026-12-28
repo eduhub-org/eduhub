@@ -25,6 +25,8 @@ Frontend internals:
 dependencies): edu-hub/StuJo import `@opencampus/ticket-rules`,
 `functions/callNodeFunction` imports `./ticketRules/index.js` (a symlink).
 Tests: `node --test frontend-nx/libs/ticket-rules/*.test.js`.
+`frontend-nx/libs/legal-texts/` holds the AGB the same way (`./legalTexts`):
+the terms page renders them, mails insert them through `[System:Terms]`.
 
 The two apps share a single yarn workspace. `apps/stujo` imports edu-hub code
 through the `@eduhub/*` alias (`tsconfig.base.json`) with

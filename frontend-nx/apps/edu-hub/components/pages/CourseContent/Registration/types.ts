@@ -127,26 +127,12 @@ export const placesOpenForRegistration = (course: {
   return Math.max(0, course.maxParticipants - taken);
 };
 
-export interface SelectedAddon {
-  id: number;
-  description: string;
-  validatedPrice: number;
-  currency: string;
-  questionId: string;
-  choiceId: string;
-}
-
 export interface RegistrationFormData {
   motivationLetter?: string;
-  paymentMethod?: string;
-  acceptTerms?: boolean;
-  enrollmentId?: number;  // Enrollment ID for payment flows (enrollment created with addons before payment)
-  selectedAddons?: SelectedAddon[];  // Deprecated: kept for backward compatibility, not used for payment flows
 }
 
 export interface RegistrationResult {
   success: boolean;
   enrollmentId?: number;
-  paymentUrl?: string;
   error?: string;
 } 

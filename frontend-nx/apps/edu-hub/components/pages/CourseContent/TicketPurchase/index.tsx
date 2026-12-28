@@ -1,12 +1,12 @@
 import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
-import { buyerOnlyOrder, tidy, withoutCheckouts, type Order } from '@opencampus/ticket-rules';
+import { asksForEarlyStart, buyerOnlyOrder, rightOfWithdrawalOf, tidy, withoutCheckouts, type Order } from '@opencampus/ticket-rules';
 
 import { useRoleQuery } from '../../../../hooks/authedQuery';
 import { useRoleMutation } from '../../../../hooks/authedMutation';
 import { useIsLoggedIn } from '../../../../hooks/authentication';
-import { canOrderForOthers, isApplicationWithPayment, sellsTickets, toRulesTicket } from '../../../../helpers/ticket';
+import { canOrderForOthers, isApplicationWithPayment, isEventProgram, sellsTickets, toRulesTicket } from '../../../../helpers/ticket';
 import { BUY_TICKET, OWN_TICKET_CHECKOUTS, TICKET_PURCHASE } from '../../../../queries/ticket';
 import { TicketPurchase as TicketPurchaseQuery, TicketPurchaseVariables } from '../../../../queries/__generated__/TicketPurchase';
 import { OwnTicketCheckouts, OwnTicketCheckoutsVariables } from '../../../../queries/__generated__/OwnTicketCheckouts';
@@ -46,6 +46,7 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
   const [chosenOrder, setOrder] = useState<Order>(() => buyerOnlyOrder(null));
   const [errorPersonIndex, setErrorPersonIndex] = useState<number | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [earlyStartAccepted, setEarlyStartAccepted] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [redirecting, setRedirecting] = useState(false);
 
@@ -78,6 +79,7 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
         toRulesTicket(
           ticketRow && {
             maxPerOrder: ticketRow.maxPerOrder,
+            rightOfWithdrawal: ticketRow.rightOfWithdrawal,
             TicketOptions: ticketRow.TicketOptions.map((o) => ({ ...o, freeConfirmed: false })),
             TicketQuestions: ticketRow.TicketQuestions,
           }
@@ -87,6 +89,16 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
           .flatMap((o) => (Array.isArray(o.heldOptionIds) ? o.heldOptionIds : []))
       ),
     [ticketRow, ownData]
+  );
+
+  const asksEarlyStart = useMemo(
+    () =>
+      asksForEarlyStart({
+        selection,
+        sessions: [...(course?.Sessions ?? []), ...(course?.Program?.Sessions ?? [])],
+        now: new Date(),
+      }),
+    [selection, course]
   );
 
   // The choice made before logging in.
@@ -123,6 +135,7 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
         variables: {
           courseId,
           acceptTerms: termsAccepted,
+          acceptEarlyStart: earlyStartAccepted,
           returnUrl,
           locale,
           // Only what still fits each tier: a saved choice may hold add-ons gone since.
@@ -173,6 +186,10 @@ export const TicketPurchase: FC<TicketPurchaseProps> = ({ courseId, returnUrl = 
       account={isLoggedIn ? 'loggedIn' : 'loggedOut'}
       termsAccepted={termsAccepted}
       onTermsChange={setTermsAccepted}
+      rightOfWithdrawal={rightOfWithdrawalOf(ticket, { isEvent: isEventProgram(course?.Program?.type) })}
+      asksEarlyStart={asksEarlyStart}
+      earlyStartAccepted={earlyStartAccepted}
+      onEarlyStartChange={setEarlyStartAccepted}
       onContinue={onContinue}
       busy={buying || redirecting}
       errorKey={errorKey}

@@ -85,7 +85,7 @@ describe('TicketPurchase on a course with application and payment (#2361)', () =
     });
     render(<TicketPurchase courseId={42} />);
 
-    fireEvent.click(screen.getByRole('checkbox'));
+    screen.getAllByRole('checkbox').forEach((box) => fireEvent.click(box));
     fireEvent.click(screen.getByRole('button', { name: 'apply_and_pay' }));
 
     await waitFor(() => expect(mockBuy).toHaveBeenCalled());
@@ -97,7 +97,7 @@ describe('TicketPurchase on a course with application and payment (#2361)', () =
     const order = { buyerAttends: true, people: [person('')] };
     saveTicketChoice(42, { tierId: '1', addonIds: [], order });
     render(<TicketPurchase courseId={42} />);
-    fireEvent.click(screen.getByRole('checkbox'));
+    screen.getAllByRole('checkbox').forEach((box) => fireEvent.click(box));
     fireEvent.click(screen.getByRole('button', { name: 'apply_and_pay' }));
     await waitFor(() => expect(mockBuy).toHaveBeenCalled());
     expect(mockBuy.mock.calls[0][0].variables.locale).toBe('en');

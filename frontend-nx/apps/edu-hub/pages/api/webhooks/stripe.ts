@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { GraphQLClient, gql } from 'graphql-request';
+import { GraphQLClient } from 'graphql-request';
 import Stripe from 'stripe';
 import getRawBody from 'raw-body';
 
@@ -12,7 +12,6 @@ import {
   handleJobPostingInvoiceFinalized,
   handleJobPostingInvoiceStatusEvent,
 } from '../../../lib/stripeJobPosting';
-import { generateInvoiceNumber, resolveStripeInvoice } from '../../../lib/stripeInvoice';
 import {
   handleTicketOrderAsyncPaymentFailed,
   handleTicketOrderAsyncPaymentSucceeded,
@@ -29,144 +28,6 @@ export const config = {
     bodyParser: false,
   },
 };
-
-const GET_ENROLLMENT_FOR_INVOICE = gql`
-  query GetEnrollmentForInvoice($enrollmentId: Int!) {
-    CourseEnrollment_by_pk(id: $enrollmentId) {
-      id
-      userId
-      Course {
-        Program {
-          organizationId
-          Organization {
-            invoiceNumberPrefix
-          }
-        }
-      }
-    }
-  }
-`;
-
-type GetEnrollmentForInvoiceResponse = {
-  CourseEnrollment_by_pk: {
-    id: number;
-    userId: string;
-    Course: {
-      Program: {
-        organizationId: number | null;
-        Organization: { invoiceNumberPrefix: string | null } | null;
-      } | null;
-    } | null;
-  } | null;
-};
-
-type GetInvoiceByStripeSessionIdResponse = {
-  Invoice: Array<{ id: number }>;
-};
-
-const GET_INVOICE_BY_STRIPE_SESSION_ID = gql`
-  query GetInvoiceByStripeSessionId($stripeCheckoutSessionId: String!) {
-    Invoice(where: { stripeCheckoutSessionId: { _eq: $stripeCheckoutSessionId } }, limit: 1) {
-      id
-    }
-  }
-`;
-
-const UPDATE_ENROLLMENT_STATUS_CONFIRMED = gql`
-  mutation UpdateEnrollmentStatusConfirmed($enrollmentId: Int!) {
-    update_CourseEnrollment_by_pk(
-      pk_columns: { id: $enrollmentId }
-      _set: { status: CONFIRMED }
-    ) {
-      id
-      status
-    }
-  }
-`;
-
-const INSERT_INVOICE = gql`
-  mutation InsertInvoice(
-    $organizationId: Int!
-    $userId: uuid!
-    $courseEnrollmentId: Int!
-    $invoiceNumber: String!
-    $status: InvoiceStatus_enum!
-    $netTotal: Int!
-    $vatTotal: Int!
-    $grossTotal: Int!
-    $currency: String!
-    $stripeCheckoutSessionId: String
-    $stripePaymentIntentId: String
-    $stripeInvoiceId: String
-    $stripeInvoiceNumber: String
-    $stripeHostedInvoiceUrl: String
-    $stripeInvoicePdfUrl: String
-  ) {
-    insert_Invoice_one(
-      object: {
-        organizationId: $organizationId
-        userId: $userId
-        courseEnrollmentId: $courseEnrollmentId
-        invoiceNumber: $invoiceNumber
-        status: $status
-        netTotal: $netTotal
-        vatTotal: $vatTotal
-        grossTotal: $grossTotal
-        currency: $currency
-        stripeCheckoutSessionId: $stripeCheckoutSessionId
-        stripePaymentIntentId: $stripePaymentIntentId
-        stripeInvoiceId: $stripeInvoiceId
-        stripeInvoiceNumber: $stripeInvoiceNumber
-        stripeHostedInvoiceUrl: $stripeHostedInvoiceUrl
-        stripeInvoicePdfUrl: $stripeInvoicePdfUrl
-      }
-    ) {
-      id
-    }
-  }
-`;
-
-const UPDATE_INVOICE_STATUS_BY_SESSION = gql`
-  mutation UpdateInvoiceStatusBySession($sessionId: String!, $status: InvoiceStatus_enum!) {
-    update_Invoice(
-      where: { stripeCheckoutSessionId: { _eq: $sessionId } }
-      _set: { status: $status }
-    ) {
-      affected_rows
-    }
-  }
-`;
-
-const UPDATE_ENROLLMENT_STATUS_ABORTED = gql`
-  mutation UpdateEnrollmentStatusAborted($enrollmentId: Int!) {
-    update_CourseEnrollment_by_pk(
-      pk_columns: { id: $enrollmentId }
-      _set: { status: ABORTED }
-    ) {
-      id
-      status
-    }
-  }
-`;
-
-/**
- * Parses and validates an enrollment ID from a string.
- * Returns null if the enrollment ID is invalid.
- */
-function parseAndValidateEnrollmentId(enrollmentId: string): number | null {
-  const parsed = Number.parseInt(enrollmentId, 10);
-
-  if (
-    Number.isNaN(parsed) ||
-    !Number.isFinite(parsed) ||
-    !Number.isInteger(parsed) ||
-    parsed <= 0
-  ) {
-    return null;
-  }
-
-  return parsed;
-}
 
 /**
  * Re-reads a Checkout Session from the API before its amounts are recorded.
@@ -277,76 +138,6 @@ const handleStripeWebhook = async (
     }
   );
 
-  const createInvoiceForEnrollment = async (
-    enrollmentId: number,
-    session: {
-      amountTotal: number;
-      amountTax: number | null;
-      currency: string;
-      stripeCheckoutSessionId: string | null;
-      stripePaymentIntentId: string | null;
-      stripeInvoice?: string | Stripe.Invoice | null;
-    },
-    status: 'PAID' | 'ISSUED' | 'CANCELLED'
-  ) => {
-    const { CourseEnrollment_by_pk } =
-      await client.request<GetEnrollmentForInvoiceResponse>(
-        GET_ENROLLMENT_FOR_INVOICE,
-        { enrollmentId }
-      );
-
-    if (!CourseEnrollment_by_pk?.Course?.Program) {
-      throw new Error(
-        `Enrollment ${enrollmentId} not found or missing Course/Program`
-      );
-    }
-
-    const program = CourseEnrollment_by_pk.Course.Program;
-    const organizationId = program.organizationId;
-    const userId = CourseEnrollment_by_pk.userId;
-
-    if (organizationId == null) {
-      throw new Error(
-        `Enrollment ${enrollmentId} has no organization (Program.organizationId is null)`
-      );
-    }
-
-    const invoiceNumberPrefix =
-      program.Organization?.invoiceNumberPrefix ?? 'EDU';
-
-    // Course prices are gross (inclusive tax rate): amount_total is the
-    // gross total, total_details.amount_tax the contained VAT portion.
-    const grossTotal = session.amountTotal;
-    const vatTotal = session.amountTax ?? 0;
-    const netTotal = grossTotal - vatTotal;
-
-    const invoiceNumber = generateInvoiceNumber(
-      invoiceNumberPrefix,
-      session.stripeCheckoutSessionId,
-      session.stripePaymentIntentId
-    );
-
-    const stripeInvoice = await resolveStripeInvoice(stripe, session.stripeInvoice);
-
-    await client.request(INSERT_INVOICE, {
-      organizationId,
-      userId,
-      courseEnrollmentId: enrollmentId,
-      invoiceNumber,
-      status,
-      netTotal,
-      vatTotal,
-      grossTotal,
-      currency: (session.currency || 'eur').toUpperCase(),
-      stripeCheckoutSessionId: session.stripeCheckoutSessionId,
-      stripePaymentIntentId: session.stripePaymentIntentId,
-      stripeInvoiceId: stripeInvoice.id,
-      stripeInvoiceNumber: stripeInvoice.number,
-      stripeHostedInvoiceUrl: stripeInvoice.hostedUrl,
-      stripeInvoicePdfUrl: stripeInvoice.pdfUrl,
-    });
-  };
-
   /**
    * A direct debit has been collected: Stripe raises the Checkout invoice now
    * rather than at checkout, so link it to our row and, for a job posting,
@@ -377,15 +168,13 @@ const handleStripeWebhook = async (
   try {
     switch (event.type) {
       case 'checkout.session.completed': {
-        // Both branches below record monetary amounts, so read them from a
+        // The handlers below record monetary amounts, so read them from a
         // fresh response rather than the endpoint-versioned payload.
         const session = await refreshSession(
           stripe,
           event.data.object as Stripe.Checkout.Session
         );
-        const amountTotal = requireAmountTotal(session);
-        const { enrollmentId, courseId } = session.metadata || {};
-
+        requireAmountTotal(session);
         // StuJo job posting checkout (metadata set by publishJobPosting)
         const jobPostingId = parseJobPostingId(session.metadata?.jobPostingId);
         if (jobPostingId !== null) {
@@ -400,60 +189,8 @@ const handleStripeWebhook = async (
           return res.status(200).json({ received: true });
         }
 
-        if (!enrollmentId) {
-          console.error('Missing enrollmentId in session metadata');
-          return res.status(400).json({ error: 'Missing enrollmentId' });
-        }
-
-        const parsedEnrollmentId = parseAndValidateEnrollmentId(enrollmentId);
-        if (parsedEnrollmentId === null) {
-          console.error('Invalid enrollmentId in session metadata', {
-            enrollmentId,
-          });
-          return res.status(400).json({ error: 'Invalid enrollmentId' });
-        }
-
-        try {
-          await client.request(UPDATE_ENROLLMENT_STATUS_CONFIRMED, {
-            enrollmentId: parsedEnrollmentId,
-          });
-
-          const { Invoice: existingInvoices } =
-            await client.request<GetInvoiceByStripeSessionIdResponse>(
-              GET_INVOICE_BY_STRIPE_SESSION_ID,
-              { stripeCheckoutSessionId: session.id }
-            );
-          if (existingInvoices?.length === 0) {
-            await createInvoiceForEnrollment(
-              parsedEnrollmentId,
-              {
-                amountTotal,
-                amountTax: session.total_details?.amount_tax ?? null,
-                currency: session.currency ?? 'eur',
-                stripeCheckoutSessionId: session.id,
-                stripePaymentIntentId:
-                  typeof session.payment_intent === 'string'
-                    ? session.payment_intent
-                    : session.payment_intent?.id ?? null,
-                stripeInvoice: session.invoice as string | Stripe.Invoice | null,
-              },
-              // SEPA settles later: ISSUED until
-              // async_payment_succeeded flips the invoice to PAID.
-              session.payment_status === 'paid' ? 'PAID' : 'ISSUED'
-            );
-          }
-        } catch (err) {
-          console.error('Error updating enrollment or creating invoice:', err);
-          throw err;
-        }
-
-        console.log('Enrollment and invoice updated successfully', {
-          enrollmentId,
-          courseId,
-          sessionId: session.id,
-        });
-
-        return res.status(200).json({ received: true });
+        console.error('Checkout Session of neither a job posting nor a Ticket Order', { sessionId: session.id });
+        return res.status(400).json({ error: 'Unknown checkout' });
       }
 
       case 'checkout.session.async_payment_succeeded': {
@@ -470,14 +207,6 @@ const handleStripeWebhook = async (
           await recordCollectedInvoice(session);
           return res.status(200).json({ received: true });
         }
-        // Course enrollment: delayed payment settled, invoice ISSUED -> PAID
-        if (session.metadata?.enrollmentId) {
-          await client.request(UPDATE_INVOICE_STATUS_BY_SESSION, {
-            sessionId: session.id,
-            status: 'PAID',
-          });
-          await recordCollectedInvoice(session);
-        }
         return res.status(200).json({ received: true });
       }
 
@@ -493,25 +222,11 @@ const handleStripeWebhook = async (
           await handleTicketOrderAsyncPaymentFailed(client, session, failedOrderId);
           return res.status(200).json({ received: true });
         }
-        // Course enrollment: delayed payment failed after the enrollment
-        // was optimistically confirmed — revert to ABORTED and cancel the
-        // invoice reference.
-        if (session.metadata?.enrollmentId) {
-          const parsedId = parseAndValidateEnrollmentId(session.metadata.enrollmentId);
-          if (parsedId !== null) {
-            await client.request(UPDATE_ENROLLMENT_STATUS_ABORTED, { enrollmentId: parsedId });
-            await client.request(UPDATE_INVOICE_STATUS_BY_SESSION, {
-              sessionId: session.id,
-              status: 'CANCELLED',
-            });
-          }
-        }
         return res.status(200).json({ received: true });
       }
 
       case 'checkout.session.expired': {
         const session = event.data.object as Stripe.Checkout.Session;
-        const { enrollmentId } = session.metadata || {};
 
         // StuJo job posting: abandoned checkout goes back to DRAFT
         const expiredJobPostingId = parseJobPostingId(session.metadata?.jobPostingId);
@@ -525,23 +240,6 @@ const handleStripeWebhook = async (
         if (expiredOrderId !== null) {
           await handleTicketOrderExpired(client, expiredOrderId);
           return res.status(200).json({ received: true });
-        }
-
-        if (enrollmentId) {
-          const parsedEnrollmentId = parseAndValidateEnrollmentId(enrollmentId);
-          if (parsedEnrollmentId !== null) {
-            await createInvoiceForEnrollment(
-              parsedEnrollmentId,
-              {
-                amountTotal: session.amount_total ?? 0,
-                amountTax: session.total_details?.amount_tax ?? null,
-                currency: session.currency ?? 'eur',
-                stripeCheckoutSessionId: session.id,
-                stripePaymentIntentId: null,
-              },
-              'CANCELLED'
-            );
-          }
         }
 
         return res.status(200).json({ received: true });
@@ -583,30 +281,6 @@ const handleStripeWebhook = async (
       case 'refund.updated':
       case 'refund.failed': {
         await handleRefundUpdated(client, event.data.object as Stripe.Refund);
-        return res.status(200).json({ received: true });
-      }
-
-      case 'payment_intent.payment_failed': {
-        const paymentIntent = event.data.object as Stripe.PaymentIntent;
-        const { enrollmentId } = paymentIntent.metadata || {};
-
-        if (enrollmentId) {
-          const parsedEnrollmentId = parseAndValidateEnrollmentId(enrollmentId);
-          if (parsedEnrollmentId !== null) {
-            await createInvoiceForEnrollment(
-              parsedEnrollmentId,
-              {
-                amountTotal: paymentIntent.amount ?? 0,
-                amountTax: null,
-                currency: paymentIntent.currency ?? 'eur',
-                stripeCheckoutSessionId: null,
-                stripePaymentIntentId: paymentIntent.id,
-              },
-              'CANCELLED'
-            );
-          }
-        }
-
         return res.status(200).json({ received: true });
       }
 

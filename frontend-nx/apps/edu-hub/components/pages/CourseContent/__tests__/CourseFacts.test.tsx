@@ -39,8 +39,6 @@ const course = (overrides: Record<string, unknown> = {}) =>
     ects: null,
     achievementCertificatePossible: false,
     registrationType: null,
-    basePrice: null,
-    CourseAddonMappings: [],
     applicationEnd: OPEN,
     activeParticipantCount: 16,
     publicParticipantCount: 16,
@@ -149,7 +147,7 @@ describe('CourseFacts participant numbers', () => {
 });
 
 describe('CourseFacts price from Ticket Tiers', () => {
-  const paid = { registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', basePrice: 9900 };
+  const paid = { registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT' };
   const withTiers = (...tiers: [string, number][]) =>
     course({
       ...paid,
@@ -179,10 +177,10 @@ describe('CourseFacts price from Ticket Tiers', () => {
     expect(fact).not.toHaveTextContent('A');
   });
 
-  it('keeps the base price for a course without tiers', () => {
-    render(<CourseFacts course={course({ ...paid, Ticket: { id: 1, TicketOptions: [] } })} />);
+  it('states no price for an external registration', () => {
+    render(<CourseFacts course={course({ registrationType: 'EXTERNAL_REGISTRATION' })} />);
 
-    expect(priceFact()).toHaveTextContent('99,00 EUR');
+    expect(screen.queryByText('info.price')).not.toBeInTheDocument();
   });
 
   it('states the tier prices of an application with payment', () => {
@@ -191,8 +189,11 @@ describe('CourseFacts price from Ticket Tiers', () => {
     expect(priceFact()).toHaveTextContent('Regular: 25,00 EUR');
   });
 
-  it('states no price for an application with payment without tiers, least of all "free"', () => {
-    render(<CourseFacts course={course({ registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT', Ticket: null })} />);
+  it.each([
+    'APPROVAL_WITH_INPUT_AND_PAYMENT',
+    'DIRECT_CONFIRMATION_AND_PAYMENT',
+  ])('states no price for a course with payment without tiers, least of all "free" (%s)', (registrationType) => {
+    render(<CourseFacts course={course({ registrationType, Ticket: null })} />);
 
     expect(screen.queryByText('info.price')).not.toBeInTheDocument();
   });

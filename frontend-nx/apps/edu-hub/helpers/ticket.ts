@@ -1,4 +1,5 @@
 import { CourseRegistrationType_enum } from '../__generated__/globalTypes';
+import { ProgramType } from '../types/enums';
 import { publishProblems, ticketFromRow, type Problem, type Ticket } from '@opencampus/ticket-rules';
 
 /**
@@ -42,6 +43,8 @@ export interface TicketQuestionRow {
 
 export interface TicketRow {
   maxPerOrder: number;
+  /** Whether consumers can withdraw from the contract (#2358); null = not chosen. */
+  rightOfWithdrawal?: boolean | null;
   TicketOptions: TicketOptionRow[];
   /** Documents that do not select them read a Ticket without questions. */
   TicketQuestions?: TicketQuestionRow[];
@@ -61,6 +64,16 @@ export const isApplicationWithPayment = (registrationType: string | null | undef
  */
 export const sellsTickets = (registrationType: string | null | undefined): boolean =>
   !!registrationType?.startsWith('DIRECT') || isApplicationWithPayment(registrationType);
+
+/**
+ * Whether a course needs a Ticket: with payment there is no other price and no other way in. Free
+ * direct registration works without one.
+ */
+export const requiresTicket = (registrationType: string | null | undefined): boolean =>
+  !!registrationType?.endsWith('_AND_PAYMENT');
+
+/** Events choose themselves whether their Tickets can be withdrawn from (`rightOfWithdrawalOf`). */
+export const isEventProgram = (programType: string | null | undefined): boolean => programType === ProgramType.EVENTS;
 
 /**
  * Whether people join this course by buying its Ticket: it sells Tickets and has a tier to choose.
@@ -93,19 +106,19 @@ export const toRulesTicket = (ticket: TicketRow | null | undefined): Ticket => t
 /**
  * The courses whose Ticket still has problems, so they may not be published. Only courses that
  * sell Tickets are checked; one left over from an earlier registration type does not matter.
- * Direct registration without a Ticket is not checked either: it registers as before. An
- * application with payment has no other way in, so there a missing Ticket is a problem.
+ * Free direct registration without a Ticket is not checked either: it registers as before. With
+ * payment a missing Ticket is a problem (`requiresTicket`).
  */
 export const coursesWithTicketProblems = (
-  courses: ReadonlyArray<{ id: number; registrationType: string | null }>,
+  courses: ReadonlyArray<{ id: number; registrationType: string | null; Program: { type: string | null } | null }>,
   tickets: ReadonlyArray<TicketRow & { courseId: number | null }>
 ): number[] =>
   courses
-    .filter(({ id, registrationType }) => {
+    .filter(({ id, registrationType, Program: program }) => {
       if (!sellsTickets(registrationType)) return false;
       const ticket = tickets.find(({ courseId }) => courseId === id);
-      if (!ticket && !isApplicationWithPayment(registrationType)) return false;
-      return publishProblems(toRulesTicket(ticket)).length > 0;
+      if (!ticket && !requiresTicket(registrationType)) return false;
+      return publishProblems(toRulesTicket(ticket), { isEvent: isEventProgram(program?.type) }).length > 0;
     })
     .map(({ id }) => id);
 

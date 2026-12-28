@@ -72,6 +72,7 @@ describe('ManageCourseContent', () => {
 
   it.each([
     ['APPROVAL_WITH_INPUT_AND_PAYMENT', true],
+    ['DIRECT_CONFIRMATION_AND_PAYMENT', true],
     ['EXTERNAL_REGISTRATION', false],
   ])('with a stored external link, %s has a Ticket tab: %p', (registrationType, hasTicketTab) => {
     roles.admin = true;
@@ -86,6 +87,6 @@ describe('ManageCourseContent', () => {
     useRoleQuery.mockReturnValue({ loading: false, data: { Course_by_pk: course }, error: undefined, refetch: jest.fn() } as never);
     const { container } = render(<ManageCourseContent courseId={42} expectedSegment="course" />);
     expect(/ticket/i.test(container.textContent ?? '')).toBe(hasTicketTab);
-    expect(/applications/.test(container.textContent ?? '')).toBe(hasTicketTab);
+    expect(/applications|registrations/.test(container.textContent ?? '')).toBe(hasTicketTab);
   });
 });

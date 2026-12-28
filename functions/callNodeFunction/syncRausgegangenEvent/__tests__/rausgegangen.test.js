@@ -61,7 +61,6 @@ const baseCourse = (overrides = {}) => ({
   contentDescriptionField2: null,
   coverImage: 'courses/course-12/public/cover-image/cover.jpg',
   coverImageCredits: 'Foto: opencampus',
-  basePrice: null,
   cost: null,
   published: true,
   maxParticipants: 20,
@@ -204,15 +203,14 @@ describe('mapping', () => {
   });
 
   it('formats prices and free events', () => {
-    expect(formatPrice({ basePrice: 1250 })).toBe('12.50');
-    expect(formatPrice({ basePrice: null, cost: null })).toBe('0.00');
-    expect(formatPrice({ basePrice: null, cost: 'Spende erbeten' })).toBeNull();
+    expect(formatPrice({ cost: null })).toBe('0.00');
+    expect(formatPrice({ cost: 'Spende erbeten' })).toBeNull();
     // Its Ticket has the prices, so it must not be listed as free.
-    expect(formatPrice({ registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT', basePrice: null, cost: null })).toBeNull();
+    expect(formatPrice({ registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT', cost: null })).toBeNull();
   });
 
   it('takes the price of direct registration from its Ticket, only when there is a single one', () => {
-    const direct = { registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', basePrice: 9900, cost: null };
+    const direct = { registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', cost: null };
     const withTiers = (...prices) => ({ ...direct, Ticket: { TicketOptions: prices.map((price) => ({ price })) } });
     expect(formatPrice(withTiers(1900))).toBe('19.00');
     expect(formatPrice(withTiers(1900, 1900))).toBe('19.00');
@@ -222,15 +220,15 @@ describe('mapping', () => {
     expect(formatPrice(withTiers(4900, 0))).toBeNull();
   });
 
-  it('keeps the base price for direct registration without a Ticket', () => {
-    const direct = { registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', basePrice: 2500, cost: null };
-    expect(formatPrice({ ...direct, Ticket: null })).toBe('25.00');
-    expect(formatPrice({ ...direct, Ticket: { TicketOptions: [] } })).toBe('25.00');
+  it('knows no price for direct registration with payment while it has no Ticket', () => {
+    const direct = { registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', cost: null };
+    expect(formatPrice({ ...direct, Ticket: null })).toBeNull();
+    expect(formatPrice({ ...direct, Ticket: { TicketOptions: [] } })).toBeNull();
   });
 
   it('ignores a Ticket left over from another registration type', () => {
-    const course = { registrationType: 'EXTERNAL_REGISTRATION', basePrice: 2500, Ticket: { TicketOptions: [{ price: 1900 }] } };
-    expect(formatPrice(course)).toBe('25.00');
+    const course = { registrationType: 'EXTERNAL_REGISTRATION', cost: '25 €', Ticket: { TicketOptions: [{ price: 1900 }] } };
+    expect(formatPrice(course)).toBeNull();
   });
 
   it('caps and normalizes tags', () => {

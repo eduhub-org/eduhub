@@ -19,8 +19,6 @@ export const COURSE_SEO = gql`
       published
       registrationType
       applicationEnd
-      basePrice
-      currency
       maxParticipants
       requiredEcts
       contentDescriptionField1

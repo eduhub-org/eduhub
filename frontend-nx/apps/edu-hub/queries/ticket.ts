@@ -40,6 +40,7 @@ export const COURSE_TICKET = gql`
     Ticket(where: { courseId: { _eq: $courseId } }) {
       id
       maxPerOrder
+      rightOfWithdrawal
       TicketOptions(order_by: [{ sortOrder: asc }, { id: asc }]) {
         ...TicketOptionFragment
       }
@@ -59,6 +60,7 @@ export const PROGRAM_TICKET_TEMPLATE = gql`
     Ticket(where: { programId: { _eq: $programId } }) {
       id
       maxPerOrder
+      rightOfWithdrawal
       TicketOptions(order_by: [{ sortOrder: asc }, { id: asc }]) {
         ...TicketOptionFragment
       }
@@ -92,6 +94,7 @@ export const COURSES_TICKETS = gql`
       id
       courseId
       maxPerOrder
+      rightOfWithdrawal
       TicketOptions {
         ...TicketOptionFragment
       }
@@ -197,10 +200,25 @@ export const TICKET_PURCHASE = gql`
       maxParticipants
       activeParticipantCount
       waitlistCount
+      Program {
+        id
+        type
+        Sessions {
+          id
+          startDateTime
+          endDateTime
+        }
+      }
+      Sessions {
+        id
+        startDateTime
+        endDateTime
+      }
     }
     Ticket(where: { courseId: { _eq: $courseId } }) {
       id
       maxPerOrder
+      rightOfWithdrawal
       TicketOptions(where: { hidden: { _eq: false } }, order_by: [{ sortOrder: asc }, { id: asc }]) {
         id
         kind
@@ -242,6 +260,7 @@ export const BUY_TICKET = gql`
     $tierId: Int
     $addonIds: [Int!]
     $acceptTerms: Boolean!
+    $acceptEarlyStart: Boolean
     $returnUrl: String
     $answers: jsonb
     $order: jsonb
@@ -252,6 +271,7 @@ export const BUY_TICKET = gql`
       tierId: $tierId
       addonIds: $addonIds
       acceptTerms: $acceptTerms
+      acceptEarlyStart: $acceptEarlyStart
       returnUrl: $returnUrl
       answers: $answers
       order: $order
@@ -272,6 +292,67 @@ export const UPDATE_TICKET_MAX_PER_ORDER = gql`
     update_Ticket_by_pk(pk_columns: { id: $id }, _set: { maxPerOrder: $maxPerOrder }) {
       id
       maxPerOrder
+    }
+  }
+`;
+
+// Whether consumers can withdraw from buying this Ticket (#2358). A paid event cannot be published
+// before it is chosen; the choice applies to Orders from then on.
+export const UPDATE_TICKET_RIGHT_OF_WITHDRAWAL = gql`
+  mutation UpdateTicketRightOfWithdrawal($id: Int!, $rightOfWithdrawal: Boolean!) {
+    update_Ticket_by_pk(pk_columns: { id: $id }, _set: { rightOfWithdrawal: $rightOfWithdrawal }) {
+      id
+      rightOfWithdrawal
+    }
+  }
+`;
+
+// The buyer's Orders with a right of withdrawal, also those they withdrew from (#2358). `isRevocable`
+// tells which can still be. The filter matters for admins, who read everybody's Orders.
+export const OWN_WITHDRAWAL_ORDERS = gql`
+  query OwnWithdrawalOrders($userId: uuid!) {
+    Order(
+      where: { userId: { _eq: $userId }, rightOfWithdrawal: { _eq: true }, contractFormedAt: { _is_null: false } }
+      order_by: { created_at: desc }
+    ) {
+      id
+      courseId
+      status
+      created_at
+      rightOfWithdrawal
+      contractFormedAt
+      earlyStartAcceptedAt
+      revokedAt
+      Course {
+        id
+        title
+        Sessions {
+          id
+          startDateTime
+          endDateTime
+        }
+        Program {
+          id
+          Sessions {
+            id
+            startDateTime
+            endDateTime
+          }
+        }
+      }
+    }
+  }
+`;
+
+// The buyer withdraws from the contract of an Order (Widerruf, § 356a BGB). Answers with when it
+// arrived; the receipt, the cancellation and the refund follow on the server.
+export const REVOKE_ORDER = gql`
+  mutation RevokeOrder($orderId: Int!) {
+    revokeOrder(orderId: $orderId) {
+      success
+      revokedAt
+      error
+      messageKey
     }
   }
 `;

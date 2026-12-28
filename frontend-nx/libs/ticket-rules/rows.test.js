@@ -21,7 +21,7 @@ const row = (id, fields = {}) => ({
 
 describe('ticketFromRow', () => {
   it('gives an empty Ticket for a course without one', () => {
-    assert.deepEqual(ticketFromRow(null), { tiers: [], addons: [], questions: [], maxPerOrder: 10 });
+    assert.deepEqual(ticketFromRow(null), { tiers: [], addons: [], questions: [], maxPerOrder: 10, rightOfWithdrawal: null });
   });
 
   it('splits tiers from add-ons, in sort order, with string ids', () => {

@@ -28,8 +28,7 @@ import { ApplicationsTab } from './ApplicationsTab';
 import { CourseParticipationsTab } from './CourseParticipationsTab';
 import { DegreeParticipationsTab } from './DegreeParticipationsTab';
 import { TicketTab } from './TicketTab';
-import { CourseRegistrationType_enum } from '../../../__generated__/globalTypes';
-import { canOrderForOthers, sellsTickets } from '../../../helpers/ticket';
+import { canOrderForOthers, requiresTicket, sellsTickets } from '../../../helpers/ticket';
 import { ParticipantPreviewButton } from './ParticipantPreviewButton';
 import { PublicEventNotice } from './PublicEventNotice';
 import { RausgegangenEventSection } from './RausgegangenEventSection';
@@ -66,6 +65,8 @@ const PARTICIPATIONS_TAB_INDEX = 3;
 // The course's Ticket (tiers and prices, ADR 0015). Tab indices are ids, not positions: it is shown
 // between the sessions and the registrations.
 const TICKET_TAB_INDEX = 5;
+// Hashes that links use to open a certain tab.
+const TAB_OF_HASH: Record<string, number> = { '#projects': PARTICIPATIONS_TAB_INDEX, '#ticket': TICKET_TAB_INDEX };
 
 const determineTabClasses = (tabIndex: number, selectedTabIndex: number) =>
   tabIndex === selectedTabIndex
@@ -209,18 +210,17 @@ const CourseManagement: FC<CourseManagementProps> = ({
   const [rememberedTabIndex, setRememberedTabIndex] = useState<number | null>(null);
 
   // Read on mount, while the course is still loading, so the page opens on the right tab directly.
-  // Project emails to instructors and mentors link to `#projects`, which lives on the participations tab.
+  // Project emails to instructors and mentors link to `#projects`, which lives on the participations
+  // tab, and Manage Courses links to `#ticket`.
   useEffect(() => {
-    setChosenTabIndex(window.location.hash === '#projects' ? PARTICIPATIONS_TAB_INDEX : null);
+    setChosenTabIndex(TAB_OF_HASH[window.location.hash] ?? null);
     setRememberedTabIndex(readLastOpenedTab(courseId));
   }, [courseId]);
 
   const isDegreeCourse = course?.Program.type === ProgramType.DEGREES;
-  // A link kept from an earlier external registration hides the tabs, except on an application with
+  // A link kept from an earlier external registration hides the tabs, except on a course with
   // payment: it can only be published with a Ticket, so its Ticket tab has to stay reachable.
-  const isExternal =
-    !!course?.externalRegistrationLink &&
-    course.registrationType !== CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT;
+  const isExternal = !!course?.externalRegistrationLink && !requiresTicket(course.registrationType);
   const hasTicket = !isDegreeCourse && !isExternal && sellsTickets(course?.registrationType);
   const visibleTabIndices = useMemo(() => {
     if (course == null) return [0];

@@ -48,9 +48,8 @@ export function getPaymentStatusForOrganizers(enrollment: {
  * Whether money has actually been taken for this enrollment.
  *
  * Deliberately looks at every invoice rather than the latest one:
- * `createStripeCheckout` opens a fresh checkout session each time it is called
- * and the webhook inserts one invoice per session, with nothing making
- * `courseEnrollmentId` unique. A retry after a successful payment therefore
+ * buying again opens a fresh checkout session and the webhook inserts one
+ * invoice per session, with nothing making `courseEnrollmentId` unique. A retry after a successful payment therefore
  * leaves a newer non-PAID invoice in front of the PAID one, and a
  * latest-invoice-only reading would call a paid enrollment unpaid.
  *

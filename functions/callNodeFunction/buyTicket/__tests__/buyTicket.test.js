@@ -184,7 +184,7 @@ function createStripe({ prices = {}, failCreate = false, earlierSessionStatus = 
 
 const request = (input = {}) => ({
   body: {
-    input: { courseId: COURSE_ID, tierId: 1, acceptTerms: true, ...input },
+    input: { courseId: COURSE_ID, tierId: 1, acceptTerms: true, acceptEarlyStart: true, ...input },
     session_variables: { 'x-hasura-user-id': BUYER_ID, 'x-hasura-role': 'user' },
   },
 });
@@ -1323,5 +1323,54 @@ describe('buyTicket: throttling the people put into Orders', () => {
     await buy({}, { client });
 
     expect(operations(client)).not.toContain('CountRecentTicketOrderActivity');
+  });
+});
+
+describe('buyTicket: the right of withdrawal (#2358)', () => {
+  const event = (rightOfWithdrawal, options = [tier(1)]) =>
+    course({
+      Program: { ...course().Program, type: 'EVENTS' },
+      Ticket: { id: 5, maxPerOrder: 10, rightOfWithdrawal, TicketOptions: options },
+    });
+  const storedOrder = async (courseRow, input) => {
+    const client = createClient({ courseRow });
+    const result = await buy(input, { client });
+    return { result, order: variablesOf(client, 'InsertTicketOrder')[0] };
+  };
+
+  it('records that the right applies and when an early start was asked for', async () => {
+    const { order } = await storedOrder(course(), {});
+    expect(order).toMatchObject({ rightOfWithdrawal: true, earlyStartAcceptedAt: NOW.toISOString() });
+  });
+
+  it('refuses without the early start when the course may begin within the period', async () => {
+    const { result, order } = await storedOrder(course(), { acceptEarlyStart: undefined });
+    expect(result).toMatchObject({ success: false, messageKey: 'EARLY_START_NOT_ACCEPTED' });
+    expect(order).toBeUndefined();
+  });
+
+  it('does not need or record it when the course begins later', async () => {
+    const start = new Date(NOW.getTime() + 60 * 24 * 60 * 60 * 1000).toISOString();
+    const later = course({ Sessions: [{ startDateTime: start, endDateTime: start }] });
+    const { result, order } = await storedOrder(later, { acceptEarlyStart: undefined });
+    expect(result.success).toBe(true);
+    expect(order).toMatchObject({ rightOfWithdrawal: true, earlyStartAcceptedAt: null });
+  });
+
+  it('records an event that is exempt, without asking for anything', async () => {
+    const { result, order } = await storedOrder(event(false), { acceptEarlyStart: undefined });
+    expect(result.success).toBe(true);
+    expect(order).toMatchObject({ rightOfWithdrawal: false, earlyStartAcceptedAt: null });
+  });
+
+  it('does not sell a paid event whose organizers have not chosen', async () => {
+    const { result } = await storedOrder(event(null), {});
+    expect(result).toMatchObject({ success: false, messageKey: 'TICKET_NOT_READY' });
+  });
+
+  it('knows no right of withdrawal for a free Order', async () => {
+    const { result, order } = await storedOrder(event(null, [tier(1, { price: 0 })]), { acceptEarlyStart: undefined });
+    expect(result.success).toBe(true);
+    expect(order).toMatchObject({ rightOfWithdrawal: false, earlyStartAcceptedAt: null });
   });
 });

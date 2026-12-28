@@ -4,10 +4,12 @@ slug: organizers/ticket
 audience: [organizer, admin]
 order: 25
 language: de
-summary: Der Ticket-Reiter eines Kurses mit direkter Anmeldung oder mit Bewerbung und Zahlung, Ticketarten und Extras mit ihren Preisen, Plätze pro Option, weitere Optionen (Info, MwSt., Nur mit, Ausgeblendet), kostenfreie Ticketarten, Fragen beim Kauf, die höchste Zahl an Tickets pro Bestellung, die Ticket-Vorlage eines Programms, die Checkliste vor dem Veröffentlichen, der Verkauf und der Preis auf der Kursseite.
+summary: Der Ticket-Reiter eines Kurses mit direkter Anmeldung oder mit Bewerbung und Zahlung, Ticketarten und Extras mit ihren Preisen, Plätze pro Option, weitere Optionen (Info, MwSt., Nur mit, Ausgeblendet), kostenfreie Ticketarten, Fragen beim Kauf, das Widerrufsrecht, die höchste Zahl an Tickets pro Bestellung, die Ticket-Vorlage eines Programms, die Checkliste vor dem Veröffentlichen, der Verkauf und der Preis auf der Kursseite.
 ---
 
 Ein **Ticket** ist das, was eine Person bei der Anmeldung zu einem Kurs wählt. Es besteht aus **Ticketarten** (Ticket Tiers), zum Beispiel „Studierende“, „Regulär“ und „Förderticket“, jede mit eigenem Preis, optionalen **Extras** (Add-ons) wie einem Abschlussessen und wahlweise aus **Fragen**, die beim Kauf beantwortet werden. Wer sich anmeldet, wählt genau eine Ticketart und dazu beliebige Extras; zusammen ergeben ihre Preise den Betrag, der gezahlt wird.
+
+Verkaufst Du einen Online-Kurs, plane ihn überwiegend live, sodass Teilnehmende direkt nachfragen können, und schreib das in die Beschreibung. Bezahlte Kurse, die überwiegend aus Videos, Aufzeichnungen oder Selbststudium bestehen, können in Deutschland eine Zulassung als Fernunterricht brauchen; ohne sie ist der Vertrag ungültig. Klär das vor dem Verkauf mit Deiner Organisation.
 
 ## Der Ticket-Reiter
 
@@ -55,7 +57,20 @@ Unter **Fragen** fragst Du beim Kauf ab, was Du über jede teilnehmende Person w
 - Texte werden gespeichert, wenn Du das Feld verlässt, alles andere sofort. Mit den Pfeilen änderst Du die Reihenfolge, der Papierkorb löscht eine Frage, nachdem Du bestätigt hast. Bereits gegebene Antworten auf eine gelöschte Frage bleiben gespeichert, werden aber nicht mehr angezeigt.
 - Bei einem Kurs, der schon verkauft wird, pausiert eine neue Frage den Verkauf, bis sie ihren Text (und bei einer Auswahlfrage zwei Antworten) hat: EduHub verkauft nur ein Ticket, dessen Checkliste leer ist. Fülle sie also gleich aus.
 
+Frag nicht nach Allergien, Unverträglichkeiten oder anderen Angaben zur Gesundheit: Sie sind besonders geschützt, und wer für andere kauft, kann ihnen nicht für sie zustimmen. Gibt es Essen, frag nur nach der Auswahl, zum Beispiel mit **Eins auswählen**: „Vegan“, „Vegetarisch“, „Mit Fleisch“.
+
 Die Vorschau zeigt die Fragen unter **Über Dich** so, wie Käufer:innen sie sehen, auch Fragen, die nur bei einer bestimmten Ticketart erscheinen.
+
+## Widerrufsrecht
+
+Sobald ein Preis höher als 0 ist, legst Du unter **Widerrufsrecht** fest, ob Verbraucher:innen ihre Bestellung binnen 14 Tagen widerrufen können:
+
+- **14 Tage Widerrufsrecht**: Das ist bei Kursen und Degree-Programmen voreingestellt.
+- **Kein Widerrufsrecht: Freizeitveranstaltung mit festem Termin**: Das Gesetz erlaubt das nur für Freizeitangebote wie ein Konzert oder eine Feier. Für Kurse, Workshops und Fachkonferenzen passt es in der Regel nicht. Frag im Zweifel Deine Organisation.
+
+Bei Events ist nichts vorausgewählt: Ein bezahltes Event lässt sich erst veröffentlichen und verkaufen, wenn Du gewählt hast. Die Auswahl wird sofort gespeichert und steht auf der Kaufseite vor der Bezahlung. Eine Änderung gilt nur für neue Bestellungen; bisherige behalten, was beim Kauf galt.
+
+Widerruft jemand, storniert EduHub alle Tickets der Bestellung und erstattet den vollen Betrag, auch wenn schon Termine stattgefunden haben. Du musst nichts tun: siehe [Wenn jemand den Vertrag widerruft](registrations.md#wenn-jemand-den-vertrag-widerruft).
 
 ## Tickets pro Bestellung
 
@@ -65,7 +80,7 @@ Wer kauft, kann in derselben Bestellung weitere Personen anmelden. Unter **Weite
 
 Die Checkliste nennt alles, was noch zu klären ist, zum Beispiel **Lege mindestens eine Ticketart an.**, eine Ticketart ohne Namen, eine Frage ohne Text oder eine Auswahlfrage mit weniger als zwei Antworten. Solange sie etwas nennt, bleibt **Kurs veröffentlichen** gesperrt. Zeigt sie **Bereit zur Veröffentlichung**, können Admins und Org-Admins den Kurs direkt dort veröffentlichen. Kursleitungen sehen die Checkliste auch; für sie veröffentlichen Admins und Org-Admins den Kurs.
 
-**Ausgewählte veröffentlichen** unter **Kurse verwalten** prüft dasselbe: Ein Kurs, dessen Ticket noch offene Punkte hat, wird nicht veröffentlicht, und die Meldung nennt ihn. Kurse mit direkter Anmeldung ohne Ticket werden wie bisher veröffentlicht; ein Kurs mit Bewerbung und Zahlung braucht ein Ticket.
+**Ausgewählte veröffentlichen** unter **Kurse verwalten** prüft dasselbe: Ein Kurs, dessen Ticket noch offene Punkte hat, wird nicht veröffentlicht, und die Meldung nennt ihn. Ein Kurs mit **Zahlung** braucht immer ein Ticket. Kostenfreie Kurse mit direkter Anmeldung kannst Du auch ohne Ticket veröffentlichen.
 
 ## Verkauf
 
@@ -73,10 +88,10 @@ Sobald ein Kurs mit direkter Anmeldung veröffentlicht ist, öffnet **Jetzt regi
 
 ## Ticket-Vorlage pro Programm
 
-Admins und Org-Admins können ein Ticket einmal für ein ganzes Programm vorbereiten. Klappe unter **Programme** die Zeile eines Programms auf: Die Karte **Ticket-Vorlage** (nicht bei Degree-Programmen) hat denselben Editor wie der Ticket-Reiter, mit Ticketarten, Extras, Fragen und **Höchstens Tickets pro Bestellung**. Die Checkliste zeigt **Die Vorlage ist vollständig**, sobald nichts mehr fehlt; es gibt keinen Knopf zum Veröffentlichen und keine Zahlen zu verkauften Plätzen, denn eine Vorlage verkauft nichts.
+Admins und Org-Admins können ein Ticket einmal für ein ganzes Programm vorbereiten. Klappe unter **Programme** die Zeile eines Programms auf: Die Karte **Ticket-Vorlage** (nicht bei Degree-Programmen) hat denselben Editor wie der Ticket-Reiter, mit Ticketarten, Extras, Fragen, **Widerrufsrecht** und **Höchstens Tickets pro Bestellung**. Die Checkliste zeigt **Die Vorlage ist vollständig**, sobald nichts mehr fehlt; es gibt keinen Knopf zum Veröffentlichen und keine Zahlen zu verkauften Plätzen, denn eine Vorlage verkauft nichts.
 
 Wird ein Kurs oder Event des Programms auf direkte Anmeldung oder auf Bewerbung mit Zahlung gestellt und hat noch kein Ticket, bekommt er eine Kopie der Vorlage, einmal: auch wenn er gleich mit einer solchen Anmeldeart angelegt oder aus einem anderen Programm hierher kopiert wird. Bedingungen (**Nur mit**) zeigen auf die kopierten Optionen. Danach gehört das Ticket dem Kurs: Bearbeite es im Ticket-Reiter. Spätere Änderungen an der Vorlage ändern keine schon kopierten Tickets, und ein Kurs, der schon ein Ticket hat, behält es. Kurse, die schon vor der Vorlage eine solche Anmeldeart hatten, bekommen keine Kopie, außer ihre Anmeldeart wird geändert, zum Beispiel auf eine kostenfreie Bewerbung, und wieder zurückgestellt.
 
 ## Der Preis auf der Kursseite
 
-Sobald ein Kurs mit direkter Anmeldung oder mit Bewerbung und Zahlung Ticketarten hat, zeigt die Kursseite deren Preise statt des Grundpreises: bei bis zu drei Ticketarten jede mit ihrem Preis, sonst „ab“ dem günstigsten Preis.
+Sobald ein Kurs mit direkter Anmeldung oder mit Bewerbung und Zahlung Ticketarten hat, zeigt die Kursseite deren Preise: bei bis zu drei Ticketarten jede mit ihrem Preis, sonst „ab“ dem günstigsten Preis.

@@ -8,7 +8,11 @@ import { TicketPurchaseForm } from '../../CourseContent/TicketPurchase/TicketPur
  * The buying page as buyers will see it, live (ADR 0015). A tier and add-ons can be picked to see
  * the summary; continuing is not possible here.
  */
-export const TicketPreview: FC<{ ticket: Ticket; selection?: boolean }> = ({ ticket, selection }) => {
+export const TicketPreview: FC<{ ticket: Ticket; selection?: boolean; rightOfWithdrawal: boolean | null }> = ({
+  ticket,
+  selection,
+  rightOfWithdrawal,
+}) => {
   const t = useTranslations('manageCourse.TicketTab');
   const [tierId, setTierId] = useState<string | null>(null);
   const [addonIds, setAddonIds] = useState<string[]>([]);
@@ -29,6 +33,7 @@ export const TicketPreview: FC<{ ticket: Ticket; selection?: boolean }> = ({ tic
             answers={answers}
             onAnswerChange={(id, answer) => setAnswers((current) => ({ ...current, [id]: answer }))}
             selection={selection}
+            rightOfWithdrawal={rightOfWithdrawal}
             account="preview"
             termsAccepted={false}
             layout="stacked"

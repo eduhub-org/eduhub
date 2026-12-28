@@ -13,11 +13,11 @@ Bei einem Kurs mit Bewerbung und Zahlung wählen die Leute ein [Ticket](ticket.m
 
 Klappe unter **Kurse verwalten** die Zeile des Kurses auf und schalte **Bewerbungsprozess** und **Zahlung** ein. Die Zeile **Anmeldeart** lautet dann „Zulassung mit Bewerbungsprozess und Zahlung“.
 
-- **Fragebogen** bleibt eingeschaltet und lässt sich nicht ändern: Gestellt werden die Fragen des Tickets, keine Formbricks-Umfrage. Auch der **Grundpreis** gilt nicht, sondern die Preise des Tickets.
+- **Fragebogen** bleibt eingeschaltet und lässt sich nicht ändern: Gestellt werden die Fragen des Tickets, keine Formbricks-Umfrage.
 - Schaltest Du **Zahlung** wieder aus, hast Du wie zuvor einen kostenfreien Kurs mit Bewerbung und Fragebogen. Das Ticket bleibt gespeichert und ist wieder da, wenn Du **Zahlung** erneut einschaltest.
 - Wer sich beworben hat, bevor Du **Zahlung** eingeschaltet hast, bleibt mit seinem Status in der Liste. Ihre Antworten aus dem Fragebogen siehst Du nur, solange **Zahlung** ausgeschaltet ist. Sie haben nicht bezahlt, und die Kursseite fordert sie auch nicht dazu auf. Offene Einladungen lassen sich dann nicht mehr annehmen: Warte die Antworten ab, bevor Du **Zahlung** einschaltest, oder füge die Person als bestätigt hinzu.
 
-Degrees haben kein Ticket, deshalb lässt sich **Zahlung** bei ihnen nicht mit einem Bewerbungsprozess kombinieren.
+Degrees haben kein Ticket, deshalb lässt sich **Zahlung** bei ihnen nicht einschalten.
 
 ## Das Ticket
 

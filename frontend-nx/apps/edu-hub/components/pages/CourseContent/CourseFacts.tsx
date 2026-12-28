@@ -8,7 +8,7 @@ import { useAppSettings } from '../../../contexts/AppSettingsContext';
 import { formatSessionDateSpan } from '../../../helpers/sessionSchedule';
 import { Course_Course_by_pk } from '../../../queries/__generated__/Course';
 import { getRegistrationTypeConfig, isRegistrationClosed, placesOpenForRegistration } from './Registration/types';
-import { sellsTickets, tierPriceSummary } from '../../../helpers/ticket';
+import { requiresTicket, sellsTickets, tierPriceSummary } from '../../../helpers/ticket';
 
 interface IProps {
   course: Course_Course_by_pk;
@@ -82,40 +82,26 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
     [locale]
   );
   const formatPrice = useCallback(
-    (priceInCents: number, currency: string): string => `${formatAmount(priceInCents)} ${currency}`,
-    [formatAmount]
-  );
-  const formatPriceRange = useCallback(
-    (minInCents: number, maxInCents: number, currency: string): string =>
-      `${formatAmount(minInCents)} – ${formatAmount(maxInCents)} ${currency}`,
+    (priceInCents: number): string => `${formatAmount(priceInCents)} EUR`,
     [formatAmount]
   );
 
-  // What the course costs. Only the payment registration types charge through
-  // EduHub, so every other course is free - except an external registration,
-  // whose cost lives elsewhere and is only stated if a base price was entered.
+  // What the course costs. EduHub only charges what the Ticket says, so a course
+  // without one is free - except an external registration, whose cost lives
+  // elsewhere.
   const registrationConfig = course.registrationType
     ? getRegistrationTypeConfig(course.registrationType)
     : null;
-  const requiresPayment = registrationConfig?.requiresPayment ?? false;
   const isExternalRegistration = registrationConfig?.isExternal ?? false;
-  const currency = course.currency || 'EUR';
-  const basePrice = requiresPayment || isExternalRegistration ? course.basePrice || 0 : 0;
-  // Add-ons are picked in the Formbricks survey, which may allow several, so
-  // the upper bound is the base price plus every add-on.
-  const addonsTotal = requiresPayment
-    ? (course.CourseAddonMappings ?? []).reduce((sum, addon) => sum + (addon.validatedPrice || 0), 0)
-    : 0;
-  const maxPrice = basePrice + addonsTotal;
   // A course with Ticket Tiers states their prices instead (ADR 0015): each tier when there are
   // up to three, otherwise "from" the cheapest.
   const tierPrices = useMemo(
     () => (sellsTickets(course.registrationType) ? tierPriceSummary(course.Ticket?.TicketOptions ?? []) : null),
     [course.registrationType, course.Ticket]
   );
-  // An application with payment costs what its Ticket says; without one no price is known yet.
-  const isPriceUnknown = !tierPrices && requiresPayment && !!registrationConfig?.requiresApproval;
-  const showPrice = !isPriceUnknown && (!isExternalRegistration || basePrice > 0);
+  // A course with payment costs what its Ticket says; without one no price is known yet.
+  const isPriceUnknown = !tierPrices && requiresTicket(course.registrationType);
+  const showPrice = !isPriceUnknown && !isExternalRegistration;
 
   // Get next upcoming session (or last session if no future sessions) when weekday is NONE
   const relevantSession = useMemo(() => {
@@ -303,23 +289,14 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
             <ul>
               {tierPrices.tiers.map((tier) => (
                 <li key={tier.id}>
-                  {tier.name}: {tier.price === 0 ? tCoursePage('free_course') : formatPrice(tier.price, currency)}
+                  {tier.name}: {tier.price === 0 ? tCoursePage('free_course') : formatPrice(tier.price)}
                 </li>
               ))}
             </ul>
           ) : tierPrices?.kind === 'from' ? (
-            tCourse('info.price_from', { price: formatPrice(tierPrices.price, currency) })
-          ) : maxPrice === 0 ? (
-            tCoursePage('free_course')
-          ) : maxPrice === basePrice ? (
-            formatPrice(basePrice, currency)
+            tCourse('info.price_from', { price: formatPrice(tierPrices.price) })
           ) : (
-            <>
-              {formatPriceRange(basePrice, maxPrice, currency)}
-              <span className="block font-medium text-label-secondary mt-0.5">
-                {tCourse('info.price_depends_on_add_ons')}
-              </span>
-            </>
+            tCoursePage('free_course')
           )}
         </Fact>
       );
@@ -367,11 +344,7 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
     getStartTimeString,
     getEndTimeString,
     formatPrice,
-    formatPriceRange,
-    basePrice,
-    maxPrice,
     tierPrices,
-    currency,
     ectsTranslations,
     normalizedEctsKey,
     isDegreeCourse,

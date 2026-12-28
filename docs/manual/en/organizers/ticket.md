@@ -9,6 +9,8 @@ summary: The Ticket tab of a course with direct registration or with application
 
 A **Ticket** is what one person chooses when registering for a course. It consists of **ticket types** (Ticket Tiers), for example "Student", "Regular" and "Supporter", each with its own price, optional **extras** (Add-ons) such as a closing dinner, and optionally **questions** that buyers answer. Buyers pick exactly one ticket type and any extras on top; together their prices are what they pay.
 
+If you sell an online course, plan it mainly live, so that participants can ask questions directly, and say so in the description. Paid courses that consist mainly of videos, recordings or self-study can need approval as distance learning in Germany; without it the contract is void. Clear this with your organization before you sell.
+
 ## The Ticket tab
 
 Courses with direct registration and courses with [application and payment](paid-applications.md) have a **Ticket** tab on their manage page. The editor for ticket types and extras is on the left; on the right, always in view, are the checklist, the **Publish course** button and a preview of **What buyers see**. The preview and the checklist follow every change at once.
@@ -55,7 +57,20 @@ Under **Questions** you ask buyers what you need to know about each participant,
 - Texts are saved when you leave the field, everything else at once. The arrows change the order, the bin deletes a question after you confirm. Answers already given to a deleted question stay stored, but are no longer shown.
 - On a course that is already on sale, a new question pauses sales until it has its text (and, for a choice question, two answers): EduHub sells only a Ticket whose checklist is clear. Fill it in right away.
 
+Don't ask about allergies, intolerances or anything else about health: such details are specially protected, and someone buying for others can't consent for them. If there is food, ask only for the choice, for example with **Pick one**: "Vegan", "Vegetarian", "With meat".
+
 The preview shows the questions under **About you** as buyers will see them, including questions that only appear with a certain ticket type.
+
+## Right of withdrawal
+
+As soon as a price is above 0, **Right of withdrawal** sets whether consumers can withdraw from their order within 14 days:
+
+- **14 days right of withdrawal**: this is the default for courses and degree programs.
+- **No right of withdrawal: leisure event on a fixed date**: the law only allows this for leisure offerings such as a concert or a party. It usually doesn't fit courses, workshops and professional conferences. If in doubt, ask your organization.
+
+For events nothing is preselected: a paid event can only be published and sold once you have chosen. The choice is saved at once and is shown on the buying page before payment. A change only applies to new orders; existing ones keep what applied when they were bought.
+
+If someone withdraws, EduHub cancels all Tickets of the order and refunds the full amount, even if Sessions have already taken place. You don't have to do anything: see [When someone withdraws from the contract](registrations.md#when-someone-withdraws-from-the-contract).
 
 ## Most tickets per order
 
@@ -65,7 +80,7 @@ A buyer can register other people in the same order. Under **More options** at t
 
 The checklist names everything that still has to be fixed, for example **Add at least one ticket type.**, a ticket type without a name, a question without text or a pick-one question with fewer than two answers. As long as it names anything, **Publish course** stays disabled. Once it shows **Ready to publish**, Admins and Org Admins can publish the course right there. Instructors see the checklist too; Admins and Org Admins publish the course for them.
 
-**Publish Selected** under **Manage Courses** checks the same: a course whose Ticket still has open points is not published, and the message names it. Courses with direct registration but without a Ticket are published as before; a course with application and payment needs a Ticket.
+**Publish Selected** under **Manage Courses** checks the same: a course whose Ticket still has open points is not published, and the message names it. A course with **Payment** always needs a Ticket. Free courses with direct registration can also be published without one.
 
 ## Selling
 
@@ -79,4 +94,4 @@ When a course or event of the program is set to direct registration or to applic
 
 ## The price on the course page
 
-As soon as a course with direct registration or with application and payment has ticket types, the course page shows their prices instead of the base price: every ticket type with its price when there are up to three, otherwise "from" the cheapest price.
+As soon as a course with direct registration or with application and payment has ticket types, the course page shows their prices: every ticket type with its price when there are up to three, otherwise "from" the cheapest price.

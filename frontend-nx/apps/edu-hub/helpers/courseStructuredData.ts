@@ -11,10 +11,9 @@
  * put the result in the initial HTML, where every crawler sees it.
  */
 
-import { CourseRegistrationType_enum } from '../__generated__/globalTypes';
 import { getPublicImageUrl } from './filehandling';
 import { courseUrl } from './coursePath';
-import { sellsTickets } from './ticket';
+import { requiresTicket, sellsTickets } from './ticket';
 import { firstSessionStart, lastSessionEnd, ScheduleSession } from './sessionSchedule';
 
 type SeoUser = { firstName: string | null; lastName: string | null } | null;
@@ -34,10 +33,8 @@ export type StructuredDataCourse = {
   language?: string | null;
   applicationEnd?: any;
   registrationType?: string | null;
-  basePrice?: number | null;
   /** The ticket types buyers can choose, with prices in cents. */
   Ticket?: { TicketOptions: { price: number }[] } | null;
-  currency?: string | null;
   maxParticipants?: number | null;
   requiredEcts?: any;
   contentDescriptionField1?: string | null;
@@ -134,24 +131,19 @@ const locations = (course: StructuredDataCourse, siteUrl: string) =>
 /**
  * A paid course's offer carries its price, everything else is explicitly free,
  * which is what search results want to show. A course that sells Tickets costs
- * what its cheapest ticket type does (ADR 0015). Without one, direct registration
- * keeps the base price and an application with payment has no offer yet.
+ * what its cheapest ticket type does (ADR 0015); with payment but without one
+ * there is no offer yet. External registration is paid elsewhere, if at all.
  */
 const offers = (course: StructuredDataCourse, siteUrl: string) => {
   const tierPrices = sellsTickets(course.registrationType)
     ? (course.Ticket?.TicketOptions ?? []).map(({ price }) => price)
     : [];
-  if (
-    tierPrices.length === 0 &&
-    course.registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT
-  ) {
-    return undefined;
-  }
-  const priceInCents = tierPrices.length > 0 ? Math.min(...tierPrices) : course.basePrice ?? 0;
+  if (tierPrices.length === 0 && requiresTicket(course.registrationType)) return undefined;
+  const priceInCents = tierPrices.length > 0 ? Math.min(...tierPrices) : 0;
   return compact({
     '@type': 'Offer',
     price: (priceInCents / 100).toFixed(2),
-    priceCurrency: course.currency || 'EUR',
+    priceCurrency: 'EUR',
     url: courseUrl(course.id, course.Program?.type, siteUrl),
     validThrough: toIsoString(course.applicationEnd),
   });

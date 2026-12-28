@@ -39,6 +39,12 @@ export interface TicketPurchaseFormProps {
   account: 'loggedOut' | 'loggedIn' | 'preview';
   termsAccepted: boolean;
   onTermsChange?: (accepted: boolean) => void;
+  /** Whether consumers can withdraw from the contract, said before paying; null = not chosen yet. */
+  rightOfWithdrawal?: boolean | null;
+  /** The course may start within the withdrawal period, which a buyer with that right must ask for. */
+  asksEarlyStart?: boolean;
+  earlyStartAccepted?: boolean;
+  onEarlyStartChange?: (accepted: boolean) => void;
   onContinue?: () => void;
   busy?: boolean;
   /** Why buyTicket refused (its messageKey). */
@@ -88,7 +94,11 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
   const tiers = ticket.tiers.filter((tier) => !tier.hidden);
   const everyoneHasTier = order.people.length > 0 && order.people.every((p) => tiers.some((tier) => tier.id === p.tierId));
   const orderReady = missing.length === 0;
-  const allMissing = account !== 'loggedOut' && !termsAccepted ? [...missing, t('missing.terms')] : missing;
+  const isFree = everyoneHasTier && orderTotal(ticket, order) === 0;
+  const asksEarlyStart = !!summary.asksEarlyStart && !!summary.rightOfWithdrawal && !isFree;
+  const allMissing = [...missing];
+  if (account !== 'loggedOut' && !termsAccepted) allMissing.push(t('missing.terms'));
+  if (account !== 'loggedOut' && asksEarlyStart && !summary.earlyStartAccepted) allMissing.push(t('missing.early_start'));
   const canContinue =
     account !== 'preview' && !busy && (account === 'loggedOut' ? everyoneHasTier && orderReady : allMissing.length === 0);
 
@@ -162,7 +172,8 @@ export const TicketPurchaseForm: FC<TicketPurchaseFormProps> = ({
           ticket={ticket}
           order={order}
           selection={selection}
-          isFree={everyoneHasTier && orderTotal(ticket, order) === 0}
+          isFree={isFree}
+          asksEarlyStart={asksEarlyStart}
           personLabel={showPeople ? personLabel : undefined}
           missing={allMissing}
           canContinue={canContinue}

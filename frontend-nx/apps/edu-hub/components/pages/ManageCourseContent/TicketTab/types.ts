@@ -47,6 +47,10 @@ export interface TicketSetupProps {
   onMaxPerOrderChange?: (maxPerOrder: number) => void;
   /** The field lost focus: save the maximum. */
   onMaxPerOrderCommit?: () => void;
+  /** Whether buyers can withdraw from the contract (#2358); null or absent = not chosen. */
+  rightOfWithdrawal?: boolean | null;
+  /** Absent while there is no Ticket yet. */
+  onRightOfWithdrawalChange?: (rightOfWithdrawal: boolean) => void;
   /** People apply and are chosen (#2361): the preview shows the page as applicants see it. */
   selection?: boolean;
 }

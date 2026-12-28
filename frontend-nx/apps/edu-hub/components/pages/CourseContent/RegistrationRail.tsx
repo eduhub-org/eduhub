@@ -10,6 +10,7 @@ import { CourseFacts } from './CourseFacts';
 import { Registration } from './Registration';
 import { ParticipationExitOutcome } from './Registration/participationExit';
 import { WithdrawalOutcome } from './Registration/WithdrawApplicationButton';
+import { CourseWithdrawalLink } from './Registration/CourseWithdrawalLink';
 import { useCourseCalendarExport, useSessionAddressMap } from './sessionLocations';
 import { mergeSessions } from '../../../helpers/programSessions';
 
@@ -113,6 +114,7 @@ export const RegistrationRail: FC<RegistrationRailProps> = ({
         onCancellationRequested={onCancellationRequested}
         onApplicationWithdrawn={onApplicationWithdrawn}
       />
+      <CourseWithdrawalLink courseId={course.id} />
 
       <Divider />
       <div className="flex gap-2">

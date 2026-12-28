@@ -329,17 +329,6 @@ export interface CourseFragment_CourseFundingOrganizations {
   Organization: CourseFragment_CourseFundingOrganizations_Organization;
 }
 
-export interface CourseFragment_CourseAddonMappings {
-  __typename: "CourseAddonMapping";
-  id: number;
-  description: string;
-  /**
-   * Admin-validated price (in cents), can override extracted price
-   */
-  validatedPrice: number;
-  currency: string;
-}
-
 export interface CourseFragment_Ticket_TicketOptions {
   __typename: "TicketOption";
   id: number;
@@ -529,18 +518,6 @@ export interface CourseFragment {
    * An array relationship
    */
   CourseFundingOrganizations: CourseFragment_CourseFundingOrganizations[];
-  /**
-   * Base price in cents (e.g., 5000 = €50.00)
-   */
-  basePrice: number | null;
-  /**
-   * Currency code (EUR, USD, etc.)
-   */
-  currency: string | null;
-  /**
-   * An array relationship
-   */
-  CourseAddonMappings: CourseFragment_CourseAddonMappings[];
   /**
    * An object relationship
    */

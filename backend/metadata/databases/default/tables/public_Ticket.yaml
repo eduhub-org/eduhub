@@ -33,6 +33,7 @@ select_permissions:
         - id
         - courseId
         - maxPerOrder
+        - rightOfWithdrawal
       filter:
         Course:
           _and:
@@ -47,6 +48,7 @@ select_permissions:
         - id
         - courseId
         - maxPerOrder
+        - rightOfWithdrawal
         - created_at
         - updated_at
       filter:
@@ -61,6 +63,7 @@ select_permissions:
         - id
         - courseId
         - maxPerOrder
+        - rightOfWithdrawal
         - programId
         - created_at
         - updated_at
@@ -154,6 +157,7 @@ insert_permissions:
       columns:
         - courseId
         - maxPerOrder
+        - rightOfWithdrawal
       check:
         Course:
           CourseInstructors:
@@ -165,6 +169,7 @@ insert_permissions:
       columns:
         - courseId
         - maxPerOrder
+        - rightOfWithdrawal
         - programId
       check:
         _or:
@@ -255,6 +260,7 @@ update_permissions:
     permission:
       columns:
         - maxPerOrder
+        - rightOfWithdrawal
       filter:
         Course:
           CourseInstructors:
@@ -271,6 +277,7 @@ update_permissions:
     permission:
       columns:
         - maxPerOrder
+        - rightOfWithdrawal
       filter:
         _or:
           - Course:

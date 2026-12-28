@@ -467,61 +467,6 @@ export enum Country_update_column {
 }
 
 /**
- * unique or primary key constraints on table "CourseAddonMapping"
- */
-export enum CourseAddonMapping_constraint {
-  CourseAddonMapping_pkey = "CourseAddonMapping_pkey",
-  CourseAddonMapping_unique_no_choice = "CourseAddonMapping_unique_no_choice",
-  CourseAddonMapping_unique_with_choice = "CourseAddonMapping_unique_with_choice",
-}
-
-/**
- * select columns of table "CourseAddonMapping"
- */
-export enum CourseAddonMapping_select_column {
-  choiceId = "choiceId",
-  confidence = "confidence",
-  courseId = "courseId",
-  created_at = "created_at",
-  currency = "currency",
-  description = "description",
-  extractedPrice = "extractedPrice",
-  id = "id",
-  questionId = "questionId",
-  questionTextDe = "questionTextDe",
-  questionTextEn = "questionTextEn",
-  stripePriceId = "stripePriceId",
-  stripeProductId = "stripeProductId",
-  updated_at = "updated_at",
-  validatedAt = "validatedAt",
-  validatedBy = "validatedBy",
-  validatedPrice = "validatedPrice",
-}
-
-/**
- * update columns of table "CourseAddonMapping"
- */
-export enum CourseAddonMapping_update_column {
-  choiceId = "choiceId",
-  confidence = "confidence",
-  courseId = "courseId",
-  created_at = "created_at",
-  currency = "currency",
-  description = "description",
-  extractedPrice = "extractedPrice",
-  id = "id",
-  questionId = "questionId",
-  questionTextDe = "questionTextDe",
-  questionTextEn = "questionTextEn",
-  stripePriceId = "stripePriceId",
-  stripeProductId = "stripeProductId",
-  updated_at = "updated_at",
-  validatedAt = "validatedAt",
-  validatedBy = "validatedBy",
-  validatedPrice = "validatedPrice",
-}
-
-/**
  * unique or primary key constraints on table "CourseDegree"
  */
 export enum CourseDegree_constraint {
@@ -548,38 +493,6 @@ export enum CourseDegree_update_column {
   degreeCourseId = "degreeCourseId",
   id = "id",
   updated_at = "updated_at",
-}
-
-/**
- * unique or primary key constraints on table "CourseEnrollmentAddon"
- */
-export enum CourseEnrollmentAddon_constraint {
-  CourseEnrollmentAddon_enrollmentId_addonMappingId_key = "CourseEnrollmentAddon_enrollmentId_addonMappingId_key",
-  CourseEnrollmentAddon_pkey = "CourseEnrollmentAddon_pkey",
-}
-
-/**
- * select columns of table "CourseEnrollmentAddon"
- */
-export enum CourseEnrollmentAddon_select_column {
-  addonMappingId = "addonMappingId",
-  created_at = "created_at",
-  currency = "currency",
-  enrollmentId = "enrollmentId",
-  id = "id",
-  priceAtPurchase = "priceAtPurchase",
-}
-
-/**
- * update columns of table "CourseEnrollmentAddon"
- */
-export enum CourseEnrollmentAddon_update_column {
-  addonMappingId = "addonMappingId",
-  created_at = "created_at",
-  currency = "currency",
-  enrollmentId = "enrollmentId",
-  id = "id",
-  priceAtPurchase = "priceAtPurchase",
 }
 
 /**
@@ -1006,7 +919,6 @@ export enum Course_select_column {
   applicationEnd = "applicationEnd",
   attendanceCertificatePossible = "attendanceCertificatePossible",
   attendanceCertificateTemplateId = "attendanceCertificateTemplateId",
-  basePrice = "basePrice",
   chatLink = "chatLink",
   contentDescriptionField1 = "contentDescriptionField1",
   contentDescriptionField2 = "contentDescriptionField2",
@@ -1015,7 +927,6 @@ export enum Course_select_column {
   coverImage = "coverImage",
   coverImageCredits = "coverImageCredits",
   created_at = "created_at",
-  currency = "currency",
   ects = "ects",
   endTime = "endTime",
   externalRegistrationLink = "externalRegistrationLink",
@@ -1043,8 +954,6 @@ export enum Course_select_column {
   sourceSessionId = "sourceSessionId",
   startTime = "startTime",
   status = "status",
-  stripePriceId = "stripePriceId",
-  stripeProductId = "stripeProductId",
   tagline = "tagline",
   title = "title",
   updated_at = "updated_at",
@@ -1084,7 +993,6 @@ export enum Course_update_column {
   applicationEnd = "applicationEnd",
   attendanceCertificatePossible = "attendanceCertificatePossible",
   attendanceCertificateTemplateId = "attendanceCertificateTemplateId",
-  basePrice = "basePrice",
   chatLink = "chatLink",
   contentDescriptionField1 = "contentDescriptionField1",
   contentDescriptionField2 = "contentDescriptionField2",
@@ -1093,7 +1001,6 @@ export enum Course_update_column {
   coverImage = "coverImage",
   coverImageCredits = "coverImageCredits",
   created_at = "created_at",
-  currency = "currency",
   ects = "ects",
   endTime = "endTime",
   externalRegistrationLink = "externalRegistrationLink",
@@ -1121,8 +1028,6 @@ export enum Course_update_column {
   sourceSessionId = "sourceSessionId",
   startTime = "startTime",
   status = "status",
-  stripePriceId = "stripePriceId",
-  stripeProductId = "stripeProductId",
   tagline = "tagline",
   title = "title",
   updated_at = "updated_at",
@@ -1939,6 +1844,7 @@ export enum MailTemplateType_enum {
   JOB_POSTING_INVOICE = "JOB_POSTING_INVOICE",
   JOB_POSTING_PAYMENT_FAILED = "JOB_POSTING_PAYMENT_FAILED",
   JOB_POSTING_PUBLISHED = "JOB_POSTING_PUBLISHED",
+  ORDER_REVOKED = "ORDER_REVOKED",
   ORGANIZER_ADDED = "ORGANIZER_ADDED",
   PAYMENT_RECEIPT = "PAYMENT_RECEIPT",
   PROJECT_APPROVED = "PROJECT_APPROVED",
@@ -1962,6 +1868,7 @@ export enum MailTemplateType_enum {
   TICKET_BOUGHT_FOR_YOU = "TICKET_BOUGHT_FOR_YOU",
   TICKET_CANCELLED_BUYER_NOTICE = "TICKET_CANCELLED_BUYER_NOTICE",
   TICKET_HOLDER_DELETED_ORGANIZER = "TICKET_HOLDER_DELETED_ORGANIZER",
+  TICKET_ORDER_CONFIRMED = "TICKET_ORDER_CONFIRMED",
   TICKET_PAYMENT_FAILED = "TICKET_PAYMENT_FAILED",
   UNDECIDED_APPLICATIONS_REMINDER = "UNDECIDED_APPLICATIONS_REMINDER",
   USER_CREATED = "USER_CREATED",
@@ -2097,11 +2004,15 @@ export enum Order_constraint {
  * update columns of table "Order"
  */
 export enum Order_update_column {
+  contractFormedAt = "contractFormedAt",
   courseId = "courseId",
   created_at = "created_at",
+  earlyStartAcceptedAt = "earlyStartAcceptedAt",
   expiresAt = "expiresAt",
   id = "id",
   returnUrl = "returnUrl",
+  revokedAt = "revokedAt",
+  rightOfWithdrawal = "rightOfWithdrawal",
   status = "status",
   stripeCheckoutSessionId = "stripeCheckoutSessionId",
   updated_at = "updated_at",
@@ -3559,6 +3470,7 @@ export enum Ticket_update_column {
   id = "id",
   maxPerOrder = "maxPerOrder",
   programId = "programId",
+  rightOfWithdrawal = "rightOfWithdrawal",
   updated_at = "updated_at",
 }
 
@@ -4550,20 +4462,6 @@ export interface AchievementRecord_on_conflict {
   where?: AchievementRecord_bool_exp | null;
 }
 
-export interface AddonMappingInput {
-  choiceId: string;
-  confidence: string;
-  currency: string;
-  description: string;
-  extractedPrice: number;
-  questionId: string;
-  questionTextDe?: string | null;
-  questionTextEn?: string | null;
-  stripePriceId?: string | null;
-  stripeProductId?: string | null;
-  validatedPrice: number;
-}
-
 /**
  * Boolean expression to filter rows from the table "AppSettings". All fields are combined with a logical 'AND'.
  */
@@ -5351,238 +5249,6 @@ export interface Country_order_by {
   name_en?: order_by | null;
 }
 
-export interface CourseAddonMapping_aggregate_bool_exp {
-  count?: CourseAddonMapping_aggregate_bool_exp_count | null;
-}
-
-export interface CourseAddonMapping_aggregate_bool_exp_count {
-  arguments?: CourseAddonMapping_select_column[] | null;
-  distinct?: boolean | null;
-  filter?: CourseAddonMapping_bool_exp | null;
-  predicate: Int_comparison_exp;
-}
-
-/**
- * order by aggregate values of table "CourseAddonMapping"
- */
-export interface CourseAddonMapping_aggregate_order_by {
-  avg?: CourseAddonMapping_avg_order_by | null;
-  count?: order_by | null;
-  max?: CourseAddonMapping_max_order_by | null;
-  min?: CourseAddonMapping_min_order_by | null;
-  stddev?: CourseAddonMapping_stddev_order_by | null;
-  stddev_pop?: CourseAddonMapping_stddev_pop_order_by | null;
-  stddev_samp?: CourseAddonMapping_stddev_samp_order_by | null;
-  sum?: CourseAddonMapping_sum_order_by | null;
-  var_pop?: CourseAddonMapping_var_pop_order_by | null;
-  var_samp?: CourseAddonMapping_var_samp_order_by | null;
-  variance?: CourseAddonMapping_variance_order_by | null;
-}
-
-/**
- * input type for inserting array relation for remote table "CourseAddonMapping"
- */
-export interface CourseAddonMapping_arr_rel_insert_input {
-  data: CourseAddonMapping_insert_input[];
-  on_conflict?: CourseAddonMapping_on_conflict | null;
-}
-
-/**
- * order by avg() on columns of table "CourseAddonMapping"
- */
-export interface CourseAddonMapping_avg_order_by {
-  courseId?: order_by | null;
-  extractedPrice?: order_by | null;
-  id?: order_by | null;
-  validatedPrice?: order_by | null;
-}
-
-/**
- * Boolean expression to filter rows from the table "CourseAddonMapping". All fields are combined with a logical 'AND'.
- */
-export interface CourseAddonMapping_bool_exp {
-  Course?: Course_bool_exp | null;
-  User?: User_bool_exp | null;
-  _and?: CourseAddonMapping_bool_exp[] | null;
-  _not?: CourseAddonMapping_bool_exp | null;
-  _or?: CourseAddonMapping_bool_exp[] | null;
-  choiceId?: String_comparison_exp | null;
-  confidence?: String_comparison_exp | null;
-  courseId?: Int_comparison_exp | null;
-  created_at?: timestamptz_comparison_exp | null;
-  currency?: String_comparison_exp | null;
-  description?: String_comparison_exp | null;
-  extractedPrice?: Int_comparison_exp | null;
-  id?: Int_comparison_exp | null;
-  questionId?: String_comparison_exp | null;
-  questionTextDe?: String_comparison_exp | null;
-  questionTextEn?: String_comparison_exp | null;
-  stripePriceId?: String_comparison_exp | null;
-  stripeProductId?: String_comparison_exp | null;
-  updated_at?: timestamptz_comparison_exp | null;
-  validatedAt?: timestamptz_comparison_exp | null;
-  validatedBy?: uuid_comparison_exp | null;
-  validatedPrice?: Int_comparison_exp | null;
-}
-
-/**
- * input type for inserting data into table "CourseAddonMapping"
- */
-export interface CourseAddonMapping_insert_input {
-  Course?: Course_obj_rel_insert_input | null;
-  User?: User_obj_rel_insert_input | null;
-  choiceId?: string | null;
-  confidence?: string | null;
-  courseId?: number | null;
-  created_at?: any | null;
-  currency?: string | null;
-  description?: string | null;
-  extractedPrice?: number | null;
-  id?: number | null;
-  questionId?: string | null;
-  questionTextDe?: string | null;
-  questionTextEn?: string | null;
-  stripePriceId?: string | null;
-  stripeProductId?: string | null;
-  updated_at?: any | null;
-  validatedAt?: any | null;
-  validatedBy?: any | null;
-  validatedPrice?: number | null;
-}
-
-/**
- * order by max() on columns of table "CourseAddonMapping"
- */
-export interface CourseAddonMapping_max_order_by {
-  choiceId?: order_by | null;
-  confidence?: order_by | null;
-  courseId?: order_by | null;
-  created_at?: order_by | null;
-  currency?: order_by | null;
-  description?: order_by | null;
-  extractedPrice?: order_by | null;
-  id?: order_by | null;
-  questionId?: order_by | null;
-  questionTextDe?: order_by | null;
-  questionTextEn?: order_by | null;
-  stripePriceId?: order_by | null;
-  stripeProductId?: order_by | null;
-  updated_at?: order_by | null;
-  validatedAt?: order_by | null;
-  validatedBy?: order_by | null;
-  validatedPrice?: order_by | null;
-}
-
-/**
- * order by min() on columns of table "CourseAddonMapping"
- */
-export interface CourseAddonMapping_min_order_by {
-  choiceId?: order_by | null;
-  confidence?: order_by | null;
-  courseId?: order_by | null;
-  created_at?: order_by | null;
-  currency?: order_by | null;
-  description?: order_by | null;
-  extractedPrice?: order_by | null;
-  id?: order_by | null;
-  questionId?: order_by | null;
-  questionTextDe?: order_by | null;
-  questionTextEn?: order_by | null;
-  stripePriceId?: order_by | null;
-  stripeProductId?: order_by | null;
-  updated_at?: order_by | null;
-  validatedAt?: order_by | null;
-  validatedBy?: order_by | null;
-  validatedPrice?: order_by | null;
-}
-
-/**
- * input type for inserting object relation for remote table "CourseAddonMapping"
- */
-export interface CourseAddonMapping_obj_rel_insert_input {
-  data: CourseAddonMapping_insert_input;
-  on_conflict?: CourseAddonMapping_on_conflict | null;
-}
-
-/**
- * on_conflict condition type for table "CourseAddonMapping"
- */
-export interface CourseAddonMapping_on_conflict {
-  constraint: CourseAddonMapping_constraint;
-  update_columns: CourseAddonMapping_update_column[];
-  where?: CourseAddonMapping_bool_exp | null;
-}
-
-/**
- * order by stddev() on columns of table "CourseAddonMapping"
- */
-export interface CourseAddonMapping_stddev_order_by {
-  courseId?: order_by | null;
-  extractedPrice?: order_by | null;
-  id?: order_by | null;
-  validatedPrice?: order_by | null;
-}
-
-/**
- * order by stddev_pop() on columns of table "CourseAddonMapping"
- */
-export interface CourseAddonMapping_stddev_pop_order_by {
-  courseId?: order_by | null;
-  extractedPrice?: order_by | null;
-  id?: order_by | null;
-  validatedPrice?: order_by | null;
-}
-
-/**
- * order by stddev_samp() on columns of table "CourseAddonMapping"
- */
-export interface CourseAddonMapping_stddev_samp_order_by {
-  courseId?: order_by | null;
-  extractedPrice?: order_by | null;
-  id?: order_by | null;
-  validatedPrice?: order_by | null;
-}
-
-/**
- * order by sum() on columns of table "CourseAddonMapping"
- */
-export interface CourseAddonMapping_sum_order_by {
-  courseId?: order_by | null;
-  extractedPrice?: order_by | null;
-  id?: order_by | null;
-  validatedPrice?: order_by | null;
-}
-
-/**
- * order by var_pop() on columns of table "CourseAddonMapping"
- */
-export interface CourseAddonMapping_var_pop_order_by {
-  courseId?: order_by | null;
-  extractedPrice?: order_by | null;
-  id?: order_by | null;
-  validatedPrice?: order_by | null;
-}
-
-/**
- * order by var_samp() on columns of table "CourseAddonMapping"
- */
-export interface CourseAddonMapping_var_samp_order_by {
-  courseId?: order_by | null;
-  extractedPrice?: order_by | null;
-  id?: order_by | null;
-  validatedPrice?: order_by | null;
-}
-
-/**
- * order by variance() on columns of table "CourseAddonMapping"
- */
-export interface CourseAddonMapping_variance_order_by {
-  courseId?: order_by | null;
-  extractedPrice?: order_by | null;
-  id?: order_by | null;
-  validatedPrice?: order_by | null;
-}
-
 export interface CourseDegree_aggregate_bool_exp {
   count?: CourseDegree_aggregate_bool_exp_count | null;
 }
@@ -5749,186 +5415,6 @@ export interface CourseDegree_variance_order_by {
   courseId?: order_by | null;
   degreeCourseId?: order_by | null;
   id?: order_by | null;
-}
-
-export interface CourseEnrollmentAddon_aggregate_bool_exp {
-  count?: CourseEnrollmentAddon_aggregate_bool_exp_count | null;
-}
-
-export interface CourseEnrollmentAddon_aggregate_bool_exp_count {
-  arguments?: CourseEnrollmentAddon_select_column[] | null;
-  distinct?: boolean | null;
-  filter?: CourseEnrollmentAddon_bool_exp | null;
-  predicate: Int_comparison_exp;
-}
-
-/**
- * order by aggregate values of table "CourseEnrollmentAddon"
- */
-export interface CourseEnrollmentAddon_aggregate_order_by {
-  avg?: CourseEnrollmentAddon_avg_order_by | null;
-  count?: order_by | null;
-  max?: CourseEnrollmentAddon_max_order_by | null;
-  min?: CourseEnrollmentAddon_min_order_by | null;
-  stddev?: CourseEnrollmentAddon_stddev_order_by | null;
-  stddev_pop?: CourseEnrollmentAddon_stddev_pop_order_by | null;
-  stddev_samp?: CourseEnrollmentAddon_stddev_samp_order_by | null;
-  sum?: CourseEnrollmentAddon_sum_order_by | null;
-  var_pop?: CourseEnrollmentAddon_var_pop_order_by | null;
-  var_samp?: CourseEnrollmentAddon_var_samp_order_by | null;
-  variance?: CourseEnrollmentAddon_variance_order_by | null;
-}
-
-/**
- * input type for inserting array relation for remote table "CourseEnrollmentAddon"
- */
-export interface CourseEnrollmentAddon_arr_rel_insert_input {
-  data: CourseEnrollmentAddon_insert_input[];
-  on_conflict?: CourseEnrollmentAddon_on_conflict | null;
-}
-
-/**
- * order by avg() on columns of table "CourseEnrollmentAddon"
- */
-export interface CourseEnrollmentAddon_avg_order_by {
-  addonMappingId?: order_by | null;
-  enrollmentId?: order_by | null;
-  id?: order_by | null;
-  priceAtPurchase?: order_by | null;
-}
-
-/**
- * Boolean expression to filter rows from the table "CourseEnrollmentAddon". All fields are combined with a logical 'AND'.
- */
-export interface CourseEnrollmentAddon_bool_exp {
-  CourseAddonMapping?: CourseAddonMapping_bool_exp | null;
-  CourseEnrollment?: CourseEnrollment_bool_exp | null;
-  _and?: CourseEnrollmentAddon_bool_exp[] | null;
-  _not?: CourseEnrollmentAddon_bool_exp | null;
-  _or?: CourseEnrollmentAddon_bool_exp[] | null;
-  addonMappingId?: Int_comparison_exp | null;
-  created_at?: timestamptz_comparison_exp | null;
-  currency?: String_comparison_exp | null;
-  enrollmentId?: Int_comparison_exp | null;
-  id?: Int_comparison_exp | null;
-  priceAtPurchase?: Int_comparison_exp | null;
-}
-
-/**
- * input type for inserting data into table "CourseEnrollmentAddon"
- */
-export interface CourseEnrollmentAddon_insert_input {
-  CourseAddonMapping?: CourseAddonMapping_obj_rel_insert_input | null;
-  CourseEnrollment?: CourseEnrollment_obj_rel_insert_input | null;
-  addonMappingId?: number | null;
-  created_at?: any | null;
-  currency?: string | null;
-  enrollmentId?: number | null;
-  id?: number | null;
-  priceAtPurchase?: number | null;
-}
-
-/**
- * order by max() on columns of table "CourseEnrollmentAddon"
- */
-export interface CourseEnrollmentAddon_max_order_by {
-  addonMappingId?: order_by | null;
-  created_at?: order_by | null;
-  currency?: order_by | null;
-  enrollmentId?: order_by | null;
-  id?: order_by | null;
-  priceAtPurchase?: order_by | null;
-}
-
-/**
- * order by min() on columns of table "CourseEnrollmentAddon"
- */
-export interface CourseEnrollmentAddon_min_order_by {
-  addonMappingId?: order_by | null;
-  created_at?: order_by | null;
-  currency?: order_by | null;
-  enrollmentId?: order_by | null;
-  id?: order_by | null;
-  priceAtPurchase?: order_by | null;
-}
-
-/**
- * on_conflict condition type for table "CourseEnrollmentAddon"
- */
-export interface CourseEnrollmentAddon_on_conflict {
-  constraint: CourseEnrollmentAddon_constraint;
-  update_columns: CourseEnrollmentAddon_update_column[];
-  where?: CourseEnrollmentAddon_bool_exp | null;
-}
-
-/**
- * order by stddev() on columns of table "CourseEnrollmentAddon"
- */
-export interface CourseEnrollmentAddon_stddev_order_by {
-  addonMappingId?: order_by | null;
-  enrollmentId?: order_by | null;
-  id?: order_by | null;
-  priceAtPurchase?: order_by | null;
-}
-
-/**
- * order by stddev_pop() on columns of table "CourseEnrollmentAddon"
- */
-export interface CourseEnrollmentAddon_stddev_pop_order_by {
-  addonMappingId?: order_by | null;
-  enrollmentId?: order_by | null;
-  id?: order_by | null;
-  priceAtPurchase?: order_by | null;
-}
-
-/**
- * order by stddev_samp() on columns of table "CourseEnrollmentAddon"
- */
-export interface CourseEnrollmentAddon_stddev_samp_order_by {
-  addonMappingId?: order_by | null;
-  enrollmentId?: order_by | null;
-  id?: order_by | null;
-  priceAtPurchase?: order_by | null;
-}
-
-/**
- * order by sum() on columns of table "CourseEnrollmentAddon"
- */
-export interface CourseEnrollmentAddon_sum_order_by {
-  addonMappingId?: order_by | null;
-  enrollmentId?: order_by | null;
-  id?: order_by | null;
-  priceAtPurchase?: order_by | null;
-}
-
-/**
- * order by var_pop() on columns of table "CourseEnrollmentAddon"
- */
-export interface CourseEnrollmentAddon_var_pop_order_by {
-  addonMappingId?: order_by | null;
-  enrollmentId?: order_by | null;
-  id?: order_by | null;
-  priceAtPurchase?: order_by | null;
-}
-
-/**
- * order by var_samp() on columns of table "CourseEnrollmentAddon"
- */
-export interface CourseEnrollmentAddon_var_samp_order_by {
-  addonMappingId?: order_by | null;
-  enrollmentId?: order_by | null;
-  id?: order_by | null;
-  priceAtPurchase?: order_by | null;
-}
-
-/**
- * order by variance() on columns of table "CourseEnrollmentAddon"
- */
-export interface CourseEnrollmentAddon_variance_order_by {
-  addonMappingId?: order_by | null;
-  enrollmentId?: order_by | null;
-  id?: order_by | null;
-  priceAtPurchase?: order_by | null;
 }
 
 /**
@@ -6311,8 +5797,6 @@ export interface CourseEnrollment_bool_exp {
   AttendanceStats?: CourseEnrollmentAttendanceStats_bool_exp | null;
   BillingOrganization?: Organization_bool_exp | null;
   Course?: Course_bool_exp | null;
-  CourseEnrollmentAddons?: CourseEnrollmentAddon_bool_exp | null;
-  CourseEnrollmentAddons_aggregate?: CourseEnrollmentAddon_aggregate_bool_exp | null;
   CourseEnrollmentStatus?: CourseEnrollmentStatus_bool_exp | null;
   DegreeParticipationStats?: DegreeParticipationStats_bool_exp | null;
   Invoices?: Invoice_bool_exp | null;
@@ -6372,7 +5856,6 @@ export interface CourseEnrollment_insert_input {
   AttendanceStats?: CourseEnrollmentAttendanceStats_obj_rel_insert_input | null;
   BillingOrganization?: Organization_obj_rel_insert_input | null;
   Course?: Course_obj_rel_insert_input | null;
-  CourseEnrollmentAddons?: CourseEnrollmentAddon_arr_rel_insert_input | null;
   CourseEnrollmentStatus?: CourseEnrollmentStatus_obj_rel_insert_input | null;
   DegreeParticipationStats?: DegreeParticipationStats_obj_rel_insert_input | null;
   Invoices?: Invoice_arr_rel_insert_input | null;
@@ -6493,7 +5976,6 @@ export interface CourseEnrollment_order_by {
   AttendanceStats?: CourseEnrollmentAttendanceStats_order_by | null;
   BillingOrganization?: Organization_order_by | null;
   Course?: Course_order_by | null;
-  CourseEnrollmentAddons_aggregate?: CourseEnrollmentAddon_aggregate_order_by | null;
   CourseEnrollmentStatus?: CourseEnrollmentStatus_order_by | null;
   DegreeParticipationStats?: DegreeParticipationStats_order_by | null;
   Invoices_aggregate?: Invoice_aggregate_order_by | null;
@@ -7031,15 +6513,6 @@ export interface CourseGroup_variance_order_by {
   courseId?: order_by | null;
   groupOptionId?: order_by | null;
   id?: order_by | null;
-}
-
-export interface CourseInput {
-  basePrice?: number | null;
-  currency?: string | null;
-  id: number;
-  stripePriceId?: string | null;
-  stripeProductId?: string | null;
-  title: string;
 }
 
 /**
@@ -7743,7 +7216,6 @@ export interface Course_arr_rel_insert_input {
 export interface Course_avg_order_by {
   achievementCertificateTemplateId?: order_by | null;
   attendanceCertificateTemplateId?: order_by | null;
-  basePrice?: order_by | null;
   courseSeriesId?: order_by | null;
   id?: order_by | null;
   maxMissedSessions?: order_by | null;
@@ -7763,8 +7235,6 @@ export interface Course_bool_exp {
   AchievementOptionCourses?: AchievementOptionCourse_bool_exp | null;
   AchievementOptionCourses_aggregate?: AchievementOptionCourse_aggregate_bool_exp | null;
   AttendanceCertificateTemplate?: CertificateTemplate_bool_exp | null;
-  CourseAddonMappings?: CourseAddonMapping_bool_exp | null;
-  CourseAddonMappings_aggregate?: CourseAddonMapping_aggregate_bool_exp | null;
   CourseDegrees?: CourseDegree_bool_exp | null;
   CourseDegrees_aggregate?: CourseDegree_aggregate_bool_exp | null;
   CourseEnrollments?: CourseEnrollment_bool_exp | null;
@@ -7802,7 +7272,6 @@ export interface Course_bool_exp {
   applicationEnd?: date_comparison_exp | null;
   attendanceCertificatePossible?: Boolean_comparison_exp | null;
   attendanceCertificateTemplateId?: Int_comparison_exp | null;
-  basePrice?: Int_comparison_exp | null;
   chatLink?: String_comparison_exp | null;
   contentDescriptionField1?: String_comparison_exp | null;
   contentDescriptionField2?: String_comparison_exp | null;
@@ -7811,7 +7280,6 @@ export interface Course_bool_exp {
   coverImage?: String_comparison_exp | null;
   coverImageCredits?: String_comparison_exp | null;
   created_at?: timestamptz_comparison_exp | null;
-  currency?: String_comparison_exp | null;
   ects?: String_comparison_exp | null;
   endTime?: time_comparison_exp | null;
   externalRegistrationLink?: String_comparison_exp | null;
@@ -7842,8 +7310,6 @@ export interface Course_bool_exp {
   sourceSessionId?: Int_comparison_exp | null;
   startTime?: time_comparison_exp | null;
   status?: CourseStatus_enum_comparison_exp | null;
-  stripePriceId?: String_comparison_exp | null;
-  stripeProductId?: String_comparison_exp | null;
   tagline?: String_comparison_exp | null;
   title?: String_comparison_exp | null;
   updated_at?: timestamptz_comparison_exp | null;
@@ -7858,7 +7324,6 @@ export interface Course_insert_input {
   AchievementCertificateTemplate?: CertificateTemplate_obj_rel_insert_input | null;
   AchievementOptionCourses?: AchievementOptionCourse_arr_rel_insert_input | null;
   AttendanceCertificateTemplate?: CertificateTemplate_obj_rel_insert_input | null;
-  CourseAddonMappings?: CourseAddonMapping_arr_rel_insert_input | null;
   CourseDegrees?: CourseDegree_arr_rel_insert_input | null;
   CourseEnrollments?: CourseEnrollment_arr_rel_insert_input | null;
   CourseFundingOrganizations?: CourseFundingOrganization_arr_rel_insert_input | null;
@@ -7883,7 +7348,6 @@ export interface Course_insert_input {
   applicationEnd?: any | null;
   attendanceCertificatePossible?: boolean | null;
   attendanceCertificateTemplateId?: number | null;
-  basePrice?: number | null;
   chatLink?: string | null;
   contentDescriptionField1?: string | null;
   contentDescriptionField2?: string | null;
@@ -7892,7 +7356,6 @@ export interface Course_insert_input {
   coverImage?: string | null;
   coverImageCredits?: string | null;
   created_at?: any | null;
-  currency?: string | null;
   ects?: string | null;
   endTime?: any | null;
   externalRegistrationLink?: string | null;
@@ -7920,8 +7383,6 @@ export interface Course_insert_input {
   sourceSessionId?: number | null;
   startTime?: any | null;
   status?: CourseStatus_enum | null;
-  stripePriceId?: string | null;
-  stripeProductId?: string | null;
   tagline?: string | null;
   title?: string | null;
   updated_at?: any | null;
@@ -7935,7 +7396,6 @@ export interface Course_max_order_by {
   achievementCertificateTemplateId?: order_by | null;
   applicationEnd?: order_by | null;
   attendanceCertificateTemplateId?: order_by | null;
-  basePrice?: order_by | null;
   chatLink?: order_by | null;
   contentDescriptionField1?: order_by | null;
   contentDescriptionField2?: order_by | null;
@@ -7944,7 +7404,6 @@ export interface Course_max_order_by {
   coverImage?: order_by | null;
   coverImageCredits?: order_by | null;
   created_at?: order_by | null;
-  currency?: order_by | null;
   ects?: order_by | null;
   externalRegistrationLink?: order_by | null;
   formbricksEnrollmentSurveyUrl?: order_by | null;
@@ -7964,8 +7423,6 @@ export interface Course_max_order_by {
   requiredEventCount?: order_by | null;
   sessionReminderLeadHours?: order_by | null;
   sourceSessionId?: order_by | null;
-  stripePriceId?: order_by | null;
-  stripeProductId?: order_by | null;
   tagline?: order_by | null;
   title?: order_by | null;
   updated_at?: order_by | null;
@@ -7978,7 +7435,6 @@ export interface Course_min_order_by {
   achievementCertificateTemplateId?: order_by | null;
   applicationEnd?: order_by | null;
   attendanceCertificateTemplateId?: order_by | null;
-  basePrice?: order_by | null;
   chatLink?: order_by | null;
   contentDescriptionField1?: order_by | null;
   contentDescriptionField2?: order_by | null;
@@ -7987,7 +7443,6 @@ export interface Course_min_order_by {
   coverImage?: order_by | null;
   coverImageCredits?: order_by | null;
   created_at?: order_by | null;
-  currency?: order_by | null;
   ects?: order_by | null;
   externalRegistrationLink?: order_by | null;
   formbricksEnrollmentSurveyUrl?: order_by | null;
@@ -8007,8 +7462,6 @@ export interface Course_min_order_by {
   requiredEventCount?: order_by | null;
   sessionReminderLeadHours?: order_by | null;
   sourceSessionId?: order_by | null;
-  stripePriceId?: order_by | null;
-  stripeProductId?: order_by | null;
   tagline?: order_by | null;
   title?: order_by | null;
   updated_at?: order_by | null;
@@ -8038,7 +7491,6 @@ export interface Course_order_by {
   AchievementCertificateTemplate?: CertificateTemplate_order_by | null;
   AchievementOptionCourses_aggregate?: AchievementOptionCourse_aggregate_order_by | null;
   AttendanceCertificateTemplate?: CertificateTemplate_order_by | null;
-  CourseAddonMappings_aggregate?: CourseAddonMapping_aggregate_order_by | null;
   CourseDegrees_aggregate?: CourseDegree_aggregate_order_by | null;
   CourseEnrollments_aggregate?: CourseEnrollment_aggregate_order_by | null;
   CourseFundingOrganizations_aggregate?: CourseFundingOrganization_aggregate_order_by | null;
@@ -8064,7 +7516,6 @@ export interface Course_order_by {
   applicationEnd?: order_by | null;
   attendanceCertificatePossible?: order_by | null;
   attendanceCertificateTemplateId?: order_by | null;
-  basePrice?: order_by | null;
   chatLink?: order_by | null;
   contentDescriptionField1?: order_by | null;
   contentDescriptionField2?: order_by | null;
@@ -8073,7 +7524,6 @@ export interface Course_order_by {
   coverImage?: order_by | null;
   coverImageCredits?: order_by | null;
   created_at?: order_by | null;
-  currency?: order_by | null;
   ects?: order_by | null;
   endTime?: order_by | null;
   externalRegistrationLink?: order_by | null;
@@ -8104,8 +7554,6 @@ export interface Course_order_by {
   sourceSessionId?: order_by | null;
   startTime?: order_by | null;
   status?: order_by | null;
-  stripePriceId?: order_by | null;
-  stripeProductId?: order_by | null;
   tagline?: order_by | null;
   title?: order_by | null;
   updated_at?: order_by | null;
@@ -8122,7 +7570,6 @@ export interface Course_set_input {
   applicationEnd?: any | null;
   attendanceCertificatePossible?: boolean | null;
   attendanceCertificateTemplateId?: number | null;
-  basePrice?: number | null;
   chatLink?: string | null;
   contentDescriptionField1?: string | null;
   contentDescriptionField2?: string | null;
@@ -8131,7 +7578,6 @@ export interface Course_set_input {
   coverImage?: string | null;
   coverImageCredits?: string | null;
   created_at?: any | null;
-  currency?: string | null;
   ects?: string | null;
   endTime?: any | null;
   externalRegistrationLink?: string | null;
@@ -8159,8 +7605,6 @@ export interface Course_set_input {
   sourceSessionId?: number | null;
   startTime?: any | null;
   status?: CourseStatus_enum | null;
-  stripePriceId?: string | null;
-  stripeProductId?: string | null;
   tagline?: string | null;
   title?: string | null;
   updated_at?: any | null;
@@ -8173,7 +7617,6 @@ export interface Course_set_input {
 export interface Course_stddev_order_by {
   achievementCertificateTemplateId?: order_by | null;
   attendanceCertificateTemplateId?: order_by | null;
-  basePrice?: order_by | null;
   courseSeriesId?: order_by | null;
   id?: order_by | null;
   maxMissedSessions?: order_by | null;
@@ -8191,7 +7634,6 @@ export interface Course_stddev_order_by {
 export interface Course_stddev_pop_order_by {
   achievementCertificateTemplateId?: order_by | null;
   attendanceCertificateTemplateId?: order_by | null;
-  basePrice?: order_by | null;
   courseSeriesId?: order_by | null;
   id?: order_by | null;
   maxMissedSessions?: order_by | null;
@@ -8209,7 +7651,6 @@ export interface Course_stddev_pop_order_by {
 export interface Course_stddev_samp_order_by {
   achievementCertificateTemplateId?: order_by | null;
   attendanceCertificateTemplateId?: order_by | null;
-  basePrice?: order_by | null;
   courseSeriesId?: order_by | null;
   id?: order_by | null;
   maxMissedSessions?: order_by | null;
@@ -8227,7 +7668,6 @@ export interface Course_stddev_samp_order_by {
 export interface Course_sum_order_by {
   achievementCertificateTemplateId?: order_by | null;
   attendanceCertificateTemplateId?: order_by | null;
-  basePrice?: order_by | null;
   courseSeriesId?: order_by | null;
   id?: order_by | null;
   maxMissedSessions?: order_by | null;
@@ -8245,7 +7685,6 @@ export interface Course_sum_order_by {
 export interface Course_var_pop_order_by {
   achievementCertificateTemplateId?: order_by | null;
   attendanceCertificateTemplateId?: order_by | null;
-  basePrice?: order_by | null;
   courseSeriesId?: order_by | null;
   id?: order_by | null;
   maxMissedSessions?: order_by | null;
@@ -8263,7 +7702,6 @@ export interface Course_var_pop_order_by {
 export interface Course_var_samp_order_by {
   achievementCertificateTemplateId?: order_by | null;
   attendanceCertificateTemplateId?: order_by | null;
-  basePrice?: order_by | null;
   courseSeriesId?: order_by | null;
   id?: order_by | null;
   maxMissedSessions?: order_by | null;
@@ -8281,7 +7719,6 @@ export interface Course_var_samp_order_by {
 export interface Course_variance_order_by {
   achievementCertificateTemplateId?: order_by | null;
   attendanceCertificateTemplateId?: order_by | null;
-  basePrice?: order_by | null;
   courseSeriesId?: order_by | null;
   id?: order_by | null;
   maxMissedSessions?: order_by | null;
@@ -11257,12 +10694,16 @@ export interface Order_bool_exp {
   _and?: Order_bool_exp[] | null;
   _not?: Order_bool_exp | null;
   _or?: Order_bool_exp[] | null;
+  contractFormedAt?: timestamptz_comparison_exp | null;
   courseId?: Int_comparison_exp | null;
   created_at?: timestamptz_comparison_exp | null;
+  earlyStartAcceptedAt?: timestamptz_comparison_exp | null;
   expiresAt?: timestamptz_comparison_exp | null;
   heldOptionIds?: jsonb_comparison_exp | null;
   id?: Int_comparison_exp | null;
   returnUrl?: String_comparison_exp | null;
+  revokedAt?: timestamptz_comparison_exp | null;
+  rightOfWithdrawal?: Boolean_comparison_exp | null;
   status?: OrderStatus_enum_comparison_exp | null;
   stripeCheckoutSessionId?: String_comparison_exp | null;
   updated_at?: timestamptz_comparison_exp | null;
@@ -11280,11 +10721,15 @@ export interface Order_insert_input {
   Refunds?: Refund_arr_rel_insert_input | null;
   TicketAddons?: CourseEnrollmentTicketAddon_arr_rel_insert_input | null;
   User?: User_obj_rel_insert_input | null;
+  contractFormedAt?: any | null;
   courseId?: number | null;
   created_at?: any | null;
+  earlyStartAcceptedAt?: any | null;
   expiresAt?: any | null;
   id?: number | null;
   returnUrl?: string | null;
+  revokedAt?: any | null;
+  rightOfWithdrawal?: boolean | null;
   status?: OrderStatus_enum | null;
   stripeCheckoutSessionId?: string | null;
   updated_at?: any | null;
@@ -11319,12 +10764,16 @@ export interface Order_order_by {
   Refunds_aggregate?: Refund_aggregate_order_by | null;
   TicketAddons_aggregate?: CourseEnrollmentTicketAddon_aggregate_order_by | null;
   User?: User_order_by | null;
+  contractFormedAt?: order_by | null;
   courseId?: order_by | null;
   created_at?: order_by | null;
+  earlyStartAcceptedAt?: order_by | null;
   expiresAt?: order_by | null;
   heldOptionIds?: order_by | null;
   id?: order_by | null;
   returnUrl?: order_by | null;
+  revokedAt?: order_by | null;
+  rightOfWithdrawal?: order_by | null;
   status?: order_by | null;
   stripeCheckoutSessionId?: order_by | null;
   updated_at?: order_by | null;
@@ -14906,8 +14355,8 @@ export interface Refund_avg_order_by {
  * Boolean expression to filter rows from the table "Refund". All fields are combined with a logical 'AND'.
  */
 export interface Refund_bool_exp {
-  CreatedByUser?: User_bool_exp | null;
   CourseEnrollment?: CourseEnrollment_bool_exp | null;
+  CreatedByUser?: User_bool_exp | null;
   Invoice?: Invoice_bool_exp | null;
   Order?: Order_bool_exp | null;
   RefundStatus?: RefundStatus_bool_exp | null;
@@ -14937,8 +14386,8 @@ export interface Refund_bool_exp {
  * input type for inserting data into table "Refund"
  */
 export interface Refund_insert_input {
-  CreatedByUser?: User_obj_rel_insert_input | null;
   CourseEnrollment?: CourseEnrollment_obj_rel_insert_input | null;
+  CreatedByUser?: User_obj_rel_insert_input | null;
   Invoice?: Invoice_obj_rel_insert_input | null;
   Order?: Order_obj_rel_insert_input | null;
   RefundStatus?: RefundStatus_obj_rel_insert_input | null;
@@ -16537,6 +15986,7 @@ export interface Ticket_bool_exp {
   id?: Int_comparison_exp | null;
   maxPerOrder?: Int_comparison_exp | null;
   programId?: Int_comparison_exp | null;
+  rightOfWithdrawal?: Boolean_comparison_exp | null;
   updated_at?: timestamptz_comparison_exp | null;
 }
 
@@ -16553,6 +16003,7 @@ export interface Ticket_insert_input {
   id?: number | null;
   maxPerOrder?: number | null;
   programId?: number | null;
+  rightOfWithdrawal?: boolean | null;
   updated_at?: any | null;
 }
 
@@ -16586,6 +16037,7 @@ export interface Ticket_order_by {
   id?: order_by | null;
   maxPerOrder?: order_by | null;
   programId?: order_by | null;
+  rightOfWithdrawal?: order_by | null;
   updated_at?: order_by | null;
 }
 

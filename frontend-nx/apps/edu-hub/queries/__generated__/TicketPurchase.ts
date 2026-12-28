@@ -9,6 +9,42 @@ import { CourseRegistrationType_enum, TicketOptionKind_enum, TicketQuestionType_
 // GraphQL query operation: TicketPurchase
 // ====================================================
 
+export interface TicketPurchase_Course_by_pk_Program_Sessions {
+  __typename: "Session";
+  id: number;
+  /**
+   * The day and time of the start of the session
+   */
+  startDateTime: any;
+  /**
+   * The day and time of the end of the session
+   */
+  endDateTime: any;
+}
+
+export interface TicketPurchase_Course_by_pk_Program {
+  __typename: "Program";
+  id: number;
+  type: string;
+  /**
+   * An array relationship
+   */
+  Sessions: TicketPurchase_Course_by_pk_Program_Sessions[];
+}
+
+export interface TicketPurchase_Course_by_pk_Sessions {
+  __typename: "Session";
+  id: number;
+  /**
+   * The day and time of the start of the session
+   */
+  startDateTime: any;
+  /**
+   * The day and time of the end of the session
+   */
+  endDateTime: any;
+}
+
 export interface TicketPurchase_Course_by_pk {
   __typename: "Course";
   id: number;
@@ -29,6 +65,14 @@ export interface TicketPurchase_Course_by_pk {
    * People on the waitlist of a course (preview enrollments excluded). Free places are reserved for them: new registrations need maxParticipants > active participants + this count.
    */
   waitlistCount: any | null;
+  /**
+   * An object relationship
+   */
+  Program: TicketPurchase_Course_by_pk_Program;
+  /**
+   * An array relationship
+   */
+  Sessions: TicketPurchase_Course_by_pk_Sessions[];
 }
 
 export interface TicketPurchase_Ticket_TicketOptions {
@@ -68,6 +112,10 @@ export interface TicketPurchase_Ticket {
   __typename: "Ticket";
   id: number;
   maxPerOrder: number;
+  /**
+   * Whether consumers who buy this Ticket can withdraw within 14 days. NULL = not chosen: the right applies to courses and degrees, and a paid event cannot be published or sold before it is chosen.
+   */
+  rightOfWithdrawal: boolean | null;
   /**
    * An array relationship
    */

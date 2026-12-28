@@ -23,6 +23,7 @@ jest.mock('../../../../hooks/authedQuery', () => ({
 jest.mock('../Registration', () => ({
   Registration: () => <div data-testid="registration" />,
 }));
+jest.mock('../Registration/CourseWithdrawalLink', () => ({ CourseWithdrawalLink: () => null }));
 jest.mock('../CourseFacts', () => ({
   CourseFacts: () => <div data-testid="facts" />,
 }));

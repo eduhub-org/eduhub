@@ -1,7 +1,7 @@
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 import { escapeHtml } from './html.js';
-import { APPLICATION_WITH_PAYMENT } from './registrationTypes.js';
+import { requiresTicket } from './registrationTypes.js';
 
 /**
  * Maps an EduHub event (a Course in an EVENTS program) to Rausgegangen API
@@ -217,15 +217,11 @@ const centsToPrice = (cents) => (cents / 100).toFixed(2);
  * so tiers with different prices give null, as neither would be true for everyone.
  */
 export const formatPrice = (course) => {
-  const isApplicationWithPayment = course.registrationType === APPLICATION_WITH_PAYMENT;
-  if (isApplicationWithPayment || course.registrationType?.startsWith('DIRECT')) {
+  const needsTicket = requiresTicket(course.registrationType);
+  if (needsTicket || course.registrationType?.startsWith('DIRECT')) {
     const prices = new Set((course.Ticket?.TicketOptions ?? []).map(({ price }) => price));
     if (prices.size === 1) return centsToPrice([...prices][0]);
-    if (prices.size > 1 || isApplicationWithPayment) return null;
-  }
-  if (course.basePrice !== null && course.basePrice !== undefined && course.basePrice !== '') {
-    const cents = Number(course.basePrice);
-    if (Number.isFinite(cents) && cents >= 0) return centsToPrice(cents);
+    if (prices.size > 1 || needsTicket) return null;
   }
   return trimmed(course.cost) ? null : '0.00';
 };

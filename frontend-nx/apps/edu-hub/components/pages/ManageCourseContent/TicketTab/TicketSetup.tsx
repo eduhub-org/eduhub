@@ -1,16 +1,17 @@
 import { FC, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { isPaid, publishProblems } from '@opencampus/ticket-rules';
+import { isPaid, publishProblems, rightOfWithdrawalOf } from '@opencampus/ticket-rules';
 
 import AddButton from '../../../common/AddButton';
 import { QuestionConfirmationDialog } from '../../../common/dialogs/QuestionConfirmationDialog';
-import { toRulesTicket } from '../../../../helpers/ticket';
+import { isEventProgram, toRulesTicket } from '../../../../helpers/ticket';
 import { OptionRow } from './OptionRow';
 import { OrderOptions } from './OrderOptions';
 import { QuestionEditor } from './QuestionEditor';
 import { TicketPreview } from './TicketPreview';
 import { Checklist, PublishArea, TemplateNote } from './TicketStatus';
 import { OptionDraft, OptionKind, TicketSetupProps } from './types';
+import { WithdrawalSetting } from './WithdrawalSetting';
 
 /**
  * The Ticket tab's layout A (ADR 0015): the tier and add-on editor on the left; beside it, staying
@@ -23,10 +24,12 @@ export const TicketSetup: FC<TicketSetupProps> = (props) => {
   const options = [...props.tiers, ...addons];
   const ticket = toRulesTicket({
     maxPerOrder: props.maxPerOrder,
+    rightOfWithdrawal: props.rightOfWithdrawal,
     TicketOptions: options,
     TicketQuestions: props.questions ?? [],
   });
-  const problems = publishProblems(ticket);
+  const isEvent = isEventProgram(props.programType);
+  const problems = publishProblems(ticket, { isEvent });
   // A field holding no valid value is not saved, so it blocks publishing like a problem.
   const fieldInvalid = options.some((o) => o.priceInvalid || o.capacityInvalid);
   const [removing, setRemoving] = useState<OptionDraft | null>(null);
@@ -68,6 +71,9 @@ export const TicketSetup: FC<TicketSetupProps> = (props) => {
         {props.questionActions && (
           <QuestionEditor questions={props.questions ?? []} options={options} {...props.questionActions} />
         )}
+        {isPaid(ticket) && (
+          <WithdrawalSetting value={rightOfWithdrawalOf(ticket, { isEvent })} onChange={props.onRightOfWithdrawalChange} />
+        )}
         {props.onMaxPerOrderChange && (
           <OrderOptions
             maxPerOrder={props.maxPerOrder}
@@ -95,7 +101,7 @@ export const TicketSetup: FC<TicketSetupProps> = (props) => {
             onPublish={props.onPublish}
           />
         )}
-        <TicketPreview ticket={ticket} selection={props.selection} />
+        <TicketPreview ticket={ticket} selection={props.selection} rightOfWithdrawal={rightOfWithdrawalOf(ticket, { isEvent })} />
       </aside>
       <QuestionConfirmationDialog
         open={removing !== null}

@@ -59,8 +59,8 @@ export default async function sendCourseUpdateEmail(req, logger, { client: provi
       if (invoiceNew.status !== 'PAID' || invoiceOld?.status === 'PAID') {
         return { success: true, messageKey: 'NO_ACTION_NEEDED', message: 'Invoice not newly paid' };
       }
-      if (!invoiceNew.courseEnrollmentId) {
-        return { success: true, messageKey: 'NO_ACTION_NEEDED', message: 'Invoice not linked to a course enrollment' };
+      if (!invoiceNew.courseEnrollmentId || !invoiceNew.orderId) {
+        return { success: true, messageKey: 'NO_ACTION_NEEDED', message: 'Invoice not of a Ticket Order' };
       }
 
       const GET_ENROLLMENT = gql`
@@ -74,7 +74,7 @@ export default async function sendCourseUpdateEmail(req, logger, { client: provi
             invitationExpirationDate
             User { id email firstName lastName status }
             Course {
-              id title startTime endTime basePrice currency
+              id title startTime endTime
               # For [Course:DateTime] / [Course:LocationList], same as sendEnrollmentEmail
               Sessions(order_by: [{ startDateTime: asc }, { id: asc }]) {
                 startDateTime
@@ -85,12 +85,6 @@ export default async function sendCourseUpdateEmail(req, logger, { client: provi
                   LocationAddress { shortLabel address }
                 }
               }
-            }
-            CourseEnrollmentAddons {
-              id
-              priceAtPurchase
-              currency
-              CourseAddonMapping { id description }
             }
             # Also those of earlier Orders of the enrollment.
             TicketAddons(order_by: { id: asc }) {
@@ -116,24 +110,21 @@ export default async function sendCourseUpdateEmail(req, logger, { client: provi
       if (enrollmentDetails.User.status === 'DELETED' || ENDED.includes(enrollmentDetails.status)) {
         return { success: true, messageKey: 'NO_ACTION_NEEDED', message: 'The registration has ended or the person was deleted' };
       }
-      const orderId = invoiceNew.orderId ?? null;
+      const { orderId } = invoiceNew;
       // They applied again since: this money belongs to the Order that ended.
-      if (orderId !== null && enrollmentDetails.orderId !== orderId) {
+      if (enrollmentDetails.orderId !== orderId) {
         return { success: true, messageKey: 'NO_ACTION_NEEDED', message: 'The registration has another Order by now' };
       }
 
       // Declined while the debit was being collected and taken back in since: the money goes back.
-      if (orderId !== null && enrollmentDetails.Order?.Refunds.some((r) => r.courseEnrollmentId === enrollmentDetails.id)) {
+      if (enrollmentDetails.Order?.Refunds.some((r) => r.courseEnrollmentId === enrollmentDetails.id)) {
         return { success: true, messageKey: 'NO_ACTION_NEEDED', message: 'The payment is refunded' };
       }
 
-      const priced =
-        orderId === null
-          ? enrollmentDetails
-          : withTicketPrices(
-              enrollmentDetails,
-              (enrollmentDetails.TicketAddons ?? []).filter((addon) => addon.orderId === orderId)
-            );
+      const priced = withTicketPrices(
+        enrollmentDetails,
+        (enrollmentDetails.TicketAddons ?? []).filter((addon) => addon.orderId === orderId)
+      );
       // The payment itself, which for an Order covers everyone's Tickets.
       const replacer = createEnrollmentVariableReplacer(priced, formatDate, { totalCost: invoiceNew.grossTotal });
       const result = await queueEmail({

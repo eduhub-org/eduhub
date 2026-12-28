@@ -9,6 +9,7 @@ import {
   COURSE_TICKET,
   PROGRAM_TICKET_TEMPLATE,
   UPDATE_TICKET_MAX_PER_ORDER,
+  UPDATE_TICKET_RIGHT_OF_WITHDRAWAL,
 } from '../../../../queries/ticket';
 import { CourseTicket, CourseTicketVariables } from '../../../../queries/__generated__/CourseTicket';
 import {
@@ -19,6 +20,10 @@ import {
   UpdateTicketMaxPerOrder,
   UpdateTicketMaxPerOrderVariables,
 } from '../../../../queries/__generated__/UpdateTicketMaxPerOrder';
+import {
+  UpdateTicketRightOfWithdrawal,
+  UpdateTicketRightOfWithdrawalVariables,
+} from '../../../../queries/__generated__/UpdateTicketRightOfWithdrawal';
 import { PublishCourses, PublishCoursesVariables } from '../../../../queries/__generated__/PublishCourses';
 import { ErrorMessageDialog } from '../../../common/dialogs/ErrorMessageDialog';
 import Loading from '../../../common/Loading';
@@ -83,11 +88,16 @@ const TicketEditor: FC<Omit<Props, 'courseId'> & { owner: Owner }> = ({
   const [updateMaxPerOrder] = useRoleMutation<UpdateTicketMaxPerOrder, UpdateTicketMaxPerOrderVariables>(
     UPDATE_TICKET_MAX_PER_ORDER
   );
+  const [updateRightOfWithdrawal] = useRoleMutation<
+    UpdateTicketRightOfWithdrawal,
+    UpdateTicketRightOfWithdrawalVariables
+  >(UPDATE_TICKET_RIGHT_OF_WITHDRAWAL);
   // The most Tickets per Order the server holds (#2337), to save only a change.
   const savedMaxPerOrder = useRef(DEFAULT_MAX_PER_ORDER);
 
   const [ticketId, setTicketId] = useState<number | null>(null);
   const [maxPerOrder, setMaxPerOrder] = useState(DEFAULT_MAX_PER_ORDER);
+  const [rightOfWithdrawal, setRightOfWithdrawal] = useState<boolean | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // Saves still running; publishing waits for them, so it never approves what was not stored.
@@ -121,6 +131,7 @@ const TicketEditor: FC<Omit<Props, 'courseId'> & { owner: Owner }> = ({
     setTicketId(ticket?.id ?? null);
     setMaxPerOrder(ticket?.maxPerOrder ?? DEFAULT_MAX_PER_ORDER);
     savedMaxPerOrder.current = ticket?.maxPerOrder ?? DEFAULT_MAX_PER_ORDER;
+    setRightOfWithdrawal(ticket?.rightOfWithdrawal ?? null);
     loadOptions(ticket?.TicketOptions ?? []);
     loadQuestions(ticket?.TicketQuestions ?? []);
   }, [data, loaded, loadOptions, loadQuestions]);
@@ -153,6 +164,23 @@ const TicketEditor: FC<Omit<Props, 'courseId'> & { owner: Owner }> = ({
     }
   };
 
+  // Saved at once, and tracked: publishing an event waits for its choice to be stored.
+  const changeRightOfWithdrawal = (value: boolean) => {
+    if (ticketId === null) return;
+    const before = rightOfWithdrawal;
+    setRightOfWithdrawal(value);
+    track(
+      updateRightOfWithdrawal({ variables: { id: ticketId, rightOfWithdrawal: value } }).then(
+        () => true,
+        (e) => {
+          setRightOfWithdrawal(before);
+          fail(e);
+          return false;
+        }
+      )
+    );
+  };
+
   if (error) return <p className="text-error">{t('load_failed')}</p>;
   if (loading || !loaded) return <Loading />;
 
@@ -174,6 +202,8 @@ const TicketEditor: FC<Omit<Props, 'courseId'> & { owner: Owner }> = ({
         onPublish={handlePublish}
         onMaxPerOrderChange={allowOthers && ticketId !== null ? setMaxPerOrder : undefined}
         onMaxPerOrderCommit={commitMaxPerOrder}
+        rightOfWithdrawal={rightOfWithdrawal}
+        onRightOfWithdrawalChange={ticketId !== null ? changeRightOfWithdrawal : undefined}
       />
       {errorMessage && <ErrorMessageDialog errorMessage={errorMessage} open onClose={() => setErrorMessage(null)} />}
     </>

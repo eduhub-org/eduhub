@@ -2,12 +2,12 @@
 
 ## Overview
 
-EduHub integrates with [Stripe](https://stripe.com) to handle course enrollment payments. The integration supports course base pricing and add-on pricing based on Formbricks survey responses, providing a seamless payment experience for users.
+EduHub integrates with [Stripe](https://stripe.com) for courses with payment, which are sold through a Ticket (ADR 0015), and for StuJo job postings.
 
 ## Key Features
 
-- **Checkout Sessions**: Secure Stripe Checkout sessions for course enrollment payments
-- **Add-on Pricing**: Dynamic pricing based on Formbricks survey responses
+- **Checkout Sessions**: Secure Stripe Checkout sessions for Ticket Orders and job postings
+- **Tiers and Add-ons**: Priced on the course's Ticket
 - **Webhook Processing**: Automatic enrollment status updates when payments complete
 - **Payment Tracking**: Full payment history and status tracking in the database
 - **Multi-environment Support**: Separate configurations for development, staging, and production
@@ -18,18 +18,13 @@ EduHub integrates with [Stripe](https://stripe.com) to handle course enrollment 
 
 #### 1. **Backend Functions** (`functions/callNodeFunction/`)
 
-**`createStripeCheckout/index.js`**
-- Creates Stripe Checkout sessions for course enrollments
-- Handles base course pricing and selected add-ons
-- Returns checkout URL for redirect
-
 **`buyTicket/index.js`** (courses with a Ticket, ADR 0015)
 - Hasura action called once when a buyer continues on the buying page
 - Checks the course is on sale and its Ticket passes `publishProblems`, then the Order with the shared Ticket rules (capacity counts paid purchases and open checkouts)
 - Creates an `Order` (OPEN until `expiresAt`, the session's expiry) and the buyer's `CourseEnrollment` (APPLIED, tier with price and VAT at purchase, `termsAcceptedAt`), then the Checkout session from the rules' `lineItems`; metadata carries `orderId`, not `enrollmentId`
 - Several Tickets in one Order (#2337): the browser posts the rules' `Order`; every other person becomes the `User` with their email (account, guest record or new `GUEST`) with an enrollment in the same Order, the buyer may take no place, and one checkout and one invoice cover all. The other people get `TICKET_BOUGHT_FOR_YOU` from `sendEnrollmentEmail` once the Order is CONFIRMED, nothing while it is APPLIED
 - Throttled like the guest forms: at most `TICKET_ORDER_THROTTLE.othersPerBuyer` (30, or the course's `maxPerOrder` if higher) different people (by address) per buyer and hour, and no address with `GUEST_THROTTLE.perAddressMail` (5) mails in the last hour → `TOO_MANY_PEOPLE_RECENTLY`, logged, before any guest is created. Applies to paid tiers too, since guests are created before payment
-- Courses without a Ticket keep `createEnrollmentWithAddons` + `createStripeCheckout`
+- A course with payment always needs a Ticket; there is no other checkout for courses
 
 **`cancelEnrollments/index.js`** and **`enrollmentRefunds/index.js`** (issue #2338, core in `lib/ticketRefunds.js`)
 - Organizers cancel or decline registrations; a paid Ticket is refunded as a partial refund of its Order's payment (`priceAtPurchase`, plus add-ons once #2335 lands), recorded as a `Refund` row with `invoiceId`. A decline always refunds, and so does cancelling a paid application nobody has decided on (`fullRefundOnly` in the preview); any other cancellation when the organizer ticks it. An unfinished checkout on a course with application and payment is left alone. `enrollmentRefunds` is the preview for the dialog.
@@ -45,14 +40,11 @@ EduHub integrates with [Stripe](https://stripe.com) to handle course enrollment 
 - **`withdrawApplication/index.js`** (#2366): an applicant ends their own undecided paid application (Order of an approval course, `COMPLETED`; status `APPLIED`, `WAITLIST` or `INVITED`) and gets the full amount back through the same `endEnrollments` and `refundTickets`, `OWED` while a debit is being collected. The write names the statuses it may leave, so a simultaneous acceptance and withdrawal can't both take effect. `CourseEnrollment.withdrawnAt` tells it apart from a cancellation by the organizers; a trigger clears it when the status leaves `CANCELLED`. `course_enrollment_is_paid` counts only invoices of the current Order (or without an Order), so the first application's invoice doesn't mark an unpaid second one as paid
 - **`sendEnrollmentEmail/applicationRefund.js`** (#2374): the mail that ends an undecided paid application announces its refund: APPLICATION_WITHDRAWN_PAID, or APPLICATION_DECLINED_PAID when an organizer declined or cancelled it. The amount and whether the debit is still being collected (`OWED`) come from the `Refund` row of the event's Order; without such a row nothing goes back, and DECLINE or ENROLLMENT_CANCELLED is sent
 - **`lib/erasedTickets.js`** (#2367): someone whose data is deleted (`deleteMyAccount`, `anonymizeUser`, `DELETE_ALL_DATA` of `manageGuestRegistration`) with an undecided paid application gets the full amount back, as if they had withdrawn (`withdrawnAt` is set). The deletion erases the data first and leaves these applications alone (`undecidedApplicationsOf`); `settleErasedTickets` then ends them through `endEnrollments`. Accounts are deleted in the `identity` unit, which has no Stripe key (ADR 0002), so every refund is recorded as `OWED`, also when the money is in; `SettleOwedRefunds` then makes it `REQUESTED` at once and `refundOwedTicket` refunds it. Mails and credit notes therefore find the person anonymous already, and the credit note itself is not mailed. A deletion that stops in between is reported as unfinished, and repeating it picks up what is left without refunding twice. An unfinished checkout of an application is released (Order `FAILED`), so the webhook refunds a payment that still arrives
+- **`revokeOrder/index.js`** and **`settleRevokedOrder/index.js`** (#2358): a buyer withdraws from the contract (Widerruf). The action records `Order.revokedAt`; the event trigger `order_revoked` mails the receipt, ends all registrations of the Order and refunds them in full through `refundTickets`, `OWED` while a debit is being collected. Paid courses without a Ticket are not covered: there buyers withdraw by email
 - Database guard `course_enrollment_guard_paid_application` (#2364): a paid application is only declined or, while undecided, cancelled together with its refund. A write that carries a user id passes only with the session variable `x-hasura-refunds-ticket: true`, which `cancelEnrollments` and `withdrawApplication` send with the admin secret and no JWT can set. Server code without a user id passes, so it has to refund by itself
 
 **`syncStripeTicketPrice/index.js`**
 - Event trigger on `TicketOption`: keeps one Stripe product and current price per tier or add-on (ids assigned by Stripe, stored on the row), archives replaced and hidden or deleted ones
-
-**`createStripeAddonPrices/index.js`**
-- Creates Stripe products and prices for validated add-ons
-- Manages product/price lifecycle
 
 #### 2. **Frontend Components**
 
@@ -64,10 +56,8 @@ EduHub integrates with [Stripe](https://stripe.com) to handle course enrollment 
 **`lib/stripeTicketOrder.ts`**
 - The webhook's handlers for Ticket Orders (`metadata.orderId`): completed → Order COMPLETED, enrollments CONFIRMED (which mails the buyer REGISTRATION_CONFIRMED_PAID with the Ticket's prices, whatever the invoice's status; on a course with application and payment they stay APPLIED, and the Order triggers `sendApplicationReceivedEmail`), one Invoice with `orderId`; expired → Order EXPIRED (places released, enrollment stays APPLIED so the buyer can buy again); SEPA as for other courses (ISSUED → PAID, or ABORTED + CANCELLED on failure; an application that was declined meanwhile stays declined). Both then settle the refunds owed on the Order (`OWED` → `REQUESTED`, or deleted). Every status write names the status it leaves, so repeated events change nothing. A checkout paid after `buyTicket` released its Order (Order FAILED) is refunded in full (card at completed, direct debit at async_payment_succeeded) and recorded as a `Refund` without enrollment; when Stripe refuses it, the row is `FAILED` once, which mails the organizers, and is settled by hand. `refund.updated` moves `Refund.status` forward (PENDING → SUCCEEDED/FAILED); a failed one is mailed to the organizers. An event about an earlier attempt changes nothing while a new one is under way, and a row that is `FAILED` without a Stripe id (a timeout) becomes `SUCCEEDED` when Stripe reports its refund.
 
-**`components/pages/CourseContent/Registration/hooks/useRegistrationHandler.ts`**
-- Handles registration flow including Stripe checkout
-- Creates checkout session via GraphQL mutation
-- Redirects user to Stripe Checkout
+**`components/pages/CourseContent/TicketPurchase/`**
+- The buying page: calls `buyTicket` and redirects to Stripe Checkout
 
 ### Database Schema
 
@@ -78,16 +68,7 @@ EduHub integrates with [Stripe](https://stripe.com) to handle course enrollment 
 - `paymentAmount`: Payment amount in cents
 - `paymentCurrency`: Currency code (e.g., `eur`, `usd`)
 
-**`Course` table:**
-- `basePrice`: Base course price in cents
-- `currency`: Currency code
-- `stripeProductId`: Stripe Product ID
-- `stripePriceId`: Stripe Price ID
-
-**`CourseAddonMapping` table:**
-- `validatedPrice`: Add-on price in cents
-- `stripeProductId`: Stripe Product ID
-- `stripePriceId`: Stripe Price ID
+**`TicketOption` table:** tiers and add-ons with `price` in cents, `stripeProductId` and `stripePriceId`
 
 ## Setup Instructions
 
@@ -171,7 +152,6 @@ The code adds the rest of what §14 UStG requires:
      - `checkout.session.expired`
      - `checkout.session.async_payment_succeeded`
      - `checkout.session.async_payment_failed`
-     - `payment_intent.payment_failed`
      - `invoice.finalized`
      - `invoice.paid`
      - `invoice.overdue`
@@ -231,7 +211,6 @@ The code adds the rest of what §14 UStG requires:
      - `checkout.session.expired`
      - `checkout.session.async_payment_succeeded`
      - `checkout.session.async_payment_failed`
-     - `payment_intent.payment_failed`
      - `invoice.finalized`
      - `invoice.paid`
      - `invoice.overdue`
@@ -299,26 +278,22 @@ secret", "Deployment settings").
 
 1. **`checkout.session.completed`**
    - Triggered when a payment is successfully completed
-   - Updates enrollment: `paymentStatus = COMPLETED`, `status = CONFIRMED`
-   - Stores payment details (amount, currency, session ID, payment intent ID)
+   - Ticket: Order `COMPLETED`, its enrollments `CONFIRMED`, one `Invoice`. Job posting: see `lib/stripeJobPosting.ts`
+   - A session of neither is answered with 400
 
 2. **`checkout.session.expired`**
    - Triggered when a checkout session expires without payment
-   - Updates enrollment: `paymentStatus = FAILED`
+   - Ticket: Order `EXPIRED`, its places are free again. Job posting: back to `DRAFT`
 
 3. **`checkout.session.async_payment_succeeded`**
    - Delayed payment method (SEPA direct debit) settled
-   - Course: enrollment confirmed. Job posting: invoice `ISSUED` -> `PAID`
+   - Ticket: invoice `ISSUED` -> `PAID`. Job posting: invoice `ISSUED` -> `PAID`
 
 4. **`checkout.session.async_payment_failed`**
    - Delayed payment failed after the fact
-   - Job posting: taken offline (`DRAFT`), invoice `CANCELLED`, employer notified
+   - Ticket: enrollments `ABORTED`, invoice `CANCELLED`. Job posting: taken offline (`DRAFT`), invoice `CANCELLED`, employer notified
 
-5. **`payment_intent.payment_failed`**
-   - Triggered when a payment attempt fails
-   - Updates enrollment: `paymentStatus = FAILED`
-
-6. **`invoice.finalized`**
+5. **`invoice.finalized`**
    - Stripe has assigned the invoice its document number and rendered the PDF
    - Backfills `Invoice.stripeInvoiceNumber` / `stripeInvoicePdfUrl` /
      `stripeHostedInvoiceUrl`
@@ -346,17 +321,16 @@ This ensures that webhook events are authentic and come from Stripe.
 
 ### 1. User Registration Flow
 
-1. User fills out course registration form (including Formbricks survey)
-2. User selects add-ons (if applicable)
-3. Frontend calls `createStripeCheckout` mutation
-4. Backend creates Stripe Checkout session with:
-   - Base course price (if applicable)
-   - Selected add-on prices
-   - Metadata: `courseId`, `enrollmentId`, `formbricksResponseId`
+1. User chooses a ticket type and extras on the buying page
+2. User answers the Ticket's questions and accepts the terms
+3. Frontend calls the `buyTicket` mutation
+4. Backend creates an `Order` and a Stripe Checkout session with:
+   - The Ticket's line items
+   - Metadata: `orderId`
 5. User is redirected to Stripe Checkout
 6. User completes payment
 7. Stripe sends `checkout.session.completed` webhook
-8. Webhook handler updates enrollment status
+8. Webhook handler completes the Order and its enrollments
 
 ### 2. Payment Status Updates
 
@@ -382,7 +356,7 @@ This ensures that webhook events are authentic and come from Stripe.
    stripe trigger checkout.session.expired
    
    # Simulate failed payment
-   stripe trigger payment_intent.payment_failed
+   stripe trigger checkout.session.async_payment_failed
    ```
 
 3. **View webhook logs**:

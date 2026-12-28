@@ -83,9 +83,6 @@ export default async function sendEnrollmentEmail(req, logger) {
           priceAtPurchase
           achievementCertificateURL
           attendanceCertificateURL
-          Invoices(limit: 1, order_by: { created_at: desc }) {
-            status
-          }
           User {
             id
             firstName
@@ -99,8 +96,6 @@ export default async function sendEnrollmentEmail(req, logger) {
             registrationType
             startTime
             endTime
-            basePrice
-            currency
             Sessions(order_by: [{ startDateTime: asc }, { id: asc }]) {
               id
               title
@@ -131,6 +126,8 @@ export default async function sendEnrollmentEmail(req, logger) {
             id
             userId
             status
+            rightOfWithdrawal
+            earlyStartAcceptedAt
             User {
               id
               firstName
@@ -145,15 +142,6 @@ export default async function sendEnrollmentEmail(req, logger) {
             priceAtPurchase
             TicketOption {
               name
-            }
-          }
-          CourseEnrollmentAddons {
-            id
-            priceAtPurchase
-            currency
-            CourseAddonMapping {
-              id
-              description
             }
           }
         }
@@ -334,19 +322,19 @@ export default async function sendEnrollmentEmail(req, logger) {
       }
     }
 
-    // Select the paid template variant. For a Ticket what it cost decides: the webhook writes the
+    // Select the paid template variant. What the Ticket cost decides: the webhook writes the
     // invoice after it confirmed the enrollment, and a direct debit's stays ISSUED for days. Only the
     // confirmation of the purchase itself (from APPLIED) counts: a buyer added again after cancelling
-    // may have been refunded. Without a Ticket the latest invoice decides.
+    // may have been refunded.
     let templateType = baseTemplateType;
     const ticketAddons = (enrollmentDetails.TicketAddons ?? []).filter(
       (addon) => addon.orderId === enrollmentDetails.Order?.id
     );
-    const isPaid = hasTicket
-      ? enrollmentDetails.Order.status === 'COMPLETED' &&
-        oldEnrollment?.status === 'APPLIED' &&
-        ticketTotal(enrollmentDetails, ticketAddons) > 0
-      : enrollmentDetails.Invoices?.[0]?.status === 'PAID';
+    const isPaid =
+      hasTicket &&
+      enrollmentDetails.Order.status === 'COMPLETED' &&
+      oldEnrollment?.status === 'APPLIED' &&
+      ticketTotal(enrollmentDetails, ticketAddons) > 0;
     if (isPaid) {
       if (baseTemplateType === 'REGISTRATION_CONFIRMED') {
         templateType = 'REGISTRATION_CONFIRMED_PAID';

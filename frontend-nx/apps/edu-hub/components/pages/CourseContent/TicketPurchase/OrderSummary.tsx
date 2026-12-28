@@ -10,7 +10,16 @@ import type { TicketPurchaseFormProps } from './TicketPurchaseForm';
 interface OrderSummaryProps
   extends Pick<
     TicketPurchaseFormProps,
-    'account' | 'termsAccepted' | 'onTermsChange' | 'onContinue' | 'errorKey' | 'errorPersonIndex'
+    | 'account'
+    | 'termsAccepted'
+    | 'onTermsChange'
+    | 'rightOfWithdrawal'
+    | 'asksEarlyStart'
+    | 'earlyStartAccepted'
+    | 'onEarlyStartChange'
+    | 'onContinue'
+    | 'errorKey'
+    | 'errorPersonIndex'
   > {
   ticket: Ticket;
   order: Order;
@@ -36,6 +45,10 @@ export const OrderSummary: FC<OrderSummaryProps> = ({
   account,
   termsAccepted,
   onTermsChange,
+  rightOfWithdrawal = null,
+  asksEarlyStart = false,
+  earlyStartAccepted = false,
+  onEarlyStartChange,
   onContinue,
   errorKey,
   errorPersonIndex = null,
@@ -71,6 +84,31 @@ export const OrderSummary: FC<OrderSummaryProps> = ({
 
       {selection && !isFree && (
         <p className="mt-3 rounded-lg border border-border-primary p-3 text-sm">{t('refund_promise')}</p>
+      )}
+
+      {rightOfWithdrawal !== null && !isFree && (
+        <p className="mt-3 text-sm">
+          {t.rich(rightOfWithdrawal ? 'withdrawal_applies' : 'withdrawal_none', {
+            terms: (chunks) => (
+              <Link href="/terms#withdrawal" target="_blank" rel="noopener noreferrer" className="underline">
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+      )}
+
+      {account !== 'loggedOut' && asksEarlyStart && (
+        <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={earlyStartAccepted}
+            disabled={!onEarlyStartChange}
+            onChange={(e) => onEarlyStartChange?.(e.target.checked)}
+            className="mt-1 h-4 w-4 flex-shrink-0"
+          />
+          <span>{t('accept_early_start')}</span>
+        </label>
       )}
 
       {account !== 'loggedOut' && (
@@ -128,7 +166,7 @@ export const OrderSummary: FC<OrderSummaryProps> = ({
           ? t('login_to_continue')
           : isFree
           ? t(selection ? 'apply_free' : 'register_free')
-          : t(selection ? 'apply_and_pay' : 'continue_to_payment')}
+          : t(selection ? 'apply_and_pay' : 'order_with_payment')}
       </Button>
       <p className="mt-2 text-xs text-label-secondary">
         {account === 'preview'

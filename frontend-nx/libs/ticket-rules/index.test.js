@@ -149,7 +149,7 @@ describe('publishProblems', () => {
     ],
   ];
   for (const [name, t, expected] of cases) {
-    it(name, () => assert.deepEqual(publishProblems(t), expected));
+    it(name, () => assert.deepEqual(publishProblems(t, { isEvent: false }), expected));
   }
 });
 

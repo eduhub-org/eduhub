@@ -64,6 +64,17 @@ describe('Email Template Variables System', () => {
     });
   });
 
+  describe('[System:Terms]', () => {
+    it('puts the full current terms into a mail, and nothing into a subject', () => {
+      const replace = createVariableReplacer({ portalUrl: 'https://example.org' });
+      const mail = replace('<hr />[System:Terms]<hr />');
+      expect(mail).toContain('<h2>§ 1 Geltungsbereich</h2>');
+      expect(mail).toContain('<h2>§ 11 Schlussbestimmungen</h2>');
+      expect(mail).toContain('<a href="https://example.org/privacy">Datenschutzerklärung</a>');
+      expect(replace('AGB[System:Terms]', { html: false })).toBe('AGB');
+    });
+  });
+
   describe('Category Filtering', () => {
     it('should filter variables by enrollment category', () => {
       const enrollmentVars = getVariablesByCategory('enrollment');

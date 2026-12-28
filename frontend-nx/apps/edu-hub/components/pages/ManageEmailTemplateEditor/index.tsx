@@ -1,6 +1,7 @@
 import { FC, ReactNode, useCallback, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import DOMPurify from 'dompurify';
+import { termsHtml } from '@opencampus/legal-texts';
 import { MdPreview } from 'react-icons/md';
 
 import Loading from '../../common/Loading';
@@ -68,6 +69,12 @@ const ManageEmailTemplateEditor: FC<ManageEmailTemplateEditorProps> = ({ templat
         '\\[Course:LocationList\\]': '<ul><li>Kiel – ZBW (Düsternbrooker Weg 120, 24105 Kiel)</li><li>Online</li></ul>',
         '\\[Enrollment:CreatedAt\\]': '10. Januar 2024',
         '\\[Order:BuyerName\\]': 'Bea Buyer',
+        '\\[Order:CreatedAt\\]': '10. Januar 2026',
+        '\\[Revocation:OrderNumber\\]': '4711',
+        '\\[Revocation:Email\\]': 'bea@beispiel.de',
+        '\\[Revocation:ReceivedAt\\]': '12. Januar 2026 um 14:05 Uhr (Berlin)',
+        '\\[Order:TicketList\\]': '<ul><li>Ada Beispiel: Regulär, Abendessen – 64,50 €</li><li>Bo Beispiel: Regulär – 49,00 €</li></ul>',
+        '\\[Order:TotalCost\\]': '113,50',
         '\\[Enrollment:ExpirationDate\\]': '25. Januar 2024',
         '\\[Enrollment:CourseLink\\]': 'https://edu.opencampus.sh/course/123',
         '\\[Session:Title\\]': 'Introduction Session',
@@ -80,6 +87,7 @@ const ManageEmailTemplateEditor: FC<ManageEmailTemplateEditorProps> = ({ templat
         '\\[System:PasswordResetLink\\]': 'https://keycloak.example.com/reset',
         '\\[System:PortalUrl\\]': 'https://edu.opencampus.sh',
         '\\[System:PrivacyPolicyLink\\]': 'https://edu.opencampus.sh/privacy',
+        '\\[System:Terms\\]': termsHtml('de', 'https://edu.opencampus.sh/privacy'),
         // StuJo job board
         '\\[JobPosting:Title\\]': 'Werkstudent:in Frontend',
         '\\[JobPosting:Type\\]': 'Studentenjob',

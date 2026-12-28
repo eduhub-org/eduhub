@@ -130,14 +130,6 @@ export const COURSE_FRAGMENT = gql`
         logo
       }
     }
-    basePrice
-    currency
-    CourseAddonMappings {
-      id
-      description
-      validatedPrice
-      currency
-    }
     # The tiers buyers can choose, for the price on the course page (ADR 0015).
     Ticket {
       id
@@ -169,10 +161,6 @@ export const ADMIN_COURSE_FRAGMENT = gql`
     guestRegistrationEnabled
     formbricksEnrollmentSurveyUrl
     sessionReminderLeadHours
-    basePrice
-    currency
-    stripeProductId
-    stripePriceId
     Program {
       ...ProgramFragmentMinimumProperties
       matrixSpaceId
@@ -308,14 +296,6 @@ export const COURSE_FRAGMENT_ANONYMOUS = gql`
         type
         logo
       }
-    }
-    basePrice
-    currency
-    CourseAddonMappings {
-      id
-      description
-      validatedPrice
-      currency
     }
     # The tiers buyers can choose, for the price on the course page (ADR 0015).
     Ticket {

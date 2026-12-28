@@ -13,7 +13,7 @@ import { ticketTotal, withTicketPrices } from '../lib/ticketMail.js';
  * by card, a direct debit confirmed (its money comes days later), or a free tier. Nothing on the
  * enrollment changes then, so the mail hangs on the Order; sendEnrollmentEmail stays silent.
  *
- * The amounts are the ones stored with the Ticket at purchase, not the course's base price and not
+ * The amounts are the ones stored with the Ticket at purchase, not of
  * the invoice, which the webhook writes only after it has completed the Order. A Ticket that
  * costs nothing in all gets APPLICATION_RECEIVED, which speaks of no payment.
  *
@@ -29,6 +29,8 @@ const GET_APPLICATION_ORDER = gql`
     Order_by_pk(id: $orderId) {
       id
       created_at
+      rightOfWithdrawal
+      earlyStartAcceptedAt
       Course {
         id
         title
@@ -115,7 +117,7 @@ export default async function sendApplicationReceivedEmail(req, logger, { client
       templateType: total > 0 ? 'APPLICATION_RECEIVED_PAID' : 'APPLICATION_RECEIVED',
       variableReplacer: createEnrollmentVariableReplacer(
         // Applied with this Order; the enrollment may be from an earlier try.
-        withTicketPrices({ ...enrollment, created_at: order.created_at, Course: order.Course }, addons),
+        withTicketPrices({ ...enrollment, created_at: order.created_at, Course: order.Course, Order: order }, addons),
         formatGermanLongDate
       ),
       recipientEmail: enrollment.User.email,

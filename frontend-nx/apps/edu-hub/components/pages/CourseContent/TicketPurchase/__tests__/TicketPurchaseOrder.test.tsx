@@ -98,7 +98,7 @@ describe('TicketPurchaseForm: several people', () => {
       people: [person({ tierId: '2' }), person({ tierId: '2', name: 'Kim Kind', email: 'kim@example.org' })],
     });
     expect(screen.getByText('€98.00')).toBeInTheDocument(); // the total of both
-    expect(screen.getByRole('button', { name: 'Continue to payment' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Order with obligation to pay' })).toBeEnabled();
   });
 
   it('says what is missing for whom', () => {
@@ -106,7 +106,7 @@ describe('TicketPurchaseForm: several people', () => {
 
     expect(screen.getByText('Person 2: Enter the name.')).toBeInTheDocument();
     expect(screen.getByText('Person 2: Enter the email address.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Order with obligation to pay' })).toBeDisabled();
   });
 
   it('shows "None left" when earlier people in the Order took the last places', () => {

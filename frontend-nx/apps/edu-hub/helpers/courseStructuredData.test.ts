@@ -13,8 +13,6 @@ const baseCourse = (overrides: Partial<StructuredDataCourse> = {}): StructuredDa
   coverImage: 'cover.png',
   language: 'DE',
   applicationEnd: '2025-09-01T00:00:00Z',
-  basePrice: 2500,
-  currency: 'EUR',
   Program: { type: 'EVENTS' },
   CourseLocations: [{ locationOption: 'KIEL', defaultSessionAddress: 'Fraunhoferstr. 13, Kiel' }],
   Sessions: [
@@ -93,46 +91,44 @@ describe('buildCourseStructuredData - events', () => {
   });
 
   it('prices the offer in euros, not cents', () => {
-    const data = buildCourseStructuredData(baseCourse(), OPTIONS)!;
+    const paid = { registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', Ticket: { TicketOptions: [{ price: 2500 }] } };
+    const data = buildCourseStructuredData(baseCourse(paid), OPTIONS)!;
     expect(data.offers).toMatchObject({ price: '25.00', priceCurrency: 'EUR' });
   });
 
-  it('marks a course without a base price as free', () => {
-    const data = buildCourseStructuredData(baseCourse({ basePrice: null }), OPTIONS)!;
+  it('marks a course without payment as free', () => {
+    const data = buildCourseStructuredData(baseCourse(), OPTIONS)!;
     expect(data.offers.price).toBe('0.00');
   });
 
-  it('prices an application with payment by its cheapest ticket type, never by the base price', () => {
-    const paid = { registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT', basePrice: null };
+  it('prices an application with payment by its cheapest ticket type', () => {
+    const paid = { registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT' };
     const withTiers = baseCourse({ ...paid, Ticket: { TicketOptions: [{ price: 4900 }, { price: 1900 }] } });
     expect(buildCourseStructuredData(withTiers, OPTIONS)!.offers.price).toBe('19.00');
     expect(buildCourseStructuredData(baseCourse({ ...paid, Ticket: null }), OPTIONS)!.offers).toBeUndefined();
   });
 
-  it('prices direct registration by its cheapest ticket type, not by a stale or empty base price', () => {
+  it('prices direct registration by its cheapest ticket type', () => {
     const TicketOptions = [{ price: 4900 }, { price: 1900 }];
     for (const registrationType of ['DIRECT_CONFIRMATION', 'DIRECT_CONFIRMATION_AND_PAYMENT']) {
-      for (const basePrice of [null, 9900]) {
-        const course = baseCourse({ registrationType, basePrice, Ticket: { TicketOptions } });
-        expect(buildCourseStructuredData(course, OPTIONS)!.offers.price).toBe('19.00');
-      }
+      const course = baseCourse({ registrationType, Ticket: { TicketOptions } });
+      expect(buildCourseStructuredData(course, OPTIONS)!.offers.price).toBe('19.00');
     }
   });
 
-  it('keeps the base price for direct registration without a ticket type to choose', () => {
-    const direct = { registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', basePrice: 2500 };
+  it('has no offer for direct registration with payment without a ticket type to choose', () => {
+    const direct = { registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT' };
     for (const Ticket of [null, { TicketOptions: [] }]) {
-      expect(buildCourseStructuredData(baseCourse({ ...direct, Ticket }), OPTIONS)!.offers.price).toBe('25.00');
+      expect(buildCourseStructuredData(baseCourse({ ...direct, Ticket }), OPTIONS)!.offers).toBeUndefined();
     }
   });
 
   it('ignores a Ticket left over from another registration type', () => {
     const course = baseCourse({
       registrationType: 'EXTERNAL_REGISTRATION',
-      basePrice: 2500,
       Ticket: { TicketOptions: [{ price: 1900 }] },
     });
-    expect(buildCourseStructuredData(course, OPTIONS)!.offers.price).toBe('25.00');
+    expect(buildCourseStructuredData(course, OPTIONS)!.offers.price).toBe('0.00');
   });
 });
 

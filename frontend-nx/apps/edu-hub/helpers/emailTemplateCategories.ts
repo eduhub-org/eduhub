@@ -50,6 +50,8 @@ const CATEGORY_BY_TYPE: Record<string, EmailTemplateCategory> = {
   CANCELLATION_REQUEST_CONFIRMATION: 'application',
   GUEST_ENROLLED_BY_ORGANIZER: 'application',
   TICKET_BOUGHT_FOR_YOU: 'application',
+  TICKET_ORDER_CONFIRMED: 'application',
+  ORDER_REVOKED: 'application',
   TICKET_CANCELLED_BUYER_NOTICE: 'application',
   TICKET_PAYMENT_FAILED: 'application',
   REFUND_FAILED_ORGANIZER: 'application',
