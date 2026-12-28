@@ -1,7 +1,7 @@
 # ADR 0013: Leave HCP Terraform: OpenTofu, GCS state, secrets outside Terraform
 
 ## Status
-Accepted (2026-12-15); not implemented yet
+Accepted (2026-12-15), implemented (2026-12-29)
 
 ## Context
 
