@@ -29,6 +29,8 @@ import { queueEmail } from './queueEmail.js';
  * webhook (frontend lib/stripeTicketOrder.ts) sets it to REQUESTED, and the refund_owed_ticket event
  * trigger makes the refund from the row alone (makeRecordedRefund): the enrollment may belong to
  * another Order by then, or to a deleted person. If the debit bounces, the row is deleted.
+ * The rest of a Ticket refunded only in part, when its buyer withdraws from the contract, is a second
+ * row (isRemainder) made that way too (settleRevokedOrder).
  * Deleting a person's data records every refund that way, also when the money is in, as it runs
  * without a Stripe key (lib/erasedTickets.js, issue #2367): the row is REQUESTED right after.
  *
@@ -100,6 +102,7 @@ export const GET_ENROLLMENTS_FOR_REFUND = gql`
           stripeRefundId
           stripeCreditNoteId
           ticketParts
+          isRemainder
         }
       }
     }
@@ -476,7 +479,8 @@ export function refundPlanOf(enrollment) {
   if (!order || order.status !== 'COMPLETED' || amount <= 0) return { ...plan(false, 'NOTHING_PAID'), amount: 0, fullRefundOnly: false };
   const invoice = order.Invoices?.[0];
   // Paying back, or settled: a credit note stays even when its refund failed later (see UPSERT_REFUND).
-  const paidBack = own.some((r) => REFUND_PAYING_BACK.includes(r.status) || r.stripeCreditNoteId);
+  // A remainder is only written once the rest is paid back: with one, every amount has its own row.
+  const paidBack = own.some((r) => REFUND_PAYING_BACK.includes(r.status) || r.stripeCreditNoteId || r.isRemainder);
   if (paidBack || invoice?.status === 'REFUNDED') return plan(false, 'ALREADY_REFUNDED');
   // A direct debit not collected yet cannot be refunded; nor can an Order without its invoice,
   // which the webhook writes once the payment is in.

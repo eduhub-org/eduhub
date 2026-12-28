@@ -12,7 +12,7 @@ import { DECLINE_FROM, formatRefundAmount } from '../lib/ticketRefunds.js';
  */
 const GET_REFUND = gql`
   query GetRefundOfEndedApplication($enrollmentId: Int!, $orderId: Int!) {
-    Refund(where: { courseEnrollmentId: { _eq: $enrollmentId }, orderId: { _eq: $orderId } }) {
+    Refund(where: { courseEnrollmentId: { _eq: $enrollmentId }, orderId: { _eq: $orderId }, isRemainder: { _eq: false } }) {
       amount
       ticketParts
       currency

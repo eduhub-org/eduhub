@@ -30,8 +30,9 @@ const ticket = (id, fields = {}) => ({
 });
 
 /** A Hasura stand-in that keeps statuses, Refund rows and mails, so an event can be delivered again. */
-function createClient(tickets, { invoiceStatus = 'PAID', failingMails = 0 } = {}) {
-  const refunds = [];
+function createClient(tickets, { invoiceStatus = 'PAID', failingMails = 0, failingRemainders = 0, earlierRefunds = [], formerTickets = [] } = {}) {
+  const refunds = earlierRefunds.map((row, index) => ({ id: index + 1, orderId: 7, ...row }));
+  let remainderFailures = failingRemainders;
   const mails = [];
   const ended = [];
   let mailFailures = failingMails;
@@ -67,7 +68,7 @@ function createClient(tickets, { invoiceStatus = 'PAID', failingMails = 0 } = {}
           CourseEnrollment: tickets.map((row) => ({
             ...row,
             Order: {
-              id: 7,
+              id: row.orderId ?? 7,
               status: 'COMPLETED',
               Course: { id: 42, title: 'Design Thinking', registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT' },
               Invoices: [invoice(invoiceStatus)],
@@ -75,6 +76,21 @@ function createClient(tickets, { invoiceStatus = 'PAID', failingMails = 0 } = {}
             },
           })),
         };
+      case 'GetRevokedOrderRefunds':
+        return { Order_by_pk: { id: 7, status: 'COMPLETED', formerTickets, Invoices: [invoice(invoiceStatus)], Refunds: refunds.map((r) => ({ ...r })) } };
+      case 'InsertRefundRemainders':
+        for (const row of variables.remainders) {
+          if (!refunds.some((r) => r.isRemainder && r.courseEnrollmentId === row.courseEnrollmentId)) refunds.push({ id: refunds.length + 1, ...row });
+        }
+        return { insert_Refund: { affected_rows: 1 } };
+      case 'SettleOwedRefunds': {
+        if (remainderFailures > 0) {
+          remainderFailures -= 1;
+          throw new Error('Hasura is not reachable');
+        }
+        if (invoiceStatus === 'PAID') refunds.filter((r) => r.status === 'OWED').forEach((r) => { r.status = 'REQUESTED'; });
+        return { update_Refund: { affected_rows: 1 }, delete_Refund: { affected_rows: 0 } };
+      }
       case 'CancelEnrollmentsWithRefund': {
         const changed = tickets.filter((t) => variables.enrollmentIds.includes(t.id) && variables.from.includes(t.status));
         changed.forEach((t) => { t.status = variables.status; });
@@ -169,6 +185,60 @@ describe('settleRevokedOrder', () => {
     await settle(client, stripe);
     expect(ended).toEqual([2]);
     expect(stripe.refunds.create).toHaveBeenCalledTimes(2);
+  });
+
+  // The remainder is REQUESTED here; the refund_owed_ticket event trigger pays it (refundOwedTicket).
+  describe('a Ticket that was not paid back in full before', () => {
+    const PARTS = [{ name: 'Regular', price: 4900, vatRate: 19 }];
+    const remainders = (refunds) => refunds.filter((r) => r.isRemainder);
+
+    it('gets the rest of a partial refund, once', async () => {
+      const { client, refunds } = createClient([ticket(1, { status: 'CANCELLED' })], {
+        earlierRefunds: [{ courseEnrollmentId: 1, amount: 2000, status: 'SUCCEEDED' }],
+        failingRemainders: 1,
+      });
+      const stripe = createStripe();
+      expect(await settle(client, stripe)).toMatchObject({ success: false, retryable: true });
+      expect(await settle(client, stripe)).toEqual({ success: true });
+      expect(await settle(client, stripe)).toEqual({ success: true });
+      expect(remainders(refunds)).toEqual([
+        expect.objectContaining({ orderId: 7, courseEnrollmentId: 1, invoiceId: 70, amount: 2900, status: 'REQUESTED', ticketParts: PARTS }),
+      ]);
+      expect(stripe.refunds.create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['nothing was refunded', [], 4900],
+      ['a part was refunded', [{ courseEnrollmentId: 1, amount: 2000, status: 'SUCCEEDED' }], 2900],
+      // The organizers can still try that one again.
+      ['the refund of a part failed', [{ courseEnrollmentId: 1, amount: 2000, status: 'FAILED' }], 2900],
+    ])('is found although its person has bought again, when %s', async (_, earlierRefunds, rest) => {
+      const boughtAgain = ticket(1, { orderId: 8 });
+      const { client, refunds, ended } = createClient([boughtAgain, ticket(2)], { earlierRefunds, formerTickets: [{ enrollmentId: 1, ticketParts: PARTS }] });
+      const stripe = createStripe();
+      expect(await settle(client, stripe)).toEqual({ success: true });
+
+      // The later Order is another contract.
+      expect(ended).toEqual([2]);
+      expect(boughtAgain.status).toBe('CONFIRMED');
+      expect(stripe.refunds.create.mock.calls.map(([params]) => params.metadata.enrollmentId)).toEqual(['2']);
+      expect(remainders(refunds)).toEqual([expect.objectContaining({ orderId: 7, courseEnrollmentId: 1, amount: rest, ticketParts: PARTS })]);
+    });
+
+    it('waits for a direct debit that is still being collected', async () => {
+      const { client, refunds } = createClient([], { invoiceStatus: 'ISSUED', formerTickets: [{ enrollmentId: 1, ticketParts: PARTS }] });
+      expect(await settle(client, createStripe())).toEqual({ success: true });
+      expect(remainders(refunds)).toMatchObject([{ amount: 4900, status: 'OWED' }]);
+    });
+
+    it.each([
+      ['it was refunded in full', 'PAID', [{ courseEnrollmentId: 1, amount: 4900, status: 'SUCCEEDED' }]],
+      ['the whole invoice was refunded', 'REFUNDED', []],
+    ])('has no rest when %s', async (_, invoiceStatus, earlierRefunds) => {
+      const { client, refunds } = createClient([], { invoiceStatus, earlierRefunds, formerTickets: [{ enrollmentId: 1, ticketParts: PARTS }] });
+      expect(await settle(client, createStripe())).toEqual({ success: true });
+      expect(remainders(refunds)).toEqual([]);
+    });
   });
 
   it('ignores any other change of an Order', async () => {

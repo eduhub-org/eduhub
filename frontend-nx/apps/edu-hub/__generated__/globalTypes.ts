@@ -2009,6 +2009,7 @@ export enum Order_update_column {
   created_at = "created_at",
   earlyStartAcceptedAt = "earlyStartAcceptedAt",
   expiresAt = "expiresAt",
+  formerTickets = "formerTickets",
   id = "id",
   returnUrl = "returnUrl",
   revokedAt = "revokedAt",
@@ -3104,6 +3105,7 @@ export enum Refund_select_column {
   failureMessage = "failureMessage",
   id = "id",
   invoiceId = "invoiceId",
+  isRemainder = "isRemainder",
   orderId = "orderId",
   refusedCount = "refusedCount",
   status = "status",
@@ -3111,6 +3113,20 @@ export enum Refund_select_column {
   stripeRefundId = "stripeRefundId",
   ticketParts = "ticketParts",
   updated_at = "updated_at",
+}
+
+/**
+ * select "Refund_aggregate_bool_exp_bool_and_arguments_columns" columns of table "Refund"
+ */
+export enum Refund_select_column_Refund_aggregate_bool_exp_bool_and_arguments_columns {
+  isRemainder = "isRemainder",
+}
+
+/**
+ * select "Refund_aggregate_bool_exp_bool_or_arguments_columns" columns of table "Refund"
+ */
+export enum Refund_select_column_Refund_aggregate_bool_exp_bool_or_arguments_columns {
+  isRemainder = "isRemainder",
 }
 
 /**
@@ -3127,6 +3143,7 @@ export enum Refund_update_column {
   failureMessage = "failureMessage",
   id = "id",
   invoiceId = "invoiceId",
+  isRemainder = "isRemainder",
   orderId = "orderId",
   refusedCount = "refusedCount",
   status = "status",
@@ -10699,6 +10716,7 @@ export interface Order_bool_exp {
   created_at?: timestamptz_comparison_exp | null;
   earlyStartAcceptedAt?: timestamptz_comparison_exp | null;
   expiresAt?: timestamptz_comparison_exp | null;
+  formerTickets?: jsonb_comparison_exp | null;
   heldOptionIds?: jsonb_comparison_exp | null;
   id?: Int_comparison_exp | null;
   returnUrl?: String_comparison_exp | null;
@@ -10726,6 +10744,7 @@ export interface Order_insert_input {
   created_at?: any | null;
   earlyStartAcceptedAt?: any | null;
   expiresAt?: any | null;
+  formerTickets?: any | null;
   id?: number | null;
   returnUrl?: string | null;
   revokedAt?: any | null;
@@ -10769,6 +10788,7 @@ export interface Order_order_by {
   created_at?: order_by | null;
   earlyStartAcceptedAt?: order_by | null;
   expiresAt?: order_by | null;
+  formerTickets?: order_by | null;
   heldOptionIds?: order_by | null;
   id?: order_by | null;
   returnUrl?: order_by | null;
@@ -14304,7 +14324,23 @@ export interface RefundStatus_on_conflict {
 }
 
 export interface Refund_aggregate_bool_exp {
+  bool_and?: Refund_aggregate_bool_exp_bool_and | null;
+  bool_or?: Refund_aggregate_bool_exp_bool_or | null;
   count?: Refund_aggregate_bool_exp_count | null;
+}
+
+export interface Refund_aggregate_bool_exp_bool_and {
+  arguments: Refund_select_column_Refund_aggregate_bool_exp_bool_and_arguments_columns;
+  distinct?: boolean | null;
+  filter?: Refund_bool_exp | null;
+  predicate: Boolean_comparison_exp;
+}
+
+export interface Refund_aggregate_bool_exp_bool_or {
+  arguments: Refund_select_column_Refund_aggregate_bool_exp_bool_or_arguments_columns;
+  distinct?: boolean | null;
+  filter?: Refund_bool_exp | null;
+  predicate: Boolean_comparison_exp;
 }
 
 export interface Refund_aggregate_bool_exp_count {
@@ -14373,6 +14409,7 @@ export interface Refund_bool_exp {
   failureMessage?: String_comparison_exp | null;
   id?: Int_comparison_exp | null;
   invoiceId?: Int_comparison_exp | null;
+  isRemainder?: Boolean_comparison_exp | null;
   orderId?: Int_comparison_exp | null;
   refusedCount?: Int_comparison_exp | null;
   status?: RefundStatus_enum_comparison_exp | null;
@@ -14401,6 +14438,7 @@ export interface Refund_insert_input {
   failureMessage?: string | null;
   id?: number | null;
   invoiceId?: number | null;
+  isRemainder?: boolean | null;
   orderId?: number | null;
   refusedCount?: number | null;
   status?: RefundStatus_enum | null;

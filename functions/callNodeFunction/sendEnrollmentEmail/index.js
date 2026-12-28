@@ -324,16 +324,20 @@ export default async function sendEnrollmentEmail(req, logger) {
 
     // Select the paid template variant. What the Ticket cost decides: the webhook writes the
     // invoice after it confirmed the enrollment, and a direct debit's stays ISSUED for days. Only the
-    // confirmation of the purchase itself (from APPLIED) counts: a buyer added again after cancelling
-    // may have been refunded.
+    // confirmation of the purchase itself counts: a buyer added again after cancelling may have been
+    // refunded. It comes from APPLIED or, for someone invited from the waitlist, from INVITED (EXPIRED
+    // when the invitation ran out during the checkout). The webhook has no user id; an organizer who
+    // confirms such a person by hand has one.
     let templateType = baseTemplateType;
     const ticketAddons = (enrollmentDetails.TicketAddons ?? []).filter(
       (addon) => addon.orderId === enrollmentDetails.Order?.id
     );
+    const invitedBought =
+      ['INVITED', 'EXPIRED'].includes(oldEnrollment?.status) && !event.session_variables?.['x-hasura-user-id'];
     const isPaid =
       hasTicket &&
       enrollmentDetails.Order.status === 'COMPLETED' &&
-      oldEnrollment?.status === 'APPLIED' &&
+      (oldEnrollment?.status === 'APPLIED' || invitedBought) &&
       ticketTotal(enrollmentDetails, ticketAddons) > 0;
     if (isPaid) {
       if (baseTemplateType === 'REGISTRATION_CONFIRMED') {

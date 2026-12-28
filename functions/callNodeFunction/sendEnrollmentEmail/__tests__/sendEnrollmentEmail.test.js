@@ -389,6 +389,20 @@ describe("the buyer's own Ticket on a course with direct registration", () => {
     expect(mail.content).not.toContain('Old shirt');
   });
 
+  // Someone invited from the waitlist stays INVITED while paying; the paid mail carries the terms.
+  it.each(['INVITED', 'EXPIRED'])('confirms the purchase of someone who was %s with the paid template', async (oldStatus) => {
+    await confirmed({
+      templateType: 'REGISTRATION_CONFIRMED_PAID', oldStatus, ticket: { priceAtPurchase: 4900 }, session: { 'x-hasura-role': 'admin' },
+    });
+  });
+
+  it.each([
+    ['confirmed by an organizer after an invitation', 'INVITED', { 'x-hasura-role': 'admin', 'x-hasura-user-id': 'cccccccc-cccc-cccc-cccc-cccccccccccc' }],
+    ['added again after cancelling', 'CANCELLED', { 'x-hasura-role': 'admin' }],
+  ])('does not speak of a payment to a buyer %s', async (_, oldStatus, session) => {
+    await confirmed({ templateType: 'REGISTRATION_CONFIRMED', oldStatus, ticket: { priceAtPurchase: 4900 }, session });
+  });
+
   it('counts paid extras on a free tier as paid', async () => {
     await confirmed({ templateType: 'REGISTRATION_CONFIRMED_PAID', ticket: { priceAtPurchase: 0, TicketAddons: [DINNER] } });
   });
@@ -415,7 +429,7 @@ const SESSION = {
 
 async function checkMail({
   status, userStatus, registrationType, templateType, fallback, oldStatus, sessions = [], order = null,
-  invoices = [], ticket = {},
+  invoices = [], ticket = {}, session,
   content = '<html><body>Hello [User:FirstName]</body></html>',
 }) {
   process.env.GUEST_TOKEN_SECRET = 'test-guest-token-secret';
@@ -444,6 +458,7 @@ async function checkMail({
   const { default: sendEnrollmentEmail } = await import('../index.js');
   const result = await sendEnrollmentEmail({ body: { event: {
     op: oldStatus ? 'UPDATE' : 'INSERT',
+    session_variables: session,
     data: { new: { id: 1, status }, old: oldStatus ? { id: 1, status: oldStatus } : null },
   } } }, mockLogger);
 

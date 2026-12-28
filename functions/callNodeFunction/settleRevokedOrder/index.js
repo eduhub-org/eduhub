@@ -7,6 +7,9 @@ import {
   endEnrollments,
   refundPlanOf,
   refundTickets,
+  settleOwedRefunds,
+  ticketAmount,
+  ticketParts,
 } from '../lib/ticketRefunds.js';
 import { createOrderRevokedVariableReplacer, formatGermanLongDate } from '../lib/emailTemplateVariables.js';
 import { createHasuraClient } from '../lib/hasura.js';
@@ -21,6 +24,9 @@ import * as config from '../lib/config.js';
  * 2. Cancels every Ticket of the Order. The people in it get the usual cancellation mail.
  * 3. Refunds each in full, also one that an organizer had cancelled without a refund. A direct debit
  *    not collected yet is refunded once it is (OWED), as for a withdrawn application.
+ * 4. Refunds the rest of each Ticket that was paid back only in part before, and what is left of
+ *    those whose people have bought again since (Order.formerTickets): their enrollment belongs to
+ *    another Order now. Recorded as a Refund row that the refund_owed_ticket trigger makes.
  *
  * Nothing is deducted for Sessions already held, although § 357a BGB would allow it.
  *
@@ -50,6 +56,37 @@ const GET_REVOKED_ORDER = gql`
       CourseEnrollments {
         id
       }
+    }
+  }
+`;
+
+// Read again after the refunds of step 3.
+const GET_REVOKED_ORDER_REFUNDS = gql`
+  query GetRevokedOrderRefunds($orderId: Int!) {
+    Order_by_pk(id: $orderId) {
+      id
+      status
+      formerTickets
+      Invoices(order_by: { created_at: desc }, limit: 1) {
+        id
+        status
+      }
+      Refunds {
+        courseEnrollmentId
+        amount
+        isRemainder
+      }
+    }
+  }
+`;
+
+const INSERT_REMAINDERS = gql`
+  mutation InsertRefundRemainders($remainders: [Refund_insert_input!]!) {
+    insert_Refund(
+      objects: $remainders
+      on_conflict: { constraint: Refund_courseEnrollmentId_orderId_key, update_columns: [] }
+    ) {
+      affected_rows
     }
   }
 `;
@@ -94,11 +131,18 @@ async function mailReceipt({ client, logger, order }) {
   if (!result.success) throw new Error(`Could not queue the receipt: ${result.error}`);
 }
 
+/** The Tickets among `enrollmentIds` that still belong to this Order, not to a later one. */
+async function ticketsOf({ client, order, enrollmentIds }) {
+  if (enrollmentIds.length === 0) return [];
+  const { CourseEnrollment: rows } = await client.request(GET_ENROLLMENTS_FOR_REFUND, { courseId: order.Course.id, enrollmentIds });
+  return rows.filter((row) => row.Order?.id === order.id);
+}
+
 async function endAndRefund({ client, stripe: providedStripe, logger, order }) {
   const enrollmentIds = order.CourseEnrollments.map(({ id }) => id);
-  if (enrollmentIds.length === 0) return;
   const courseId = order.Course.id;
-  const { CourseEnrollment: rows } = await client.request(GET_ENROLLMENTS_FOR_REFUND, { courseId, enrollmentIds });
+  const rows = await ticketsOf({ client, order, enrollmentIds });
+  if (rows.length === 0) return;
   const plans = new Map(rows.map((row) => [row.id, refundPlanOf(row)]));
   const toEnd = rows.filter((row) => REVOKE_FROM.includes(row.status));
   const refundable = rows.filter((row) => plans.get(row.id).refundable);
@@ -137,6 +181,51 @@ async function endAndRefund({ client, stripe: providedStripe, logger, order }) {
 }
 
 /**
+ * Step 4. What every earlier refund of a Ticket leaves is one more Refund row, whatever became of
+ * those: one that failed is the organizers' to try again with its own amount, so nothing is paid twice.
+ */
+async function refundRemainders({ client, logger, order }) {
+  // First who is still in the Order, then what those who bought again left behind: someone who buys
+  // again in between is read twice, and the row is written once.
+  const rows = await ticketsOf({ client, order, enrollmentIds: order.CourseEnrollments.map(({ id }) => id) });
+  const { Order_by_pk: current } = await client.request(GET_REVOKED_ORDER_REFUNDS, { orderId: order.id });
+  if (current.status !== 'COMPLETED' || current.Invoices[0]?.status === 'REFUNDED') return;
+  const tickets = [
+    ...rows
+      .filter((row) => refundPlanOf(row).reason === 'ALREADY_REFUNDED')
+      .map((row) => ({ enrollmentId: row.id, parts: ticketParts(row), total: ticketAmount(row) })),
+    ...current.formerTickets.map(({ enrollmentId, ticketParts: parts }) => ({
+      enrollmentId,
+      parts,
+      total: parts.reduce((sum, part) => sum + part.price, 0),
+    })),
+  ];
+  const remainders = tickets.flatMap(({ enrollmentId, parts, total }) => {
+    const refunded = current.Refunds.filter((r) => r.courseEnrollmentId === enrollmentId && !r.isRemainder).reduce((sum, r) => sum + r.amount, 0);
+    if (total <= refunded) return [];
+    return {
+      orderId: order.id,
+      courseEnrollmentId: enrollmentId,
+      invoiceId: current.Invoices[0]?.id ?? null,
+      amount: total - refunded,
+      ticketParts: parts,
+      createdById: order.userId,
+      status: 'OWED',
+      isRemainder: true,
+    };
+  });
+  if (remainders.length === 0) return;
+  await client.request(INSERT_REMAINDERS, { remainders });
+  // Also when they were written by an earlier try that stopped here.
+  await settleOwedRefunds(client, [order.id]);
+  logger.info('Rest of the Tickets of a revoked Order recorded', {
+    orderId: order.id,
+    enrollmentIds: remainders.map((row) => row.courseEnrollmentId),
+    total: remainders.reduce((sum, row) => sum + row.amount, 0),
+  });
+}
+
+/**
  * @param {import('express').Request} req
  * @param {import('winston').Logger} logger
  * @param {{ client?: { request: Function }, stripe?: any }} [deps]
@@ -151,7 +240,11 @@ export default async function settleRevokedOrder(req, logger, { client: provided
     const client = providedClient ?? createHasuraClient();
     const { Order_by_pk: order } = await client.request(GET_REVOKED_ORDER, { orderId });
     if (!order) return { success: false, messageKey: 'ORDER_NOT_FOUND', error: `Order ${orderId} not found` };
-    for (const step of [mailReceipt, endAndRefund]) {
+    const refund = async (args) => {
+      await endAndRefund(args);
+      await refundRemainders(args);
+    };
+    for (const step of [mailReceipt, refund]) {
       await step({ client, stripe, logger, order }).catch((error) => errors.push(error.message));
     }
   } catch (error) {

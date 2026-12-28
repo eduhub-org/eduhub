@@ -119,7 +119,7 @@ If someone pays a checkout after EduHub had already given up its places (rare: a
 
 ### When someone withdraws from the contract
 
-Buyers with a [right of withdrawal](ticket.md#right-of-withdrawal) can withdraw from a paid order in EduHub within 14 days. EduHub then cancels every registration of that order and refunds the full amount. The people appear as **Cancelled**, and the **Payment** column shows **Refunded** once the refund is completed. You get no separate email. If someone withdraws by email or letter instead, cancel their registrations yourself and refund the full amount.
+Buyers with a [right of withdrawal](ticket.md#right-of-withdrawal) can withdraw from a paid order in EduHub within 14 days. EduHub then cancels every registration of that order and refunds the full amount. If you had already cancelled one of its Tickets and refunded only part of it or nothing, EduHub pays out the rest. The people appear as **Cancelled**, and the **Payment** column shows **Refunded** once the refund is completed. You get no separate email. If someone withdraws by email or letter instead, cancel their registrations yourself and refund the full amount.
 
 ### When a refund fails
 
