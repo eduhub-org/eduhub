@@ -6,6 +6,10 @@ import { ApplicationDetails } from '../ApplicationDetails';
 import { getRegistrationFeatures } from '../registrationConfig';
 import { CourseEnrollmentStatus_enum, CourseRegistrationType_enum, MotivationRating_enum } from '../../../../../__generated__/globalTypes';
 
+jest.mock('../FormbricksResponsesDisplay', () => ({
+  ...jest.requireActual('../FormbricksResponsesDisplay'),
+  FormbricksResponsesDisplay: () => <div>survey answers</div>,
+}));
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
   useLocale: () => 'en',
@@ -102,6 +106,33 @@ describe('ApplicationDetails', () => {
     expect(screen.getAllByRole('term').map((e) => e.textContent)).toEqual(['Ticket', 'Extras', 'Why?']);
     expect(screen.getAllByRole('definition').map((e) => e.textContent)).toEqual(['Student', 'Dinner', '-']);
     expect(screen.getByRole('button', { name: /rating\.accept/ })).toBeInTheDocument();
+  });
+
+  describe('a course that has a survey', () => {
+    const surveyUrl = 'https://forms.example.org/s/own';
+    const direct = getRegistrationFeatures(CourseRegistrationType_enum.DIRECT_WITH_INPUT);
+
+    it('shows the survey answers of someone who filled it in', () => {
+      renderDetails({ surveyUrl, enrollment: { ...enrollment, motivationLetter: '[Formbricks Survey Completed]' } });
+      expect(screen.getByText('survey answers')).toBeInTheDocument();
+    });
+
+    it('shows the text of someone who was asked for one instead', () => {
+      renderDetails({ surveyUrl, features: direct });
+      expect(screen.getByText('I want to learn.')).toBeInTheDocument();
+      expect(screen.queryByText('survey answers')).not.toBeInTheDocument();
+    });
+
+    it('leaves out the survey beside a Ticket bought without it', () => {
+      renderDetails({
+        surveyUrl,
+        features: direct,
+        enrollment: { ...enrollment, motivationLetter: '' },
+        ticketDetails: [{ id: 'ticket.tier', header: 'Ticket', text: 'Student' }],
+      });
+      expect(screen.getByText('Student')).toBeInTheDocument();
+      expect(screen.queryByText('survey answers')).not.toBeInTheDocument();
+    });
   });
 
   describe('a Ticket on a direct registration', () => {

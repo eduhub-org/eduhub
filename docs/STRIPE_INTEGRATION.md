@@ -2,12 +2,12 @@
 
 ## Overview
 
-EduHub integrates with [Stripe](https://stripe.com) to handle course enrollment payments. The integration supports course base pricing and add-on pricing based on Formbricks survey responses, providing a seamless payment experience for users.
+EduHub integrates with [Stripe](https://stripe.com) to handle course enrollment payments. The integration supports Tickets with tiers and add-ons defined in EduHub ([ADR 0015](./adr/0015-tickets-defined-in-eduhub.md)), and the base price of paid courses without a Ticket.
 
 ## Key Features
 
 - **Checkout Sessions**: Secure Stripe Checkout sessions for course enrollment payments
-- **Add-on Pricing**: Dynamic pricing based on Formbricks survey responses
+- **Tickets**: Tiers and add-ons with their own prices, bought in one Order
 - **Webhook Processing**: Automatic enrollment status updates when payments complete
 - **Payment Tracking**: Full payment history and status tracking in the database
 - **Multi-environment Support**: Separate configurations for development, staging, and production
@@ -20,7 +20,7 @@ EduHub integrates with [Stripe](https://stripe.com) to handle course enrollment 
 
 **`createStripeCheckout/index.js`**
 - Creates Stripe Checkout sessions for course enrollments
-- Handles base course pricing and selected add-ons
+- Charges the base price of a paid course without a Ticket
 - Returns checkout URL for redirect
 
 **`buyTicket/index.js`** (courses with a Ticket, ADR 0015)
@@ -29,7 +29,7 @@ EduHub integrates with [Stripe](https://stripe.com) to handle course enrollment 
 - Creates an `Order` (OPEN until `expiresAt`, the session's expiry) and the buyer's `CourseEnrollment` (APPLIED, tier with price and VAT at purchase, `termsAcceptedAt`), then the Checkout session from the rules' `lineItems`; metadata carries `orderId`, not `enrollmentId`
 - Several Tickets in one Order (#2337): the browser posts the rules' `Order`; every other person becomes the `User` with their email (account, guest record or new `GUEST`) with an enrollment in the same Order, the buyer may take no place, and one checkout and one invoice cover all. The other people get `TICKET_BOUGHT_FOR_YOU` from `sendEnrollmentEmail` once the Order is CONFIRMED, nothing while it is APPLIED
 - Throttled like the guest forms: at most `TICKET_ORDER_THROTTLE.othersPerBuyer` (30, or the course's `maxPerOrder` if higher) different people (by address) per buyer and hour, and no address with `GUEST_THROTTLE.perAddressMail` (5) mails in the last hour → `TOO_MANY_PEOPLE_RECENTLY`, logged, before any guest is created. Applies to paid tiers too, since guests are created before payment
-- Courses without a Ticket keep `createEnrollmentWithAddons` + `createStripeCheckout`
+- Courses without a Ticket are paid by their base price: `createPaidEnrollment` + `createStripeCheckout`
 
 **`cancelEnrollments/index.js`** and **`enrollmentRefunds/index.js`** (issue #2338, core in `lib/ticketRefunds.js`)
 - Organizers cancel or decline registrations; a paid Ticket is refunded as a partial refund of its Order's payment (`priceAtPurchase`, plus add-ons once #2335 lands), recorded as a `Refund` row with `invoiceId`. A decline always refunds, and so does cancelling a paid application nobody has decided on (`fullRefundOnly` in the preview); any other cancellation when the organizer ticks it. An unfinished checkout on a course with application and payment is left alone. `enrollmentRefunds` is the preview for the dialog.
@@ -49,10 +49,6 @@ EduHub integrates with [Stripe](https://stripe.com) to handle course enrollment 
 
 **`syncStripeTicketPrice/index.js`**
 - Event trigger on `TicketOption`: keeps one Stripe product and current price per tier or add-on (ids assigned by Stripe, stored on the row), archives replaced and hidden or deleted ones
-
-**`createStripeAddonPrices/index.js`**
-- Creates Stripe products and prices for validated add-ons
-- Manages product/price lifecycle
 
 #### 2. **Frontend Components**
 
@@ -81,11 +77,6 @@ EduHub integrates with [Stripe](https://stripe.com) to handle course enrollment 
 **`Course` table:**
 - `basePrice`: Base course price in cents
 - `currency`: Currency code
-- `stripeProductId`: Stripe Product ID
-- `stripePriceId`: Stripe Price ID
-
-**`CourseAddonMapping` table:**
-- `validatedPrice`: Add-on price in cents
 - `stripeProductId`: Stripe Product ID
 - `stripePriceId`: Stripe Price ID
 
@@ -346,13 +337,14 @@ This ensures that webhook events are authentic and come from Stripe.
 
 ### 1. User Registration Flow
 
-1. User fills out course registration form (including Formbricks survey)
-2. User selects add-ons (if applicable)
+For a paid course without a Ticket; a Ticket is bought with `buyTicket` (see above).
+
+1. User opens the registration, which creates the enrollment (`createPaidEnrollment`)
+2. User accepts the terms next to the price
 3. Frontend calls `createStripeCheckout` mutation
 4. Backend creates Stripe Checkout session with:
-   - Base course price (if applicable)
-   - Selected add-on prices
-   - Metadata: `courseId`, `enrollmentId`, `formbricksResponseId`
+   - Base course price
+   - Metadata: `courseId`, `enrollmentId`
 5. User is redirected to Stripe Checkout
 6. User completes payment
 7. Stripe sends `checkout.session.completed` webhook
@@ -438,7 +430,7 @@ See [Stripe Testing Documentation](https://stripe.com/docs/testing) for more tes
 - [Stripe Checkout Documentation](https://stripe.com/docs/payments/checkout)
 - [Stripe Webhooks Guide](https://stripe.com/docs/webhooks)
 - [Stripe CLI Documentation](https://stripe.com/docs/stripe-cli)
-- [Formbricks Integration](./FORMBRICKS_INTEGRATION.md) - For add-on pricing based on survey responses
+- [Formbricks Integration](./FORMBRICKS_INTEGRATION.md) - For applications to free courses
 
 ## Environment Variables Reference
 

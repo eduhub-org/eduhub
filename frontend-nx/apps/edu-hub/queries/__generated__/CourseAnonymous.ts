@@ -438,17 +438,6 @@ export interface CourseAnonymous_Course_by_pk_CourseFundingOrganizations {
   Organization: CourseAnonymous_Course_by_pk_CourseFundingOrganizations_Organization;
 }
 
-export interface CourseAnonymous_Course_by_pk_CourseAddonMappings {
-  __typename: "CourseAddonMapping";
-  id: number;
-  description: string;
-  /**
-   * Admin-validated price (in cents), can override extracted price
-   */
-  validatedPrice: number;
-  currency: string;
-}
-
 export interface CourseAnonymous_Course_by_pk_Ticket_TicketOptions {
   __typename: "TicketOption";
   id: number;
@@ -634,10 +623,6 @@ export interface CourseAnonymous_Course_by_pk {
    * Currency code (EUR, USD, etc.)
    */
   currency: string | null;
-  /**
-   * An array relationship
-   */
-  CourseAddonMappings: CourseAnonymous_Course_by_pk_CourseAddonMappings[];
   /**
    * An object relationship
    */

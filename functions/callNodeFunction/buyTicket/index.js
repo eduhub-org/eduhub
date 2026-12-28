@@ -70,7 +70,7 @@ import * as config from '../lib/config.js';
  * the reserve and only accepted people hold places. The enrollment stays APPLIED, paid or free,
  * until the organizer decides.
  *
- * Courses without a Ticket keep the Formbricks flow (createEnrollmentWithAddons,
+ * Courses without a Ticket are paid by their base price (createPaidEnrollment,
  * createStripeCheckout).
  */
 

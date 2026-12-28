@@ -20,8 +20,6 @@ import makeCertificatePublic from "./makeCertificatePublic/index.js";
 import createUser from "./createUser/index.js";
 import getFormbricksResponses from "./getFormbricksResponses/index.js";
 import syncFormbricksResponses from "./syncFormbricksResponses/index.js";
-import getFormbricksAddonSelections from "./getFormbricksAddonSelections/index.js";
-import validateFormbricksSurvey from "./validateFormbricksSurvey/index.js";
 import saveCourseFormbricksEnrollmentSurvey from "./saveCourseFormbricksEnrollmentSurvey/index.js";
 import createStripeCheckout from "./createStripeCheckout/index.js";
 import buyTicket from "./buyTicket/index.js";
@@ -32,7 +30,6 @@ import retryRefund from "./retryRefund/index.js";
 import settleUndecidedApplications from "./settleUndecidedApplications/index.js";
 import syncStripeTicketPrice from "./syncStripeTicketPrice/index.js";
 import createStripeBasePrice from "./createStripeBasePrice/index.js";
-import createStripeAddonPrices from "./createStripeAddonPrices/index.js";
 import createStripeJobPostingPrices from "./createStripeJobPostingPrices/index.js";
 import publishJobPosting from "./publishJobPosting/index.js";
 import sendPendingJobPostingMails from "./sendPendingJobPostingMails/index.js";
@@ -43,7 +40,7 @@ import requestJobOrganizationAccess from "./requestJobOrganizationAccess/index.j
 import saveOrganizationLogo from "./saveOrganizationLogo/index.js";
 import removeOrganizationLogo from "./removeOrganizationLogo/index.js";
 import updateOrganizationWebsite from "./updateOrganizationWebsite/index.js";
-import createEnrollmentWithAddons from "./createEnrollmentWithAddons/index.js";
+import createPaidEnrollment from "./createPaidEnrollment/index.js";
 import syncGhostNewsletterSubscription from "./syncGhostNewsletterSubscription/index.js";
 import createMatrixRoom from "./createMatrixRoom/index.js";
 import updateMatrixInstructorPowerLevel from "./updateMatrixInstructorPowerLevel/index.js";
@@ -148,8 +145,6 @@ export const callNodeFunctionHandlers = {
   sendSessionReminders,
   getFormbricksResponses,
   syncFormbricksResponses,
-  getFormbricksAddonSelections,
-  validateFormbricksSurvey,
   saveCourseFormbricksEnrollmentSurvey,
   createStripeCheckout,
   buyTicket,
@@ -160,7 +155,6 @@ export const callNodeFunctionHandlers = {
   settleUndecidedApplications,
   syncStripeTicketPrice,
   createStripeBasePrice,
-  createStripeAddonPrices,
   createStripeJobPostingPrices,
   publishJobPosting,
   sendPendingJobPostingMails,
@@ -168,7 +162,7 @@ export const callNodeFunctionHandlers = {
   setJobPostingActive,
   requestJobOrganizationAccess,
   updateOrganizationWebsite,
-  createEnrollmentWithAddons,
+  createPaidEnrollment,
   syncGhostNewsletterSubscription,
   copyProjectFromTemplate,
   setProjectDocumentationInstructionDefault,

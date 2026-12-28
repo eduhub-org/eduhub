@@ -1,88 +1,4 @@
 import * as config from './config.js';
-/**
- * Builds a map of questionId -> { normalizedLabel -> choiceId } from survey elements.
- * Used for matching Formbricks response labels (which vary by language) to choice IDs.
- *
- * @param {Object} survey - Formbricks survey object (blocks/elements or questions)
- * @returns {Object} labelToChoiceIdMap
- */
-export function buildLabelToChoiceIdMap(survey) {
-  const labelToChoiceIdMap = {};
-  const elements = survey.blocks?.flatMap(block => block.elements || []) || survey.questions || [];
-
-  elements.forEach(element => {
-    if (element.choices && Array.isArray(element.choices)) {
-      const questionId = element.id;
-      labelToChoiceIdMap[questionId] = {};
-      element.choices.forEach(choice => {
-        if (choice.label) {
-          if (typeof choice.label === 'object' && choice.label !== null) {
-            Object.values(choice.label).forEach(label => {
-              if (label && typeof label === 'string') {
-                labelToChoiceIdMap[questionId][label.toLowerCase().trim()] = choice.id;
-              }
-            });
-          } else if (typeof choice.label === 'string') {
-            labelToChoiceIdMap[questionId][choice.label.toLowerCase().trim()] = choice.id;
-          }
-        }
-      });
-    }
-  });
-  return labelToChoiceIdMap;
-}
-
-/**
- * Matches Formbricks response answers against CourseAddonMappings to find selected addons.
- * Supports multi-language surveys by mapping response labels to choice IDs.
- *
- * @param {Object} responseData - Formbricks response data object (contains localized labels)
- * @param {Array} addonMappings - Array of CourseAddonMapping objects (choiceId must be a Formbricks choice ID)
- * @param {Object} labelToChoiceIdMap - Map of questionId -> { normalizedLabel -> choiceId }
- * @param {Object} logger - Winston logger instance
- * @returns {Array} Array of selected addon objects with pricing
- */
-export function matchAddonsFromResponse(responseData, addonMappings, labelToChoiceIdMap, logger) {
-  const selectedAddons = [];
-
-  for (const addonMapping of addonMappings) {
-    const answerValue = responseData[addonMapping.questionId];
-
-    if (answerValue === undefined || answerValue === null) continue;
-
-    const questionLabelMap = labelToChoiceIdMap[addonMapping.questionId] || {};
-    let isSelected = false;
-
-    const resolveToChoiceId = (val) => {
-      const normalizedLabel = String(val).trim().toLowerCase();
-      const mappedChoiceId = questionLabelMap[normalizedLabel];
-      return mappedChoiceId ?? val;
-    };
-
-    if (Array.isArray(answerValue)) {
-      isSelected = answerValue.some(answer => {
-        const choiceId = resolveToChoiceId(answer);
-        return choiceId === addonMapping.choiceId || String(choiceId) === String(addonMapping.choiceId);
-      });
-    } else {
-      const choiceId = resolveToChoiceId(answerValue);
-      isSelected = choiceId === addonMapping.choiceId || String(choiceId) === String(addonMapping.choiceId);
-    }
-
-    if (isSelected) {
-      selectedAddons.push({
-        id: addonMapping.id,
-        description: addonMapping.description,
-        validatedPrice: addonMapping.validatedPrice,
-        currency: addonMapping.currency,
-        questionId: addonMapping.questionId,
-        choiceId: addonMapping.choiceId
-      });
-    }
-  }
-
-  return selectedAddons;
-}
 
 /**
  * Fetches all Formbricks responses for a survey, handling pagination automatically.
@@ -146,8 +62,8 @@ export async function fetchAllFormbricksResponses(formbricksApiUrl, surveyId, ap
 /**
  * Shared Formbricks utilities for URL validation and extraction.
  * Enforces HTTPS, validates against trusted origins, and parses survey URL.
- * Used by createEnrollmentWithAddons, getFormbricksResponses, getFormbricksAddonSelections,
- * and validateFormbricksSurvey for consistent validation.
+ * Used by getFormbricksResponses, saveCourseFormbricksEnrollmentSurvey and
+ * syncFormbricksResponses for consistent validation.
  *
  * @param {string} surveyUrl - The Formbricks survey URL to validate
  * @param {Object} logger - Winston logger instance for error logging

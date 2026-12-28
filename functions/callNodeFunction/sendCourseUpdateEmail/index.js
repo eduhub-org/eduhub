@@ -86,12 +86,6 @@ export default async function sendCourseUpdateEmail(req, logger, { client: provi
                 }
               }
             }
-            CourseEnrollmentAddons {
-              id
-              priceAtPurchase
-              currency
-              CourseAddonMapping { id description }
-            }
             # Also those of earlier Orders of the enrollment.
             TicketAddons(order_by: { id: asc }) {
               orderId

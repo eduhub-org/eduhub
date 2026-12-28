@@ -11,7 +11,8 @@ import { MotivationRating_enum } from '../../../../__generated__/globalTypes';
 import { ManagedCourseApplications_Course_by_pk_CourseEnrollments } from '../../../../queries/__generated__/ManagedCourseApplications';
 import { ClampedText } from './ClampedText';
 import { FailedRefundNotice } from './FailedRefundNotice';
-import { FormbricksResponsesDisplay } from './FormbricksResponsesDisplay';
+import { FormbricksResponsesDisplay, parseStoredResponse } from './FormbricksResponsesDisplay';
+import { SURVEY_COMPLETED } from '../../../../helpers/formbricks';
 import { RegistrationFeatures } from './registrationConfig';
 
 type ApplicationEnrollment = ManagedCourseApplications_Course_by_pk_CourseEnrollments;
@@ -103,8 +104,12 @@ export const ApplicationDetails: FC<Props> = ({
   const tHistory = useTranslations('enrollmentHistory');
   const buyer = enrollment.buyerName || enrollment.buyerEmail;
   // A Ticket asks its own questions, so beside one an empty application is left out.
+  const answeredSurvey =
+    enrollment.motivationLetter === SURVEY_COMPLETED || !!parseStoredResponse(enrollment.questionnaireResponse);
   const hasQuestionnaire =
-    features.hasQuestionnaire && (!ticketDetails || !!surveyUrl || !!enrollment.motivationLetter);
+    features.hasQuestionnaire && (!ticketDetails || answeredSurvey || !!enrollment.motivationLetter);
+  // Direct registration asks for a text even where a survey is still set from earlier (#2341).
+  const showsSurvey = !!surveyUrl && (answeredSurvey || !enrollment.motivationLetter);
   const hasAnswers = hasQuestionnaire || !!ticketDetails;
   const hasRating = features.hasApplicationProcess;
   // Desktop side panel: rating on top, then contact and history.
@@ -231,7 +236,7 @@ export const ApplicationDetails: FC<Props> = ({
           </dl>
         </>
       )}
-      {hasQuestionnaire && (surveyUrl ? (
+      {hasQuestionnaire && (showsSurvey ? (
         <FormbricksResponsesDisplay
           storedResponse={enrollment.questionnaireResponse}
           courseId={enrollment.courseId}

@@ -62,7 +62,7 @@ async function end({
           CourseEnrollment_by_pk: {
             id: 1, status: to, priceAtPurchase: 4900, User: user,
             Course: { id: 101, title: 'Data Science', registrationType, Sessions: [] },
-            Invoices: [], CourseEnrollmentAddons: [], TicketAddons: [],
+            Invoices: [], TicketAddons: [],
             Order: { id: 700, userId: APPLICANT.id, status: 'COMPLETED', User: APPLICANT },
             ...now,
           },

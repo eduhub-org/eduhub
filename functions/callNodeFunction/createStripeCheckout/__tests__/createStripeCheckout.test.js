@@ -13,7 +13,7 @@ const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest
 const checkout = (registrationType, sellsTickets = false) => {
   const client = {
     request: jest.fn(async (document) =>
-      document.includes('GetCourseAndAddons')
+      document.includes('GetCourseForCheckout')
         ? { Course_by_pk: { id: 42, title: 'Coding', basePrice: 4900, maxParticipants: null, registrationType, sellsTickets } }
         : { CourseEnrollment_by_pk: { courseId: 42, userId: USER_ID, status: 'WAITLIST', User: { email: 'a@example.org' } } }
     ),

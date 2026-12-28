@@ -58,8 +58,7 @@ import {
   UPDATE_COURSE_REQUIRED_ECTS,
   UPDATE_COURSE_REQUIRED_EVENT_COUNT,
 } from '../../../queries/course';
-import { VALIDATE_FORMBRICKS_SURVEY, SAVE_ADDON_MAPPINGS, CREATE_STRIPE_BASE_PRICE, GET_COURSE_ADDON_MAPPINGS } from '../../../queries/stripe';
-import { AddonValidationDialog } from './AddonValidationDialog';
+import { CREATE_STRIPE_BASE_PRICE } from '../../../queries/stripe';
 import CreateMatrixRoomDialog from './CreateMatrixRoomDialog';
 import RegistrationButtonLabelDialog from './RegistrationButtonLabelDialog';
 import { Button } from '../../common/Button';
@@ -148,16 +147,8 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
   // Check if course requires payment
   const requiresPayment = course.registrationType === 'DIRECT_WITH_INPUT_AND_PAYMENT' ||
     course.registrationType === 'DIRECT_CONFIRMATION_AND_PAYMENT';
-  const requiresQuestionnaire =
-    course.registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT ||
-    course.registrationType === CourseRegistrationType_enum.DIRECT_WITH_INPUT ||
-    course.registrationType === CourseRegistrationType_enum.DIRECT_WITH_INPUT_AND_PAYMENT;
-
-  // Payment and add-on validation state
-  const [isValidationDialogOpen, setIsValidationDialogOpen] = useState(false);
-  const [addonQuestions, setAddonQuestions] = useState<any[]>([]);
-  const [isValidatingSurvey, setIsValidatingSurvey] = useState(false);
-  const [isSavingMappings, setIsSavingMappings] = useState(false);
+  // Only applications to free courses are made with a Formbricks questionnaire (applicationSurveyUrl).
+  const usesApplicationSurvey = course.registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT;
 
   // Formbricks help dialog state
   const [isFormbricksHelpDialogOpen, setIsFormbricksHelpDialogOpen] = useState(false);
@@ -169,95 +160,7 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
   const [isStripeSyncing, setIsStripeSyncing] = useState(false);
   const [stripeSyncStatus, setStripeSyncStatus] = useState<'idle' | 'syncing' | 'success' | 'error'>('idle');
 
-  const [validateSurvey] = useManageMutation(VALIDATE_FORMBRICKS_SURVEY);
-  const [saveAddonMappings] = useManageMutation(SAVE_ADDON_MAPPINGS);
   const [createStripeBasePrice] = useManageMutation(CREATE_STRIPE_BASE_PRICE);
-
-  // Fetch addon mappings for the course
-  const { data: addonMappingsData, refetch: refetchAddonMappings } = useRoleQuery(GET_COURSE_ADDON_MAPPINGS, {
-    variables: { courseId: course.id },
-    skip: !requiresPayment, // Only fetch for payment-enabled courses
-  });
-  const addonMappings = addonMappingsData?.CourseAddonMapping || [];
-
-
-  // Handle survey validation
-  const handleValidateSurvey = useCallback(async () => {
-    const surveyUrl = course.formbricksEnrollmentSurveyUrl || course.Program?.defaultFormbricksEnrollmentSurveyUrl;
-    if (!surveyUrl) {
-      handleError(t('manageCourse.formbricks.no_survey_url'));
-      return;
-    }
-
-    setIsValidatingSurvey(true);
-    try {
-      const result = await validateSurvey({
-        variables: {
-          surveyUrl,
-          courseId: course.id,
-        },
-      });
-
-      if (result.data?.validateFormbricksSurvey?.success) {
-        setAddonQuestions(result.data.validateFormbricksSurvey.addonQuestions || []);
-        setIsValidationDialogOpen(true);
-      } else {
-        handleError(result.data?.validateFormbricksSurvey?.error || 'Validation failed');
-      }
-    } catch (err: any) {
-      handleError(err?.message || 'Validation failed');
-    } finally {
-      setIsValidatingSurvey(false);
-    }
-  }, [course, validateSurvey, handleError, t]);
-
-  // Handle saving add-on mappings
-  const handleSaveAddonMappings = useCallback(async (mappings: any[]) => {
-    setIsSavingMappings(true);
-    try {
-      const result = await saveAddonMappings({
-        variables: {
-          courseId: course.id,
-          mappings,
-        },
-        refetchQueries: [
-          //{ query: GET_COURSE_ADDON_MAPPINGS, variables: { courseId: course.id } },
-          'AdminCourseList'
-        ],
-        awaitRefetchQueries: true,
-        errorPolicy: 'all', // Return partial data even if there are errors
-      });
-
-      // Check if mutation succeeded even if there were GraphQL errors
-      if (result.data?.saveAddonMappings?.success) {
-        setIsValidationDialogOpen(false);
-        //Manually refetch to ensure UI updates immediately
-        if (refetchAddonMappings) {
-          await refetchAddonMappings();
-        }
-      } else if (result.errors && result.errors.length > 0) {
-        // Check if it's just a stripeResults field error but mutation succeeded
-        const hasStripeResultsError = result.errors.some(
-          (e: any) => e.message?.includes('stripeResults') || e.message?.includes('Cannot query field')
-        );
-        if (hasStripeResultsError && result.data?.saveAddonMappings) {
-          // Mutation likely succeeded, just schema mismatch
-          console.warn('GraphQL schema mismatch with stripeResults field, but mutation may have succeeded');
-          setIsValidationDialogOpen(false);
-          // The refetchQueries should update the UI
-        } else {
-          handleError(result.data?.saveAddonMappings?.error || result.errors[0]?.message || 'Failed to save mappings');
-        }
-      } else {
-        handleError(result.data?.saveAddonMappings?.error || 'Failed to save mappings');
-      }
-    } catch (err: any) {
-      const errorMessage = err?.message || err?.graphQLErrors?.[0]?.message || 'Failed to save mappings';
-      handleError(errorMessage);
-    } finally {
-      setIsSavingMappings(false);
-    }
-  }, [course.id, saveAddonMappings, handleError, refetchAddonMappings]);
 
   // Handle Stripe base price sync
   const handleSyncStripeBasePrice = useCallback(async () => {
@@ -664,8 +567,8 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
               )}
             </Card>
 
-            {/* Questionnaire - for every registration type that asks for input */}
-            {requiresQuestionnaire && (
+            {/* Questionnaire of an application to a free course */}
+            {usesApplicationSurvey && (
               <Card title={t('manageCourse.formbricks.title')} description={t('manageCourse.formbricks.help_text')}>
                 <InputField
                   variant="material"
@@ -731,30 +634,15 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
                     />
                   </div>
 
-                  {/* Survey Validation - Show if survey URL exists */}
-                  {(course.formbricksEnrollmentSurveyUrl || course.Program?.defaultFormbricksEnrollmentSurveyUrl) && (
-                    <div>
-                      <Button onClick={handleValidateSurvey} disabled={isValidatingSurvey}>
-                        {isValidatingSurvey ? t('manageCourse.pricing.validating') : t('manageCourse.pricing.validate_addons')}
-                      </Button>
-                      <FieldHint>{t('manageCourse.pricing.validate_help')}</FieldHint>
-                    </div>
-                  )}
-
-                  {(course as any).basePrice > 0 || (addonMappings && addonMappings.length > 0) ? (
+                  {(course as any).basePrice > 0 ? (
                     <div>
                       <PricingSummary
                         basePrice={(course as any).basePrice || 0}
                         currency={(course as any).currency || 'EUR'}
                         stripeProductId={(course as any).stripeProductId}
                         stripePriceId={(course as any).stripePriceId}
-                        addons={addonMappings || []}
                         showStripeStatus={true}
-                        showTotal={false}
                       />
-                      {addonMappings && addonMappings.length > 0 && (
-                        <FieldHint className="italic">{t('manageCourse.addons.manage_hint')}</FieldHint>
-                      )}
                     </div>
                   ) : (
                     <p className="text-sm text-label-secondary italic">{t('manageCourse.pricing.no_pricing_configured')}</p>
@@ -1072,15 +960,6 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
       {/* Error Message Dialog */}
       {error && <ErrorMessageDialog errorMessage={error} open={!!error} onClose={resetError} />}
       
-      <AddonValidationDialog
-        open={isValidationDialogOpen}
-        onClose={() => setIsValidationDialogOpen(false)}
-        onSave={handleSaveAddonMappings}
-        addonQuestions={addonQuestions}
-        courseId={course.id}
-        isLoading={isSavingMappings}
-      />
-
       {/* Formbricks Help Dialog */}
       <InfoDialog
         open={isFormbricksHelpDialogOpen}

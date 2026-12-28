@@ -3,8 +3,6 @@
 // @generated
 // This file was automatically generated and should not be edited.
 
-import { CourseInput, AddonMappingInput } from "./../../__generated__/globalTypes";
-
 // ====================================================
 // GraphQL mutation operation: CreateStripeCheckout
 // ====================================================
@@ -28,9 +26,5 @@ export interface CreateStripeCheckout {
 export interface CreateStripeCheckoutVariables {
   courseId: number;
   enrollmentId: number;
-  formbricksResponseId?: string | null;
-  userEmail?: string | null;
-  course?: CourseInput | null;
-  addonMappings?: AddonMappingInput[] | null;
   locale?: string | null;
 }

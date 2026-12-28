@@ -46,13 +46,6 @@ object_relationships:
           name: CourseEnrollmentAttendanceStats
           schema: public
 array_relationships:
-  - name: CourseEnrollmentAddons
-    using:
-      foreign_key_constraint_on:
-        column: enrollmentId
-        table:
-          name: CourseEnrollmentAddon
-          schema: public
   - name: Invoices
     using:
       foreign_key_constraint_on:
@@ -468,7 +461,7 @@ update_permissions:
       check: {}
   # Org admins may update enrollments for courses whose program they manage. There is no delete
   # permission by design: "removing" an enrollment is a status change (e.g. to CANCELLED), which
-  # avoids the destructive ProjectEnrollment / CourseEnrollmentAddon cascades.
+  # avoids the destructive ProjectEnrollment / CourseEnrollmentTicketAddon cascades.
   - role: org_admin_access
     permission:
       columns:

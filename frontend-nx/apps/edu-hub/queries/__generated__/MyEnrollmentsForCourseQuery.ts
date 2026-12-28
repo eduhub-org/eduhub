@@ -346,17 +346,6 @@ export interface MyEnrollmentsForCourseQuery_CourseEnrollment_Course_CourseFundi
   Organization: MyEnrollmentsForCourseQuery_CourseEnrollment_Course_CourseFundingOrganizations_Organization;
 }
 
-export interface MyEnrollmentsForCourseQuery_CourseEnrollment_Course_CourseAddonMappings {
-  __typename: "CourseAddonMapping";
-  id: number;
-  description: string;
-  /**
-   * Admin-validated price (in cents), can override extracted price
-   */
-  validatedPrice: number;
-  currency: string;
-}
-
 export interface MyEnrollmentsForCourseQuery_CourseEnrollment_Course_Ticket_TicketOptions {
   __typename: "TicketOption";
   id: number;
@@ -554,10 +543,6 @@ export interface MyEnrollmentsForCourseQuery_CourseEnrollment_Course {
    * Currency code (EUR, USD, etc.)
    */
   currency: string | null;
-  /**
-   * An array relationship
-   */
-  CourseAddonMappings: MyEnrollmentsForCourseQuery_CourseEnrollment_Course_CourseAddonMappings[];
   /**
    * An object relationship
    */

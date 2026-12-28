@@ -40,7 +40,6 @@ const course = (overrides: Record<string, unknown> = {}) =>
     achievementCertificatePossible: false,
     registrationType: null,
     basePrice: null,
-    CourseAddonMappings: [],
     applicationEnd: OPEN,
     activeParticipantCount: 16,
     publicParticipantCount: 16,

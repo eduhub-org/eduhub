@@ -147,15 +147,6 @@ export default async function sendEnrollmentEmail(req, logger) {
               name
             }
           }
-          CourseEnrollmentAddons {
-            id
-            priceAtPurchase
-            currency
-            CourseAddonMapping {
-              id
-              description
-            }
-          }
         }
       }
     `;

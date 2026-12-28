@@ -717,8 +717,6 @@
       "summary_description": "Du bist dabei, deine Teilnahme an \"{title}\" zu bestätigen und wirst zur Zahlungsseite weitergeleitet.",
       "pricing_summary": "Preisübersicht",
       "base_price": "Grundpreis",
-      "addons": "Zusatzoptionen",
-      "no_addons": "Keine Zusatzoptionen",
       "total": "Gesamtpreis",
       "accept_terms": "Ich akzeptiere die <terms>Allgemeinen Geschäftsbedingungen (AGB)</terms>. Die <privacy>Datenschutzerklärung</privacy> habe ich zur Kenntnis genommen.",
       "cancel": "Abbrechen",
@@ -748,7 +746,8 @@
       "submitting": "Wird gesendet...",
       "success_message_approval": "Deine Bewerbung wurde erfolgreich eingereicht. Du erhältst eine E-Mail-Benachrichtigung, sobald deine Bewerbung geprüft wurde.",
       "success_message_direct": "Deine Anmeldung war erfolgreich. Du erhältst in Kürze eine Bestätigungs-E-Mail.",
-      "success_message_waitlist": "Du stehst jetzt auf der Warteliste."
+      "success_message_waitlist": "Du stehst jetzt auf der Warteliste.",
+      "loading_payment": "Lade Zahlungsdaten"
     },
     "errors": {
       "motivation_letter_required": "Bitte schreib uns, warum du teilnehmen möchtest",
@@ -761,9 +760,7 @@
     "formbricks": {
       "survey_title": "Bewerbungsfragebogen",
       "survey_completed": "Vielen Dank! Dein Fragebogen wurde erfolgreich eingereicht.",
-      "embed_error": "Der Fragebogen konnte nicht geladen werden. Bitte versuche es später erneut.",
-      "loading_addons": "Lade Zahlungsdaten",
-      "survey_title_registration": "Anmeldefragebogen"
+      "embed_error": "Der Fragebogen konnte nicht geladen werden. Bitte versuche es später erneut."
     },
     "onboarding_modal": {
       "decline_confirm_text": "Möchtest du die Einladung wirklich ablehnen?",
@@ -794,7 +791,6 @@
       "location": "Ort",
       "language": "Sprache",
       "price": "Preis",
-      "price_depends_on_add_ons": "je nach Zusatzoptionen",
       "price_from": "ab {price}",
       "places": "Plätze",
       "places_left": "Noch {count} frei",
@@ -938,9 +934,7 @@
     "courseCosts": "Der Kurs kostet {price}",
     "courseIsFree": "Der Kurs ist kostenfrei",
     "price_label": "Kursgebühr",
-    "add_ons": "Zusatzoptionen",
     "free_course": "Kostenfrei",
-    "variable_price": "Preis: variabel",
     "total": "Gesamt",
     "pricing_section_title": "Preise",
     "starts_at": "Startet am",
@@ -1620,7 +1614,7 @@
       },
       "questionnaire": {
         "label": "Fragebogen",
-        "help_text": "Bei der Anmeldung wird ein Fragebogen (Formbricks) ausgefüllt."
+        "help_text": "Bei der Anmeldung wird ein Fragebogen oder ein kurzer Text ausgefüllt."
       },
       "payment": {
         "label": "Zahlung",
@@ -2194,20 +2188,18 @@
       "help_text": "Lass das Feld leer, wenn es keine Begrenzung gibt. Sobald die maximale Teilnehmendenanzahl erreicht ist, können sich Nutzer nur noch auf die Warteliste setzen. Ab 80 % Auslastung zeigt die Kursseite die Zahl der Teilnehmenden an (außer wenn stattdessen die freien Plätze angezeigt werden)."
     },
     "formbricks": {
-      "title": "Fragebogen URL",
-      "description": "Verknüpfe einen Formbricks-Fragebogen, der anstelle des Motivationsschreibens bei der Einschreibung/Bewerbung angezeigt wird.",
+      "title": "Bewerbungsfragebogen",
       "tooltip": "Bewerber füllen diesen Fragebogen aus, wenn sie sich für das Angebot anmelden. Die Antworten werden in der Bewerbungsübersicht angezeigt.",
-      "survey_url_label": "Formbricks Einschreibungs-Survey URL",
       "survey_url_helper": "Füge die URL deines Formbricks Link-Surveys ein",
       "survey_url_helper_with_default": "Füge die URL deines Formbricks Link-Surveys ein (leer lassen, um Programm-Standard zu verwenden)",
       "survey_configured": "Fragebogen konfiguriert",
       "open_survey": "Fragebogen öffnen",
       "remove_survey": "Fragebogen entfernen",
       "invalid_url": "Bitte gib eine gültige Formbricks Survey URL ein",
-      "help_text": "Sammle Anmeldeinformationen und optionale Zusatzoptionen über einen Formbricks-Fragebogen.",
+      "help_text": "Mit diesem Formbricks-Fragebogen bewerben sich Interessierte auf das Angebot.",
       "learn_more": "Mehr erfahren",
       "setup_dialog_title": "Formbricks Fragebogen Einrichtung",
-      "setup_dialog_content": "Der Formbricks-Fragebogen erfüllt zwei Zwecke:\n\n1. Anmeldeinformationen sammeln\nSammle Bewerberinformationen, Motivationsschreiben und andere Anmeldedetails, die in der Bewerbungsübersicht angezeigt werden.\n\n2. Add-On-Preise definieren (für kostenpflichtige Angebote)\nWenn dein Angebot kostenpflichtig ist, kannst du Fragen zu optionalen Zusatzoptionen einbinden (z.B. \"Möchtest du ein Zertifikat hinzufügen? (+€50)\"). Das System extrahiert automatisch Preise, die in den Fragen erwähnt werden.\n\nTipp: Wenn du verschiedene Preiskategorien über Add-Ons anbietest (z.B. Basis, Standard, Premium), setze den Grundpreis auf 0. Das InfoPanel zeigt dann \"Preis: variabel\" an. Weitere Details findest du im Hilfetext des Grundpreises.\n\n---\n\nHidden Fields Konfiguration\n\nWichtig: Du musst Hidden Fields in deinem Formbricks Survey konfigurieren!\n\nErforderliche Hidden Fields:\n• eduhubUserId - Wird automatisch mit der EduHub Benutzer-ID befüllt\n• eduhubCourseId - Wird automatisch mit der ID des Angebots befüllt\n• eduhubEnrollmentId - Wird automatisch mit der Anmeldungs-ID befüllt (optional)\n\nIn Formbricks: Survey bearbeiten → Hidden Fields aktivieren → Diese Feld-IDs hinzufügen. Ohne diese Konfiguration können Antworten nicht korrekt zugeordnet werden.\n\nHinweis: eduhubEnrollmentId ist optional, da die Anmeldung erst nach Abschluss des Fragebogens erstellt wird.\n\n---\n\nAdd-On-Preis Extraktion\n\nFür kostenpflichtige Angebote:\n1. Füge Auswahloptionen für Add-Ons mit Preisinformationen in deine Fragen ein (z.B. \"Zertifikat (+€50)\" oder \"Workshop-Materialien: €25\")\n2. Verwende den Button \"Add-Ons validieren\" im Bereich Preiseinstellungen\n3. Das System analysiert deinen Fragebogen und extrahiert erkannte Preise\n4. Überprüfe und validiere die extrahierten Preise im Validierungsdialog\n5. Validierte Add-Ons werden automatisch mit Stripe synchronisiert für die Zahlungsabwicklung",
+      "setup_dialog_content": "Mit dem Formbricks-Fragebogen bewerben sich Interessierte auf ein kostenfreies Angebot. Er ersetzt das Motivationsschreiben, und die Antworten stehen in der Bewerbungsübersicht.\n\nBei einem kostenpflichtigen Angebot legst Du Fragen und Preise im Ticket-Reiter fest.\n\n---\n\nHidden Fields Konfiguration\n\nWichtig: Du musst Hidden Fields in deinem Formbricks Survey konfigurieren!\n\nErforderliche Hidden Fields:\n• eduhubUserId - Wird automatisch mit der EduHub Benutzer-ID befüllt\n• eduhubCourseId - Wird automatisch mit der ID des Angebots befüllt\n• eduhubEnrollmentId - Wird automatisch mit der Anmeldungs-ID befüllt (optional)\n\nIn Formbricks: Survey bearbeiten → Hidden Fields aktivieren → Diese Feld-IDs hinzufügen. Ohne diese Konfiguration können Antworten nicht korrekt zugeordnet werden.\n\nHinweis: eduhubEnrollmentId ist optional, da die Anmeldung erst nach Abschluss des Fragebogens erstellt wird.",
       "help_text_hidden_fields": "Wichtig: Du musst Hidden Fields in deinem Formbricks Survey konfigurieren!\n\nErforderliche Hidden Fields:\n• eduhubUserId - Wird automatisch mit der EduHub Benutzer-ID befüllt\n• eduhubCourseId - Wird automatisch mit der ID des Angebots befüllt\n• eduhubEnrollmentId - Wird automatisch mit der Anmeldungs-ID befüllt (optional)\n\nIn Formbricks: Survey bearbeiten → Hidden Fields aktivieren → Diese Feld-IDs hinzufügen. Ohne diese Konfiguration können Antworten nicht korrekt zugeordnet werden.\n\nHinweis: eduhubEnrollmentId ist optional, da die Anmeldung erst nach Abschluss des Fragebogens erstellt wird.",
       "errors": {
         "FORMBRICKS_NOT_CONFIGURED": "Formbricks ist nicht konfiguriert. Bitte wende dich an die Administration.",
@@ -2221,7 +2213,6 @@
         "HASURA_NOT_CONFIGURED": "Die Serverkonfiguration ist unvollständig. Bitte wende dich an den Support.",
         "COURSE_NOT_FOUND": "Das ausgewählte Angebot existiert nicht mehr."
       },
-      "no_survey_url": "Keine Fragebogen-URL konfiguriert",
       "loading_responses": "Lade Antworten...",
       "error_loading_responses": "Fehler beim Laden der Fragebogen-Antworten",
       "no_responses": "Keine Fragebogen-Antworten vorhanden",
@@ -2231,14 +2222,11 @@
     "pricing": {
       "title": "Preiseinstellungen",
       "base_price": "Grundpreis (in Cent)",
-      "base_price_help": "Der Grundpreis für die Teilnahme in der kleinsten Währungseinheit (z.B. Cent für EUR). Bei 0 gelten Sonderregeln.",
+      "base_price_help": "Der Preis für die Teilnahme in der kleinsten Währungseinheit (z.B. Cent für EUR).",
       "base_price_learn_more": "Mehr erfahren",
-      "base_price_dialog_title": "Grundpreis und variable Preise",
-      "base_price_dialog_content": "Der Grundpreis ist der Basisbetrag für die Teilnahme und wird in der kleinsten Währungseinheit angegeben (z.B. Cent für EUR).\n\n--- Standardfall: Grundpreis > 0 ---\n\nWenn du einen Grundpreis über 0 festlegst, wird dieser Betrag im InfoPanel des Angebots angezeigt. Falls du zusätzlich Zusatzoptionen (Add-Ons) definiert hast, erscheint ein Hinweis \"+ Zusatzoptionen\".\n\nBeispiel:\n• Grundpreis: 5000 Cent (50,00 EUR)\n• Add-On: Zertifikat für 1500 Cent (15,00 EUR)\n→ InfoPanel zeigt: \"50,00 EUR + Zusatzoptionen\"\n\n--- Sonderfall: Grundpreis = 0 ---\n\nDer Grundpreis 0 hat eine besondere Bedeutung und bietet Flexibilität für verschiedene Preiskategorien:\n\n1. Mit Zusatzoptionen (Add-Ons):\n   Das InfoPanel zeigt \"Preis: variabel\" an. Dies ist besonders nützlich, wenn:\n   • Verschiedene Preiskategorien über den Fragebogen angeboten werden\n   • Teilnehmende zwischen verschiedenen Paketen wählen können\n   • Der finale Preis von individuellen Add-On-Auswahlen abhängt\n\n   Beispiel: Du bietest verschiedene Teilnahmepakete an:\n   • Basis-Teilnahme: 0 EUR (Grundpreis)\n   • Standard-Paket: +50 EUR (Add-On)\n   • Premium-Paket: +100 EUR (Add-On)\n   → InfoPanel zeigt: \"Preis: variabel\"\n\n2. Ohne Zusatzoptionen:\n   Das InfoPanel zeigt \"Kostenfrei\" an.\n   Das Angebot ist vollständig kostenfrei ohne Zahlungsoptionen.\n\n--- Integration mit Fragebogen ---\n\nAdd-Ons werden über den Formbricks-Fragebogen definiert und validiert:\n1. Füge Auswahloptionen mit Preisinformationen in deinen Fragebogen ein\n2. Verwende den Button \"Add-Ons validieren\" um Preise zu extrahieren\n3. Validierte Add-Ons werden mit Stripe synchronisiert\n4. Bei der Anmeldung wählen Teilnehmende ihre gewünschten Optionen\n\nWeitere Details zur Fragebogen-Integration findest du im Hilfetext der Fragebogen URL.",
+      "base_price_dialog_title": "Grundpreis",
+      "base_price_dialog_content": "Der Grundpreis ist der Betrag für die Teilnahme in der kleinsten Währungseinheit (z.B. Cent für EUR). 5000 Cent sind 50,00 EUR.\n\nEr gilt nur, solange das Angebot keine Ticketarten hat. Verschiedene Preise und Extras legst Du im Ticket-Reiter an.\n\nBei einem Grundpreis von 0 steht auf der Seite des Angebots „Kostenfrei“, eine Anmeldung mit Zahlung ist dann aber nicht möglich.",
       "currency": "Währung",
-      "validate_addons": "Add-Ons validieren",
-      "validating": "Validiere...",
-      "validate_help": "Analysiere den Fragebogen und extrahiere Add-On-Preise zur Validierung",
       "stripe_status": "Stripe Status",
       "stripe_syncing": "Synchronisiere...",
       "stripe_synced": "Synchronisiert",
@@ -2248,12 +2236,9 @@
       "price_amount": "Preisbetrag",
       "view_in_stripe": "In Stripe ansehen",
       "no_stripe_product": "Noch kein Stripe-Produkt erstellt. Speichere einen Preis > 0 um zu synchronisieren.",
-      "no_pricing_configured": "Noch keine Preise konfiguriert. Setze einen Grundpreis oder validiere Add-ons.",
+      "no_pricing_configured": "Noch keine Preise konfiguriert. Setze einen Grundpreis.",
       "sync_hint": "Die Synchronisation wird automatisch gestartet...",
       "sync_now": "Jetzt synchronisieren"
-    },
-    "addons": {
-      "manage_hint": "Um Add-ons zu bearbeiten, nutze \"Add-Ons validieren\" im Bereich Preiseinstellungen."
     },
     "common": {
       "edit": "Bearbeiten",
@@ -2941,9 +2926,9 @@
       "error_text": "Ungültiges Linkformat!"
     },
     "default_enrollment_survey": {
-      "label": "Standard-Fragebogen für Bewerbungen oder Registrierungen",
+      "label": "Standard-Fragebogen für Bewerbungen",
       "placeholder": "https://formbricks.example.com/s/surveyId",
-      "help_text": "Standard Formbricks Survey für Kurseinschreibungen. Kurse können dies mit ihrer eigenen Einschreibungs-Survey URL überschreiben."
+      "help_text": "Formbricks-Fragebogen für Bewerbungen auf kostenfreie Kurse dieses Programms. Ein Kurs kann einen eigenen Fragebogen verwenden."
     },
     "delete_button": {
       "delete_program_confirmation": "Bist du sicher, dass du das Programm „{title}“ löschen möchtest?",
@@ -3973,23 +3958,9 @@
     "delete": "Löschen",
     "upload": "Upload"
   },
-  "AddonValidationDialog": {
-    "title": "Add-on-Validierung",
-    "close": "Schließen",
-    "no_addons_found": "Keine Add-ons gefunden.",
-    "price_label": "Preis",
-    "description_label": "Beschreibung",
-    "question_id": "Fragen-ID",
-    "choice_id": "Auswahl-ID",
-    "cancel": "Abbrechen",
-    "saving": "Speichern...",
-    "save_and_create_stripe": "Speichern und Stripe-Produkte erstellen"
-  },
   "pricing_summary": {
     "title": "Preisübersicht",
     "base_price": "Teilnahmegebühr",
-    "addons": "Zusatzoptionen",
-    "total": "Gesamt",
     "no_pricing": "Keine Preise konfiguriert.",
     "synced": "Synchronisiert",
     "not_synced": "Nicht synchronisiert"

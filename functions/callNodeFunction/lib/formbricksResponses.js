@@ -148,7 +148,6 @@ export function formatFormbricksResponse(response, questionDescriptors) {
       questionType: question?.type || 'unknown',
       headline: question?.headline || responseKey,
       answer: formatAnswer(answerValue),
-      rawAnswer: answerValue,
     };
   };
 

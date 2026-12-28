@@ -14,8 +14,8 @@ import { createHasuraClient } from '../lib/hasura.js';
 import * as config from '../lib/config.js';
 import { APPLICATION_WITH_PAYMENT } from '../lib/registrationTypes.js';
 
-const GET_COURSE_AND_ADDONS = `
-  query GetCourseAndAddons($courseId: Int!) {
+const GET_COURSE = `
+  query GetCourseForCheckout($courseId: Int!) {
     Course_by_pk(id: $courseId) {
       id
       title
@@ -40,15 +40,6 @@ const GET_COURSE_AND_ADDONS = `
           invoiceFooterText
         }
       }
-      CourseAddonMappings {
-        id
-        questionId
-        choiceId
-        validatedPrice
-        currency
-        stripeProductId
-        stripePriceId
-      }
     }
   }
 `;
@@ -67,34 +58,11 @@ const GET_ENROLLMENT_USER = `
   }
 `;
 
-const GET_ENROLLMENT_ADDONS = `
-  query GetEnrollmentAddons($enrollmentId: Int!) {
-    CourseEnrollmentAddon(where: { enrollmentId: { _eq: $enrollmentId } }) {
-      id
-      addonMappingId
-      priceAtPurchase
-      currency
-      CourseAddonMapping {
-        id
-        questionId
-        choiceId
-        description
-        validatedPrice
-        currency
-        stripeProductId
-        stripePriceId
-      }
-    }
-  }
-`;
-
 /**
- * Creates a Stripe Checkout Session for course enrollment with add-ons.
+ * Creates a Stripe Checkout Session for the base price of a course without a Ticket.
  * Builds success and cancel URLs server-side from FRONTEND_URL for security.
- * Reads addons from CourseEnrollmentAddon table using enrollmentId.
- * 
- * @param {Object} req - Request object containing body with courseId, enrollmentId, formbricksResponseId, locale
- *   (a userEmail in the input is ignored; the enrolled user's email is used)
+ *
+ * @param {Object} req - Request object containing body with courseId, enrollmentId, locale
  * @param {Object} logger - Winston logger instance
  * @param {{ client?: { request: Function } }} [deps]
  * @returns {Object} Checkout session URL
@@ -108,7 +76,6 @@ export default async function createStripeCheckout(req, logger, { client: provid
     const {
       courseId,
       enrollmentId,
-      formbricksResponseId,
       locale,
     } = req.body.input || req.body;
 
@@ -165,10 +132,9 @@ export default async function createStripeCheckout(req, logger, { client: provid
 
     const stripe = new Stripe(stripeSecretKey);
 
-    // Fetch course and addon mappings from Hasura
     const client = providedClient ?? createHasuraClient();
 
-    const courseData = await client.request(GET_COURSE_AND_ADDONS, { courseId });
+    const courseData = await client.request(GET_COURSE, { courseId });
     const course = courseData.Course_by_pk;
 
     if (!course) {
@@ -190,8 +156,8 @@ export default async function createStripeCheckout(req, logger, { client: provid
 
     // Fetch enrollment once to verify ownership and get user email if needed.
     // The Stripe customer is always the enrolled user's: a client-supplied
-    // userEmail would select (and let Checkout update) someone else's
-    // customer record, so it is deliberately ignored.
+    // email would select (and let Checkout update) someone else's customer
+    // record, so none is accepted.
     let emailToUse = null;
     let access;
     try {
@@ -243,23 +209,6 @@ export default async function createStripeCheckout(req, logger, { client: provid
         error: 'Unable to verify enrollment ownership',
         messageKey: 'UNAUTHORIZED'
       };
-    }
-
-    // Fetch selected addons from CourseEnrollmentAddon table
-    let enrollmentAddons = [];
-    try {
-      const addonsData = await client.request(GET_ENROLLMENT_ADDONS, { enrollmentId });
-      enrollmentAddons = addonsData.CourseEnrollmentAddon || [];
-      logger.info('Fetched enrollment addons from database', {
-        enrollmentId,
-        addonCount: enrollmentAddons.length
-      });
-    } catch (error) {
-      logger.warn('Could not fetch enrollment addons from database', { 
-        error: error.message,
-        enrollmentId 
-      });
-      // Continue without addons - user will only pay base price
     }
 
     // Build line items array
@@ -350,115 +299,11 @@ export default async function createStripeCheckout(req, logger, { client: provid
       }
     }
 
-    // Add selected add-ons as line items (from CourseEnrollmentAddon table)
-    for (const enrollmentAddon of enrollmentAddons) {
-      const addonMapping = enrollmentAddon.CourseAddonMapping;
-      if (!addonMapping) {
-        logger.warn('CourseEnrollmentAddon missing CourseAddonMapping', {
-          enrollmentAddonId: enrollmentAddon.id,
-          addonMappingId: enrollmentAddon.addonMappingId
-        });
-        continue;
-      }
-
-      // Use priceAtPurchase from CourseEnrollmentAddon (price at time of purchase)
-      // Use nullish coalescing so legitimate 0 price is preserved (not treated as absent)
-      const addonPrice = enrollmentAddon.priceAtPurchase ?? addonMapping.validatedPrice;
-      
-      if (addonPrice > 0) {
-        if (addonMapping.stripePriceId) {
-          // Verify the Stripe Price ID is valid and matches requirements
-          try {
-            const stripePrice = await stripe.prices.retrieve(addonMapping.stripePriceId);
-            const expectedCurrency = (enrollmentAddon.currency || addonMapping.currency || course.currency || 'eur').toLowerCase();
-            
-            // Check if the Stripe price is active, one-time, matches currency, and amount matches addonPrice
-            if (
-              stripePrice.active === true &&
-              stripePrice.type === 'one_time' &&
-              stripePrice.currency?.toLowerCase() === expectedCurrency &&
-              stripePrice.unit_amount &&
-              stripePrice.unit_amount > 0 &&
-              stripePrice.unit_amount === addonPrice
-            ) {
-              // Use existing Stripe Price ID
-              lineItems.push({
-                price: addonMapping.stripePriceId,
-                quantity: 1
-              });
-              logger.debug('Using existing Stripe Price ID for addon', {
-                addonMappingId: addonMapping.id,
-                stripePriceId: addonMapping.stripePriceId
-              });
-            } else {
-              // Price ID exists but validation failed, use dynamic pricing
-              logger.warn('Stripe Price ID validation failed for addon, using dynamic pricing', {
-                addonMappingId: addonMapping.id,
-                stripePriceId: addonMapping.stripePriceId,
-                stripeActive: stripePrice.active,
-                stripeType: stripePrice.type,
-                stripeCurrency: stripePrice.currency,
-                stripeAmount: stripePrice.unit_amount,
-                expectedCurrency: expectedCurrency,
-                expectedAmount: addonPrice
-              });
-              lineItems.push({
-                price_data: {
-                  currency: expectedCurrency,
-                  product_data: {
-                    name: addonMapping.description || `Add-on for ${course.title}`
-                  },
-                  unit_amount: addonPrice
-                },
-                quantity: 1
-              });
-            }
-          } catch (error) {
-            // Stripe Price ID doesn't exist or is invalid, fall back to dynamic pricing
-            logger.warn('Stripe Price ID not found or invalid for addon, using dynamic pricing', {
-              addonMappingId: addonMapping.id,
-              stripePriceId: addonMapping.stripePriceId,
-              error: error.message
-            });
-            const expectedCurrency = (enrollmentAddon.currency || addonMapping.currency || course.currency || 'eur').toLowerCase();
-            lineItems.push({
-              price_data: {
-                currency: expectedCurrency,
-                product_data: {
-                  name: addonMapping.description || `Add-on for ${course.title}`
-                },
-                unit_amount: addonPrice
-              },
-              quantity: 1
-            });
-          }
-        } else {
-          // Create dynamic price for addon (no Stripe Price ID exists)
-          lineItems.push({
-            price_data: {
-              currency: (enrollmentAddon.currency || addonMapping.currency || course.currency || 'eur').toLowerCase(),
-              product_data: {
-                name: addonMapping.description || `Add-on for ${course.title}`
-              },
-              unit_amount: addonPrice
-            },
-            quantity: 1
-          });
-          logger.debug('Using dynamic pricing for addon', {
-            addonMappingId: addonMapping.id,
-            description: addonMapping.description,
-            price: addonPrice
-          });
-        }
-      }
-    }
-
     // Log line items for debugging
     logger.debug('Line items prepared', {
       lineItemCount: lineItems.length,
       courseBasePrice: course.basePrice,
       courseStripePriceId: course.stripePriceId,
-      enrollmentAddonsCount: enrollmentAddons.length,
       lineItems: lineItems.map(item => ({
         hasPrice: !!item.price,
         hasPriceData: !!item.price_data,
@@ -467,32 +312,15 @@ export default async function createStripeCheckout(req, logger, { client: provid
     });
 
     if (lineItems.length === 0) {
-      // Log detailed information for debugging
       logger.error('No items to charge - cannot create Stripe checkout', {
         courseId,
         enrollmentId,
         courseBasePrice: course.basePrice,
-        courseHasBasePrice: !!(course.basePrice && course.basePrice > 0),
-        enrollmentAddonsCount: enrollmentAddons.length,
-        enrollmentAddons: enrollmentAddons.map(addon => ({
-          id: addon.id,
-          addonMappingId: addon.addonMappingId,
-          priceAtPurchase: addon.priceAtPurchase,
-          hasMapping: !!addon.CourseAddonMapping,
-          mappingPrice: addon.CourseAddonMapping?.validatedPrice
-        })),
-        possibleCauses: [
-          'Course has no base price configured (basePrice is 0 or null)',
-          'No add-ons were selected in the Formbricks survey',
-          'Add-ons were selected but not saved to CourseEnrollmentAddon table',
-          'All selected add-ons have price 0',
-          'CourseEnrollmentAddon records exist but CourseAddonMapping is missing'
-        ]
       });
 
       return {
         success: false,
-        error: 'No items to charge. Course has no base price and no add-ons selected. Please ensure the course has a base price configured or that add-ons are selected in the registration survey.',
+        error: 'No items to charge. The course has no base price.',
         messageKey: 'NO_ITEMS_TO_CHARGE'
       };
     }
@@ -555,33 +383,9 @@ export default async function createStripeCheckout(req, logger, { client: provid
         courseId: String(courseId),
         courseName: course.title || '',
         enrollmentId: String(enrollmentId),
-        formbricksResponseId: formbricksResponseId || '',
         source,
         organizationId: organization?.id != null ? String(organization.id) : '',
         organizationName: organization?.name || '',
-        selectedAddons: (() => {
-          if (!enrollmentAddons || enrollmentAddons.length === 0) {
-            return '';
-          }
-          // Map to essential identifiers with validatedPrice for audit trail
-          const mappedAddons = enrollmentAddons.map(enrollmentAddon => ({
-            id: enrollmentAddon.CourseAddonMapping?.id || enrollmentAddon.addonMappingId,
-            questionId: enrollmentAddon.CourseAddonMapping?.questionId,
-            choiceId: enrollmentAddon.CourseAddonMapping?.choiceId,
-            validatedPrice: enrollmentAddon.priceAtPurchase
-          })).filter(addon => addon.id); // Filter out any with missing data
-          
-          const serialized = JSON.stringify(mappedAddons);
-          // Stripe metadata has 500 char limit per key - validate and fall back if exceeded
-          if (serialized.length > 500) {
-            logger.warn('selectedAddons metadata exceeds 500 chars, omitting from metadata', {
-              length: serialized.length,
-              addonCount: enrollmentAddons.length
-            });
-            return '';
-          }
-          return serialized;
-        })()
       },
       payment_intent_data: {
         // Without this Stripe shows the PaymentIntent id in the dashboard's

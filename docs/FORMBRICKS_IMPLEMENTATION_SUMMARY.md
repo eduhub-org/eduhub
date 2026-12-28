@@ -1,5 +1,9 @@
 # Formbricks Integration - Implementation Summary
 
+> **Historical.** Describes the first implementation. Formbricks is now only used for applications
+> to free courses; see [Formbricks Integration](./FORMBRICKS_INTEGRATION.md) for the current state and
+> [ADR 0015](./adr/0015-tickets-defined-in-eduhub.md) for why.
+
 ## ✅ Implementation Complete
 
 All phases of the Formbricks integration have been successfully implemented. This document summarizes what was created and what needs to be done next.

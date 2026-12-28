@@ -533,14 +533,11 @@ export function createVariableReplacer(data, formatDate) {
     // Build addons HTML list (escape user-controlled strings to prevent XSS)
     let addonsHtml = '';
     if (data.enrollmentAddons && Array.isArray(data.enrollmentAddons) && data.enrollmentAddons.length > 0) {
-      const currencySymbolMap = { EUR: '€', USD: '$', GBP: '£', CHF: 'CHF' };
       const addonLines = data.enrollmentAddons.map(addon => {
-        const description = escape(addon.CourseAddonMapping?.description || addon.name || 'Zusatzleistung / Add-on');
+        const description = escape(addon.name || 'Zusatzleistung / Add-on');
         const price = addon.priceAtPurchase ?? 0;
-        const currencyCode = addon.currency || 'EUR';
-        const currencySymbol = currencySymbolMap[currencyCode] || currencyCode;
         const formattedPrice = (price / 100).toFixed(2).replace('.', ',');
-        return `– ${description}: ${formattedPrice} ${currencySymbol} inkl. MwSt.`;
+        return `– ${description}: ${formattedPrice} € inkl. MwSt.`;
       });
       addonsHtml = (isHtml ? '<strong>Add-ons:</strong>\n' : 'Add-ons:\n') + addonLines.join('\n');
     }
@@ -647,7 +644,7 @@ export function createVariableReplacer(data, formatDate) {
 
 /**
  * Convenience function for enrollment emails
- * @param {Object} enrollmentDetails - Enrollment data from GraphQL (should include CourseEnrollmentAddons with CourseAddonMapping)
+ * @param {Object} enrollmentDetails - Enrollment data from GraphQL (a Ticket's with its prices and add-ons, see withTicketPrices)
  * @param {Function} formatDate - Date formatting function  
  * @param {Object} [options]
  * @param {boolean} [options.calendarAttached] - Whether the mail carries the
@@ -668,7 +665,7 @@ export function createEnrollmentVariableReplacer(enrollmentDetails, formatDate, 
     user: enrollmentDetails.User,
     course: enrollmentDetails.Course,
     enrollment: enrollmentDetails,
-    enrollmentAddons: enrollmentDetails.CourseEnrollmentAddons || [],
+    enrollmentAddons: enrollmentDetails.bookedAddons || [],
     orderBuyer: enrollmentDetails.Order?.User ?? null,
     refund,
     totalCost,

@@ -339,17 +339,6 @@ export interface AdminCourseList_Course_CourseFundingOrganizations {
   Organization: AdminCourseList_Course_CourseFundingOrganizations_Organization;
 }
 
-export interface AdminCourseList_Course_CourseAddonMappings {
-  __typename: "CourseAddonMapping";
-  id: number;
-  description: string;
-  /**
-   * Admin-validated price (in cents), can override extracted price
-   */
-  validatedPrice: number;
-  currency: string;
-}
-
 export interface AdminCourseList_Course_Ticket_TicketOptions {
   __typename: "TicketOption";
   id: number;
@@ -677,10 +666,6 @@ export interface AdminCourseList_Course {
    * Currency code (EUR, USD, etc.)
    */
   currency: string | null;
-  /**
-   * An array relationship
-   */
-  CourseAddonMappings: AdminCourseList_Course_CourseAddonMappings[];
   /**
    * An object relationship
    */

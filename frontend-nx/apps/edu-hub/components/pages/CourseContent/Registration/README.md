@@ -164,8 +164,8 @@ For confirmed and completed enrollments, displays action buttons for:
 Modal component for registration types that require user input.
 
 **Features:**
-- Motivation letter input with validation
-- Payment terms acceptance
+- Formbricks questionnaire for applications to free courses (`applicationSurveyUrl`), otherwise a text
+- Base price and terms for paid courses without a Ticket; a Ticket is bought in `TicketPurchase`
 - Comprehensive error handling and validation
 - Success feedback with automatic modal closure
 - Mobile-responsive design

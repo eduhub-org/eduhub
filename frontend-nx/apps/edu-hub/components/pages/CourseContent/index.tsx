@@ -91,7 +91,7 @@ const RAIL_GAP_PX = 24;
 
 /**
  * The sticky `top` for the rail. A card that fits the viewport pins to the top;
- * a taller one (a paid course with add-ons and several instructors, or a short
+ * a taller one (a course with several Ticket Tiers and instructors, or a short
  * window) gets a negative offset, so it scrolls with the page until its bottom
  * edge is in view and pins there. An inner scroll box would clip the bottom of
  * the card instead, behind a scrollbar nobody finds.
@@ -305,14 +305,6 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
   // An application with payment never costs the base price, only what its Ticket says (#2339).
   const requiresApproval = registrationConfig?.requiresApproval ?? false;
 
-  // Map CourseAddonMappings to AddonItem format for PricingSummary
-  const addonItems = course.CourseAddonMappings?.map((mapping) => ({
-    id: mapping.id,
-    description: mapping.description,
-    validatedPrice: mapping.validatedPrice,
-    currency: mapping.currency || course.currency || 'EUR',
-  })) || [];
-
   const isLoggedInParticipant =
     isLoggedIn &&
     (courseEnrollment?.status === CourseEnrollmentStatus_enum.CONFIRMED ||
@@ -415,15 +407,13 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
                       <CurrentDegreeCourses degreeCourses={course.DegreeCourses} />
                     )}
                     {/* A course with Ticket Tiers lists their prices in its facts instead (ADR 0015). */}
-                    {!!(requiresPayment && !requiresApproval && !(course.Ticket?.TicketOptions?.length) && (course.basePrice || course.basePrice === 0 || course.basePrice === null || addonItems.length > 0)) && (
+                    {!!(requiresPayment && !requiresApproval && !(course.Ticket?.TicketOptions?.length)) && (
                       <div>
                         <span className="text-3xl font-semibold block mb-6">{tCoursePage('pricing_section_title')}</span>
                         <PricingSummary
                           basePrice={course.basePrice || 0}
                           currency={course.currency || 'EUR'}
-                          addons={addonItems}
                           showStripeStatus={false}
-                          showTotal={false}
                         />
                       </div>
                     )}

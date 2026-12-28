@@ -245,7 +245,7 @@ export const useRegistrationHandler = ({
         return { success: false, error: 'Course information is required' };
       }
 
-      // Enrollment should already be created with addons via createEnrollmentWithAddons action
+      // Enrollment should already be created via the createPaidEnrollment action
       const enrollmentId = formData?.enrollmentId;
       if (!enrollmentId) {
         return { success: false, error: 'Enrollment ID is required. Enrollment should be created before payment.' };
@@ -272,16 +272,11 @@ export const useRegistrationHandler = ({
         }
 
         // Create Stripe Checkout session
-        // Server will read addons from CourseEnrollmentAddon table using enrollmentId
         // URLs are built server-side from FRONTEND_URL for security
         const checkoutResult = await createStripeCheckoutMutation({
           variables: {
             courseId: course.id,
             enrollmentId,
-            formbricksResponseId: null, // Will be fetched server-side if needed
-            userEmail: null, // Will be fetched from user context server-side
-            course: null, // Will be fetched server-side from Hasura
-            addonMappings: null, // Will be fetched server-side from Hasura
             locale, // Language of the pages Stripe sends the user back to
           },
         });
@@ -334,7 +329,7 @@ export const useRegistrationHandler = ({
 
     if (isCourseFull) {
       // Waitlist: only open the modal when there is an application form (survey or motivation letter).
-      // Payment UI and createEnrollmentWithAddons must not run for full courses; submit goes to WAITLIST.
+      // Payment UI and createPaidEnrollment must not run for full courses; submit goes to WAITLIST.
       if (config.requiresInput) {
         setIsModalOpen(true);
         return;
@@ -379,7 +374,6 @@ export const useRegistrationHandler = ({
 
   const retryPayment = useCallback(
     (enrollmentId: number): void => {
-      // Store enrollment ID for retry - RegistrationModal will fetch responses and build prefilled URL
       setRetryEnrollmentId(enrollmentId);
       setIsModalOpen(true);
     },

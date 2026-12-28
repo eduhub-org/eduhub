@@ -377,3 +377,16 @@ export const COURSE_ENROLLMENT_STATUSES_OF_USERS = gql`
     }
   }
 `;
+
+// The enrollment a paid course without a Ticket is paid for. Terms acceptance is recorded separately
+// (UPDATE_ENROLLMENT_TERMS_ACCEPTED), right before the checkout.
+export const CREATE_PAID_ENROLLMENT = gql`
+  mutation CreatePaidEnrollment($courseId: Int!, $userId: uuid!, $motivationLetter: String) {
+    createPaidEnrollment(courseId: $courseId, userId: $userId, motivationLetter: $motivationLetter) {
+      success
+      error
+      messageKey
+      enrollmentId
+    }
+  }
+`;

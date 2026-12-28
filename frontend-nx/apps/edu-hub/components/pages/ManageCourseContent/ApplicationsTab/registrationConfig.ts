@@ -1,7 +1,7 @@
 import { CourseRegistrationType_enum } from '../../../../__generated__/globalTypes';
 
 export interface RegistrationFeatures {
-  hasQuestionnaire: boolean;      // Show Formbricks responses in expanded row
+  hasQuestionnaire: boolean;      // Show the questionnaire answers or the text in the expanded row
   hasApplicationProcess: boolean; // Show judgement/rating column and controls
   canDecideApplications: boolean; // Invite, reject and send by rating
   canAcceptApplications: boolean; // Accept (confirmed at once, already paid) and decline with a full refund

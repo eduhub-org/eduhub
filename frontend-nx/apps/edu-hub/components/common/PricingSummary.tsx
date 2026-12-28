@@ -1,22 +1,7 @@
-import { FC, useMemo, useCallback } from 'react';
+import { FC, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/router';
 import { MdCheckBox, MdWarning, MdOpenInNew } from 'react-icons/md';
-
-/**
- * Represents an addon item in the pricing summary.
- * Compatible with CourseAddonMapping GraphQL type.
- */
-export interface AddonItem {
-  id: number;
-  description: string;
-  validatedPrice: number;
-  currency: string;
-  questionTextDe?: string | null;
-  questionTextEn?: string | null;
-  stripeProductId?: string | null;
-  stripePriceId?: string | null;
-}
 
 /**
  * Props for the PricingSummary component.
@@ -30,19 +15,14 @@ export interface PricingSummaryProps {
   stripeProductId?: string | null;
   /** Stripe price ID for the base price (optional, reserved for future use) */
   stripePriceId?: string | null;
-  /** Array of addon items */
-  addons?: AddonItem[];
   /** Whether to show Stripe synchronization status (default: false) */
   showStripeStatus?: boolean;
-  /** Whether to show the total price (default: true) */
-  showTotal?: boolean;
   /** Additional CSS classes */
   className?: string;
 }
 
 /**
- * PricingSummary component displays course pricing information including base price,
- * addons, and total. Supports Stripe synchronization status display for admin views.
+ * PricingSummary component displays course pricing information with its base price. Supports Stripe synchronization status display for admin views.
  *
  * @example
  * ```tsx
@@ -50,7 +30,6 @@ export interface PricingSummaryProps {
  *   basePrice={5000}
  *   currency="EUR"
  *   stripeProductId="prod_123"
- *   addons={addonMappings}
  *   showStripeStatus={true}
  * />
  * ```
@@ -61,9 +40,7 @@ export const PricingSummary: FC<PricingSummaryProps> = ({
   stripeProductId,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   stripePriceId: _stripePriceId, // Reserved for future use
-  addons = [],
   showStripeStatus = false,
-  showTotal = true,
   className = '',
 }) => {
   const t = useTranslations();
@@ -85,36 +62,8 @@ export const PricingSummary: FC<PricingSummaryProps> = ({
     return `${formatter.format(price)} ${curr}`;
   }, [locale]);
 
-  /**
-   * Filters out invalid addons (missing required fields).
-   */
-  const validAddons = useMemo(() => {
-    return addons.filter((addon) => addon?.id && addon?.description?.trim() && addon?.validatedPrice >= 0 && addon?.currency);
-  }, [addons]);
-
   const basePriceValue = Math.max(0, basePrice || 0);
   const currencyValue = currency?.trim() || 'EUR';
-
-  /**
-   * Calculates the total price.
-   */
-  const total = useMemo(() => {
-    const addonsTotal = validAddons.reduce((sum, addon) => sum + addon.validatedPrice, 0);
-    return basePriceValue + addonsTotal;
-  }, [basePriceValue, validAddons]);
-
-  /**
-   * Gets the localized question text for an addon.
-   */
-  const getLocalizedQuestionText = useCallback(
-    (addon: AddonItem): string | null => {
-      if (locale === 'de') {
-        return addon.questionTextDe || addon.questionTextEn || null;
-      }
-      return addon.questionTextEn || addon.questionTextDe || null;
-    },
-    [locale]
-  );
 
   return (
     <section 
@@ -169,69 +118,8 @@ export const PricingSummary: FC<PricingSummaryProps> = ({
           </div>
         )}
 
-        {/* Addons */}
-        {validAddons.length > 0 && (
-          <div className="space-y-2 overflow-hidden">
-            {basePriceValue > 0 && (
-              <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                {t('pricing_summary.addons')}
-              </span>
-            )}
-            {validAddons.map((addon) => {
-              const questionText = getLocalizedQuestionText(addon);
-              
-              return (
-                <div 
-                  key={addon.id}
-                  className="flex justify-between items-start py-2 border-b border-gray-50 gap-4"
-                >
-                  <div className="flex-1 min-w-0 pr-2">
-                    <span className="text-sm text-gray-800 block">{addon.description}</span>
-                    {showStripeStatus && (
-                      <div className="mt-1">
-                        {questionText && (
-                          <p className="text-xs text-gray-500 mt-0.5 break-words">
-                            {questionText}
-                          </p>
-                        )}
-                        <StripeStatusBadge 
-                          productId={addon.stripeProductId}
-                          showLink={true}
-                          size="small"
-                          truncateLength={20}
-                        />
-                      </div>
-                    )}
-                  </div>
-                  <span 
-                    className="text-sm font-medium text-gray-900 flex-shrink-0"
-                    aria-label={`${addon.description}: ${formatPrice(addon.validatedPrice, currencyValue)}`}
-                  >
-                    {formatPrice(addon.validatedPrice, currencyValue)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Total */}
-        {showTotal && (basePriceValue > 0 || validAddons.length > 0) && (
-          <div className="flex justify-between items-center pt-2 border-t border-gray-200">
-            <span className="text-sm font-semibold text-gray-900">
-              {t('pricing_summary.total')}
-            </span>
-            <span 
-              className="text-base font-bold text-gray-900"
-              aria-label={`${t('pricing_summary.total')}: ${formatPrice(total, currencyValue)}`}
-            >
-              {formatPrice(total, currencyValue)}
-            </span>
-          </div>
-        )}
-
         {/* Empty state */}
-        {basePriceValue === 0 && validAddons.length === 0 && (
+        {basePriceValue === 0 && (
           <output className="text-sm text-gray-500 italic block">
             {t('pricing_summary.no_pricing')}
           </output>

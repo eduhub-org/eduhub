@@ -93,6 +93,13 @@ enrollment survey, "Validate Add-ons", `CourseAddonMapping` and the response
 polling are removed (no course used them in the 2026-11-05 backup; confirm
 before removing).
 
+Removed with #2341. On 2026-12-28 production had no `CourseAddonMapping` and no
+`CourseEnrollmentAddon`; two free courses with direct registration still used a
+survey, and their new registrations are asked for a text instead. The survey
+URL columns on `Course` and `Program` stay, because applications to free
+courses use the same ones. Paid courses without a Ticket still sell their base
+price (`createPaidEnrollment`, `createStripeCheckout`).
+
 Setting up: a **Ticket** tab on the course's manage page, with a live preview
 of what the buyer sees. Prices are entered in euros with decimals. A course
 cannot be published until its Ticket passes the checks (at least one tier,

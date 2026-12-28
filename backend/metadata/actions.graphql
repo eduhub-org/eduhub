@@ -79,22 +79,17 @@ type Mutation {
 }
 
 type Mutation {
-  createEnrollmentWithAddons(
+  createPaidEnrollment(
     courseId: Int!
     userId: uuid!
     motivationLetter: String
-    formbricksSurveyUrl: String
-  ): CreateEnrollmentWithAddonsResult!
+  ): CreatePaidEnrollmentResult!
 }
 
 type Mutation {
   createStripeCheckout(
     courseId: Int!
     enrollmentId: Int!
-    formbricksResponseId: String
-    userEmail: String
-    course: CourseInput
-    addonMappings: [AddonMappingInput!]
     """The language of the user's pages, "de" or "en", to come back to after the checkout."""
     locale: String
   ): CreateStripeCheckoutResult!
@@ -175,14 +170,6 @@ type Query {
 }
 
 type Query {
-  getFormbricksAddonSelections(
-    courseId: Int!
-    userId: uuid!
-    formbricksSurveyUrl: String!
-  ): GetFormbricksAddonSelectionsResult!
-}
-
-type Query {
   getSignedUrl(
     path: String!
   ): getSignedUrlOutput
@@ -230,13 +217,6 @@ type Mutation {
     filename: String!
     achievementRecordId: Int!
   ): saveFileResult
-}
-
-type Mutation {
-  saveAddonMappings(
-    courseId: Int!
-    mappings: [AddonMappingInput!]!
-  ): SaveAddonMappingsResult!
 }
 
 type Mutation {
@@ -400,40 +380,10 @@ type Mutation {
 }
 
 type Mutation {
-  validateFormbricksSurvey(
-    surveyUrl: String!
-    courseId: Int!
-  ): ValidateFormbricksSurveyResult!
-}
-
-type Mutation {
   saveCourseFormbricksEnrollmentSurvey(
     itemId: Int!
     text: String!
   ): SaveCourseFormbricksEnrollmentSurveyResult!
-}
-
-input AddonMappingInput {
-  questionId: String!
-  choiceId: String!
-  questionTextDe: String
-  questionTextEn: String
-  extractedPrice: Int!
-  validatedPrice: Int!
-  currency: String!
-  description: String!
-  stripeProductId: String
-  stripePriceId: String
-  confidence: String!
-}
-
-input CourseInput {
-  id: Int!
-  title: String!
-  basePrice: Int
-  currency: String
-  stripeProductId: String
-  stripePriceId: String
 }
 
 input JobPostingBillingInput {
@@ -445,12 +395,6 @@ input JobPostingBillingInput {
   country: String!
   vatId: String
   reference: String
-}
-
-input SelectedAddonInput {
-  questionId: String!
-  choiceId: String!
-  selected: Boolean!
 }
 
 type CreateUserResult {
@@ -676,55 +620,11 @@ type FormbricksAnswer {
   questionType: String
   headline: String!
   answer: String!
-  rawAnswer: String
 }
 
 type FormbricksSurvey {
   id: String!
   name: String!
-}
-
-type ValidateFormbricksSurveyResult {
-  success: Boolean!
-  surveyId: String
-  surveyTitle: String
-  addonQuestions: [AddonQuestion!]
-  requiresReview: Boolean
-  error: String
-  messageKey: String
-}
-
-type AddonQuestion {
-  questionId: String!
-  choiceId: String!
-  questionType: String!
-  questionText: String
-  extractedPrice: Int!
-  extractedCurrency: String!
-  confidence: String!
-  warnings: [AddonWarning!]
-  allDetectedPrices: [DetectedPrice!]
-  description: String!
-}
-
-type AddonWarning {
-  type: String!
-  message: String!
-  severity: String!
-}
-
-type DetectedPrice {
-  language: String!
-  priceInCents: Int!
-  currency: String!
-  originalText: String!
-}
-
-type SaveAddonMappingsResult {
-  success: Boolean!
-  messageKey: String!
-  error: String
-  stripeResults: StripePriceCreationResult
 }
 
 type SaveCourseFormbricksEnrollmentSurveyResult {
@@ -734,27 +634,6 @@ type SaveCourseFormbricksEnrollmentSurveyResult {
   courseId: Int
   surveyId: String
   formbricksEnrollmentSurveyUrl: String
-}
-
-type StripePriceCreationResult {
-  success: Boolean!
-  results: [StripePriceResult!]!
-  summary: StripePriceSummary!
-}
-
-type StripePriceResult {
-  questionId: String!
-  choiceId: String!
-  stripeProductId: String
-  stripePriceId: String
-  success: Boolean!
-  error: String
-}
-
-type StripePriceSummary {
-  total: Int!
-  success: Int!
-  failures: Int!
 }
 
 type CreateStripeBasePriceResult {
@@ -789,10 +668,9 @@ type SyncProgramInstructorMatrixRoomResult {
   error: String
 }
 
-type CreateEnrollmentWithAddonsResult {
+type CreatePaidEnrollmentResult {
   success: Boolean!
   enrollmentId: Int
-  selectedAddons: [SelectedAddon!]
   error: String
   messageKey: String
 }
@@ -899,43 +777,6 @@ type CreateStripeCheckoutResult {
   error: String
   messageKey: String
 }
-
-type GetFormbricksAddonSelectionsResult {
-  success: Boolean!
-  selectedAddons: [SelectedAddon!]
-  error: String
-  messageKey: String
-}
-
-type SelectedAddon {
-  id: Int!
-  description: String!
-  validatedPrice: Int!
-  currency: String!
-  questionId: String!
-  choiceId: String!
-}
-
-type CourseAddonMapping {
-  id: Int!
-  courseId: Int!
-  questionId: String!
-  choiceId: String
-  questionTextDe: String
-  questionTextEn: String
-  extractedPrice: Int!
-  validatedPrice: Int!
-  currency: String!
-  description: String!
-  stripeProductId: String
-  stripePriceId: String
-  confidence: String!
-  validatedAt: timestamptz
-  validatedBy: uuid
-  created_at: timestamptz!
-  updated_at: timestamptz!
-}
-
 
 type Mutation {
   publishJobPosting(

@@ -280,7 +280,6 @@ describe('Ticket bought by someone else', () => {
         User: { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', firstName: 'Gus', email: 'gus@example.com', status: 'GUEST' },
         Course: { id: 101, title: 'Test event', registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', Sessions: [] },
         Invoices: [],
-        CourseEnrollmentAddons: [],
         Order: BOUGHT_BY_OTHER,
       },
     });
@@ -312,7 +311,7 @@ describe('application received', () => {
         id: 1, status: 'APPLIED',
         User: { id: APPLICANT_ID, firstName: 'Ada', email: 'ada@example.com', status: 'ACTIVE' },
         Course: { id: 101, title: 'Test course', registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT', Sessions: [] },
-        Invoices: [], CourseEnrollmentAddons: [],
+        Invoices: [],
         Order: { userId: APPLICANT_ID, status: orderStatus, User: { id: APPLICANT_ID } },
       },
     });
@@ -365,7 +364,7 @@ describe("the buyer's own Ticket on a course with direct registration", () => {
         id: 1, status: 'APPLIED', priceAtPurchase: 4900, TicketAddons: [],
         User: { id: BUYER_ID, firstName: 'Ada', email: 'ada@example.com', status: 'ACTIVE' },
         Course: { id: 101, title: 'Test event', registrationType, Sessions: [] },
-        Invoices: [], CourseEnrollmentAddons: [], Order: ownOrder(orderStatus),
+        Invoices: [], Order: ownOrder(orderStatus),
       },
     });
 
@@ -390,14 +389,12 @@ describe("the buyer's own Ticket on a course with direct registration", () => {
         priceAtPurchase: 4900,
         // The second add-on is from an earlier, abandoned Order of the same enrollment.
         TicketAddons: [DINNER, { orderId: 650, priceAtPurchase: 800, TicketOption: { name: 'Old shirt' } }],
-        CourseEnrollmentAddons: [{ priceAtPurchase: 300, CourseAddonMapping: { description: 'Formbricks add-on' } }],
       },
     });
     expect(mail.content).toContain('| 49,00 |');
     expect(mail.content).toContain('Dinner: 15,00');
     expect(mail.content).toContain('| 64,00');
     expect(mail.content).not.toContain('Old shirt');
-    expect(mail.content).not.toContain('Formbricks add-on');
   });
 
   it('counts paid extras on a free tier as paid', async () => {
@@ -442,7 +439,6 @@ async function checkMail({
       User: { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', firstName: 'Test', email: 'test@example.com', status: userStatus },
       Course: { id: 101, title: 'Test event', registrationType, basePrice, Sessions: sessions },
       Invoices: invoices,
-      CourseEnrollmentAddons: [],
       TicketAddons: [],
       Order: order,
       ...ticket,
@@ -490,7 +486,7 @@ describe('Ticket given up or not paid', () => {
               id: 1, status,
               User: { id: HOLDER_ID, ...holder, email: 'gus@example.com', status: holderStatus },
               Course: { id: 101, title: 'Test event', registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT', Sessions: [] },
-              Invoices: [], CourseEnrollmentAddons: [],
+              Invoices: [],
               Order: { userId: BUYER.id, status: orderStatus, User: BUYER },
             },
           };

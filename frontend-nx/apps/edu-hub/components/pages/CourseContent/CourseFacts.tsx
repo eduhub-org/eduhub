@@ -85,11 +85,6 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
     (priceInCents: number, currency: string): string => `${formatAmount(priceInCents)} ${currency}`,
     [formatAmount]
   );
-  const formatPriceRange = useCallback(
-    (minInCents: number, maxInCents: number, currency: string): string =>
-      `${formatAmount(minInCents)} – ${formatAmount(maxInCents)} ${currency}`,
-    [formatAmount]
-  );
 
   // What the course costs. Only the payment registration types charge through
   // EduHub, so every other course is free - except an external registration,
@@ -101,12 +96,6 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
   const isExternalRegistration = registrationConfig?.isExternal ?? false;
   const currency = course.currency || 'EUR';
   const basePrice = requiresPayment || isExternalRegistration ? course.basePrice || 0 : 0;
-  // Add-ons are picked in the Formbricks survey, which may allow several, so
-  // the upper bound is the base price plus every add-on.
-  const addonsTotal = requiresPayment
-    ? (course.CourseAddonMappings ?? []).reduce((sum, addon) => sum + (addon.validatedPrice || 0), 0)
-    : 0;
-  const maxPrice = basePrice + addonsTotal;
   // A course with Ticket Tiers states their prices instead (ADR 0015): each tier when there are
   // up to three, otherwise "from" the cheapest.
   const tierPrices = useMemo(
@@ -309,17 +298,10 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
             </ul>
           ) : tierPrices?.kind === 'from' ? (
             tCourse('info.price_from', { price: formatPrice(tierPrices.price, currency) })
-          ) : maxPrice === 0 ? (
+          ) : basePrice === 0 ? (
             tCoursePage('free_course')
-          ) : maxPrice === basePrice ? (
-            formatPrice(basePrice, currency)
           ) : (
-            <>
-              {formatPriceRange(basePrice, maxPrice, currency)}
-              <span className="block font-medium text-label-secondary mt-0.5">
-                {tCourse('info.price_depends_on_add_ons')}
-              </span>
-            </>
+            formatPrice(basePrice, currency)
           )}
         </Fact>
       );
@@ -367,9 +349,7 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
     getStartTimeString,
     getEndTimeString,
     formatPrice,
-    formatPriceRange,
     basePrice,
-    maxPrice,
     tierPrices,
     currency,
     ectsTranslations,

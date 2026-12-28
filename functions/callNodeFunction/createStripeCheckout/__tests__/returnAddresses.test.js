@@ -31,13 +31,13 @@ describe('createStripeCheckout: where Stripe sends the user back to', () => {
     process.env.STRIPE_SECRET_KEY = 'sk_test_dummy';
     createSession.mockResolvedValue({ id: 'cs_test_1', url: 'https://checkout.stripe.com/cs_test_1' });
     request.mockImplementation(async (query) => {
-      if (query.includes('GetCourseAndAddons')) {
+      if (query.includes('GetCourseForCheckout')) {
         return { Course_by_pk: { id: 42, title: 'Course', basePrice: 5000, currency: 'eur' } };
       }
       if (query.includes('GetEnrollmentUser')) {
         return { CourseEnrollment_by_pk: { courseId: 42, userId: 'user-1', status: 'APPLIED', User: null } };
       }
-      return { CourseEnrollmentAddon: [] };
+      throw new Error(`Unexpected request: ${query}`);
     });
   });
 
@@ -61,5 +61,13 @@ describe('createStripeCheckout: where Stripe sends the user back to', () => {
     const courseUrl = `https://test.edu.opencampus.sh${prefix}/course/42`;
     expect(config.success_url).toBe(`${courseUrl}/payment-success?session_id={CHECKOUT_SESSION_ID}`);
     expect(config.cancel_url).toBe(`${courseUrl}/payment-cancelled`);
+  });
+
+  it('charges the base price and nothing else', async () => {
+    await checkout();
+
+    const [config] = createSession.mock.calls[0];
+    expect(config.line_items).toHaveLength(1);
+    expect(config.line_items[0]).toMatchObject({ quantity: 1, price_data: { currency: 'eur', unit_amount: 5000 } });
   });
 });
