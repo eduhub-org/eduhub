@@ -123,12 +123,12 @@ export const TERMS_SECTIONS = [
     title: { de: 'Datenerhebung, Zahlungsabwicklung & Drittanbieter', en: 'Data Collection, Payment Processing & Third Parties' },
     paragraphs: [
       p(
-        'Wird ein Angebot über ein Ticket gebucht, erhebt EduHub die Angaben zur Buchung oder Bewerbung selbst, einschließlich der Antworten auf Fragen zum Angebot.',
-        'Where an offering is booked with a ticket, EduHub itself collects the details of the booking or application, including the answers to questions about the offering.'
+        'Bei Buchungen über ein Ticket und bei Anmeldungen ohne Bewerbung erhebt EduHub die Angaben zur Buchung oder Bewerbung selbst, einschließlich der Antworten auf Fragen zum Angebot.',
+        'For bookings with a ticket and for registrations without an application, EduHub itself collects the details of the booking or application, including the answers to questions about the offering.'
       ),
       p(
-        'Fragebögen für andere Anmeldungen und Bewerbungen sowie für Onboarding und Evaluation werden innerhalb der Plattform EduHub bereitgestellt. Hierfür wird das Tool „Formbricks“ als technischer Dienstleister eingesetzt.',
-        'Questionnaires for other registrations and applications as well as for onboarding and evaluation are provided within the EduHub platform. For this purpose, the tool "Formbricks" is used as a technical service provider.'
+        'Fragebögen für Bewerbungen auf kostenfreie Angebote sowie für Onboarding und Evaluation werden innerhalb der Plattform EduHub bereitgestellt. Hierfür wird das Tool „Formbricks“ als technischer Dienstleister eingesetzt.',
+        'Questionnaires for applications to free offerings as well as for onboarding and evaluation are provided within the EduHub platform. For this purpose, the tool "Formbricks" is used as a technical service provider.'
       ),
       p(
         'Zahlungsdaten werden ausschließlich über zertifizierte Zahlungsdienstleister (z. B. Stripe) verarbeitet.',

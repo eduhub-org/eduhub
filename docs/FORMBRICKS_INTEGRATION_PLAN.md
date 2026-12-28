@@ -1,5 +1,9 @@
 # Formbricks Integration Plan for EduHub
 
+> **Historical.** Describes the first implementation. Formbricks is now only used for applications
+> to free courses; see [Formbricks Integration](./FORMBRICKS_INTEGRATION.md) for the current state and
+> [ADR 0015](./adr/0015-tickets-defined-in-eduhub.md) for why.
+
 ## Overview
 
 This document outlines the complete implementation plan for integrating Formbricks questionnaires into EduHub to replace/extend the motivation letter system for course applications.

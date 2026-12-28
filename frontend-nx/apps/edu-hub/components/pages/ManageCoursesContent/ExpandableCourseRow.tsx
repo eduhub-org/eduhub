@@ -141,10 +141,8 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
     (course.registrationType === CourseRegistrationType_enum.DIRECT_CONFIRMATION ||
       course.registrationType === CourseRegistrationType_enum.DIRECT_WITH_INPUT);
 
-  // With payment the Ticket asks the questions, not a Formbricks survey.
-  const requiresQuestionnaire =
-    course.registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT ||
-    course.registrationType === CourseRegistrationType_enum.DIRECT_WITH_INPUT;
+  // Only applications to free courses are made with a Formbricks questionnaire (applicationSurveyUrl).
+  const usesApplicationSurvey = course.registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT;
 
   // Formbricks help dialog state
   const [isFormbricksHelpDialogOpen, setIsFormbricksHelpDialogOpen] = useState(false);
@@ -501,8 +499,8 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
               )}
             </Card>
 
-            {/* Questionnaire - for every free registration type that asks for input */}
-            {requiresQuestionnaire && (
+            {/* Questionnaire of an application to a free course */}
+            {usesApplicationSurvey && (
               <Card title={t('manageCourse.formbricks.title')} description={t('manageCourse.formbricks.help_text')}>
                 <InputField
                   variant="material"

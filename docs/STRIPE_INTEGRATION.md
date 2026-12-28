@@ -412,7 +412,7 @@ See [Stripe Testing Documentation](https://stripe.com/docs/testing) for more tes
 - [Stripe Checkout Documentation](https://stripe.com/docs/payments/checkout)
 - [Stripe Webhooks Guide](https://stripe.com/docs/webhooks)
 - [Stripe CLI Documentation](https://stripe.com/docs/stripe-cli)
-- [Formbricks Integration](./FORMBRICKS_INTEGRATION.md) - For add-on pricing based on survey responses
+- [Formbricks Integration](./FORMBRICKS_INTEGRATION.md) - For applications to free courses
 
 ## Environment Variables Reference
 

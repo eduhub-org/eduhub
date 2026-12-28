@@ -751,8 +751,7 @@
     "formbricks": {
       "survey_title": "Application Questionnaire",
       "survey_completed": "Thank you! Your questionnaire has been successfully submitted.",
-      "embed_error": "The questionnaire could not be loaded. Please try again later.",
-      "survey_title_registration": "Registration questionnaire"
+      "embed_error": "The questionnaire could not be loaded. Please try again later."
     },
     "onboarding_modal": {
       "decline_confirm_text": "Do you really want to decline the invitation?",
@@ -1625,7 +1624,7 @@
       },
       "questionnaire": {
         "label": "Questionnaire",
-        "help_text": "A questionnaire (Formbricks) is filled in when registering."
+        "help_text": "People fill in a questionnaire or a short text when registering."
       },
       "payment": {
         "label": "Payment",
@@ -2201,22 +2200,19 @@
       "help_text": "Leave empty for no limit. After the maximum number of participants is reached, users can only join the waitlist. From 80% capacity, the course page shows the number of participants (unless it shows the available places instead)."
     },
     "formbricks": {
-      "title": "Enrollment Questionnaire",
-      "description": "Link a Formbricks questionnaire that will be shown instead of the motivation letter during enrollment/application.",
+      "title": "Application Questionnaire",
       "tooltip": "Applicants will fill out this questionnaire when registering for the offering. Responses will be displayed in the applications overview.",
-      "survey_url_label": "Formbricks Enrollment Survey URL",
       "survey_url_helper": "Paste the URL of your Formbricks Link Survey",
       "survey_url_helper_with_default": "Paste the URL of your Formbricks Link Survey (leave empty to use program default)",
       "survey_configured": "Questionnaire configured",
       "open_survey": "Open questionnaire",
       "remove_survey": "Remove questionnaire",
       "invalid_url": "Please enter a valid Formbricks Survey URL",
-      "help_text": "Collect registration information via a Formbricks survey.",
+      "help_text": "People apply to the offering with this Formbricks questionnaire.",
       "learn_more": "Learn more",
       "setup_dialog_title": "Formbricks Survey Setup",
-      "setup_dialog_content": "With the Formbricks survey you collect applicant information, motivation letters and other registration details. They are displayed in the applications overview.\n\nIf the offering has a Ticket, the Ticket's questions apply instead.\n\n---\n\nHidden Fields Configuration\n\nImportant: You must configure Hidden Fields in your Formbricks survey!\n\nRequired Hidden Fields:\n• eduhubUserId - Automatically filled with EduHub user ID\n• eduhubCourseId - Automatically filled with the offering ID\n• eduhubEnrollmentId - Automatically filled with enrollment ID (optional)\n\nIn Formbricks: Edit Survey → Enable Hidden Fields → Add these field IDs. Without this configuration, responses cannot be properly matched.\n\nNote: eduhubEnrollmentId is optional because the enrollment is created AFTER the survey is completed during registration.",
+      "setup_dialog_content": "People apply to a free offering with the Formbricks questionnaire. It replaces the motivation letter, and the answers appear in the applications overview.\n\nFor a paid offering, set up questions and prices on the Ticket tab.\n\n---\n\nHidden Fields Configuration\n\nImportant: You must configure Hidden Fields in your Formbricks survey!\n\nRequired Hidden Fields:\n• eduhubUserId - Automatically filled with EduHub user ID\n• eduhubCourseId - Automatically filled with the offering ID\n• eduhubEnrollmentId - Automatically filled with enrollment ID (optional)\n\nIn Formbricks: Edit Survey → Enable Hidden Fields → Add these field IDs. Without this configuration, responses cannot be properly matched.\n\nNote: eduhubEnrollmentId is optional because the enrollment is created AFTER the survey is completed during registration.",
       "help_text_hidden_fields": "Important: You must configure Hidden Fields in your Formbricks survey!\n\nRequired Hidden Fields:\n• eduhubUserId - Automatically filled with EduHub user ID\n• eduhubCourseId - Automatically filled with the offering ID\n• eduhubEnrollmentId - Automatically filled with enrollment ID (optional)\n\nIn Formbricks: Edit Survey → Enable Hidden Fields → Add these field IDs. Without this configuration, responses cannot be properly matched.\n\nNote: eduhubEnrollmentId is optional because the enrollment is created AFTER the survey is completed during registration.",
-      "no_survey_url": "No survey URL configured",
       "loading_responses": "Loading responses...",
       "error_loading_responses": "Error loading questionnaire responses",
       "no_responses": "No questionnaire responses available",
@@ -2925,9 +2921,9 @@
       "error_text": "Invalid link format!"
     },
     "default_enrollment_survey": {
-      "label": "Default Enrollment Survey",
+      "label": "Default application questionnaire",
       "placeholder": "https://formbricks.example.com/s/surveyId",
-      "help_text": "Default Formbricks survey for course enrollments. Courses can override this with their own enrollment survey URL."
+      "help_text": "Formbricks questionnaire for applications to free courses of this program. A course can use its own questionnaire instead."
     },
     "delete_button": {
       "delete_program_confirmation": "Are you sure you want to delete the program \"{title}\"?",

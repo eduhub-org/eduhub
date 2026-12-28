@@ -90,7 +90,7 @@ const RAIL_GAP_PX = 24;
 
 /**
  * The sticky `top` for the rail. A card that fits the viewport pins to the top;
- * a taller one (a paid course with add-ons and several instructors, or a short
+ * a taller one (a course with several Ticket Tiers and instructors, or a short
  * window) gets a negative offset, so it scrolls with the page until its bottom
  * edge is in view and pins there. An inner scroll box would clip the bottom of
  * the card instead, behind a scrollbar nobody finds.

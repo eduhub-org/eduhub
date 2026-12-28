@@ -13,7 +13,6 @@ export interface GetFormbricksResponses_getFormbricksResponses_responses_answers
   questionType: string | null;
   headline: string;
   answer: string;
-  rawAnswer: string | null;
 }
 
 export interface GetFormbricksResponses_getFormbricksResponses_responses {

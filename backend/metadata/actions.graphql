@@ -600,7 +600,6 @@ type FormbricksAnswer {
   questionType: String
   headline: String!
   answer: String!
-  rawAnswer: String
 }
 
 type FormbricksSurvey {

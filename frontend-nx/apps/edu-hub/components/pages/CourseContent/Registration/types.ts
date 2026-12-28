@@ -127,6 +127,22 @@ export const placesOpenForRegistration = (course: {
   return Math.max(0, course.maxParticipants - taken);
 };
 
+/**
+ * The Formbricks questionnaire an application is made with: the course's own, or its program's.
+ * Only applications to free courses have one. Direct registration asks for a text, and everything
+ * paid asks its questions on the Ticket (ADR 0015).
+ */
+export const applicationSurveyUrl = (
+  registrationType: CourseRegistrationType_enum,
+  course: {
+    formbricksEnrollmentSurveyUrl: string | null;
+    Program: { defaultFormbricksEnrollmentSurveyUrl: string | null } | null;
+  }
+): string | null =>
+  registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT
+    ? course.formbricksEnrollmentSurveyUrl || course.Program?.defaultFormbricksEnrollmentSurveyUrl || null
+    : null;
+
 export interface RegistrationFormData {
   motivationLetter?: string;
 }

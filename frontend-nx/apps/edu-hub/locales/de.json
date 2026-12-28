@@ -751,8 +751,7 @@
     "formbricks": {
       "survey_title": "Bewerbungsfragebogen",
       "survey_completed": "Vielen Dank! Dein Fragebogen wurde erfolgreich eingereicht.",
-      "embed_error": "Der Fragebogen konnte nicht geladen werden. Bitte versuche es später erneut.",
-      "survey_title_registration": "Anmeldefragebogen"
+      "embed_error": "Der Fragebogen konnte nicht geladen werden. Bitte versuche es später erneut."
     },
     "onboarding_modal": {
       "decline_confirm_text": "Möchtest du die Einladung wirklich ablehnen?",
@@ -1607,7 +1606,7 @@
       },
       "questionnaire": {
         "label": "Fragebogen",
-        "help_text": "Bei der Anmeldung wird ein Fragebogen (Formbricks) ausgefüllt."
+        "help_text": "Bei der Anmeldung wird ein Fragebogen oder ein kurzer Text ausgefüllt."
       },
       "payment": {
         "label": "Zahlung",
@@ -2183,20 +2182,18 @@
       "help_text": "Lass das Feld leer, wenn es keine Begrenzung gibt. Sobald die maximale Teilnehmendenanzahl erreicht ist, können sich Nutzer nur noch auf die Warteliste setzen. Ab 80 % Auslastung zeigt die Kursseite die Zahl der Teilnehmenden an (außer wenn stattdessen die freien Plätze angezeigt werden)."
     },
     "formbricks": {
-      "title": "Fragebogen URL",
-      "description": "Verknüpfe einen Formbricks-Fragebogen, der anstelle des Motivationsschreibens bei der Einschreibung/Bewerbung angezeigt wird.",
+      "title": "Bewerbungsfragebogen",
       "tooltip": "Bewerber füllen diesen Fragebogen aus, wenn sie sich für das Angebot anmelden. Die Antworten werden in der Bewerbungsübersicht angezeigt.",
-      "survey_url_label": "Formbricks Einschreibungs-Survey URL",
       "survey_url_helper": "Füge die URL deines Formbricks Link-Surveys ein",
       "survey_url_helper_with_default": "Füge die URL deines Formbricks Link-Surveys ein (leer lassen, um Programm-Standard zu verwenden)",
       "survey_configured": "Fragebogen konfiguriert",
       "open_survey": "Fragebogen öffnen",
       "remove_survey": "Fragebogen entfernen",
       "invalid_url": "Bitte gib eine gültige Formbricks Survey URL ein",
-      "help_text": "Sammle Anmeldeinformationen über einen Formbricks-Fragebogen.",
+      "help_text": "Mit diesem Formbricks-Fragebogen bewerben sich Interessierte auf das Angebot.",
       "learn_more": "Mehr erfahren",
       "setup_dialog_title": "Formbricks Fragebogen Einrichtung",
-      "setup_dialog_content": "Mit dem Formbricks-Fragebogen sammelst Du Bewerberinformationen, Motivationsschreiben und andere Anmeldedetails. Sie werden in der Bewerbungsübersicht angezeigt.\n\nHat das Angebot ein Ticket, gelten stattdessen die Fragen des Tickets.\n\n---\n\nHidden Fields Konfiguration\n\nWichtig: Du musst Hidden Fields in deinem Formbricks Survey konfigurieren!\n\nErforderliche Hidden Fields:\n• eduhubUserId - Wird automatisch mit der EduHub Benutzer-ID befüllt\n• eduhubCourseId - Wird automatisch mit der ID des Angebots befüllt\n• eduhubEnrollmentId - Wird automatisch mit der Anmeldungs-ID befüllt (optional)\n\nIn Formbricks: Survey bearbeiten → Hidden Fields aktivieren → Diese Feld-IDs hinzufügen. Ohne diese Konfiguration können Antworten nicht korrekt zugeordnet werden.\n\nHinweis: eduhubEnrollmentId ist optional, da die Anmeldung erst nach Abschluss des Fragebogens erstellt wird.",
+      "setup_dialog_content": "Mit dem Formbricks-Fragebogen bewerben sich Interessierte auf ein kostenfreies Angebot. Er ersetzt das Motivationsschreiben, und die Antworten stehen in der Bewerbungsübersicht.\n\nBei einem kostenpflichtigen Angebot legst Du Fragen und Preise im Ticket-Reiter fest.\n\n---\n\nHidden Fields Konfiguration\n\nWichtig: Du musst Hidden Fields in deinem Formbricks Survey konfigurieren!\n\nErforderliche Hidden Fields:\n• eduhubUserId - Wird automatisch mit der EduHub Benutzer-ID befüllt\n• eduhubCourseId - Wird automatisch mit der ID des Angebots befüllt\n• eduhubEnrollmentId - Wird automatisch mit der Anmeldungs-ID befüllt (optional)\n\nIn Formbricks: Survey bearbeiten → Hidden Fields aktivieren → Diese Feld-IDs hinzufügen. Ohne diese Konfiguration können Antworten nicht korrekt zugeordnet werden.\n\nHinweis: eduhubEnrollmentId ist optional, da die Anmeldung erst nach Abschluss des Fragebogens erstellt wird.",
       "help_text_hidden_fields": "Wichtig: Du musst Hidden Fields in deinem Formbricks Survey konfigurieren!\n\nErforderliche Hidden Fields:\n• eduhubUserId - Wird automatisch mit der EduHub Benutzer-ID befüllt\n• eduhubCourseId - Wird automatisch mit der ID des Angebots befüllt\n• eduhubEnrollmentId - Wird automatisch mit der Anmeldungs-ID befüllt (optional)\n\nIn Formbricks: Survey bearbeiten → Hidden Fields aktivieren → Diese Feld-IDs hinzufügen. Ohne diese Konfiguration können Antworten nicht korrekt zugeordnet werden.\n\nHinweis: eduhubEnrollmentId ist optional, da die Anmeldung erst nach Abschluss des Fragebogens erstellt wird.",
       "errors": {
         "FORMBRICKS_NOT_CONFIGURED": "Formbricks ist nicht konfiguriert. Bitte wende dich an die Administration.",
@@ -2210,7 +2207,6 @@
         "HASURA_NOT_CONFIGURED": "Die Serverkonfiguration ist unvollständig. Bitte wende dich an den Support.",
         "COURSE_NOT_FOUND": "Das ausgewählte Angebot existiert nicht mehr."
       },
-      "no_survey_url": "Keine Fragebogen-URL konfiguriert",
       "loading_responses": "Lade Antworten...",
       "error_loading_responses": "Fehler beim Laden der Fragebogen-Antworten",
       "no_responses": "Keine Fragebogen-Antworten vorhanden",
@@ -2910,9 +2906,9 @@
       "error_text": "Ungültiges Linkformat!"
     },
     "default_enrollment_survey": {
-      "label": "Standard-Fragebogen für Bewerbungen oder Registrierungen",
+      "label": "Standard-Fragebogen für Bewerbungen",
       "placeholder": "https://formbricks.example.com/s/surveyId",
-      "help_text": "Standard Formbricks Survey für Kurseinschreibungen. Kurse können dies mit ihrer eigenen Einschreibungs-Survey URL überschreiben."
+      "help_text": "Formbricks-Fragebogen für Bewerbungen auf kostenfreie Kurse dieses Programms. Ein Kurs kann einen eigenen Fragebogen verwenden."
     },
     "delete_button": {
       "delete_program_confirmation": "Bist du sicher, dass du das Programm „{title}“ löschen möchtest?",

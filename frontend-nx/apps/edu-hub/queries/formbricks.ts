@@ -24,7 +24,6 @@ export const GET_FORMBRICKS_RESPONSES = gql`
           questionType
           headline
           answer
-          rawAnswer
         }
       }
       survey {

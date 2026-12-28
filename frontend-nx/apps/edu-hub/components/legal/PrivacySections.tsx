@@ -1065,8 +1065,8 @@ export const PrivacyFormbricks: FC<SectionProps> = ({ n }) => {
       <ul className="list-disc list-inside pl-5">
         <li>
           {isEnglish
-            ? 'Registration and applications for courses, events, and other educational offerings, unless they are booked with a ticket (see "Tickets")'
-            : 'Registrierung und Bewerbungen für Kurse, Veranstaltungen und andere Bildungsangebote, soweit sie nicht über ein Ticket gebucht werden (siehe „Tickets“)'}
+            ? 'Applications for free courses, events, and other educational offerings; in the past also registrations'
+            : 'Bewerbungen für kostenfreie Kurse, Veranstaltungen und andere Bildungsangebote; früher auch Registrierungen'}
         </li>
         <li>
           {isEnglish

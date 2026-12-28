@@ -90,8 +90,14 @@ its prices is above 0.
 Formbricks remains only for applications to free courses; paid courses with
 selection use Ticket Questions instead (decided 2026-12-18). The Formbricks
 enrollment survey, "Validate Add-ons", `CourseAddonMapping` and the response
-polling are removed (no course used them in the 2026-11-05 backup). Done with
-#2358, together with the base price and its checkout.
+polling are removed (no course used them in the 2026-11-05 backup).
+
+Removed with #2341 and #2358, together with the base price and its checkout. On
+2026-12-28 production had no `CourseAddonMapping` and no
+`CourseEnrollmentAddon`; two free courses with direct registration still used a
+survey, and their new registrations are asked for a text instead. The survey
+URL columns on `Course` and `Program` stay, because applications to free
+courses use the same ones.
 
 Setting up: a **Ticket** tab on the course's manage page, with a live preview
 of what the buyer sees. Prices are entered in euros with decimals. A course

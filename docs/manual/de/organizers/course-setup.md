@@ -39,6 +39,7 @@ Auf dem Reiter **Beschreibung** der Verwaltungsseite füllst Du aus:
 Weitere Einstellungen ändern Org-Admins und Admins in der aufgeklappten Zeile des Kurses unter **Kurse verwalten**:
 
 - **Anmeldeart**: Schalte **Externe Anmeldung**, **Bewerbungsprozess**, **Fragebogen** oder **Zahlung** ein. Ein Bewerbungsprozess enthält immer einen Fragebogen. Kombinierst Du ihn mit Zahlung, bezahlen die Leute gleich bei der Bewerbung: siehe [Bewerbungen mit Zahlung](paid-applications.md). Die Zeile **Anmeldeart** fasst das Ergebnis zusammen, zum Beispiel „Direkte Zulassung ohne Fragebogen“.
+- **Bewerbungsfragebogen**: der Formbricks-Fragebogen, mit dem sich Leute auf einen kostenfreien Kurs mit Bewerbungsprozess bewerben. Ist weder hier noch als Standard im Programm einer eingetragen, schreiben sie ein **Motivationsschreiben**. Bei direkter Anmeldung gibt es keinen Formbricks-Fragebogen; dort schreiben die Leute einen kurzen Text, wenn **Fragebogen** eingeschaltet ist.
 - **Preise** für kostenpflichtige Kurse legst Du nur im [Ticket](ticket.md) fest. Schaltest Du **Zahlung** ein, führt Dich **Zum Ticket** direkt dorthin. Degrees haben kein Ticket, deshalb lässt sich **Zahlung** bei ihnen nicht einschalten.
 - **Teilnehmenden-Chat**: ob der Kurs einen Kurs-Chat hat.
 - **Freie Plätze auf der Seite des Angebots anzeigen**.

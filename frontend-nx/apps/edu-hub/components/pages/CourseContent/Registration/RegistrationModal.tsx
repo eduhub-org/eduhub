@@ -6,8 +6,9 @@ import { CourseRegistrationType_enum } from '../../../../__generated__/globalTyp
 import { Course_Course_by_pk } from '../../../../queries/__generated__/Course';
 import { Button } from '../../../common/Button';
 import { FormbricksSurveyEmbed } from '../../../common/FormbricksSurveyEmbed';
+import { SURVEY_COMPLETED } from '../../../../helpers/formbricks';
 import { useUserId } from '../../../../hooks/user';
-import { getRegistrationTypeConfig, RegistrationFormData, RegistrationResult } from './types';
+import { applicationSurveyUrl, getRegistrationTypeConfig, RegistrationFormData, RegistrationResult } from './types';
 
 /**
  * Props for the RegistrationModal component
@@ -68,10 +69,7 @@ export const RegistrationModal: FC<RegistrationModalProps> = ({
 
   const config = getRegistrationTypeConfig(registrationType);
 
-  // Get effective Formbricks survey URL (course-level overrides program default)
-  const effectiveSurveyUrl = course.formbricksEnrollmentSurveyUrl || course.Program?.defaultFormbricksEnrollmentSurveyUrl || null;
-  const hasFormbricksSurvey = !!effectiveSurveyUrl;
-  const useFormbricks = hasFormbricksSurvey && config.requiresInput;
+  const surveyUrl = applicationSurveyUrl(registrationType, course);
 
   const handleFormbricksComplete = useCallback(async () => {
     // Guard against duplicate submissions
@@ -82,7 +80,7 @@ export const RegistrationModal: FC<RegistrationModalProps> = ({
     setFormbricksSurveyCompleted(true);
 
     try {
-      const result = await onSubmit({ motivationLetter: '[Formbricks Survey Completed]' });
+      const result = await onSubmit({ motivationLetter: SURVEY_COMPLETED });
       if (result.success) {
         closeModal();
       } else {
@@ -95,12 +93,12 @@ export const RegistrationModal: FC<RegistrationModalProps> = ({
 
   const handleSubmit = useCallback(async () => {
     // If using Formbricks and survey not completed, don't allow submit
-    if (useFormbricks && !formbricksSurveyCompleted) {
+    if (surveyUrl && !formbricksSurveyCompleted) {
       setError(t('errors.complete_survey_first'));
       return;
     }
 
-    if (!useFormbricks && config.requiresInput && !motivationLetter.trim()) {
+    if (!surveyUrl && config.requiresInput && !motivationLetter.trim()) {
       setError(t('errors.motivation_letter_required'));
       return;
     }
@@ -108,7 +106,7 @@ export const RegistrationModal: FC<RegistrationModalProps> = ({
     setError(null);
 
     const result = await onSubmit({
-      motivationLetter: useFormbricks ? '[Formbricks Survey Completed]' : motivationLetter.trim(),
+      motivationLetter: surveyUrl ? SURVEY_COMPLETED : motivationLetter.trim(),
     });
 
     if (result.success) {
@@ -117,7 +115,7 @@ export const RegistrationModal: FC<RegistrationModalProps> = ({
     } else {
       setError(result.error || t('errors.registration_failed'));
     }
-  }, [config, motivationLetter, onSubmit, t, closeModal, useFormbricks, formbricksSurveyCompleted]);
+  }, [config, motivationLetter, onSubmit, t, closeModal, surveyUrl, formbricksSurveyCompleted]);
 
   const handleClose = useCallback(() => {
     if (!isLoading) {
@@ -138,18 +136,18 @@ export const RegistrationModal: FC<RegistrationModalProps> = ({
 
   const isSubmitDisabled =
     isLoading ||
-    (useFormbricks ? !formbricksSurveyCompleted : config.requiresInput && !motivationLetter.trim());
+    (surveyUrl ? !formbricksSurveyCompleted : config.requiresInput && !motivationLetter.trim());
 
   return (
     <Dialog
       open={visible}
       onClose={handleClose}
-      maxWidth={useFormbricks ? 'lg' : 'md'}
+      maxWidth={surveyUrl ? 'lg' : 'md'}
       fullWidth
       PaperProps={{
         sx: {
           borderRadius: { xs: 0, sm: 2 },
-          minHeight: useFormbricks ? '85vh' : '480px',
+          minHeight: surveyUrl ? '85vh' : '480px',
           maxHeight: '95vh',
           margin: { xs: 0, sm: 2 },
           '@media (max-width: 600px)': {
@@ -184,16 +182,15 @@ export const RegistrationModal: FC<RegistrationModalProps> = ({
         )}
 
         {/* Formbricks Survey Embed */}
-        {useFormbricks && userId && effectiveSurveyUrl && (
+        {surveyUrl && userId && (
           <div className="flex-1 mb-4 overflow-hidden" style={{ minHeight: '700px', height: '100%' }}>
             <FormbricksSurveyEmbed
-              surveyUrl={effectiveSurveyUrl}
+              surveyUrl={surveyUrl}
               userId={userId}
               courseId={course.id}
               onComplete={handleFormbricksComplete}
               onError={setError}
               className="h-full w-full"
-              title={config.requiresApproval ? t('formbricks.survey_title') : t('formbricks.survey_title_registration')}
             />
             {formbricksSurveyCompleted && (
               <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-md">
@@ -204,7 +201,7 @@ export const RegistrationModal: FC<RegistrationModalProps> = ({
         )}
 
         {/* Traditional Motivation Letter Input */}
-        {!useFormbricks && config.requiresInput && (
+        {!surveyUrl && config.requiresInput && (
           <div className="mb-6">
             <label className="block text-sm font-medium text-label-primary mb-2">{t('modal.motivation_letter_label')}</label>
             <textarea
@@ -220,7 +217,7 @@ export const RegistrationModal: FC<RegistrationModalProps> = ({
       </DialogContent>
 
       {/* With a survey, only once it is completed */}
-      {(!useFormbricks || formbricksSurveyCompleted) && (
+      {(!surveyUrl || formbricksSurveyCompleted) && (
         <DialogActions sx={{ padding: { xs: '16px', sm: '24px' }, paddingTop: 0 }} className="light">
           <div className="flex flex-col sm:flex-row justify-end space-y-3 sm:space-y-0 sm:space-x-3 w-full">
             <Button onClick={handleClose} disabled={isLoading} className="px-6 py-3 w-full sm:w-auto order-2 sm:order-1">
