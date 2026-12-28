@@ -341,6 +341,15 @@ export const EMAIL_VARIABLES = {
     '[Refund:ManageLink]': { description: 'Link to the course management page with the applications', example: 'https://edu.opencampus.sh/manage/course/123', categories: ['refund'] },
     '[CreditNote:Number]': { description: 'Number of the credit note (Gutschrift) for a refund', example: 'OC-0001-CN-01', categories: ['refund'] },
     '[CreditNote:PdfUrl]': { description: 'Link to the credit note PDF', example: 'https://pay.stripe.com/credit_notes/example/pdf', categories: ['refund'] }
+  },
+
+  // Undecided paid applications (#2357): UNDECIDED_APPLICATIONS_REMINDER to the organizers.
+  // [User:*] is the organizer. Blocks: [#if:BeforeStart] (a first Session is set, the rest are
+  // declined on its day) and [#if:NoSessionDate].
+  UNDECIDED_APPLICATIONS: {
+    '[Applications:UndecidedCount]': { description: 'How many paid applications nobody has decided on yet', example: '3', categories: ['undecidedapplications'] },
+    '[Applications:DeclineDate]': { description: 'Day of the first Session, when the rest are declined and refunded', example: '20.01.2027', categories: ['undecidedapplications'] },
+    '[Applications:ManageLink]': { description: 'Link to the course management page with the applications', example: 'https://edu.opencampus.sh/manage/course/123', categories: ['undecidedapplications'] }
   }
 };
 
@@ -492,6 +501,19 @@ export function createVariableReplacer(data, formatDate) {
         .replaceAll('[Refund:ManageLink]', data.refund.manageLink || '')
         .replaceAll('[CreditNote:Number]', escape(data.refund.creditNoteNumber || ''))
         .replaceAll('[CreditNote:PdfUrl]', data.refund.creditNotePdfUrl || '');
+    }
+
+    // Undecided paid applications (#2357), to the organizers. Without a decline date the course
+    // has no Session, and nothing is declined by itself.
+    if (data.applications) {
+      result = applyConditionalBlocks(
+        result,
+        { BeforeStart: !!data.applications.declineDate, NoSessionDate: !data.applications.declineDate },
+        { onlyFlags: true }
+      )
+        .replaceAll('[Applications:UndecidedCount]', String(data.applications.undecidedCount ?? 0))
+        .replaceAll('[Applications:DeclineDate]', data.applications.declineDate || '')
+        .replaceAll('[Applications:ManageLink]', data.applications.manageLink || '');
     }
 
     // Enrollment variables - always attempt replacement

@@ -224,6 +224,15 @@ exactly one is true:
 | `RetryInEduHub` | The refund can be tried again on the person's row |
 | `SettleByHand` | It can't: its credit note is issued, or its Order was released and is on nobody's row |
 
+The reminder about undecided paid applications (`UNDECIDED_APPLICATIONS_REMINDER`,
+issue #2357) has `[Applications:UndecidedCount]`, `[Applications:DeclineDate]` and
+`[Applications:ManageLink]`, and two blocks, of which exactly one is true:
+
+| Flag | True when |
+| --- | --- |
+| `BeforeStart` | The course has a first Session; what is undecided on its day is declined and refunded |
+| `NoSessionDate` | It has none: the reminder came two weeks after the application deadline |
+
 ## Date Formatting
 
 All date variables are automatically formatted based on the app's timezone setting:

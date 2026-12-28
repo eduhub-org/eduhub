@@ -56,6 +56,7 @@ const CATEGORY_BY_TYPE: Record<string, EmailTemplateCategory> = {
   CREDIT_NOTE_ISSUED: 'application',
   CREDIT_NOTE_FAILED_ORGANIZER: 'application',
   TICKET_HOLDER_DELETED_ORGANIZER: 'application',
+  UNDECIDED_APPLICATIONS_REMINDER: 'application',
   // End of the enrollment lifecycle: certificates signal course completion
   CERTIFICATE_ACHIEVEMENT_READY: 'application',
   CERTIFICATE_ATTENDANCE_READY: 'application',
