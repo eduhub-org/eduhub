@@ -2,7 +2,7 @@
 
 ## Document Locations
 
-- **Terms & Conditions (AGB):** `pages/terms/index.tsx`
+- **Terms & Conditions (AGB):** `frontend-nx/libs/legal-texts/index.js` (until 2026-12-29 `pages/terms/index.tsx`). Current process: `docs/LEGAL_DOCUMENTS.md`
 - **Privacy Policy (Datenschutz):** `pages/privacy/index.tsx`
 
 ## How Consent Tracking Works

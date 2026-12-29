@@ -19,6 +19,8 @@ interface RegistrationButtonProps {
   onClick: () => void;
   /** Whether active participants reached the maximum for the course */
   isCourseFull: boolean;
+  /** Every place is taken, but applying with payment stays possible (#2361). */
+  placesTaken?: boolean;
 }
 
 /**
@@ -36,14 +38,20 @@ interface RegistrationButtonProps {
  * - Custom label set for the course (Course.registrationButtonLabelDe/En), unless full
  * - "Sign In to Register" (not logged in)
  * - "Register via External Link" (external registration)
+ * - "Apply now" (approval required, with or without payment)
  * - "Register with Payment" (payment required)
- * - "Apply now" (approval required)
  * - "Register Now" (direct registration)
  *
  * @param props - The component props
  * @returns JSX element representing the registration button and deadline info
  */
-export const RegistrationButton: FC<RegistrationButtonProps> = ({ course, registrationType, onClick, isCourseFull }) => {
+export const RegistrationButton: FC<RegistrationButtonProps> = ({
+  course,
+  registrationType,
+  onClick,
+  isCourseFull,
+  placesTaken = false,
+}) => {
   const t = useTranslations('course');
   const locale = useLocale();
   const config = getRegistrationTypeConfig(registrationType);
@@ -101,12 +109,12 @@ export const RegistrationButton: FC<RegistrationButtonProps> = ({ course, regist
       return t('registration.register_external');
     }
 
-    if (config.requiresPayment) {
-      return t('registration.register_with_payment');
-    }
-
     if (config.requiresApproval) {
       return t('registration.apply_now');
+    }
+
+    if (config.requiresPayment) {
+      return t('registration.register_with_payment');
     }
 
     return t('registration.register_now');
@@ -114,9 +122,9 @@ export const RegistrationButton: FC<RegistrationButtonProps> = ({ course, regist
 
   return (
     <div className="flex flex-col w-full space-y-3">
-      {isCourseFull && (
+      {(isCourseFull || placesTaken) && (
         <div className="bg-warning/20 rounded-lg p-4 w-full text-label-primary text-sm">
-          {t('status.course_full_notice')}
+          {t(isCourseFull ? 'status.course_full_notice' : 'status.places_taken_notice')}
         </div>
       )}
       {/* Full width rather than centred: the button, the deadline below it and

@@ -40,6 +40,16 @@ object_relationships:
   - name: Weekday
     using:
       foreign_key_constraint_on: weekDay
+  # The course's Ticket (ADR 0015), at most one; row-filtered by its own permissions.
+  - name: Ticket
+    using:
+      manual_configuration:
+        column_mapping:
+          id: courseId
+        insertion_order: null
+        remote_table:
+          name: Ticket
+          schema: public
   # Set on an event shared on rausgegangen.de; row-filtered by its own permissions.
   - name: RausgegangenListing
     using:
@@ -121,14 +131,15 @@ array_relationships:
         table:
           name: Session
           schema: public
-  - name: CourseAddonMappings
-    using:
-      foreign_key_constraint_on:
-        column: courseId
-        table:
-          name: CourseAddonMapping
-          schema: public
 computed_fields:
+  # Whether people get in only by buying the Ticket (ADR 0015). For the functions: no role reads it.
+  - name: sellsTickets
+    definition:
+      function:
+        name: course_sells_tickets
+        schema: public
+      table_argument: course_row
+    comment: Whether people get into this course only by buying its Ticket
   - name: activeParticipantCount
     definition:
       function:
@@ -198,10 +209,6 @@ select_permissions:
         - updated_at
         - weekDay
         - formbricksEnrollmentSurveyUrl
-        - basePrice
-        - currency
-        - stripeProductId
-        - stripePriceId
         - courseSeriesId
       computed_fields:
         - activeParticipantCount
@@ -258,10 +265,6 @@ select_permissions:
         - updated_at
         - weekDay
         - formbricksEnrollmentSurveyUrl
-        - basePrice
-        - currency
-        - stripeProductId
-        - stripePriceId
         - matrixRoomId
       computed_fields:
         - activeParticipantCount
@@ -311,10 +314,6 @@ select_permissions:
         - updated_at
         - weekDay
         - formbricksEnrollmentSurveyUrl
-        - basePrice
-        - currency
-        - stripeProductId
-        - stripePriceId
         - matrixRoomId
       computed_fields:
         - activeParticipantCount
@@ -371,10 +370,6 @@ select_permissions:
         - updated_at
         - weekDay
         - formbricksEnrollmentSurveyUrl
-        - basePrice
-        - currency
-        - stripeProductId
-        - stripePriceId
         - matrixRoomId
         - courseSeriesId
         - registrationType
@@ -425,10 +420,6 @@ update_permissions:
         - title
         - weekDay
         - formbricksEnrollmentSurveyUrl
-        - basePrice
-        - currency
-        - stripeProductId
-        - stripePriceId
       filter:
         CourseInstructors:
           User:
@@ -471,10 +462,6 @@ update_permissions:
         - title
         - weekDay
         - formbricksEnrollmentSurveyUrl
-        - basePrice
-        - currency
-        - stripeProductId
-        - stripePriceId
         - published
         - applicationEnd
         - cost
@@ -609,10 +596,6 @@ insert_permissions:
         - title
         - weekDay
         - formbricksEnrollmentSurveyUrl
-        - basePrice
-        - currency
-        - stripeProductId
-        - stripePriceId
         - courseSeriesId
       check:
         _or:
@@ -720,7 +703,6 @@ event_triggers:
           - contentDescriptionField2
           - coverImage
           - coverImageCredits
-          - basePrice
           - cost
           - published
           - maxParticipants

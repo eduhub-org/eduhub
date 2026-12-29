@@ -18,6 +18,13 @@ export const REGISTRATION_TYPE_CONFIG: Record<CourseRegistrationType_enum, Regis
     isExternal: false,
     isDirect: false,
   },
+  [CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT]: {
+    requiresInput: true,
+    requiresApproval: true,
+    requiresPayment: true,
+    isExternal: false,
+    isDirect: false,
+  },
   [CourseRegistrationType_enum.EXTERNAL_REGISTRATION]: {
     requiresInput: false,
     requiresApproval: false,
@@ -120,26 +127,28 @@ export const placesOpenForRegistration = (course: {
   return Math.max(0, course.maxParticipants - taken);
 };
 
-export interface SelectedAddon {
-  id: number;
-  description: string;
-  validatedPrice: number;
-  currency: string;
-  questionId: string;
-  choiceId: string;
-}
+/**
+ * The Formbricks questionnaire an application is made with: the course's own, or its program's.
+ * Only applications to free courses have one. Direct registration asks for a text, and everything
+ * paid asks its questions on the Ticket (ADR 0015).
+ */
+export const applicationSurveyUrl = (
+  registrationType: CourseRegistrationType_enum,
+  course: {
+    formbricksEnrollmentSurveyUrl: string | null;
+    Program: { defaultFormbricksEnrollmentSurveyUrl: string | null } | null;
+  }
+): string | null =>
+  registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT
+    ? course.formbricksEnrollmentSurveyUrl || course.Program?.defaultFormbricksEnrollmentSurveyUrl || null
+    : null;
 
 export interface RegistrationFormData {
   motivationLetter?: string;
-  paymentMethod?: string;
-  acceptTerms?: boolean;
-  enrollmentId?: number;  // Enrollment ID for payment flows (enrollment created with addons before payment)
-  selectedAddons?: SelectedAddon[];  // Deprecated: kept for backward compatibility, not used for payment flows
 }
 
 export interface RegistrationResult {
   success: boolean;
   enrollmentId?: number;
-  paymentUrl?: string;
   error?: string;
 } 

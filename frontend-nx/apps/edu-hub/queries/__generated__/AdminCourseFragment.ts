@@ -334,15 +334,20 @@ export interface AdminCourseFragment_CourseFundingOrganizations {
   Organization: AdminCourseFragment_CourseFundingOrganizations_Organization;
 }
 
-export interface AdminCourseFragment_CourseAddonMappings {
-  __typename: "CourseAddonMapping";
+export interface AdminCourseFragment_Ticket_TicketOptions {
+  __typename: "TicketOption";
   id: number;
-  description: string;
+  name: string;
+  price: number;
+}
+
+export interface AdminCourseFragment_Ticket {
+  __typename: "Ticket";
+  id: number;
   /**
-   * Admin-validated price (in cents), can override extracted price
+   * An array relationship
    */
-  validatedPrice: number;
-  currency: string;
+  TicketOptions: AdminCourseFragment_Ticket_TicketOptions[];
 }
 
 export interface AdminCourseFragment {
@@ -430,7 +435,7 @@ export interface AdminCourseFragment {
    */
   publicParticipantCount: any | null;
   /**
-   * A computed field, executes function "course_waitlist_count"
+   * People on the waitlist of a course (preview enrollments excluded). Free places are reserved for them: new registrations need maxParticipants > active participants + this count.
    */
   waitlistCount: any | null;
   /**
@@ -483,10 +488,6 @@ export interface AdminCourseFragment {
    */
   formbricksEnrollmentSurveyUrl: string | null;
   /**
-   * How many hours before the first session participants get the session reminder email. Null sends none.
-   */
-  sessionReminderLeadHours: number | null;
-  /**
    * The time the course starts each week.
    */
   startTime: any | null;
@@ -523,17 +524,9 @@ export interface AdminCourseFragment {
    */
   CourseFundingOrganizations: AdminCourseFragment_CourseFundingOrganizations[];
   /**
-   * Base price in cents (e.g., 5000 = €50.00)
+   * An object relationship
    */
-  basePrice: number | null;
-  /**
-   * Currency code (EUR, USD, etc.)
-   */
-  currency: string | null;
-  /**
-   * An array relationship
-   */
-  CourseAddonMappings: AdminCourseFragment_CourseAddonMappings[];
+  Ticket: AdminCourseFragment_Ticket | null;
   /**
    * Shows whether the current status is DRAFT, READY_FOR_PUBLICATION, READY_FOR_APPLICATION, APPLICANTS_INVITED, or PARTICIPANTS_RATED, which is set in correspondance to the tabs completed on the course administration page
    */
@@ -544,11 +537,7 @@ export interface AdminCourseFragment {
   requiredEventCount: number | null;
   matrixRoomId: string | null;
   /**
-   * Stripe Product ID for the base course price
+   * How many hours before the first session participants get the session reminder email. Null sends none.
    */
-  stripeProductId: string | null;
-  /**
-   * Stripe Price ID for the base course price
-   */
-  stripePriceId: string | null;
+  sessionReminderLeadHours: number | null;
 }

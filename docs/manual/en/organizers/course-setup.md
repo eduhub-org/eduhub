@@ -38,16 +38,17 @@ On the **Description** tab of the course's manage page you fill in:
 
 Org Admins and Admins change further settings in the expanded row of the course under **Manage Courses**:
 
-- **Registration type**: switch on **External registration**, **Application process**, **Questionnaire** or **Payment**. An application process always includes a questionnaire and can't be combined with payment. The line **Registration type** sums up the result, for example "Direct Confirmation without Questionnaire".
-- **Pricing Settings** for paid courses, with the **Base Price (in cents)**.
+- **Registration type**: switch on **External registration**, **Application process**, **Questionnaire** or **Payment**. An application process always includes a questionnaire. Combined with payment, people pay when they apply: see [Applications with payment](paid-applications.md). The line **Registration type** sums up the result, for example "Direct Confirmation with Short Text".
+- **Application Questionnaire**: the Formbricks questionnaire people use to apply to a free course with an application process. If none is set here or as the program's default, they write a **Motivation Letter**. Direct registration has no Formbricks questionnaire; if **Questionnaire** is switched on, people write a short text there.
+- **Prices** of paid courses are only set in the [Ticket](ticket.md). When you switch **Payment** on, **Go to the Ticket** takes you straight there. Degrees have no Ticket, so **Payment** can't be switched on for them.
 - **Participant chat**: whether the course has a course chat.
 - **Show available places on the offering's page**.
-- **Email Templates**, including when the Session reminder is sent: off, or 2 hours to 1 week before the first Session.
+- **Email Templates**, including when the Session reminder is sent: off, or 2 hours to 1 week before the first Session. On courses with application and payment there are two emails for a received application: **Application Received (Paid)** with the total, and **Application Received** when there was nothing to pay. When a paid application ends before it is accepted, **Paid Application Declined** or **Paid Application Withdrawn** is sent, with the amount that is refunded; **Application Declined** is only used there when there was nothing to pay. Courses with direct registration that sell Tickets likewise use **Payment Confirmed** with the total, also for a direct debit that is still to be collected, and **Registration Confirmed** when there was nothing to pay. Someone who only buys Tickets for others gets **Ticket order confirmed** with every Ticket of the order.
 - **Award certificates**: which certificates the course can award (Attendance Certificate, Achievement Certificate), the ECTS credits and the **Maximum Missed Sessions**.
 
 ## Publishing
 
-A course only appears in the catalogue once it is published. Under **Manage Courses**, select the course and choose **Publish Selected**; **Unpublish Selected** takes it offline again. A course or event can only be published once it has at least one instructor (for an event, an organizer). The **Published** column shows a green dot for published courses.
+A course only appears in the catalogue once it is published. Under **Manage Courses**, select the course and choose **Publish Selected**; **Unpublish Selected** takes it offline again. A course or event can only be published once it has at least one instructor (for an event, an organizer) and, if it has a Ticket, once its checklist is clear (see [Setting up a Ticket](ticket.md#checklist-and-publishing)). The **Published** column shows a green dot for published courses.
 
 ## Next steps
 

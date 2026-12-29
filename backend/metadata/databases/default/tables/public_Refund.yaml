@@ -1,0 +1,102 @@
+table:
+  name: Refund
+  schema: public
+# Money paid back from an Order's payment (issue #2338). Written only by the
+# cancelEnrollments, withdrawApplication and retryRefund actions, the deletion of a person's data
+# and the Stripe webhook (admin secret); buyers read the refunds of their own Orders.
+object_relationships:
+  - name: Order
+    using:
+      foreign_key_constraint_on: orderId
+  - name: CourseEnrollment
+    using:
+      foreign_key_constraint_on: courseEnrollmentId
+  - name: Invoice
+    using:
+      foreign_key_constraint_on: invoiceId
+  - name: RefundStatus
+    using:
+      foreign_key_constraint_on: status
+  - name: CreatedByUser
+    using:
+      foreign_key_constraint_on: createdById
+select_permissions:
+  - role: user_access
+    permission:
+      columns:
+        - id
+        - orderId
+        - courseEnrollmentId
+        - invoiceId
+        - amount
+        - currency
+        - status
+        - creditNoteNumber
+        - creditNotePdfUrl
+        - created_at
+        - updated_at
+      filter:
+        Order:
+          userId:
+            _eq: X-Hasura-User-Id
+event_triggers:
+  # A refund failed: the organizers are mailed, whether Stripe refused it at once or reported it
+  # later (refund.updated). The insert is a released Order's refund that is FAILED from the start.
+  # Delivered again only while nobody was mailed (the handler answers `retryable`).
+  - name: refund_failed_email
+    definition:
+      enable_manual: true
+      insert:
+        columns: '*'
+      update:
+        columns:
+          - status
+    retry_conf:
+      interval_sec: 60
+      num_retries: 5
+      timeout_sec: 120
+    webhook_from_env: CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION
+    headers:
+      - name: Function-Name
+        value: sendRefundFailedEmail
+      - name: Hasura-Secret
+        value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+  # Stripe reported the refund succeeded (at once, or later through refund.updated): its credit
+  # note is issued on the Order's Stripe invoice and mailed to the buyer. Only then, so a refund
+  # that fails never leaves a credit note behind. Tried again hourly for a day; then the
+  # organizers are mailed (CREDIT_NOTE_FAILED_ORGANIZER).
+  - name: refund_succeeded_credit_note
+    definition:
+      enable_manual: true
+      update:
+        columns:
+          - status
+    retry_conf:
+      interval_sec: 3600
+      num_retries: 24
+      timeout_sec: 120
+    webhook_from_env: CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION
+    headers:
+      - name: Function-Name
+        value: issueRefundCreditNote
+      - name: Hasura-Secret
+        value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+  # The direct debit of an application that ended meanwhile was collected (OWED -> REQUESTED, set by
+  # the Stripe webhook, or by cancelEnrollments when the money arrived at the same moment), or an
+  # undecided applicant had their data deleted: the refund is made now. Safe to repeat, as a refund made before is found in Stripe by the row's id.
+  - name: refund_owed_ticket
+    definition:
+      enable_manual: true
+      update:
+        columns:
+          - status
+    retry_conf:
+      interval_sec: 300
+      num_retries: 12
+      timeout_sec: 120
+    webhook_from_env: CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION
+    headers:
+      - name: Function-Name
+        value: refundOwedTicket
+      - name: Hasura-Secret
+        value_from_env: HASURA_CLOUD_FUNCTION_SECRET

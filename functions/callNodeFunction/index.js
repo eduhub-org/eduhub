@@ -7,21 +7,30 @@ import updateKeycloakUser from "./updateKeycloakUser/index.js";
 import updateAdminUser from "./updateAdminUser/index.js";
 import getAdminUsers from "./getAdminUsers/index.js";
 import sendEnrollmentEmail from "./sendEnrollmentEmail/index.js";
+import sendApplicationReceivedEmail from "./sendApplicationReceivedEmail/index.js";
+import sendTicketOrderConfirmedEmail from "./sendTicketOrderConfirmedEmail/index.js";
 import sendOrganizerAddedEmail from "./sendOrganizerAddedEmail/index.js";
 import sendInstructorCertificateEmail from "./sendInstructorCertificateEmail/index.js";
 import sendSpeakerAddedEmail from "./sendSpeakerAddedEmail/index.js";
 import sendCancellationRequestEmail from "./sendCancellationRequestEmail/index.js";
+import sendRefundFailedEmail from "./sendRefundFailedEmail/index.js";
+import issueRefundCreditNote from "./issueRefundCreditNote/index.js";
+import refundOwedTicket from "./refundOwedTicket/index.js";
 import sendSessionReminders from "./sendSessionReminders/index.js";
 import makeCertificatePublic from "./makeCertificatePublic/index.js";
 import createUser from "./createUser/index.js";
 import getFormbricksResponses from "./getFormbricksResponses/index.js";
 import syncFormbricksResponses from "./syncFormbricksResponses/index.js";
-import getFormbricksAddonSelections from "./getFormbricksAddonSelections/index.js";
-import validateFormbricksSurvey from "./validateFormbricksSurvey/index.js";
 import saveCourseFormbricksEnrollmentSurvey from "./saveCourseFormbricksEnrollmentSurvey/index.js";
-import createStripeCheckout from "./createStripeCheckout/index.js";
-import createStripeBasePrice from "./createStripeBasePrice/index.js";
-import createStripeAddonPrices from "./createStripeAddonPrices/index.js";
+import buyTicket from "./buyTicket/index.js";
+import cancelEnrollments from "./cancelEnrollments/index.js";
+import enrollmentRefunds from "./enrollmentRefunds/index.js";
+import withdrawApplication from "./withdrawApplication/index.js";
+import revokeOrder from "./revokeOrder/index.js";
+import settleRevokedOrder from "./settleRevokedOrder/index.js";
+import retryRefund from "./retryRefund/index.js";
+import settleUndecidedApplications from "./settleUndecidedApplications/index.js";
+import syncStripeTicketPrice from "./syncStripeTicketPrice/index.js";
 import createStripeJobPostingPrices from "./createStripeJobPostingPrices/index.js";
 import publishJobPosting from "./publishJobPosting/index.js";
 import sendPendingJobPostingMails from "./sendPendingJobPostingMails/index.js";
@@ -32,7 +41,6 @@ import requestJobOrganizationAccess from "./requestJobOrganizationAccess/index.j
 import saveOrganizationLogo from "./saveOrganizationLogo/index.js";
 import removeOrganizationLogo from "./removeOrganizationLogo/index.js";
 import updateOrganizationWebsite from "./updateOrganizationWebsite/index.js";
-import createEnrollmentWithAddons from "./createEnrollmentWithAddons/index.js";
 import syncGhostNewsletterSubscription from "./syncGhostNewsletterSubscription/index.js";
 import createMatrixRoom from "./createMatrixRoom/index.js";
 import updateMatrixInstructorPowerLevel from "./updateMatrixInstructorPowerLevel/index.js";
@@ -126,19 +134,28 @@ export const mediaHandlers = {
  */
 export const callNodeFunctionHandlers = {
   sendEnrollmentEmail,
+  sendApplicationReceivedEmail,
+  sendTicketOrderConfirmedEmail,
   sendOrganizerAddedEmail,
   sendInstructorCertificateEmail,
   sendSpeakerAddedEmail,
   sendCancellationRequestEmail,
+  sendRefundFailedEmail,
+  issueRefundCreditNote,
+  refundOwedTicket,
   sendSessionReminders,
   getFormbricksResponses,
   syncFormbricksResponses,
-  getFormbricksAddonSelections,
-  validateFormbricksSurvey,
   saveCourseFormbricksEnrollmentSurvey,
-  createStripeCheckout,
-  createStripeBasePrice,
-  createStripeAddonPrices,
+  buyTicket,
+  cancelEnrollments,
+  enrollmentRefunds,
+  withdrawApplication,
+  revokeOrder,
+  settleRevokedOrder,
+  retryRefund,
+  settleUndecidedApplications,
+  syncStripeTicketPrice,
   createStripeJobPostingPrices,
   publishJobPosting,
   sendPendingJobPostingMails,
@@ -146,7 +163,6 @@ export const callNodeFunctionHandlers = {
   setJobPostingActive,
   requestJobOrganizationAccess,
   updateOrganizationWebsite,
-  createEnrollmentWithAddons,
   syncGhostNewsletterSubscription,
   copyProjectFromTemplate,
   setProjectDocumentationInstructionDefault,

@@ -1,4 +1,5 @@
 import { CourseEnrollmentStatus_enum } from '../../../../__generated__/globalTypes';
+import { CourseWithEnrollment_Course_by_pk_CourseEnrollments } from '../../../../queries/__generated__/CourseWithEnrollment';
 
 /**
  * The two ways a participant can end their own participation.
@@ -155,3 +156,33 @@ export const canRequestCancellation = ({
   ...args
 }: ParticipationExitArgs & { cancellationRequestedAt?: string | Date | null }): boolean =>
   hasPaidInvoice && !cancellationRequestedAt && getParticipationExitKind({ ...args, hasPaidInvoice: false }) !== null;
+
+/** Statuses of an application nobody has accepted or declined; keep in step with DECLINE_FROM in the node functions. */
+const UNDECIDED_STATUSES: readonly CourseEnrollmentStatus_enum[] = [
+  CourseEnrollmentStatus_enum.APPLIED,
+  CourseEnrollmentStatus_enum.WAITLIST,
+  CourseEnrollmentStatus_enum.INVITED,
+];
+
+/**
+ * What withdrawing this application pays back, in cents, or null when it can't be withdrawn (#2366).
+ *
+ * Until the organizers accept someone there is no contract, so a paid application is withdrawn
+ * without asking them and refunded in full, whenever the course runs. Once accepted, a cancellation
+ * request takes its place (`canRequestCancellation`). By any approval type: the course may have been
+ * switched to applications without payment since. The server checks the same (withdrawApplication).
+ */
+export const withdrawalRefund = (
+  enrollment: Pick<
+    CourseWithEnrollment_Course_by_pk_CourseEnrollments,
+    'status' | 'isPaid' | 'orderId' | 'priceAtPurchase' | 'TicketAddons'
+  >,
+  registrationType: string | null | undefined
+): number | null => {
+  const { status, isPaid, orderId, priceAtPurchase, TicketAddons } = enrollment;
+  if (!registrationType?.startsWith('APPROVAL') || !UNDECIDED_STATUSES.includes(status)) return null;
+  if (!isPaid || orderId == null) return null;
+  const addons = TicketAddons.filter((addon) => addon.orderId === orderId);
+  const amount = addons.reduce((sum, addon) => sum + addon.priceAtPurchase, priceAtPurchase ?? 0);
+  return amount > 0 ? amount : null;
+};

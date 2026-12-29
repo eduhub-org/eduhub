@@ -2,7 +2,7 @@ import { FC, ReactNode, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { Tooltip } from '@mui/material';
 import { HelpOutline } from '@mui/icons-material';
-import { MdArrowDownward, MdCalendarToday, MdHourglassEmpty, MdMailOutline, MdOutlineBusiness } from 'react-icons/md';
+import { MdArrowDownward, MdCalendarToday, MdHourglassEmpty, MdMailOutline, MdOutlineBusiness, MdOutlineShoppingCart } from 'react-icons/md';
 
 import Dot, { DotColor } from '../../../common/Dot';
 import { EnrollmentHistory } from '../../../common/EnrollmentHistory';
@@ -10,7 +10,9 @@ import { ExpandedRowProps } from '../../../common/TableGrid/types';
 import { MotivationRating_enum } from '../../../../__generated__/globalTypes';
 import { ManagedCourseApplications_Course_by_pk_CourseEnrollments } from '../../../../queries/__generated__/ManagedCourseApplications';
 import { ClampedText } from './ClampedText';
-import { FormbricksResponsesDisplay } from './FormbricksResponsesDisplay';
+import { FailedRefundNotice } from './FailedRefundNotice';
+import { FormbricksResponsesDisplay, parseStoredResponse } from './FormbricksResponsesDisplay';
+import { SURVEY_COMPLETED } from '../../../../helpers/formbricks';
 import { RegistrationFeatures } from './registrationConfig';
 
 type ApplicationEnrollment = ManagedCourseApplications_Course_by_pk_CourseEnrollments;
@@ -22,6 +24,13 @@ export const RATING_OPTIONS: { value: MotivationRating_enum; color: DotColor; la
   { value: MotivationRating_enum.DECLINE, color: 'red', labelKey: 'rating.reject', shortcut: '3' },
   { value: MotivationRating_enum.UNRATED, color: 'grey', labelKey: 'rating.not_rated', shortcut: '0' },
 ];
+
+/** What a rating is called on this course: with payment people are accepted or declined, never invited. */
+export const ratingLabelKey = (rating: MotivationRating_enum, features: RegistrationFeatures) => {
+  if (features.canAcceptApplications && rating === MotivationRating_enum.INVITE) return 'rating.accept';
+  if (features.canAcceptApplications && rating === MotivationRating_enum.DECLINE) return 'rating.decline';
+  return RATING_OPTIONS.find(({ value }) => value === rating)?.labelKey ?? 'rating.not_rated';
+};
 
 /** Typing in a field must never rate or jump. */
 const isTypingTarget = (target: EventTarget | null) =>
@@ -45,14 +54,21 @@ interface Props extends Omit<ExpandedRowProps<ApplicationEnrollment>, 'row'> {
   features: RegistrationFeatures;
   /** Formbricks survey of the course (or the program default); null shows the motivation letter. */
   surveyUrl: string | null;
+  /** The person's Ticket: tier, add-ons and each answer, in full. */
+  ticketDetails?: { id: string; header: string; text: string }[];
   onRate: (rating: MotivationRating_enum) => void;
   /** Sends the invitation again with a new deadline; omitted when it cannot be renewed. */
   onRenewInvitation?: () => void;
   /**
-   * Gives this person a place: invites them on an application course, confirms them from the
-   * waitlist on a direct-registration one. Omitted when it does not apply.
+   * Gives this person a place: invites them on an application course (accepts them when they paid
+   * with the application), confirms them from the waitlist on a direct-registration one. Omitted when it does not apply.
    */
   onPromote?: () => void;
+  /** Declines this person with a full refund; omitted when it does not apply. */
+  onDecline?: () => void;
+  /** Tries this person's failed refunds again; omitted when it does not apply. */
+  onRetryRefund?: () => void;
+  isRetryingRefund?: boolean;
   promoteLabelKey?: string;
   /** 1-based place on the waitlist, for people on it. */
   waitlistPosition?: number;
@@ -69,9 +85,13 @@ export const ApplicationDetails: FC<Props> = ({
   enrollment,
   features,
   surveyUrl,
+  ticketDetails,
   onRate,
   onRenewInvitation,
   onPromote,
+  onDecline,
+  onRetryRefund,
+  isRetryingRefund = false,
   promoteLabelKey,
   waitlistPosition,
   isInvitationExpired = false,
@@ -82,7 +102,15 @@ export const ApplicationDetails: FC<Props> = ({
 }) => {
   const t = useTranslations('manageCourse');
   const tHistory = useTranslations('enrollmentHistory');
-  const hasAnswers = features.hasQuestionnaire;
+  const buyer = enrollment.buyerName || enrollment.buyerEmail;
+  // A Ticket asks its own questions, so beside one an empty application is left out.
+  const answeredSurvey =
+    enrollment.motivationLetter === SURVEY_COMPLETED || !!parseStoredResponse(enrollment.questionnaireResponse);
+  const hasQuestionnaire =
+    features.hasQuestionnaire && (!ticketDetails || answeredSurvey || !!enrollment.motivationLetter);
+  // Direct registration asks for a text even where a survey is still set from earlier (#2341).
+  const showsSurvey = !!surveyUrl && (answeredSurvey || !enrollment.motivationLetter);
+  const hasAnswers = hasQuestionnaire || !!ticketDetails;
   const hasRating = features.hasApplicationProcess;
   // Desktop side panel: rating on top, then contact and history.
   const sideHasRating = hasAnswers && hasRating;
@@ -105,7 +133,7 @@ export const ApplicationDetails: FC<Props> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isActive, hasRating, onRate, expandNext, expandPrevious]);
 
-  const promotion = (onPromote || waitlistPosition != null) && (
+  const promotion = (onPromote || onDecline || waitlistPosition != null) && (
     <div className="space-y-2 text-sm">
       {waitlistPosition != null && (
         <div className="flex items-center gap-2 font-medium">
@@ -120,6 +148,15 @@ export const ApplicationDetails: FC<Props> = ({
           className="flex min-h-11 w-full items-center justify-center rounded-lg border border-label-primary bg-label-primary px-3 text-sm font-semibold text-fill-primary hover:opacity-90"
         >
           {t(promoteLabelKey)}
+        </button>
+      )}
+      {onDecline && (
+        <button
+          type="button"
+          onClick={onDecline}
+          className="flex min-h-11 w-full items-center justify-center rounded-lg border border-border-primary bg-fill-primary px-3 text-sm font-semibold hover:bg-bg-secondary"
+        >
+          {t('application_details.decline_single')}
         </button>
       )}
     </div>
@@ -138,6 +175,21 @@ export const ApplicationDetails: FC<Props> = ({
         <div className="flex items-center gap-2">
           <MdOutlineBusiness className="flex-shrink-0 text-label-secondary" />
           <span className="min-w-0 break-words">{orgName}</span>
+        </div>
+      )}
+      {buyer && (
+        <div className="flex items-center gap-2">
+          <MdOutlineShoppingCart className="flex-shrink-0 text-label-secondary" />
+          <span className="min-w-0 break-words">
+            {t('buyer')}{' '}
+            {enrollment.buyerEmail ? (
+              <a href={`mailto:${enrollment.buyerEmail}`} className="underline">
+                {buyer}
+              </a>
+            ) : (
+              buyer
+            )}
+          </span>
         </div>
       )}
       {enrollment.created_at && (
@@ -171,7 +223,20 @@ export const ApplicationDetails: FC<Props> = ({
 
   const answers = hasAnswers && (
     <div className="min-w-0 px-4 py-4 md:px-6 lg:py-6 lg:pr-10 [grid-area:answers]">
-      {surveyUrl ? (
+      {ticketDetails && (
+        <>
+          <SectionHeading>{t(features.canAcceptApplications ? 'application' : 'TicketTab.column_tier')}</SectionHeading>
+          <dl>
+            {ticketDetails.map(({ id, header, text }) => (
+              <div key={id} className="border-t border-table-divider py-4">
+                <dt className="mb-1 text-xs text-label-secondary">{header}</dt>
+                <dd>{text ? <ClampedText text={text} className="text-[15px] leading-relaxed" /> : '-'}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+      {hasQuestionnaire && (showsSurvey ? (
         <FormbricksResponsesDisplay
           storedResponse={enrollment.questionnaireResponse}
           courseId={enrollment.courseId}
@@ -190,7 +255,7 @@ export const ApplicationDetails: FC<Props> = ({
             )}
           </div>
         </>
-      )}
+      ))}
     </div>
   );
 
@@ -198,7 +263,7 @@ export const ApplicationDetails: FC<Props> = ({
   const decision = (hasRating || expandNext) && (
     <div
       className={`space-y-3 border-t border-table-divider bg-bg-secondary p-4 md:px-6 [grid-area:decision] ${
-        sideHasRating ? 'lg:border-l lg:border-t-0 lg:px-5 lg:pt-5 lg:pb-5' : 'lg:hidden'
+        sideHasRating ? 'lg:border-l lg:border-t-0 lg:px-5 lg:pt-5 lg:pb-5' : hasRating ? '' : 'lg:hidden'
       }`}
     >
       {hasRating && (
@@ -227,7 +292,7 @@ export const ApplicationDetails: FC<Props> = ({
                     <span className="text-[10px]">
                       <Dot color={option.color} className="block" />
                     </span>
-                    {t(option.labelKey)}
+                    {t(ratingLabelKey(option.value, features))}
                   </span>
                   <kbd className="hidden h-5 w-5 items-center justify-center rounded border border-current text-[10px] font-bold opacity-60 lg:inline-flex">
                     {option.shortcut}
@@ -289,7 +354,7 @@ export const ApplicationDetails: FC<Props> = ({
     </div>
   );
 
-  return (
+  const details = (
     <div
       className={`grid w-full text-label-primary ${
         !hasAnswers
@@ -303,5 +368,17 @@ export const ApplicationDetails: FC<Props> = ({
       {answers}
       {decision}
     </div>
+  );
+
+  return (
+    <>
+      <FailedRefundNotice
+        failedAmount={enrollment.failedRefundAmount}
+        retryAmount={enrollment.refundToRetryAmount}
+        onRetry={onRetryRefund}
+        isRetrying={isRetryingRefund}
+      />
+      {details}
+    </>
   );
 };

@@ -130,13 +130,14 @@ export const COURSE_FRAGMENT = gql`
         logo
       }
     }
-    basePrice
-    currency
-    CourseAddonMappings {
+    # The tiers buyers can choose, for the price on the course page (ADR 0015).
+    Ticket {
       id
-      description
-      validatedPrice
-      currency
+      TicketOptions(where: { kind: { _eq: TIER }, hidden: { _eq: false } }, order_by: [{ sortOrder: asc }, { id: asc }]) {
+        id
+        name
+        price
+      }
     }
 }
 `;
@@ -160,10 +161,6 @@ export const ADMIN_COURSE_FRAGMENT = gql`
     guestRegistrationEnabled
     formbricksEnrollmentSurveyUrl
     sessionReminderLeadHours
-    basePrice
-    currency
-    stripeProductId
-    stripePriceId
     Program {
       ...ProgramFragmentMinimumProperties
       matrixSpaceId
@@ -300,13 +297,14 @@ export const COURSE_FRAGMENT_ANONYMOUS = gql`
         logo
       }
     }
-    basePrice
-    currency
-    CourseAddonMappings {
+    # The tiers buyers can choose, for the price on the course page (ADR 0015).
+    Ticket {
       id
-      description
-      validatedPrice
-      currency
+      TicketOptions(where: { kind: { _eq: TIER }, hidden: { _eq: false } }, order_by: [{ sortOrder: asc }, { id: asc }]) {
+        id
+        name
+        price
+      }
     }
 }
 `;

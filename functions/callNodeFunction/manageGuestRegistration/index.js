@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import { gql } from 'graphql-request';
 import { verifyManageToken } from '../lib/guestRegistration.js';
 import { createHasuraClient } from '../lib/hasura.js';
+import { paidTicketsHeld } from '../lib/erasedTicketNotice.js';
+import { openCheckoutsOf, settleErasedTickets, undecidedApplicationsOf } from '../lib/erasedTickets.js';
 
 /**
  * Token-authenticated self-service for guests.
@@ -13,7 +15,10 @@ import { createHasuraClient } from '../lib/hasura.js';
  *
  * Operations:
  *   LIST              what we hold and which events they are registered for
- *   CANCEL_ENROLLMENT withdraw from one event (keeps the guest record)
+ *   CANCEL_ENROLLMENT withdraw from one event (keeps the guest record). A paid one - in
+ *                     practice a Ticket someone else bought for the guest - is not
+ *                     cancelled but asked of the organizers, who decide on the refund
+ *                     to the buyer (#2338), as the participant guard does for accounts.
  *   DELETE_ALL_DATA   erase the person entirely
  */
 
@@ -45,6 +50,8 @@ const GET_GUEST_OVERVIEW = gql`
       email
       CourseEnrollments {
         status
+        isPaid
+        cancellationRequestedAt
         Course {
           id
           title
@@ -60,6 +67,32 @@ const GET_GUEST_OVERVIEW = gql`
           }
         }
       }
+    }
+  }
+`;
+
+const GET_GUEST_ENROLLMENT = gql`
+  query GetGuestEnrollmentToCancel($userId: uuid!, $courseId: Int!) {
+    CourseEnrollment(where: { userId: { _eq: $userId }, courseId: { _eq: $courseId } }, limit: 1) {
+      id
+      isPaid
+    }
+  }
+`;
+
+// Like REQUEST_ENROLLMENT_CANCELLATION in the frontend, which the participant guard checks for
+// accounts: once, on a registration still held. Setting it fires send_cancellation_request_email.
+const REQUEST_GUEST_CANCELLATION = gql`
+  mutation RequestGuestCancellation($id: Int!, $requestedAt: timestamptz!) {
+    update_CourseEnrollment(
+      where: {
+        id: { _eq: $id }
+        cancellationRequestedAt: { _is_null: true }
+        status: { _in: [APPLIED, WAITLIST, INVITED, CONFIRMED, REGISTERED] }
+      }
+      _set: { cancellationRequestedAt: $requestedAt }
+    ) {
+      affected_rows
     }
   }
 `;
@@ -91,17 +124,26 @@ const CANCEL_ENROLLMENT = gql`
  * what the page promises ("storniert alle offenen Anmeldungen"), and now that
  * REGISTERED counts towards maxParticipants it also meant an erased guest held a
  * seat on an event they had asked to be forgotten from.
+ *
+ * Undecided applications with payment are left to settleErasedTickets, which refunds them;
+ * their unfinished checkouts are released.
  */
 const CANCEL_ALL_ENROLLMENTS = gql`
-  mutation CancelAllGuestEnrollments($userId: uuid!) {
+  mutation CancelAllGuestEnrollments($userId: uuid!, $undecided: CourseEnrollment_bool_exp!, $openCheckouts: Order_bool_exp!) {
+    update_Order(where: $openCheckouts, _set: { status: FAILED }) {
+      affected_rows
+    }
     update_CourseEnrollment(
       where: {
         userId: { _eq: $userId }
         status: { _nin: [CANCELLED, REJECTED, ABORTED, COMPLETED] }
+        _not: $undecided
       }
       _set: { status: CANCELLED }
     ) {
-      affected_rows
+      returning {
+        id
+      }
     }
   }
 `;
@@ -157,6 +199,10 @@ const ANONYMIZE_GUEST = gql`
     ) {
       id
     }
+    # Answers to Ticket Questions, e.g. dietary needs, are about the person too.
+    update_CourseEnrollment(where: { userId: { _eq: $userId } }, _set: { ticketAnswers: {} }) {
+      affected_rows
+    }
   }
 `;
 
@@ -199,7 +245,7 @@ async function waitForNewsletterUnsubscribe(client, logger, userId) {
   return false;
 }
 
-export default async function manageGuestRegistration(req, logger) {
+export default async function manageGuestRegistration(req, logger, { client: providedClient, now = () => new Date() } = {}) {
   logger.info('########## Manage Guest Registration ##########');
 
   try {
@@ -210,10 +256,10 @@ export default async function manageGuestRegistration(req, logger) {
       return { success: false, messageKey: 'INVALID_OPERATION' };
     }
 
-    const client = createHasuraClient();
+    const client = providedClient ?? createHasuraClient();
 
     // Stateless HMAC: valid signature proves the link came from us, but says
-    // nothing about whether the guest still exists. The overview query below is
+    // nothing about whether the guest still exists. The status query below is
     // what rejects an already-erased record.
     const userId = verifyManageToken(input.token);
     if (!userId) {
@@ -221,19 +267,36 @@ export default async function manageGuestRegistration(req, logger) {
     }
 
     const guest = await client.request(GET_GUEST_STATUS, { userId });
-    if (!guest?.User_by_pk || guest.User_by_pk.status !== 'GUEST') {
+    const status = guest?.User_by_pk?.status;
+    // A deletion that stopped halfway can be repeated after the person is anonymous already.
+    const repeatsDeletion = operation === 'DELETE_ALL_DATA' && status === 'DELETED';
+    if (status !== 'GUEST' && !repeatsDeletion) {
       return { success: false, messageKey: 'INVALID_TOKEN' };
     }
 
+    let cancellationRequested = false;
+    let paidEnrollment = false;
     if (operation === 'CANCEL_ENROLLMENT') {
       const courseId = Number(input.courseId);
       if (!Number.isInteger(courseId) || courseId <= 0) {
         return { success: false, messageKey: 'INVALID_COURSE' };
       }
-      // Flipping the status to CANCELLED fires the existing enrollment-email
-      // trigger, so the guest gets the standard cancellation confirmation.
-      await client.request(CANCEL_ENROLLMENT, { userId, courseId });
-      logger.info(`Guest cancelled enrollment in course ${courseId}`);
+      const { CourseEnrollment: [enrollment] = [] } = await client.request(GET_GUEST_ENROLLMENT, { userId, courseId });
+      paidEnrollment = !!enrollment?.isPaid;
+      if (paidEnrollment) {
+        const { update_CourseEnrollment } = await client.request(REQUEST_GUEST_CANCELLATION, {
+          id: enrollment.id,
+          requestedAt: now().toISOString(),
+        });
+        // 0 rows: asked already, or no longer held. The list below shows how it stands.
+        cancellationRequested = update_CourseEnrollment?.affected_rows === 1;
+        logger.info(`Guest asked the organizers to cancel a paid enrollment in course ${courseId}`, { cancellationRequested });
+      } else {
+        // Flipping the status to CANCELLED fires the existing enrollment-email
+        // trigger, so the guest gets the standard cancellation confirmation.
+        await client.request(CANCEL_ENROLLMENT, { userId, courseId });
+        logger.info(`Guest cancelled enrollment in course ${courseId}`);
+      }
     }
 
     if (operation === 'DELETE_ALL_DATA') {
@@ -242,11 +305,14 @@ export default async function manageGuestRegistration(req, logger) {
       // below, so it queues nothing usable -- and sendEnrollmentEmail now skips
       // anonymized recipients outright. Someone who asked to be forgotten should
       // not be mailed on the way out anyway.
-      const cancelled = await client.request(CANCEL_ALL_ENROLLMENTS, { userId });
-      logger.info(
-        `Cancelled ${cancelled?.update_CourseEnrollment?.affected_rows ?? 0} ` +
-          `open enrollment(s) as part of erasing user ${userId}`
-      );
+      const held = await paidTicketsHeld(client, logger, userId);
+      const cancelled = await client.request(CANCEL_ALL_ENROLLMENTS, {
+        userId,
+        undecided: undecidedApplicationsOf(userId),
+        openCheckouts: openCheckoutsOf(userId),
+      });
+      const cancelledIds = (cancelled?.update_CourseEnrollment?.returning ?? []).map((row) => row.id);
+      logger.info(`Cancelled ${cancelledIds.length} open enrollment(s) as part of erasing user ${userId}`);
 
       const subscriptions = await client.request(GET_NEWSLETTER_SUBSCRIPTIONS, { userId });
       const hasSubscriptions = (subscriptions?.OrganizationNewsletterSubscription?.length ?? 0) > 0;
@@ -258,6 +324,8 @@ export default async function manageGuestRegistration(req, logger) {
 
       await client.request(ANONYMIZE_GUEST, { userId, email: anonymizedEmail() });
       await client.request(DELETE_TOKENS, { userId });
+
+      await settleErasedTickets(client, logger, userId, { held, cancelledIds });
 
       logger.info(`Guest data erased on self-service request for user ${userId}`);
 
@@ -275,7 +343,11 @@ export default async function manageGuestRegistration(req, logger) {
 
     return {
       success: true,
-      messageKey: operation === 'CANCEL_ENROLLMENT' ? 'GUEST_ENROLLMENT_CANCELLED' : 'GUEST_DATA_LISTED',
+      messageKey: cancellationRequested
+        ? 'GUEST_CANCELLATION_REQUESTED'
+        : operation === 'CANCEL_ENROLLMENT' && !paidEnrollment
+          ? 'GUEST_ENROLLMENT_CANCELLED'
+          : 'GUEST_DATA_LISTED',
       firstName: user.firstName,
       lastName: user.lastName,
       organizationName: user.organizationName,
@@ -293,6 +365,8 @@ export default async function manageGuestRegistration(req, logger) {
             startTime: sessions?.min?.startDateTime ?? null,
             endTime: sessions?.max?.endDateTime ?? null,
             status: enrollment.status,
+            paid: !!enrollment.isPaid,
+            cancellationRequested: !!enrollment.cancellationRequestedAt,
           };
         })
         .sort((a, b) => {

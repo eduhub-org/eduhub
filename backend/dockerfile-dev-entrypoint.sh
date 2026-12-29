@@ -23,6 +23,9 @@ hasura-cli migrate apply --database-name default
 echo "Applying metadata..."
 # Use metadata apply to push local metadata files to Hasura
 hasura-cli metadata apply --endpoint http://localhost:8080 --admin-secret myadminsecretkey
+# This server was already running when the migrations added enum values (such as mail
+# template types), and it rejects values it has not read. Staging and production start a new one.
+hasura-cli metadata reload --endpoint http://localhost:8080 --admin-secret myadminsecretkey
 # Verify the action was loaded by checking metadata
 echo "Verifying metadata was applied..."
 sleep 2

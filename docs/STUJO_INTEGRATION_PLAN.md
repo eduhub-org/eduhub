@@ -149,7 +149,7 @@ All verified against `backend/migrations/` and `backend/metadata/`.
 | Student account | `User` | `organizationId` (university), `occupation`, `matriculationNumber` already exist — no student-specific table needed. |
 | University portal | `Organization` (type `UNIVERSITY`) + new `JobPortal` (§5) | Branding dimension only. |
 | Mandate restriction (§2.4) | `JobPosting.restrictedToOrganizationId` | Replaces mandates/memberships/restrictions: visible to all when null, else only to users with matching `User.organizationId`. Covers the single real use case (HAW Kiel). |
-| Paid posting / invoice | `Invoice` + Stripe functions | `Invoice` is a lightweight reference (Stripe = system of record), `courseEnrollmentId` already nullable → add nullable `jobPostingId`. Generalize `functions/callNodeFunction/createStripeCheckout/`; extend webhook `frontend-nx/apps/edu-hub/pages/api/webhooks/stripe.ts`. |
+| Paid posting / invoice | `Invoice` + Stripe functions | `Invoice` is a lightweight reference (Stripe = system of record), `courseEnrollmentId` already nullable → add nullable `jobPostingId`. Own function `functions/callNodeFunction/publishJobPosting/`; extend webhook `frontend-nx/apps/edu-hub/pages/api/webhooks/stripe.ts`. |
 | Transactional mails | `MailTemplate`/`MailLog` + `functions/sendMail` (Mailgun) | Port the relevant `Notificator` mails (§6, §8). |
 | PDF/logo uploads (Paperclip, local disk) | GCS via `functions/shared_py/api_clients/storage_client.py` | Single `BUCKET_NAME` env; blob layout follows the calling function's convention. |
 | Per-portal branding | `AppSettings` (extended, §5) | PK `appName`; current columns: `backgroundImageURL`, `previewImageURL`, `bannerTextDe/En`, `bannerBackgroundColor`, `bannerFontColor`, `timeZone`, `showFaqSection`, `faqCollectionName`, `defaultAttendanceCertificateTemplateId`. |
@@ -268,9 +268,8 @@ Employer flow:
 1. Create posting → `DRAFT` (2-step form with preview, parity with Rails).
 2. Publish: `MINIJOB` → `PUBLISHED` directly. Paid type with an available
    `JobPostingCredit` → consume credit, publish. Otherwise →
-   `PENDING_PAYMENT` + Stripe checkout session (generalize
-   `functions/callNodeFunction/createStripeCheckout/` to accept a
-   `jobPostingId` target the way it takes an enrollment today; per-org Stripe
+   `PENDING_PAYMENT` + Stripe checkout session (built as
+   `functions/callNodeFunction/publishJobPosting/`; per-org Stripe
    keys already live on `Organization`).
 3. Webhook (`pages/api/webhooks/stripe.ts`, new branch): set `PUBLISHED`,
    stamp `publishedAt` / `expiresAt = now + durationDays`, create `Invoice`

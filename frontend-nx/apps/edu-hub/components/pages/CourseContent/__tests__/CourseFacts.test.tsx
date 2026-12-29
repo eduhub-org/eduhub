@@ -39,8 +39,6 @@ const course = (overrides: Record<string, unknown> = {}) =>
     ects: null,
     achievementCertificatePossible: false,
     registrationType: null,
-    basePrice: null,
-    CourseAddonMappings: [],
     applicationEnd: OPEN,
     activeParticipantCount: 16,
     publicParticipantCount: 16,
@@ -145,5 +143,58 @@ describe('CourseFacts participant numbers', () => {
 
     expect(countShown()).not.toBeInTheDocument();
     expect(placesShown()).not.toBeInTheDocument();
+  });
+});
+
+describe('CourseFacts price from Ticket Tiers', () => {
+  const paid = { registrationType: 'DIRECT_CONFIRMATION_AND_PAYMENT' };
+  const withTiers = (...tiers: [string, number][]) =>
+    course({
+      ...paid,
+      Ticket: { id: 1, TicketOptions: tiers.map(([name, price], i) => ({ id: i + 1, name, price })) },
+    });
+  const priceFact = () => screen.getByText('info.price').closest('div') as HTMLElement;
+
+  it('lists every tier with its price when there are up to three', () => {
+    render(<CourseFacts course={withTiers(['Student', 1000], ['Regular', 2500], ['Supporter', 0])} />);
+
+    const fact = priceFact();
+    expect(fact).toHaveTextContent('Student');
+    expect(fact).toHaveTextContent('10,00 EUR');
+    expect(fact).toHaveTextContent('Regular');
+    expect(fact).toHaveTextContent('25,00 EUR');
+    expect(fact).toHaveTextContent('Supporter');
+    expect(fact).toHaveTextContent('free_course');
+    // the tiers replace the base price
+    expect(fact).not.toHaveTextContent('99,00');
+  });
+
+  it('says "from" the cheapest tier when there are more than three', () => {
+    render(<CourseFacts course={withTiers(['A', 3000], ['B', 1500], ['C', 2000], ['D', 4000])} />);
+
+    const fact = priceFact();
+    expect(fact).toHaveTextContent('info.price_from:{"price":"15,00 EUR"}');
+    expect(fact).not.toHaveTextContent('A');
+  });
+
+  it('states no price for an external registration', () => {
+    render(<CourseFacts course={course({ registrationType: 'EXTERNAL_REGISTRATION' })} />);
+
+    expect(screen.queryByText('info.price')).not.toBeInTheDocument();
+  });
+
+  it('states the tier prices of an application with payment', () => {
+    render(<CourseFacts course={{ ...withTiers(['Regular', 2500]), registrationType: 'APPROVAL_WITH_INPUT_AND_PAYMENT' }} />);
+
+    expect(priceFact()).toHaveTextContent('Regular: 25,00 EUR');
+  });
+
+  it.each([
+    'APPROVAL_WITH_INPUT_AND_PAYMENT',
+    'DIRECT_CONFIRMATION_AND_PAYMENT',
+  ])('states no price for a course with payment without tiers, least of all "free" (%s)', (registrationType) => {
+    render(<CourseFacts course={course({ registrationType, Ticket: null })} />);
+
+    expect(screen.queryByText('info.price')).not.toBeInTheDocument();
   });
 });

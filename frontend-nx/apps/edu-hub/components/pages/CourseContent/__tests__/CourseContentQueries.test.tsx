@@ -24,7 +24,6 @@ jest.mock('../LearningGoals', () => ({}));
 jest.mock('../Sessions', () => ({}));
 jest.mock('../CourseParticipants', () => ({}));
 jest.mock('../DegreeCourses', () => ({}));
-jest.mock('../../../common/PricingSummary', () => ({ __esModule: true, default: () => null }));
 jest.mock('../Attendances', () => ({}));
 jest.mock('../../../common/CertificateDownload', () => ({}));
 jest.mock('../Projects', () => ({ __esModule: true, default: () => null }));

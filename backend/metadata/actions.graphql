@@ -55,15 +55,6 @@ type Mutation {
 }
 
 type Mutation {
-  createStripeBasePrice(
-    courseId: Int!
-    basePrice: Int!
-    currency: String
-    courseTitle: String
-  ): CreateStripeBasePriceResult!
-}
-
-type Mutation {
   createMatrixRoom(
     courseId: Int!
     roomName: String!
@@ -79,25 +70,62 @@ type Mutation {
 }
 
 type Mutation {
-  createEnrollmentWithAddons(
+  buyTicket(
     courseId: Int!
-    userId: uuid!
-    motivationLetter: String
-    formbricksSurveyUrl: String
-  ): CreateEnrollmentWithAddonsResult!
+    tierId: Int
+    addonIds: [Int!]
+    acceptTerms: Boolean!
+    """The buyer asks for the course to start within the withdrawal period; needed when it may."""
+    acceptEarlyStart: Boolean
+    returnUrl: String
+    answers: jsonb
+    order: jsonb
+    """The language of the buyer's pages, "de" or "en", to come back to after the checkout."""
+    locale: String
+  ): BuyTicketResult!
 }
 
 type Mutation {
-  createStripeCheckout(
+  cancelEnrollments(
+    courseId: Int!
+    enrollmentIds: [Int!]!
+    status: EnrollmentCancellationStatus!
+    """Refund paid Tickets. Applications not accepted yet are always refunded, in full."""
+    refund: Boolean!
+    """
+    What to refund per Ticket, in cents, when less than it cost: the organizer
+    keeps the rest as a cancellation fee. Tickets not listed get their full amount.
+    """
+    refundAmounts: [RefundAmountInput!]
+  ): CancelEnrollmentsResult!
+}
+
+type Mutation {
+  retryRefund(
     courseId: Int!
     enrollmentId: Int!
-    formbricksResponseId: String
-    userEmail: String
-    course: CourseInput
-    addonMappings: [AddonMappingInput!]
-    """The language of the user's pages, "de" or "en", to come back to after the checkout."""
-    locale: String
-  ): CreateStripeCheckoutResult!
+  ): RetryRefundResult!
+}
+
+type Mutation {
+  withdrawApplication(enrollmentId: Int!): WithdrawApplicationResult!
+}
+
+type Mutation {
+  revokeOrder(orderId: Int!): RevokeOrderResult!
+}
+
+input RefundAmountInput {
+  enrollmentId: Int!
+  """Gross cents, from 0 (nothing back) to what the Ticket cost."""
+  amount: Int!
+}
+
+type Query {
+  enrollmentRefunds(
+    courseId: Int!
+    enrollmentIds: [Int!]!
+  ): EnrollmentRefundsResult!
 }
 
 type Mutation {
@@ -119,14 +147,6 @@ type Query {
     enrollmentId: Int
     formbricksSurveyUrl: String!
   ): GetFormbricksResponsesResult!
-}
-
-type Query {
-  getFormbricksAddonSelections(
-    courseId: Int!
-    userId: uuid!
-    formbricksSurveyUrl: String!
-  ): GetFormbricksAddonSelectionsResult!
 }
 
 type Query {
@@ -177,13 +197,6 @@ type Mutation {
     filename: String!
     achievementRecordId: Int!
   ): saveFileResult
-}
-
-type Mutation {
-  saveAddonMappings(
-    courseId: Int!
-    mappings: [AddonMappingInput!]!
-  ): SaveAddonMappingsResult!
 }
 
 type Mutation {
@@ -347,40 +360,10 @@ type Mutation {
 }
 
 type Mutation {
-  validateFormbricksSurvey(
-    surveyUrl: String!
-    courseId: Int!
-  ): ValidateFormbricksSurveyResult!
-}
-
-type Mutation {
   saveCourseFormbricksEnrollmentSurvey(
     itemId: Int!
     text: String!
   ): SaveCourseFormbricksEnrollmentSurveyResult!
-}
-
-input AddonMappingInput {
-  questionId: String!
-  choiceId: String!
-  questionTextDe: String
-  questionTextEn: String
-  extractedPrice: Int!
-  validatedPrice: Int!
-  currency: String!
-  description: String!
-  stripeProductId: String
-  stripePriceId: String
-  confidence: String!
-}
-
-input CourseInput {
-  id: Int!
-  title: String!
-  basePrice: Int
-  currency: String
-  stripeProductId: String
-  stripePriceId: String
 }
 
 input JobPostingBillingInput {
@@ -392,12 +375,6 @@ input JobPostingBillingInput {
   country: String!
   vatId: String
   reference: String
-}
-
-input SelectedAddonInput {
-  questionId: String!
-  choiceId: String!
-  selected: Boolean!
 }
 
 type CreateUserResult {
@@ -623,55 +600,11 @@ type FormbricksAnswer {
   questionType: String
   headline: String!
   answer: String!
-  rawAnswer: String
 }
 
 type FormbricksSurvey {
   id: String!
   name: String!
-}
-
-type ValidateFormbricksSurveyResult {
-  success: Boolean!
-  surveyId: String
-  surveyTitle: String
-  addonQuestions: [AddonQuestion!]
-  requiresReview: Boolean
-  error: String
-  messageKey: String
-}
-
-type AddonQuestion {
-  questionId: String!
-  choiceId: String!
-  questionType: String!
-  questionText: String
-  extractedPrice: Int!
-  extractedCurrency: String!
-  confidence: String!
-  warnings: [AddonWarning!]
-  allDetectedPrices: [DetectedPrice!]
-  description: String!
-}
-
-type AddonWarning {
-  type: String!
-  message: String!
-  severity: String!
-}
-
-type DetectedPrice {
-  language: String!
-  priceInCents: Int!
-  currency: String!
-  originalText: String!
-}
-
-type SaveAddonMappingsResult {
-  success: Boolean!
-  messageKey: String!
-  error: String
-  stripeResults: StripePriceCreationResult
 }
 
 type SaveCourseFormbricksEnrollmentSurveyResult {
@@ -681,38 +614,6 @@ type SaveCourseFormbricksEnrollmentSurveyResult {
   courseId: Int
   surveyId: String
   formbricksEnrollmentSurveyUrl: String
-}
-
-type StripePriceCreationResult {
-  success: Boolean!
-  results: [StripePriceResult!]!
-  summary: StripePriceSummary!
-}
-
-type StripePriceResult {
-  questionId: String!
-  choiceId: String!
-  stripeProductId: String
-  stripePriceId: String
-  success: Boolean!
-  error: String
-}
-
-type StripePriceSummary {
-  total: Int!
-  success: Int!
-  failures: Int!
-}
-
-type CreateStripeBasePriceResult {
-  success: Boolean!
-  messageKey: String!
-  stripeProductId: String
-  stripePriceId: String
-  productName: String
-  priceAmount: Int
-  currency: String
-  error: String
 }
 
 type CreateMatrixRoomResult {
@@ -736,58 +637,109 @@ type SyncProgramInstructorMatrixRoomResult {
   error: String
 }
 
-type CreateEnrollmentWithAddonsResult {
-  success: Boolean!
-  enrollmentId: Int
-  selectedAddons: [SelectedAddon!]
-  error: String
-  messageKey: String
-}
-
-type CreateStripeCheckoutResult {
+type BuyTicketResult {
   success: Boolean!
   checkoutUrl: String
-  sessionId: String
+  orderId: Int
   error: String
   messageKey: String
+  personIndex: Int
 }
 
-type GetFormbricksAddonSelectionsResult {
+type CancelEnrollmentsResult {
   success: Boolean!
-  selectedAddons: [SelectedAddon!]
+  """Registrations whose status changed."""
+  changedCount: Int
+  """Tickets refunded now, and their gross total in cents."""
+  refundedCount: Int
+  refundTotal: Int
+  """Tickets cancelled whose refund Stripe did not accept."""
+  failedRefundCount: Int
+  """
+  Refunds that follow by themselves once the direct debit is collected, and their
+  gross total in cents.
+  """
+  owedRefundCount: Int
+  owedRefundTotal: Int
   error: String
   messageKey: String
 }
 
-type SelectedAddon {
-  id: Int!
-  description: String!
-  validatedPrice: Int!
-  currency: String!
-  questionId: String!
-  choiceId: String!
+type RetryRefundResult {
+  success: Boolean!
+  """Refunds made now, and their gross total in cents."""
+  refundedCount: Int
+  refundTotal: Int
+  """Refunds that failed again; the organizers are mailed again."""
+  failedRefundCount: Int
+  error: String
+  """NOTHING_TO_RETRY when none failed, e.g. another organizer was faster; REFUND_FAILED when one failed again."""
+  messageKey: String
 }
 
-type CourseAddonMapping {
-  id: Int!
-  courseId: Int!
-  questionId: String!
-  choiceId: String
-  questionTextDe: String
-  questionTextEn: String
-  extractedPrice: Int!
-  validatedPrice: Int!
-  currency: String!
-  description: String!
-  stripeProductId: String
-  stripePriceId: String
-  confidence: String!
-  validatedAt: timestamptz
-  validatedBy: uuid
-  created_at: timestamptz!
-  updated_at: timestamptz!
+type WithdrawApplicationResult {
+  success: Boolean!
+  """Refunded now, gross cents."""
+  refundTotal: Int
+  """Refunded once the direct debit is collected, gross cents."""
+  owedRefundTotal: Int
+  error: String
+  """
+  NOT_WITHDRAWABLE when it was decided meanwhile; REFUND_FAILED when it is
+  withdrawn but its refund could not be made.
+  """
+  messageKey: String
 }
 
+type RevokeOrderResult {
+  success: Boolean!
+  """When the withdrawal arrived; the first time, when it is sent again."""
+  revokedAt: timestamptz
+  error: String
+  """NOT_REVOCABLE when there is no right of withdrawal, or not any more."""
+  messageKey: String
+}
+
+type EnrollmentRefundsResult {
+  success: Boolean!
+  refunds: [EnrollmentRefund!]
+  error: String
+  messageKey: String
+}
+
+"""What cancelling or declining one registration would pay back."""
+type EnrollmentRefund {
+  enrollmentId: Int!
+  """The Ticket's amount in cents, 0 when nothing was paid."""
+  amount: Int!
+  refundable: Boolean!
+  """Why not, when it is not refundable."""
+  reason: RefundBlockReason
+  """
+  The application was paid and never accepted: it is refunded in full, whatever
+  the organizer chooses.
+  """
+  fullRefundOnly: Boolean!
+}
+
+"""How an organizer ends a registration: cancelled, or declined (REJECTED)."""
+enum EnrollmentCancellationStatus {
+  CANCELLED
+  REJECTED
+}
+
+enum RefundBlockReason {
+  """A free Ticket, no Ticket, or a checkout never paid."""
+  NOTHING_PAID
+  """
+  A direct debit not collected yet. With fullRefundOnly the refund follows by
+  itself once it is.
+  """
+  NOT_COLLECTED
+  """Ended already; the refund follows once the direct debit is collected."""
+  REFUND_OWED
+  ALREADY_REFUNDED
+}
 
 type Mutation {
   publishJobPosting(
@@ -904,6 +856,10 @@ type GuestRegistrationSummary {
   startTime: timestamptz
   endTime: timestamptz
   status: String!
+  """Money was taken for it: cancelling asks the organizers instead."""
+  paid: Boolean
+  """The guest asked the organizers to cancel it."""
+  cancellationRequested: Boolean
 }
 
 type ManageGuestRegistrationResult {

@@ -5,10 +5,13 @@ import { useTranslations } from 'next-intl';
 import { Box, Typography, CircularProgress, Button } from '@mui/material';
 import { CheckCircle, Error as ErrorIcon } from '@mui/icons-material';
 
-import { useAuthedQuery } from '../../../hooks/authedQuery';
+import { useRoleQuery } from '../../../hooks/authedQuery';
+import { useIsLoggedIn, useIsSessionLoading } from '../../../hooks/authentication';
 import { COURSE } from '../../../queries/course';
 import { Course, CourseVariables } from '../../../queries/__generated__/Course';
+import { isApplicationWithPayment } from '../../../helpers/ticket';
 import { ProgramType } from '../../../types/enums';
+import { TicketReturnLink } from '../../../components/pages/CourseContent/TicketPurchase/TicketReturnLink';
 
 /**
  * Payment success page that polls for webhook completion.
@@ -22,16 +25,26 @@ export default function PaymentSuccessPage() {
   const [polling, setPolling] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const { data: courseData } = useAuthedQuery<Course, CourseVariables>(
+  // Back from Stripe the page loads anew. Asked before the session is there, the course would be
+  // read as anonymous, which may not see all of it, and an application would look like a purchase.
+  const isLoggedIn = useIsLoggedIn();
+  const isSessionLoading = useIsSessionLoading();
+  const { data: courseData, loading: courseLoading } = useRoleQuery<Course, CourseVariables>(
     COURSE,
     {
       variables: { id: parseInt(courseId as string) },
-      skip: !courseId,
+      skip: !courseId || !isLoggedIn,
     }
   );
 
   useEffect(() => {
-    if (!session_id || !courseId) return;
+    if (!router.isReady) return;
+    // A free Ticket is confirmed without a checkout: nothing to wait for.
+    if (!session_id) {
+      setPolling(false);
+      return;
+    }
+    if (!courseId) return;
 
     let attempts = 0;
 
@@ -73,9 +86,11 @@ export default function PaymentSuccessPage() {
       clearInterval(pollInterval);
       clearTimeout(timeoutId);
     };
-  }, [session_id, courseId]);
+  }, [router.isReady, session_id, courseId]);
 
   const course = courseData?.Course_by_pk;
+  // Applied, not registered: the organizer still decides (#2361).
+  const isApplication = isApplicationWithPayment(course?.registrationType);
   const isEvent = course?.Program?.type === ProgramType.EVENTS;
 
   if (error) {
@@ -105,7 +120,7 @@ export default function PaymentSuccessPage() {
     );
   }
 
-  if (polling) {
+  if (polling || isSessionLoading || courseLoading) {
     return (
       <Box
         sx={{
@@ -142,16 +157,25 @@ export default function PaymentSuccessPage() {
     >
       <CheckCircle color="success" sx={{ fontSize: 64 }} />
       <Typography variant="h4" component="h1" align="center">
-        {t('modal.payment.success_title')}
+        {t(isApplication ? 'modal.payment.application_title' : 'modal.payment.success_title')}
       </Typography>
       {course && (
         <Typography variant="h6" color="text.secondary" align="center">
           {course.title}
         </Typography>
       )}
-      <Typography variant="body1" color="text.secondary" align="center" sx={{ maxWidth: 600 }}>
-        {t('modal.payment.success_description')}
-      </Typography>
+      {/* Without the course nobody knows whether this was a registration or an application. */}
+      {course && (
+        <Typography variant="body1" color="text.secondary" align="center" sx={{ maxWidth: 600 }}>
+          {t(
+            !isApplication
+              ? 'modal.payment.success_description'
+              : session_id
+              ? 'modal.payment.application_description'
+              : 'modal.payment.application_description_free'
+          )}
+        </Typography>
+      )}
       <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
         <Button
           variant="contained"
@@ -165,6 +189,7 @@ export default function PaymentSuccessPage() {
         >
           {t('modal.payment.my_courses')}
         </Button>
+        <TicketReturnLink />
       </Box>
     </Box>
   );

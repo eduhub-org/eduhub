@@ -17,6 +17,12 @@ object_relationships:
   - name: MotivationRating
     using:
       foreign_key_constraint_on: motivationRating
+  - name: Order
+    using:
+      foreign_key_constraint_on: orderId
+  - name: TicketOption
+    using:
+      foreign_key_constraint_on: ticketOptionId
   - name: User
     using:
       foreign_key_constraint_on: userId
@@ -40,13 +46,6 @@ object_relationships:
           name: CourseEnrollmentAttendanceStats
           schema: public
 array_relationships:
-  - name: CourseEnrollmentAddons
-    using:
-      foreign_key_constraint_on:
-        column: enrollmentId
-        table:
-          name: CourseEnrollmentAddon
-          schema: public
   - name: Invoices
     using:
       foreign_key_constraint_on:
@@ -54,12 +53,70 @@ array_relationships:
         table:
           name: Invoice
           schema: public
+  # Add-ons bought with this Ticket, in every Order it was bought through (ADR 0015).
+  - name: TicketAddons
+    using:
+      foreign_key_constraint_on:
+        column: courseEnrollmentId
+        table:
+          name: CourseEnrollmentTicketAddon
+  - name: Refunds
+    using:
+      foreign_key_constraint_on:
+        column: courseEnrollmentId
+        table:
+          name: Refund
+          schema: public
 # user_access keeps `check: {}` and a writable `userId`/`status` because the instructor "add
 # participants" flow inserts for other users through it. What a participant may actually do with
 # their own enrollment - which statuses, which transitions, whose row - is enforced by the
 # course_enrollment_guard_participant_changes trigger (migration 1790709784475), since a Hasura
 # check sees only the new row and never the transition. `motivationLetter` is an update column so
 # re-registering after a cancellation can submit a new letter; the trigger allows that only then.
+computed_fields:
+  # Who bought the Ticket in their Order, when it is someone else (#2337).
+  - name: buyerName
+    definition:
+      function:
+        name: course_enrollment_buyer_name
+        schema: public
+    comment: Name of whoever bought this Ticket, when it is not the participant
+  - name: buyerEmail
+    definition:
+      function:
+        name: course_enrollment_buyer_email
+        schema: public
+    comment: Email of whoever bought this Ticket, when it is not the participant
+  # Money was taken for it: its own paid invoice, or a paid Ticket of a paid Order (#2338). A paid
+  # registration is cancelled by the organizers, the participant asks for it.
+  - name: isPaid
+    definition:
+      function:
+        name: course_enrollment_is_paid
+        schema: public
+    comment: Whether money was taken for this enrollment, also when someone else bought its Ticket
+  # The checkout of an application with payment was left unpaid (#2361): not an application yet, so
+  # lists, counts and bulk actions for organizers filter it out.
+  - name: isUnpaidApplication
+    definition:
+      function:
+        name: course_enrollment_is_unpaid_application
+        schema: public
+    comment: Whether this is an unfinished checkout of an application with payment
+  # Refunds that did not get through, of any Order of this registration (#2368). The organizers see
+  # these two sums and no Refund rows: they have no select permission there.
+  - name: failedRefundAmount
+    definition:
+      function:
+        name: course_enrollment_failed_refund_amount
+        schema: public
+    comment: Gross cents of this registration's failed refunds; null when none failed
+  - name: refundToRetryAmount
+    definition:
+      function:
+        name: course_enrollment_refund_to_retry_amount
+        schema: public
+    comment: The part of failedRefundAmount that can be tried again (retryRefund); null when none can
 insert_permissions:
   - role: user_access
     permission:
@@ -160,6 +217,8 @@ select_permissions:
         - achievementCertificateURL
         - created_at
         - updated_at
+      computed_fields:
+        - isUnpaidApplication
       filter:
         Course:
           Program:
@@ -194,7 +253,17 @@ select_permissions:
         - isTest
         - cancellationRequestedAt
         - cancellationRequestReason
+        - withdrawnAt
         - questionnaireResponse
+        - orderId
+        - ticketOptionId
+        - ticketAnswers
+      computed_fields:
+        - buyerName
+        - buyerEmail
+        - isUnpaidApplication
+        - failedRefundAmount
+        - refundToRetryAmount
       filter: {}
       allow_aggregations: true
   - role: user_access
@@ -220,6 +289,15 @@ select_permissions:
         - isTest
         - cancellationRequestedAt
         - cancellationRequestReason
+        - withdrawnAt
+        - orderId
+        - ticketOptionId
+        - priceAtPurchase
+        - vatRateAtPurchase
+        - ticketAnswers
+      computed_fields:
+        - isPaid
+        - isUnpaidApplication
       filter:
         _and:
           - userId:
@@ -263,7 +341,17 @@ select_permissions:
         - isTest
         - cancellationRequestedAt
         - cancellationRequestReason
+        - withdrawnAt
         - questionnaireResponse
+        - orderId
+        - ticketOptionId
+        - ticketAnswers
+      computed_fields:
+        - buyerName
+        - buyerEmail
+        - isUnpaidApplication
+        - failedRefundAmount
+        - refundToRetryAmount
       filter:
         _or:
           - Course:
@@ -373,7 +461,7 @@ update_permissions:
       check: {}
   # Org admins may update enrollments for courses whose program they manage. There is no delete
   # permission by design: "removing" an enrollment is a status change (e.g. to CANCELLED), which
-  # avoids the destructive ProjectEnrollment / CourseEnrollmentAddon cascades.
+  # avoids the destructive ProjectEnrollment cascade.
   - role: org_admin_access
     permission:
       columns:

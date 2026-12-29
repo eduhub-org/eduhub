@@ -32,16 +32,12 @@ import {
   UpdateEnrollmentRatingVariables,
 } from '../../../../queries/__generated__/UpdateEnrollmentRating';
 import {
-  CANCEL_ENROLLMENTS_BY_ORGANIZER,
   CONFIRM_WAITLIST_ENROLLMENT,
   UPDATE_ENROLLMENT_STATUS_FOR_INVITE,
   UPDATE_ENROLLMENT_STATUS_BY_RATING,
   UPDATE_ENROLLMENT_RATING,
 } from '../../../../queries/insertEnrollment';
-import {
-  CancelEnrollmentsByOrganizer,
-  CancelEnrollmentsByOrganizerVariables,
-} from '../../../../queries/__generated__/CancelEnrollmentsByOrganizer';
+import { CancelEnrollments_cancelEnrollments } from '../../../../queries/__generated__/CancelEnrollments';
 import {
   ConfirmWaitlistEnrollment,
   ConfirmWaitlistEnrollmentVariables,
@@ -85,19 +81,28 @@ import {
   MotivationRating_enum,
   UserStatus_enum,
 } from '../../../../__generated__/globalTypes';
-import { getPaymentStatusFromInvoices } from '../../../../utils/invoicePaymentStatus';
+import { getPaymentStatusForOrganizers } from '../../../../utils/invoicePaymentStatus';
 import { useDisplayDate } from '../../../../helpers/dateTimeHelpers';
 import { BulkAction, ExpandedRowProps } from '../../../common/TableGrid/types';
 import { ApolloError } from '@apollo/client';
 import { ErrorMessageDialog } from '../../../common/dialogs/ErrorMessageDialog';
 import { QuestionConfirmationDialog } from '../../../common/dialogs/QuestionConfirmationDialog';
-import { ApplicationDetails, RATING_OPTIONS } from './ApplicationDetails';
-import { getRegistrationFeatures } from './registrationConfig';
+import { ApplicationDetails, RATING_OPTIONS, ratingLabelKey } from './ApplicationDetails';
+import { AcceptApplicationsDialog } from './AcceptApplicationsDialog';
+import { DecideByRatingDialog, RatingDecisionResult } from './DecideByRatingDialog';
+import { DeclineApplicationsDialog } from './DeclineApplicationsDialog';
+import { DeclineResult, endEmails } from './useDeclineApplications';
+import { useRetryRefund } from './useRetryRefund';
+import { CancelRegistrationsDialog } from './CancelRegistrationsDialog';
+import { canOrderForOthers, formatCents } from '../../../../helpers/ticket';
+import { getRegistrationFeatures, RegistrationFeatures } from './registrationConfig';
+import { freePlacesOf, overbookingOf } from './overbooking';
 import { defaultInvitationDeadline } from './invitationDeadline';
 import NotificationSnackbar from '../../../common/dialogs/NotificationSnackbar';
 import Loading from '../../../common/Loading';
 import { StatusChangeEmail, StatusChangeEmailNotice, useMailTemplateLabel } from '../../../common/StatusChangeEmailNotice';
 import { enrollmentStatusMailTemplate } from '../../../../helpers/enrollmentStatusEmail';
+import { TICKET_ADDONS_COLUMN, TICKET_TIER_COLUMN, ticketColumns } from '../../../../helpers/ticketColumns';
 
 /** Matches TableGrid `gap-3` between columns; keep in sync with expandable row width math. */
 const BULK_EMAIL_MAILTO_URL_LIMIT = 1800;
@@ -112,6 +117,7 @@ const APPLICATION_TABLE_COLUMN_SIZES = {
   'User.firstName': 150,
   'User.lastName': 150,
   'User.Organization.name': 200,
+  buyerName: 160,
   created_at: 104,
   motivationRating: 120,
   Invoices: 120,
@@ -139,6 +145,10 @@ const EMAIL_ACTION_STATUSES: Record<string, CourseEnrollmentStatus_enum[]> = {
 /** Guests registered without an account; unconfirmed guest sign-ups have no enrollment yet. */
 const isGuest = (enrollment: ApplicationEnrollment) => enrollment.User.status === UserStatus_enum.GUEST;
 
+/** Who ended it: the applicant withdrew their paid application (#2366), or it was cancelled. */
+const cancelledLabelKey = (enrollment: ApplicationEnrollment) =>
+  enrollment.withdrawnAt ? 'status.withdrawn' : 'status.cancelled';
+
 /** Icon, colour and short label of an enrollment's status; the long label stays as tooltip. */
 const statusDisplay = (
   enrollment: ApplicationEnrollment,
@@ -146,6 +156,10 @@ const statusDisplay = (
 ): { icon: IconType; color: string; labelKey: string; muted?: boolean } => {
   if (enrollment.status === 'EXPIRED' || (isExpired(enrollment) && enrollment.status === 'INVITED')) {
     return { icon: MdOutlineTimerOff, color: 'var(--eduhub-label-disabled)', labelKey: 'status.invitation_expired', muted: true };
+  }
+  // Listed only because the refund of an earlier application failed.
+  if (enrollment.isUnpaidApplication) {
+    return { icon: MdRadioButtonChecked, color: 'var(--eduhub-label-disabled)', labelKey: 'status.payment_unfinished', muted: true };
   }
   switch (enrollment.status) {
     case 'INVITED':
@@ -163,7 +177,7 @@ const statusDisplay = (
     case 'REJECTED':
       return { icon: MdHighlightOff, color: 'var(--eduhub-error)', labelKey: 'status.rejected_short' };
     case 'CANCELLED':
-      return { icon: MdHighlightOff, color: 'var(--eduhub-error)', labelKey: 'status.cancelled' };
+      return { icon: MdHighlightOff, color: 'var(--eduhub-error)', labelKey: cancelledLabelKey(enrollment) };
     case 'ABORTED':
       return { icon: MdHighlightOff, color: 'var(--eduhub-error)', labelKey: 'status.aborted' };
     default:
@@ -172,18 +186,18 @@ const statusDisplay = (
 };
 
 /**
- * Status as icon and short label, followed by "· Guest" for guests and, while a paid participant's
- * cancellation request awaits the organizer, a "cancellation requested" pill.
+ * Status as icon and short label, followed by "· Guest" for guests, a "cancellation requested" pill
+ * while a paid participant's request awaits the organizer, and a "refund failed" one.
  */
-const renderStatus = (enrollment: ApplicationEnrollment, t: (key: string) => string, hasApplicationProcess: boolean) => {
-  const { icon: Icon, color, labelKey, muted } = statusDisplay(enrollment, hasApplicationProcess);
+const renderStatus = (enrollment: ApplicationEnrollment, t: (key: string) => string, features: RegistrationFeatures) => {
+  const { icon: Icon, color, labelKey, muted } = statusDisplay(enrollment, features.hasApplicationProcess);
   const cancellationRequested =
     !!enrollment.cancellationRequestedAt && CANCELLATION_REQUEST_OPEN_STATUSES.includes(enrollment.status);
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
       <span
         className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold"
-        title={t(statusLabelKey(enrollment, hasApplicationProcess))}
+        title={t(statusLabelKey(enrollment, features))}
       >
         <Icon size="1.15em" style={{ color }} className="flex-shrink-0" aria-hidden="true" />
         <span className={muted ? 'font-normal text-label-secondary' : ''}>{t(labelKey)}</span>
@@ -206,14 +220,21 @@ const renderStatus = (enrollment: ApplicationEnrollment, t: (key: string) => str
           {t('status.cancellation_requested_badge')}
         </span>
       )}
+      {!!enrollment.failedRefundAmount && (
+        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-error px-2 py-0.5 text-[11px] font-semibold text-error">
+          <MdWarningAmber className="flex-shrink-0" aria-hidden="true" />
+          {t('status.refund_failed')}
+        </span>
+      )}
     </div>
   );
 };
 
-const statusLabelKey = (enrollment: ApplicationEnrollment, hasApplicationProcess: boolean): string => {
+const statusLabelKey = (enrollment: ApplicationEnrollment, features: RegistrationFeatures): string => {
   if (enrollment.status === 'EXPIRED' || (isExpired(enrollment) && enrollment.status === 'INVITED')) {
     return 'status.invitation_expired';
   }
+  if (enrollment.isUnpaidApplication) return 'status.payment_unfinished';
   switch (enrollment.status) {
     case 'APPLIED':
       return 'status.applied';
@@ -225,13 +246,15 @@ const statusLabelKey = (enrollment: ApplicationEnrollment, hasApplicationProcess
     case 'COMPLETED':
     case 'REGISTERED':
       if (isGuest(enrollment)) return 'status.registered_guest';
-      return hasApplicationProcess ? 'status.invitation_confirmed' : 'status.registered_account';
+      // With payment applicants are accepted without an invitation.
+      if (features.canAcceptApplications) return 'status.confirmed_short';
+      return features.hasApplicationProcess ? 'status.invitation_confirmed' : 'status.registered_account';
     case 'ABORTED':
       return 'status.aborted';
     case 'REJECTED':
       return 'status.rejected';
     case 'CANCELLED':
-      return 'status.cancelled';
+      return cancelledLabelKey(enrollment);
     case 'WAITLIST':
       return 'status.waitlist';
     default:
@@ -310,21 +333,6 @@ const UNDECIDED_RATED_FILTER = {
     { status: { _in: [CourseEnrollmentStatus_enum.APPLIED, CourseEnrollmentStatus_enum.WAITLIST] } },
   ],
 };
-
-/**
- * Places still free, or null when the course has no limit. Organizers may overbook: "send by
- * rating" stays within the free places, every other invitation or confirmation warns first.
- */
-const freePlacesOf = (
-  course: { maxParticipants: number | null; TakenPlaces: { aggregate: { count: number } | null } } | null
-): number | null => {
-  if (course?.maxParticipants == null) return null;
-  return Math.max(0, course.maxParticipants - (course.TakenPlaces.aggregate?.count ?? 0));
-};
-
-/** People an action places beyond the free places; 0 when it fits or the course has no limit. */
-const overbookingOf = (freePlaces: number | null, placesTaken: number) =>
-  freePlaces == null ? 0 : Math.max(0, placesTaken - freePlaces);
 
 /** Direct registration with payment: someone moved up is invited to pay by a deadline. */
 const isPaidDirectRegistration = (registrationType: string | null) =>
@@ -437,6 +445,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
   const t = useTranslations('manageCourse');
   const tCommon = useTranslations('common');
   const tCourse = useTranslations('course');
+  const tTicket = useTranslations('manageCourse.TicketTab');
   const templateLabel = useMailTemplateLabel();
   const locale = useLocale();
   const displayDate = useDisplayDate();
@@ -456,6 +465,22 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     () => getRegistrationFeatures(course.registrationType),
     [course.registrationType]
   );
+  const ticketDetails = useMemo(
+    () =>
+      ticketColumns(course.Ticket, {
+        tier: tTicket('column_tier'),
+        addons: tTicket('column_addons'),
+        yes: tTicket('answer_yes'),
+        unlabelled: tTicket('unlabelled_question'),
+      }),
+    [course.Ticket, tTicket]
+  );
+  // Choosing applicants takes everything they bought; the list of direct registrations and its CSV
+  // export keep the same columns, and the add-ons are in the opened row.
+  const ticketTableColumns = useMemo(
+    () => ticketDetails.filter(({ id }) => features.canAcceptApplications || id !== TICKET_ADDONS_COLUMN),
+    [ticketDetails, features.canAcceptApplications]
+  );
 
   
   // Evaluated fresh on every render (not memoized) so opening the modal after the first
@@ -467,6 +492,9 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     return course.CourseEnrollments ?? [];
   }, [course]);
 
+  // Someone on this page has a Ticket bought by someone else (#2337): show who bought it.
+  const hasBuyers = courseEnrollments.some((enrollment) => enrollment.buyerName || enrollment.buyerEmail);
+
   const loadAllEnrollments = useCallback(async () => {
     const allData = await fetchAllRows(BULK_EMAIL_RECIPIENT_LIMIT);
     return allData?.Course_by_pk?.CourseEnrollments ?? [];
@@ -477,13 +505,13 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       <div className="mb-1">{t('rating.label')}</div>
       <div className="flex gap-4 text-gray-400">
         <div className="flex items-center gap-1">
-          <Dot color="lightgreen" /> <span>{t('rating.invite')}</span>
+          <Dot color="lightgreen" /> <span>{t(ratingLabelKey(MotivationRating_enum.INVITE, features))}</span>
         </div>
         <div className="flex items-center gap-1">
           <Dot color="orange" /> <span>{t('rating.unclear')}</span>
         </div>
         <div className="flex items-center gap-1">
-          <Dot color="red" /> <span>{t('rating.reject')}</span>
+          <Dot color="red" /> <span>{t(ratingLabelKey(MotivationRating_enum.DECLINE, features))}</span>
         </div>
         <div className="flex items-center gap-1">
           <Dot color="grey" /> <span>{t('rating.not_rated')}</span>
@@ -496,11 +524,6 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     UpdateEnrollmentStatusForInvite,
     UpdateEnrollmentStatusForInviteVariables
   >(UPDATE_ENROLLMENT_STATUS_FOR_INVITE);
-
-  const [cancelEnrollmentsByOrganizer] = useRoleMutation<
-    CancelEnrollmentsByOrganizer,
-    CancelEnrollmentsByOrganizerVariables
-  >(CANCEL_ENROLLMENTS_BY_ORGANIZER);
 
   const [confirmWaitlistEnrollment] = useRoleMutation<ConfirmWaitlistEnrollment, ConfirmWaitlistEnrollmentVariables>(
     CONFIRM_WAITLIST_ENROLLMENT
@@ -824,68 +847,237 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     t,
   ]);
 
+  /** "3 applications accepted. 3 emails sent …" for the note after a decision. */
+  const acceptedNotices = useCallback(
+    (accepted: number, leftAlone: number) => {
+      const notices: string[] = [];
+      if (accepted > 0) {
+        const template = enrollmentStatusMailTemplate({
+          oldStatus: 'APPLIED',
+          newStatus: 'CONFIRMED',
+          registrationType: course.registrationType,
+        });
+        notices.push(t('bulk_actions.applications_accepted', { count: accepted }));
+        if (template) {
+          notices.push(tCommon('status_email.sent', { count: accepted, template: templateLabel(template) }));
+        }
+      }
+      if (leftAlone > 0) notices.push(t('bulk_actions.applications_left_alone', { count: leftAlone }));
+      return notices;
+    },
+    [course.registrationType, t, tCommon, templateLabel]
+  );
+
+  // Accepting applicants who have paid already: the ids waiting for confirmation, null while no
+  // dialog is open. From a row or for the selection, which is released once somebody was accepted.
+  const [acceptEnrollmentIds, setAcceptEnrollmentIds] = useState<number[] | null>(null);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
+
+  const handleCloseAcceptDialog = useCallback(() => {
+    setAcceptEnrollmentIds(null);
+    dialogBulkAction.fail();
+  }, [dialogBulkAction]);
+
+  const handleAcceptError = useCallback(
+    (message: string) => {
+      setAcceptError(message);
+      handleCloseAcceptDialog();
+    },
+    [handleCloseAcceptDialog]
+  );
+
+  const handleApplicationsAccepted = useCallback(
+    async ({ accepted, leftAlone }: { accepted: number; leftAlone: number }) => {
+      setAcceptEnrollmentIds(null);
+      showBulkNotice(acceptedNotices(accepted, leftAlone).join(' '), 6000);
+      if (accepted > 0) dialogBulkAction.succeed();
+      else dialogBulkAction.fail();
+      try {
+        await qResult.refetch();
+      } catch (refetchError) {
+        console.error('ApplicationsTab: refetch after accepting applications failed', refetchError);
+      }
+    },
+    [acceptedNotices, dialogBulkAction, qResult, showBulkNotice]
+  );
+
+  /** What was paid back, and what follows once its direct debit is collected. */
+  const refundNotices = useCallback(
+    (result: Pick<
+        CancelEnrollments_cancelEnrollments,
+        'refundedCount' | 'refundTotal' | 'owedRefundCount' | 'owedRefundTotal'
+      >) => {
+      const notices: string[] = [];
+      if (result.refundedCount) {
+        notices.push(
+          t('bulk_actions.tickets_refunded', {
+            count: result.refundedCount,
+            amount: formatCents(result.refundTotal ?? 0, locale),
+          })
+        );
+      }
+      if (result.owedRefundCount) {
+        notices.push(
+          t('bulk_actions.refunds_follow', {
+            count: result.owedRefundCount,
+            amount: formatCents(result.owedRefundTotal ?? 0, locale),
+          })
+        );
+      }
+      return notices;
+    },
+    [locale, t]
+  );
+
+  /**
+   * "3 emails are on the way", with the template where only one can have been used: with a refund
+   * among them, some got the mail that announces it. The dialog said before who gets which.
+   */
+  const mailsSentNotice = useCallback(
+    (
+      count: number,
+      template: MailTemplateType_enum,
+      result: Pick<CancelEnrollments_cancelEnrollments, 'refundedCount' | 'owedRefundCount' | 'failedRefundCount'>
+    ) =>
+      result.refundedCount || result.owedRefundCount || result.failedRefundCount
+        ? tCommon('status_email.sent_plain', { count })
+        : tCommon('status_email.sent', { count, template: templateLabel(template) }),
+    [tCommon, templateLabel]
+  );
+
+  // Declining applicants with a full refund: the ids waiting for confirmation (row or selection),
+  // null while no dialog is open, and the dialog that decides on everyone rated green or red.
+  const [declineEnrollmentIds, setDeclineEnrollmentIds] = useState<number[] | null>(null);
+  const [isRatingDialogOpen, setIsRatingDialogOpen] = useState(false);
+  const [declineError, setDeclineError] = useState<string | null>(null);
+
+  const handleCloseDeclineDialog = useCallback(() => {
+    setDeclineEnrollmentIds(null);
+    dialogBulkAction.fail();
+  }, [dialogBulkAction]);
+
+  /** Shows what a decline did, after `before`, and what went wrong; then reloads the list. */
+  const reportDecisions = useCallback(
+    async (result: DeclineResult, before: string[] = []) => {
+      const problems: string[] = [];
+      if (result.stopped) problems.push(t('bulk_actions.decline_error'));
+      if (result.failedRefundCount > 0) {
+        problems.push(t('bulk_actions.decline_refund_failed', { count: result.failedRefundCount }));
+      }
+      if (problems.length > 0) setDeclineError(problems.join(' '));
+
+      const notices = [...before];
+      if (result.declined > 0) {
+        notices.push(
+          t('bulk_actions.applications_declined', { count: result.declined }),
+          mailsSentNotice(result.declined, MailTemplateType_enum.DECLINE, result)
+        );
+      }
+      notices.push(...refundNotices(result));
+      if (result.leftAlone > 0) {
+        notices.push(t('bulk_actions.applications_not_declined', { count: result.leftAlone }));
+      }
+      if (notices.length > 0) showBulkNotice(notices.join(' '), 6000);
+      try {
+        await qResult.refetch();
+      } catch (refetchError) {
+        console.error('ApplicationsTab: refetch after declining applications failed', refetchError);
+      }
+    },
+    [mailsSentNotice, qResult, refundNotices, showBulkNotice, t]
+  );
+
+  const handleApplicationsDeclined = useCallback(
+    async (result: DeclineResult) => {
+      setDeclineEnrollmentIds(null);
+      // Kept selected when something is left to try again.
+      const isDone = !result.stopped && result.failedRefundCount === 0;
+      const hasEffect = result.declined > 0 || result.refundedCount > 0 || result.owedRefundCount > 0;
+      if (isDone && hasEffect) dialogBulkAction.succeed();
+      else dialogBulkAction.fail();
+      await reportDecisions(result);
+    },
+    [dialogBulkAction, reportDecisions]
+  );
+
+  const handleDecidedByRating = useCallback(
+    async ({ accepted, acceptLeftAlone, declined }: RatingDecisionResult) => {
+      setIsRatingDialogOpen(false);
+      await reportDecisions(declined, acceptedNotices(accepted, acceptLeftAlone));
+    },
+    [acceptedNotices, reportDecisions]
+  );
+
+  const handleRatingDecisionError = useCallback((message: string) => {
+    setIsRatingDialogOpen(false);
+    setDeclineError(message);
+  }, []);
+
   // Cancelling registrations: the ids waiting for confirmation, null while no dialog is open.
   const [cancelEnrollmentIds, setCancelEnrollmentIds] = useState<number[] | null>(null);
-  const [isCancellingEnrollments, setIsCancellingEnrollments] = useState(false);
+  // Those of them who are not cancelled yet, and so get a mail.
+  const [cancelMailIds, setCancelMailIds] = useState<number[]>([]);
+  const [cancelNames, setCancelNames] = useState<Record<number, string>>({});
   const [cancelError, setCancelError] = useState<string | null>(null);
 
   const handleCloseCancelDialog = useCallback(() => {
-    if (isCancellingEnrollments) return;
     setCancelEnrollmentIds(null);
     // Not confirmed: the rows stay selected.
     dialogBulkAction.fail();
-  }, [dialogBulkAction, isCancellingEnrollments]);
+  }, [dialogBulkAction]);
 
-  const handleConfirmCancelEnrollments = useCallback(async () => {
-    if (!cancelEnrollmentIds || isCancellingEnrollments) return;
-    let cancelledCount = 0;
-    setIsCancellingEnrollments(true);
-    try {
-      const result = await cancelEnrollmentsByOrganizer({
-        variables: { enrollmentIds: cancelEnrollmentIds, courseId: course.id },
-      });
-      cancelledCount = result.data?.update_CourseEnrollment?.affected_rows ?? 0;
-    } catch (error) {
+  const handleCancelRegistrationsError = useCallback(
+    (message: string) => {
       // A failed request is not "nothing eligible": say what went wrong, keep the rows selected.
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      setCancelError(t('bulk_actions.cancel_registrations_error', { error: errorMessage }));
+      setCancelError(message);
       setCancelEnrollmentIds(null);
       dialogBulkAction.fail();
-      return;
-    } finally {
-      setIsCancellingEnrollments(false);
-    }
-    setCancelEnrollmentIds(null);
-    if (cancelledCount === 0) {
-      showBulkNotice(t('bulk_actions.no_eligible_cancellations'));
-      dialogBulkAction.fail();
-      return;
-    }
-    showBulkNotice(
-      `${t('bulk_actions.registrations_cancelled', { count: cancelledCount })} ${tCommon('status_email.sent', {
-        count: cancelledCount,
-        template: templateLabel(MailTemplateType_enum.ENROLLMENT_CANCELLED),
-      })}`,
-      5000
-    );
-    dialogBulkAction.succeed();
-    try {
-      await qResult.refetch();
-    } catch (refetchError) {
-      console.error('ApplicationsTab: refetch after cancelling registrations failed', refetchError);
-    }
-  }, [
-    cancelEnrollmentIds,
-    isCancellingEnrollments,
-    cancelEnrollmentsByOrganizer,
-    course.id,
-    showBulkNotice,
-    t,
-    tCommon,
-    templateLabel,
-    dialogBulkAction,
-    qResult,
-  ]);
+    },
+    [dialogBulkAction]
+  );
+
+  const handleRegistrationsCancelled = useCallback(
+    async (result: CancelEnrollments_cancelEnrollments) => {
+      setCancelEnrollmentIds(null);
+      const cancelledCount = result.changedCount ?? 0;
+      const refundedCount = result.refundedCount ?? 0;
+      const owedRefundCount = result.owedRefundCount ?? 0;
+      if (result.failedRefundCount) {
+        setCancelError(t('bulk_actions.refund_failed', { count: result.failedRefundCount }));
+      }
+      if (cancelledCount === 0 && refundedCount === 0 && owedRefundCount === 0) {
+        if (!result.failedRefundCount) showBulkNotice(t('bulk_actions.no_eligible_cancellations'));
+        dialogBulkAction.fail();
+        return;
+      }
+      const notices: string[] = [];
+      if (cancelledCount > 0) {
+        notices.push(
+          t('bulk_actions.registrations_cancelled', { count: cancelledCount }),
+          mailsSentNotice(cancelledCount, MailTemplateType_enum.ENROLLMENT_CANCELLED, result)
+        );
+      }
+      notices.push(...refundNotices(result));
+      showBulkNotice(notices.join(' '), 5000);
+      dialogBulkAction.succeed();
+      try {
+        await qResult.refetch();
+      } catch (refetchError) {
+        console.error('ApplicationsTab: refetch after cancelling registrations failed', refetchError);
+      }
+    },
+    [showBulkNotice, t, mailsSentNotice, dialogBulkAction, qResult, refundNotices]
+  );
+
+  const retryRefund = useRetryRefund({
+    courseId: course.id,
+    onRefunded: useCallback(
+      (count: number, total: number) =>
+        showBulkNotice(t('bulk_actions.tickets_refunded', { count, amount: formatCents(total, locale) }), 5000),
+      [locale, showBulkNotice, t]
+    ),
+    refetch: qResult.refetch,
+  });
 
   // Moving one person up from the waitlist on a direct-registration course: confirmed straight away.
   const [waitlistConfirmCandidate, setWaitlistConfirmCandidate] = useState<ApplicationEnrollment | null>(null);
@@ -1033,15 +1225,44 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
           setIsNoSelectionDialogOpen(true);
           return false;
         }
-        const enrollmentIds = selectedRows
-          .filter((e) => CANCELLATION_REQUEST_OPEN_STATUSES.includes(e.status))
-          .map((e) => e.id);
-        if (enrollmentIds.length === 0) {
+        const toCancel = selectedRows.filter((e) => CANCELLATION_REQUEST_OPEN_STATUSES.includes(e.status));
+        // Already cancelled: cancelling again only refunds a paid Ticket that has no refund yet (one
+        // that failed, or a direct debit collected since).
+        const cancelled = selectedRows.filter((e) => e.status === CourseEnrollmentStatus_enum.CANCELLED);
+        if (toCancel.length === 0 && cancelled.length === 0) {
           showBulkNotice(t('bulk_actions.no_eligible_cancellations'));
           return false;
         }
-        setCancelEnrollmentIds(enrollmentIds);
-        // handleConfirmCancelEnrollments settles the action once the dialog is confirmed.
+        setCancelMailIds(toCancel.map((e) => e.id));
+        setCancelNames(
+          Object.fromEntries(
+            [...toCancel, ...cancelled].map((e) => [e.id, `${e.User.firstName} ${e.User.lastName}`.trim()])
+          )
+        );
+        setCancelEnrollmentIds([...toCancel, ...cancelled].map((e) => e.id));
+        // CancelRegistrationsDialog settles the action once the dialog is confirmed.
+        return dialogBulkAction.start();
+      }
+
+      if (action === 'accept_applications_selected') {
+        // Nothing happened in this case, so the rows stay selected.
+        if (selectedRows.length === 0) {
+          setIsNoSelectionDialogOpen(true);
+          return false;
+        }
+        setAcceptEnrollmentIds(selectedRows.map((e) => e.id));
+        // AcceptApplicationsDialog settles the action once the dialog is confirmed.
+        return dialogBulkAction.start();
+      }
+
+      if (action === 'decline_applications_selected') {
+        // Nothing happened in this case, so the rows stay selected.
+        if (selectedRows.length === 0) {
+          setIsNoSelectionDialogOpen(true);
+          return false;
+        }
+        setDeclineEnrollmentIds(selectedRows.map((e) => e.id));
+        // DeclineApplicationsDialog settles the action once the dialog is confirmed.
         return dialogBulkAction.start();
       }
 
@@ -1072,7 +1293,11 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
           email_status_APPLIED: t('bulk_actions.email_all_applied'),
           email_status_REJECTED: t('bulk_actions.email_all_rejected'),
           email_status_WAITLIST: t('bulk_actions.email_all_waitlist'),
-          email_rating_INVITE: t('bulk_actions.email_all_invite_rating'),
+          email_rating_INVITE: t(
+            features.canAcceptApplications
+              ? 'bulk_actions.email_all_accept_rating'
+              : 'bulk_actions.email_all_invite_rating'
+          ),
           email_rating_DECLINE: t('bulk_actions.email_all_decline_rating'),
           email_rating_REVIEW: t('bulk_actions.email_all_review_rating'),
         };
@@ -1156,6 +1381,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       buildMailtoUrl,
       course.id,
       dialogBulkAction,
+      features.canAcceptApplications,
       setCancelEnrollmentIds,
       loadBulkEmailRecipients,
       openMailtoOrShowFallback,
@@ -1225,23 +1451,47 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     const decisionDisabledReason = !canDecideRegistrations
       ? t('bulk_actions.disabled_reasons.instructors_only')
       : t('bulk_actions.disabled_reasons.select_participants_first');
+    if (features.canDecideApplications) {
+      actions.push(
+        {
+          value: 'send_invitations_selected',
+          label: t('bulk_actions.send_invitations_selected'),
+          group: t('bulk_actions.send_decisions'),
+          requiresSelection: true,
+          disabled: !canDecideRegistrations,
+          disabledReason: decisionDisabledReason,
+        },
+        {
+          value: 'send_rejections_selected',
+          label: t('bulk_actions.send_rejections_selected'),
+          group: t('bulk_actions.send_decisions'),
+          requiresSelection: true,
+          disabled: !canDecideRegistrations,
+          disabledReason: decisionDisabledReason,
+        }
+      );
+    }
+    if (features.canAcceptApplications) {
+      actions.push(
+        {
+          value: 'accept_applications_selected',
+          label: t('bulk_actions.accept_selected'),
+          group: t('bulk_actions.send_decisions'),
+          requiresSelection: true,
+          disabled: !canDecideRegistrations,
+          disabledReason: decisionDisabledReason,
+        },
+        {
+          value: 'decline_applications_selected',
+          label: t('bulk_actions.decline_selected'),
+          group: t('bulk_actions.send_decisions'),
+          requiresSelection: true,
+          disabled: !canDecideRegistrations,
+          disabledReason: decisionDisabledReason,
+        }
+      );
+    }
     actions.push(
-      {
-        value: 'send_invitations_selected',
-        label: t('bulk_actions.send_invitations_selected'),
-        group: t('bulk_actions.send_decisions'),
-        requiresSelection: true,
-        disabled: !canDecideRegistrations,
-        disabledReason: decisionDisabledReason,
-      },
-      {
-        value: 'send_rejections_selected',
-        label: t('bulk_actions.send_rejections_selected'),
-        group: t('bulk_actions.send_decisions'),
-        requiresSelection: true,
-        disabled: !canDecideRegistrations,
-        disabledReason: decisionDisabledReason,
-      },
       {
         value: 'email_status_REGISTERED',
         label: t('bulk_actions.email_all_registered'),
@@ -1269,7 +1519,9 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
       },
       {
         value: 'email_rating_INVITE',
-        label: t('bulk_actions.email_all_invite_rating'),
+        label: t(
+          features.canAcceptApplications ? 'bulk_actions.email_all_accept_rating' : 'bulk_actions.email_all_invite_rating'
+        ),
         group: t('bulk_actions.email_all_by_rating'),
       },
       {
@@ -1285,7 +1537,13 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     );
 
     return actions;
-  }, [features.hasApplicationProcess, canDecideRegistrations, t]);
+  }, [
+    features.hasApplicationProcess,
+    features.canDecideApplications,
+    features.canAcceptApplications,
+    canDecideRegistrations,
+    t,
+  ]);
 
   // Rating sort function
   const ratingSortFn = useCallback((a: MotivationRating_enum, b: MotivationRating_enum) => {
@@ -1351,6 +1609,32 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         },
       ];
 
+      // Who bought the Ticket, when it was someone else (#2337): whom to contact about payment.
+      if (hasBuyers) {
+        baseColumns.push({
+          header: t('buyer'),
+          accessorKey: 'buyerName',
+          size: APPLICATION_TABLE_COLUMN_SIZES.buyerName,
+          enableSorting: false,
+          meta: { hideBelow: 'lg' },
+          cell: ({ row }) => {
+            const { buyerName, buyerEmail } = row.original;
+            if (!buyerName && !buyerEmail) return <span className="text-label-secondary">—</span>;
+            return (
+              <div className="truncate" title={[buyerName, buyerEmail].filter(Boolean).join(', ')}>
+                {buyerEmail ? (
+                  <a href={`mailto:${buyerEmail}`} className="underline">
+                    {buyerName || buyerEmail}
+                  </a>
+                ) : (
+                  buyerName
+                )}
+              </div>
+            );
+          },
+        });
+      }
+
       // Only include application date + evaluation columns for application process types
       if (features.hasApplicationProcess) {
         baseColumns.push({
@@ -1397,9 +1681,9 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
             return (
               <div>
                 {rating === 'UNRATED' && <Dot color="grey" title={t('rating.not_rated')} />}
-                {rating === 'INVITE' && <Dot color="lightgreen" title={t('rating.invite')} />}
+                {rating === 'INVITE' && <Dot color="lightgreen" title={t(ratingLabelKey(rating, features))} />}
                 {rating === 'REVIEW' && <Dot color="orange" title={t('rating.unclear')} />}
-                {rating === 'DECLINE' && <Dot color="red" title={t('rating.reject')} />}
+                {rating === 'DECLINE' && <Dot color="red" title={t(ratingLabelKey(rating, features))} />}
               </div>
             );
           },
@@ -1415,17 +1699,38 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
           enableSorting: false,
           meta: { hideBelow: 'lg' },
           cell: ({ row }) => {
-            const paymentStatus = getPaymentStatusFromInvoices(row.original.Invoices);
+            const paymentStatus = getPaymentStatusForOrganizers(row.original);
             return (
               <div className="text-center">
                 <span className="text-sm">
-                  {t(`payment_status_values.${paymentStatus}`)}
+                  {paymentStatus === 'NONE' && (row.original.buyerName || row.original.buyerEmail)
+                    ? t('payment_via_buyer')
+                    : t(`payment_status_values.${paymentStatus}`)}
                 </span>
               </div>
             );
           },
         });
       }
+
+      // On a course that sells Tickets: tier, add-ons and the answer to each Ticket Question.
+      ticketTableColumns.forEach((column, index) => {
+        baseColumns.push({
+          id: column.id,
+          header: column.header,
+          size: 160,
+          enableSorting: false,
+          meta: { hideBelow: index === 0 ? 'lg' : 'xl' },
+          cell: ({ row }) => {
+            const text = column.value(row.original);
+            return (
+              <div className="truncate" title={text}>
+                {text || '-'}
+              </div>
+            );
+          },
+        });
+      });
 
       // Status column - shown for all registration types
       baseColumns.push({
@@ -1436,12 +1741,12 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         sortingFn: (rowA, rowB) => {
           return statusSortFn(rowA.original.status, rowB.original.status);
         },
-        cell: ({ row }) => renderStatus(row.original, t, features.hasApplicationProcess),
+        cell: ({ row }) => renderStatus(row.original, t, features),
       });
 
       return baseColumns;
     },
-    [t, ratingSortFn, statusSortFn, features, displayDate]
+    [t, ratingSortFn, statusSortFn, features, displayDate, ticketTableColumns, hasBuyers]
   );
 
   // Effective Formbricks survey URL: the course setting overrides the program default.
@@ -1453,23 +1758,32 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     () => new Map((course.WaitlistOrder ?? []).map((entry, index) => [entry.id, index + 1])),
     [course.WaitlistOrder]
   );
-  const paidDirectRegistration = isPaidDirectRegistration(course.registrationType);
+  // With a Ticket the place is bought too, whatever the type: confirming would give it away for free.
+  const joinsByBuying =
+    isPaidDirectRegistration(course.registrationType) ||
+    (canOrderForOthers(course.registrationType) && !!course.Ticket?.TicketOptions.some((o) => o.kind === 'TIER'));
 
   /**
    * The row's way in: on an application course, invite someone who applied or waits (with a
-   * deadline); on a direct-registration course, give someone waiting a confirmed place, or on a
-   * paid one invite them to pay for it by a deadline.
+   * deadline), or accept them at once when they paid with the application; on a
+   * direct-registration course, give someone waiting a confirmed place, or on a paid one, or one
+   * with a Ticket, invite them to buy it by a deadline.
    */
   const promotionOf = (enrollment: ApplicationEnrollment) => {
-    if (!canDecideRegistrations) return {};
+    if (!canDecideRegistrations || enrollment.isUnpaidApplication) return {};
     const isWaiting = enrollment.status === CourseEnrollmentStatus_enum.WAITLIST;
     if (features.hasApplicationProcess) {
+      if (features.canAcceptApplications) {
+        return enrollment.status === CourseEnrollmentStatus_enum.APPLIED
+          ? { onPromote: () => setAcceptEnrollmentIds([enrollment.id]), promoteLabelKey: 'application_details.accept_single' }
+          : {};
+      }
       return isWaiting || enrollment.status === CourseEnrollmentStatus_enum.APPLIED
         ? { onPromote: () => handleOpenSingleInviteDialog(enrollment), promoteLabelKey: 'application_details.invite_single' }
         : {};
     }
     if (!isWaiting) return {};
-    if (paidDirectRegistration) {
+    if (joinsByBuying) {
       return { onPromote: () => handleOpenSingleInviteDialog(enrollment), promoteLabelKey: 'application_details.invite_single' };
     }
     return {
@@ -1478,19 +1792,36 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     };
   };
 
+  /** Declining with a full refund: until someone was accepted, on a course with application and payment. */
+  const canDecline = ({ status, isUnpaidApplication }: ApplicationEnrollment) =>
+    canDecideRegistrations &&
+    !isUnpaidApplication &&
+    features.canAcceptApplications &&
+    (status === CourseEnrollmentStatus_enum.APPLIED ||
+      status === CourseEnrollmentStatus_enum.WAITLIST ||
+      status === CourseEnrollmentStatus_enum.INVITED);
+
   const ExpandableApplicationRow = ({ row: enrollment, ...navigation }: ExpandedRowProps<ApplicationEnrollment>) => (
     <ApplicationDetails
       enrollment={enrollment}
       features={features}
       surveyUrl={effectiveSurveyUrl}
+      ticketDetails={
+        ticketDetails.length > 0 && enrollment.ticketOptionId != null
+          ? ticketDetails.map(({ id, header, value }) => ({ id, header, text: value(enrollment) }))
+          : undefined
+      }
       onRate={(rating) => setEnrollmentRating(enrollment, rating)}
       onRenewInvitation={
-        canDecideRegistrations && canRenewInvitation(enrollment)
+        canDecideRegistrations && (features.canDecideApplications || !features.hasApplicationProcess) && canRenewInvitation(enrollment)
           ? () => handleOpenRenewInvitationDialog(enrollment)
           : undefined
       }
       waitlistPosition={waitlistPositions.get(enrollment.id)}
       {...promotionOf(enrollment)}
+      onDecline={canDecline(enrollment) ? () => setDeclineEnrollmentIds([enrollment.id]) : undefined}
+      onRetryRefund={canDecideRegistrations ? () => retryRefund.retry(enrollment.id) : undefined}
+      isRetryingRefund={retryRefund.isRetrying(enrollment.id)}
       isInvitationExpired={enrollment.status === 'EXPIRED' || isExpired(enrollment)}
       displayDate={displayDate}
       {...navigation}
@@ -1502,12 +1833,21 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
     (enrollment: ApplicationEnrollment) => {
       const orgName = enrollment.User.Organization?.name ?? enrollment.User.organizationName;
       const rating = RATING_OPTIONS.find((option) => option.value === enrollment.motivationRating);
+      const tier = ticketDetails.find(({ id }) => id === TICKET_TIER_COLUMN)?.value(enrollment);
+      const buyer = enrollment.buyerName || enrollment.buyerEmail;
+      const paymentStatus = getPaymentStatusForOrganizers(enrollment);
       return (
         <div className="flex flex-col gap-1">
           <div className="font-semibold">
             {enrollment.User.firstName} {enrollment.User.lastName}
           </div>
           {orgName && <div className="truncate text-xs text-label-secondary">{orgName}</div>}
+          {tier && <div className="truncate text-xs text-label-secondary">{tier}</div>}
+          {buyer && (
+            <div className="truncate text-xs text-label-secondary">
+              {t('buyer')} {buyer}
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1 text-xs text-label-secondary">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {features.hasApplicationProcess && enrollment.created_at && (
@@ -1518,19 +1858,20 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
                   <span className="text-[10px]">
                     <Dot color={rating.color} className="block" />
                   </span>
-                  {t(rating.labelKey)}
+                  {t(ratingLabelKey(rating.value, features))}
                 </span>
               )}
-              {features.hasPayment && (
-                <span>{t(`payment_status_values.${getPaymentStatusFromInvoices(enrollment.Invoices)}`)}</span>
+              {/* The payment for a Ticket someone else bought is on the buyer's row. */}
+              {features.hasPayment && !(buyer && paymentStatus === 'NONE') && (
+                <span>{t(`payment_status_values.${paymentStatus}`)}</span>
               )}
             </div>
-            {renderStatus(enrollment, t, features.hasApplicationProcess)}
+            {renderStatus(enrollment, t, features)}
           </div>
         </div>
       );
     },
-    [features, displayDate, t]
+    [features, displayDate, t, ticketDetails]
   );
 
   // The emails the open invite dialog sends, and how far it would overbook the course.
@@ -1664,9 +2005,14 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
             refetchQueries={[]}
             toolbarActions={
               <>
-                {features.hasApplicationProcess && canDecideRegistrations && (
+                {features.canDecideApplications && canDecideRegistrations && (
                   <OldButton onClick={handleOpenDecisionsDialog} disabled={isLoadingInviteRecipients} filled>
                     {t('bulk_actions.send_decisions_by_rating')}
+                  </OldButton>
+                )}
+                {features.canAcceptApplications && canDecideRegistrations && (
+                  <OldButton onClick={() => setIsRatingDialogOpen(true)} filled>
+                    {t('bulk_actions.by_rating')}
                   </OldButton>
                 )}
                 <ParticipantExportMenu
@@ -1746,7 +2092,7 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
                   <>
                     <p className="text-label-primary mb-4">
                       {t(
-                        paidDirectRegistration
+                        joinsByBuying
                           ? 'bulk_actions.single_invite_text_payment'
                           : 'bulk_actions.single_invite_text',
                         { name: inviteDialogData.name }
@@ -1829,24 +2175,46 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         </div>
       </Dialog>
 
-      <QuestionConfirmationDialog
-        open={cancelEnrollmentIds != null}
+      <AcceptApplicationsDialog
+        courseId={course.id}
+        registrationType={course.registrationType}
+        enrollmentIds={acceptEnrollmentIds}
+        onClose={handleCloseAcceptDialog}
+        onAccepted={handleApplicationsAccepted}
+        onError={handleAcceptError}
+      />
+
+      <DeclineApplicationsDialog
+        courseId={course.id}
+        enrollmentIds={declineEnrollmentIds}
+        onClose={handleCloseDeclineDialog}
+        onDeclined={handleApplicationsDeclined}
+      />
+
+      <DecideByRatingDialog
+        courseId={course.id}
+        registrationType={course.registrationType}
+        open={isRatingDialogOpen}
+        onClose={() => setIsRatingDialogOpen(false)}
+        onDecided={handleDecidedByRating}
+        onError={handleRatingDecisionError}
+      />
+
+      <CancelRegistrationsDialog
+        courseId={course.id}
+        enrollmentIds={cancelEnrollmentIds}
+        participantNames={cancelNames}
         onClose={handleCloseCancelDialog}
-        onConfirm={handleConfirmCancelEnrollments}
-        confirmDisabled={isCancellingEnrollments}
-        confirmationText={t('bulk_actions.cancel_registrations_confirm')}
-        question={t('bulk_actions.cancel_registrations_question', { count: cancelEnrollmentIds?.length ?? 0 })}
+        onCancelled={handleRegistrationsCancelled}
+        onError={handleCancelRegistrationsError}
       >
-        <StatusChangeEmailNotice
-          courseId={course.id}
-          emails={[
-            {
-              template: enrollmentStatusMailTemplate({ oldStatus: 'CONFIRMED', newStatus: 'CANCELLED' }),
-              count: cancelEnrollmentIds?.length ?? 0,
-            },
-          ]}
-        />
-      </QuestionConfirmationDialog>
+        {(refunds) => (
+          <StatusChangeEmailNotice
+            courseId={course.id}
+            emails={endEmails('CANCELLED', cancelMailIds, refunds)}
+          />
+        )}
+      </CancelRegistrationsDialog>
 
       <QuestionConfirmationDialog
         open={waitlistConfirmCandidate != null}
@@ -2022,9 +2390,24 @@ const ApplicationsTabContent: FC<ApplicationsTabContentProps> = ({
         onClose={() => setWaitlistConfirmError(null)}
       />
       <ErrorMessageDialog
+        errorMessage={acceptError || ''}
+        open={!!acceptError}
+        onClose={() => setAcceptError(null)}
+      />
+      <ErrorMessageDialog
+        errorMessage={declineError || ''}
+        open={!!declineError}
+        onClose={() => setDeclineError(null)}
+      />
+      <ErrorMessageDialog
         errorMessage={cancelError || ''}
         open={!!cancelError}
         onClose={() => setCancelError(null)}
+      />
+      <ErrorMessageDialog
+        errorMessage={retryRefund.problem ? t(`FailedRefund.${retryRefund.problem}`) : ''}
+        open={!!retryRefund.problem}
+        onClose={retryRefund.dismissProblem}
       />
       <NotificationSnackbar
         open={bulkNoticeOpen}

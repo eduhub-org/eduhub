@@ -161,6 +161,27 @@ The email template variable system is centralized in `lib/emailTemplateVariables
   - Example: `https://edu.opencampus.sh/privacy`
   - Available in: all emails except the job board mails, which use their own replacers
 
+- **`[System:Terms]`**: The full current terms (AGB) in German, the text of the terms page
+  (`frontend-nx/libs/legal-texts`). Nothing in a subject. Above them stands
+  what applies to this Order: the right of withdrawal, or that there is none (#2358)
+  - Used in: `REGISTRATION_CONFIRMED_PAID`, `APPLICATION_RECEIVED_PAID`, `TICKET_ORDER_CONFIRMED`
+
+### Ticket Order Variables
+*Available in: `TICKET_ORDER_CONFIRMED`, where `[User:*]` is the buyer*
+
+- **`[Order:CreatedAt]`**: Date of the order
+- **`[Order:TicketList]`**: Bulleted list of every ticket: person, ticket type, extras and price
+- **`[Order:TotalCost]`**: What the whole order cost, without currency
+- **`[#if:OrderPaid]…[/if:OrderPaid]`**: Kept only when the order cost something
+
+### Order Revoked Variables
+*Available in: `ORDER_REVOKED`, where `[User:*]` is the buyer who withdrew from the contract*
+
+- **`[Order:CreatedAt]`**: Date of the order
+- **`[Revocation:OrderNumber]`**: Number of the order
+- **`[Revocation:Email]`**: Email address the receipt goes to
+- **`[Revocation:ReceivedAt]`**: Date and time the withdrawal arrived
+
 ### StuJo Job Board Variables
 *Available in: job posting emails (employer-facing)*
 
@@ -215,6 +236,23 @@ postings. Blocks may nest.
 
 `InvoicePdf` is deliberately separate from `Invoice`: the mail must not claim a
 PDF is attached when the fallback sweep had to send without one.
+
+The mail about a failed refund (`REFUND_FAILED_ORGANIZER`) has two more, of which
+exactly one is true:
+
+| Flag | True when |
+| --- | --- |
+| `RetryInEduHub` | The refund can be tried again on the person's row |
+| `SettleByHand` | It can't: its credit note is issued, or its Order was released and is on nobody's row |
+
+The reminder about undecided paid applications (`UNDECIDED_APPLICATIONS_REMINDER`,
+issue #2357) has `[Applications:UndecidedCount]`, `[Applications:DeclineDate]` and
+`[Applications:ManageLink]`, and two blocks, of which exactly one is true:
+
+| Flag | True when |
+| --- | --- |
+| `BeforeStart` | The course has a first Session; what is undecided on its day is declined and refunded |
+| `NoSessionDate` | It has none: the reminder came two weeks after the application deadline |
 
 ## Date Formatting
 

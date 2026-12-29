@@ -380,15 +380,20 @@ export interface MyCourses_User_by_pk_CourseEnrollments_Course_CourseFundingOrga
   Organization: MyCourses_User_by_pk_CourseEnrollments_Course_CourseFundingOrganizations_Organization;
 }
 
-export interface MyCourses_User_by_pk_CourseEnrollments_Course_CourseAddonMappings {
-  __typename: "CourseAddonMapping";
+export interface MyCourses_User_by_pk_CourseEnrollments_Course_Ticket_TicketOptions {
+  __typename: "TicketOption";
   id: number;
-  description: string;
+  name: string;
+  price: number;
+}
+
+export interface MyCourses_User_by_pk_CourseEnrollments_Course_Ticket {
+  __typename: "Ticket";
+  id: number;
   /**
-   * Admin-validated price (in cents), can override extracted price
+   * An array relationship
    */
-  validatedPrice: number;
-  currency: string;
+  TicketOptions: MyCourses_User_by_pk_CourseEnrollments_Course_Ticket_TicketOptions[];
 }
 
 export interface MyCourses_User_by_pk_CourseEnrollments_Course_CourseEnrollments_Invoices {
@@ -535,7 +540,7 @@ export interface MyCourses_User_by_pk_CourseEnrollments_Course {
    */
   publicParticipantCount: any | null;
   /**
-   * A computed field, executes function "course_waitlist_count"
+   * People on the waitlist of a course (preview enrollments excluded). Free places are reserved for them: new registrations need maxParticipants > active participants + this count.
    */
   waitlistCount: any | null;
   /**
@@ -624,17 +629,9 @@ export interface MyCourses_User_by_pk_CourseEnrollments_Course {
    */
   CourseFundingOrganizations: MyCourses_User_by_pk_CourseEnrollments_Course_CourseFundingOrganizations[];
   /**
-   * Base price in cents (e.g., 5000 = €50.00)
+   * An object relationship
    */
-  basePrice: number | null;
-  /**
-   * Currency code (EUR, USD, etc.)
-   */
-  currency: string | null;
-  /**
-   * An array relationship
-   */
-  CourseAddonMappings: MyCourses_User_by_pk_CourseEnrollments_Course_CourseAddonMappings[];
+  Ticket: MyCourses_User_by_pk_CourseEnrollments_Course_Ticket | null;
   /**
    * An array relationship
    */

@@ -20,6 +20,7 @@ import {
 import { MdWarningAmber } from 'react-icons/md';
 import { StatusChangeEmailNotice } from '../../../common/StatusChangeEmailNotice';
 import { enrollmentStatusMailTemplate } from '../../../../helpers/enrollmentStatusEmail';
+import { getRegistrationFeatures } from './registrationConfig';
 import { EnrollGuestForm, GuestValues } from '../EnrollGuestForm';
 import { EnrollGuestForCourse_enrollGuestForCourse } from '../../../../queries/__generated__/EnrollGuestForCourse';
 
@@ -103,11 +104,15 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
     : CourseEnrollmentStatus_enum.CANCELLED;
   const dropoutLabel = hasCourseStarted ? t('add_as_aborted') : t('add_as_cancelled');
 
+  const isPaidRegistration = getRegistrationFeatures(registrationType).hasPayment;
+  // Applying to a paid course means buying a Ticket, so nobody is added as applied or invited.
+  const canAddApplicants = hasApplicationProcess && !isPaidRegistration;
+
   // State hooks
   const [mode, setMode] = useState<AddMode>(canAddAccounts ? 'account' : 'guest');
   const [selectedUserIds, setSelectedUserIds] = useState<{ id: string; name: string }[]>([]);
   const [selectedStatus, setSelectedStatus] = useState(
-    hasApplicationProcess && !confirmedOnly ? CourseEnrollmentStatus_enum.APPLIED : CourseEnrollmentStatus_enum.CONFIRMED
+    canAddApplicants && !confirmedOnly ? CourseEnrollmentStatus_enum.APPLIED : CourseEnrollmentStatus_enum.CONFIRMED
   );
   const [userSelectionError, setUserSelectionError] = useState<string | null>(null);
 
@@ -132,10 +137,10 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
   }, [data, loading, error]);
 
   // Enum to radio button options. Applied/invited only make sense when the course/event
-  // has an approval-based application process; direct registrations only ever go
+  // has a free approval-based application process; direct registrations only ever go
   // straight to confirmed (or later get cancelled/aborted).
   const radioOptions = [
-    ...(hasApplicationProcess
+    ...(canAddApplicants
       ? [
           { value: CourseEnrollmentStatus_enum.APPLIED, label: t('add_as_applied') },
           { value: CourseEnrollmentStatus_enum.INVITED, label: t('add_as_invited') },
@@ -186,11 +191,6 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
     : 0;
   const overbooking = freePlaces != null ? Math.max(0, newPlaces - freePlaces) : 0;
 
-  // An organizer's override: someone confirmed here takes part without the checkout.
-  const isPaidRegistration =
-    registrationType === CourseRegistrationType_enum.DIRECT_CONFIRMATION_AND_PAYMENT ||
-    registrationType === CourseRegistrationType_enum.DIRECT_WITH_INPUT_AND_PAYMENT;
-
   // Event handlers
   const handleUserSelection = (newUserIds: { id: string; name: string }[]) => setSelectedUserIds(newUserIds);
   const handleStatusSelection = (newValue: string) => setSelectedStatus(newValue as CourseEnrollmentStatus_enum);
@@ -211,7 +211,10 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
     // A failed request is no success either: those accounts stay selected for another try.
     const skippedUsers: { id: string; name: string }[] = [];
     const failedUsers: { id: string; name: string }[] = [];
+    // Ending a paid application without its refund is refused by the database.
+    const paidApplicants: { id: string; name: string }[] = [];
     for (const user of selectedUserIds) {
+      let isPaidApplication = false;
       const result = await insertEnrollment({
         variables: {
           courseId,
@@ -219,20 +222,26 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
           motivationLetter: 'Manually added user.',
           status: selectedStatus as CourseEnrollmentStatus_enum,
         },
-      }).catch((err) => console.error(`Failed to insert for user ${user.id}: ${err}`));
-      if (!result) {
+      }).catch((err) => {
+        isPaidApplication = String(err?.message).includes('together with its refund');
+        console.error(`Failed to insert for user ${user.id}: ${err}`);
+      });
+      if (isPaidApplication) {
+        paidApplicants.push(user);
+      } else if (!result) {
         failedUsers.push(user);
       } else if (!result.data?.insert_CourseEnrollment?.affected_rows) {
         skippedUsers.push(user);
       }
     }
 
-    if (skippedUsers.length > 0 || failedUsers.length > 0) {
+    if (skippedUsers.length > 0 || failedUsers.length > 0 || paidApplicants.length > 0) {
       const names = (users: { name: string }[]) => users.map((user) => user.name).join(', ');
-      setSelectedUserIds([...failedUsers, ...skippedUsers]);
+      setSelectedUserIds([...failedUsers, ...paidApplicants, ...skippedUsers]);
       setUserSelectionError(
         [
           failedUsers.length > 0 && t('add_user_failed', { names: names(failedUsers) }),
+          paidApplicants.length > 0 && t('add_user_paid_application', { names: names(paidApplicants) }),
           skippedUsers.length > 0 && t('add_user_preview_conflict', { names: names(skippedUsers) }),
         ]
           .filter(Boolean)
@@ -303,6 +312,7 @@ export const AddParticipantsForm: FC<AddParticipantsFormProps> = ({
           refetchQueries={[]}
         />
       )}
+      {/* An organizer's override: someone confirmed here takes part without the checkout. */}
       {isPaidRegistration && selectedStatus === CourseEnrollmentStatus_enum.CONFIRMED && (
         <p className="mt-4 text-sm text-label-secondary">{t('add_paid_no_payment_hint')}</p>
       )}
