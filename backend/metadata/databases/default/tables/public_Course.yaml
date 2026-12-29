@@ -467,6 +467,7 @@ update_permissions:
         - cost
         - externalRegistrationLink
         - courseSeriesId
+        - registrationType
       filter:
         _or:
           - Program:
@@ -597,6 +598,7 @@ insert_permissions:
         - weekDay
         - formbricksEnrollmentSurveyUrl
         - courseSeriesId
+        - registrationType
       check:
         _or:
           - Program:
