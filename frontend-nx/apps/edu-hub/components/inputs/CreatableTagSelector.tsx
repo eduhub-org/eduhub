@@ -112,6 +112,8 @@ const CreatableTagSelector: React.FC<CreatableTagSelectorProps> = ({
 }) => {
   const [tags, setTags] = useState<TagOption[]>(values.map((tag) => ({ value: tag } as TagOption)));
   const [inputValue, setInputValue] = useState('');
+  // Each save sends the whole list, so the next edit waits for it: it would start from the old list.
+  const [saving, setSaving] = useState(false);
   const t = useTranslations();
   const tagsAutocompleteId = useId();
 
@@ -139,6 +141,7 @@ const CreatableTagSelector: React.FC<CreatableTagSelectorProps> = ({
 
     const uniqueTags = Array.from(new Set(normalizedTags as string[])); // Remove duplicates
 
+    setSaving(true);
     try {
       const result = await updateValues({
         variables: {
@@ -161,6 +164,8 @@ const CreatableTagSelector: React.FC<CreatableTagSelectorProps> = ({
         // Fallback: log error if no error handler provided
         console.error('CreatableTagSelector error:', error);
       }
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -175,6 +180,7 @@ const CreatableTagSelector: React.FC<CreatableTagSelectorProps> = ({
         options={options.map((tag) => ({ value: tag }))}
         value={tags}
         onChange={(e, v) => handleTagChange(e, v)}
+        readOnly={saving}
         inputValue={inputValue}
         onInputChange={(_event, newInputValue) => {
           setInputValue(newInputValue);
@@ -275,6 +281,7 @@ const CreatableTagSelector: React.FC<CreatableTagSelectorProps> = ({
             options={options.map((tag) => ({ value: tag }))}
             value={tags}
             onChange={(e, v) => handleTagChange(e, v)}
+            readOnly={saving}
             inputValue={inputValue}
             onInputChange={(_event, newInputValue) => {
               setInputValue(newInputValue);

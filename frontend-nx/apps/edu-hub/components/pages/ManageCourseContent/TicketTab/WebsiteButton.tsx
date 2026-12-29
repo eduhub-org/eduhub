@@ -24,7 +24,10 @@ export const WebsiteButton: FC<Props> = ({ courseId, published, purpose, allowed
   const pageHintId = useId();
   const [language, setLanguage] = useState(uiLocale === 'en' ? 'en' : 'de');
   const [page, setPage] = useState('');
-  const [copyResult, setCopyResult] = useState<'html_copied' | 'link_copied' | 'copy_failed' | null>(null);
+  const [copyResult, setCopyResult] = useState<{
+    text: string;
+    message: 'html_copied' | 'link_copied' | 'copy_failed';
+  } | null>(null);
 
   const pageUrl = parseWebsiteUrl(page);
   const pageInvalid = page.trim() !== '' && pageUrl === null;
@@ -32,15 +35,18 @@ export const WebsiteButton: FC<Props> = ({ courseId, published, purpose, allowed
   const link = websiteButtonLink(getWidgetBaseUrl(), courseId, pageUrl?.href ?? null, language);
   const html = websiteButtonHtml(link, t(`labels.${purpose}.${language}`));
 
-  const copy = async (text: string, result: 'html_copied' | 'link_copied') => {
+  const copy = async (text: string, message: 'html_copied' | 'link_copied') => {
     try {
       await navigator.clipboard.writeText(text);
-      setCopyResult(result);
+      setCopyResult({ text, message });
     } catch (error) {
       console.error('Copying the website button failed', error);
-      setCopyResult('copy_failed');
+      setCopyResult({ text, message: 'copy_failed' });
     }
   };
+
+  // Only about the code shown now, also when copying ends after it changed.
+  const copyMessage = copyResult && [html, link].includes(copyResult.text) ? copyResult.message : null;
 
   let pageHint = t('page_hint');
   if (pageInvalid) pageHint = t('page_invalid');
@@ -59,10 +65,7 @@ export const WebsiteButton: FC<Props> = ({ courseId, published, purpose, allowed
         <select
           className={inputClasses}
           value={language}
-          onChange={(e) => {
-            setLanguage(e.target.value);
-            setCopyResult(null);
-          }}
+          onChange={(e) => setLanguage(e.target.value)}
         >
           <option value="de">{t('languages.de')}</option>
           <option value="en">{t('languages.en')}</option>
@@ -79,10 +82,7 @@ export const WebsiteButton: FC<Props> = ({ courseId, published, purpose, allowed
             value={page}
             aria-invalid={pageInvalid}
             aria-describedby={pageHintId}
-            onChange={(e) => {
-              setPage(e.target.value);
-              setCopyResult(null);
-            }}
+            onChange={(e) => setPage(e.target.value)}
           />
         </label>
         <p id={pageHintId} className={`mt-1 text-xs ${pageInvalid ? 'text-error' : 'text-label-secondary'}`}>
@@ -94,7 +94,7 @@ export const WebsiteButton: FC<Props> = ({ courseId, published, purpose, allowed
         <p className="mb-1 text-sm">{t('preview')}</p>
         {/* The very code that is copied; built from fixed texts and an encoded address. On white,
             like most websites, whatever EduHub's own theme. */}
-        <div className="rounded border border-border-primary bg-white p-4" dangerouslySetInnerHTML={{ __html: html }} />
+        <div className="light rounded border border-border-primary bg-fill-primary p-4" dangerouslySetInnerHTML={{ __html: html }} />
       </div>
 
       <textarea
@@ -113,7 +113,7 @@ export const WebsiteButton: FC<Props> = ({ courseId, published, purpose, allowed
           {t('copy_link')}
         </Button>
         <span role="status" className="text-sm">
-          {copyResult && t(copyResult)}
+          {copyMessage && t(copyMessage)}
         </span>
       </div>
       <p className="text-xs text-label-secondary">{t('copy_hint')}</p>

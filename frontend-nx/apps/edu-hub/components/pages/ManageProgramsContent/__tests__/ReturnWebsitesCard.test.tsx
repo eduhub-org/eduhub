@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { ReturnWebsitesCard } from '../ReturnWebsitesCard';
@@ -39,6 +39,18 @@ describe('ReturnWebsitesCard', () => {
         variables: { id: 3, tags: '{"https://example.org","https://www.example.com"}' },
       })
     );
+    expect(mockUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes no further change while one is being saved', async () => {
+    let finish = () => undefined as void;
+    mockUpdate.mockReturnValue(new Promise((resolve) => (finish = () => resolve({ data: {} }))));
+    add('example.com');
+    await waitFor(() => expect(screen.getByLabelText('Allowed websites')).toHaveAttribute('readonly'));
+    expect(screen.queryByTestId('CancelIcon')).not.toBeInTheDocument();
+    await act(async () => finish());
+    expect(screen.getByLabelText('Allowed websites')).not.toHaveAttribute('readonly');
+    expect(screen.getAllByTestId('CancelIcon')).toHaveLength(2);
     expect(mockUpdate).toHaveBeenCalledTimes(1);
   });
 

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { WebsiteButton } from '../WebsiteButton';
@@ -67,6 +67,18 @@ describe('WebsiteButton', () => {
     show({ published: false, purpose: 'apply' });
     expect(screen.getByText(/only works once/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Apply now' })).toBeInTheDocument();
+  });
+
+  it('does not call new code copied when copying ends after a change', async () => {
+    let finish = () => undefined as void;
+    writeText.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy button code' }));
+    fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'de' } });
+    await act(async () => finish());
+    expect(screen.queryByText('Code copied.')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'en' } });
+    expect(screen.getByText('Code copied.')).toBeInTheDocument();
   });
 
   it('says when copying failed', async () => {
