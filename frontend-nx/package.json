@@ -14,7 +14,6 @@
     "test:watch": "jest --config apps/edu-hub/jest.config.ts --watch",
     "lint": "eslint \"apps/edu-hub/**/*.{ts,tsx,js,jsx}\"",
     "apollo": "cd apps/edu-hub && rm -rf queries/__generated__ && mkdir -p queries/__generated__ && ../../node_modules/apollo/bin/run client:codegen --includes \"./queries/**/*.ts\" --target typescript",
-    "find-unused": "unused-exports ./apps/edu-hub/components",
     "type-check": "tsc --noEmit --project apps/edu-hub/tsconfig.json",
     "start:stujo": "next dev apps/stujo -p 5001 -H 0.0.0.0 --webpack",
     "build:stujo": "next build apps/stujo --webpack",
@@ -106,8 +105,7 @@
     "tailwindcss": "3.4.10",
     "ts-node": "10.9.2",
     "typescript": "5.7.3",
-    "typescript-eslint": "^8.48.1",
-    "unused-exports": "^0.0.6-beta"
+    "typescript-eslint": "^8.48.1"
   },
   "resolutions": {
     "@babel/core": "7.29.7",
