@@ -1,0 +1,9 @@
+# PROTOTYPE, throwaway: the local Keycloak without the deprecated V1 `token-exchange` preview.
+# docker compose -f docker-compose.yml -f keycloak/prototype-mcp-token/docker-compose.without-v1.yml \
+#   up -d --build --force-recreate keycloak hasura
+services:
+  keycloak:
+    image: eduhub-keycloak-prototype-without-v1
+    build:
+      context: ./keycloak/
+      dockerfile: prototype-mcp-token/Dockerfile.without-v1
