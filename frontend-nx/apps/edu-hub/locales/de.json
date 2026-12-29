@@ -2827,7 +2827,44 @@
       "preview_empty": "Noch keine Ticketart.",
       "unnamed_tier": "(ohne Namen)",
       "save_failed": "Die Änderung konnte nicht gespeichert werden. Bitte versuche es noch einmal.",
-      "load_failed": "Das Ticket konnte nicht geladen werden."
+      "load_failed": "Das Ticket konnte nicht geladen werden.",
+      "WebsiteButton": {
+        "heading": "Button für Deine Website",
+        "hint": "Füge diesen Button auf einer beliebigen Website ein. Er öffnet die Kaufseite in einem neuen Tab.",
+        "not_published": "Der Button funktioniert erst, wenn das Angebot veröffentlicht ist.",
+        "language_label": "Sprache",
+        "languages": {
+          "de": "Deutsch",
+          "en": "Englisch"
+        },
+        "page_label": "Adresse der Seite mit dem Button (optional)",
+        "page_hint": "Damit kann EduHub nach dem Kauf einen Link zurück zu Deiner Seite zeigen.",
+        "page_invalid": "Gib eine Webadresse ein, z. B. https://example.org/event.",
+        "page_allowed": "Nach dem Kauf zeigt EduHub einen Link zurück zu {site}.",
+        "page_not_allowed": "{site} ist für dieses Programm noch nicht freigegeben. Der Button funktioniert, aber der Link zurück fehlt. Admins und Org-Admins geben Websites unter Programme frei.",
+        "preview": "Vorschau",
+        "code_label": "Code des Buttons",
+        "copy_html": "Button-Code kopieren",
+        "copy_link": "Nur Link kopieren",
+        "copy_hint": "Hat Deine Website schon einen Button? Dann trage dort nur den Link ein.",
+        "html_copied": "Code kopiert.",
+        "link_copied": "Link kopiert.",
+        "copy_failed": "Das Kopieren hat nicht geklappt. Markiere den Code und kopiere ihn von Hand.",
+        "labels": {
+          "buy": {
+            "de": "Ticket kaufen",
+            "en": "Buy ticket"
+          },
+          "apply": {
+            "de": "Jetzt bewerben",
+            "en": "Apply now"
+          },
+          "register": {
+            "de": "Jetzt anmelden",
+            "en": "Register now"
+          }
+        }
+      }
     }
   },
   "projectsOverview": {
@@ -3016,6 +3053,13 @@
       "create_button": "Anlegen",
       "success": "Programm wurde angelegt.",
       "error": "Das Programm konnte nicht angelegt werden. Bitte versuche es erneut."
+    },
+    "ReturnWebsites": {
+      "title": "Websites mit Ticket-Button",
+      "label": "Freigegebene Websites",
+      "help_text": "Wer über einen Button auf einer dieser Websites ein Ticket kauft, bekommt danach einen Link zurück dorthin. Es zählt die genaue Adresse: https://example.org und https://www.example.org sind zwei Websites.",
+      "invalid": "„{text}“ ist keine Webadresse. Gib sie so ein: https://example.org",
+      "save_failed": "Die Änderung konnte nicht gespeichert werden. Bitte versuche es noch einmal."
     }
   },
   "manageUsers": {

@@ -122,6 +122,10 @@ export interface ProgramList_Program {
    */
   matrixInstructorRoomId: string | null;
   /**
+   * Origins (e.g. https: // example.org) a buyer may be sent back to after a Ticket checkout.
+   */
+  allowedReturnOrigins: any;
+  /**
    * Organization that owns the program. References Organization.id (0 = platform default)
    */
   organizationId: number;

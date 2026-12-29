@@ -53,4 +53,8 @@ export interface TicketSetupProps {
   onRightOfWithdrawalChange?: (rightOfWithdrawal: boolean) => void;
   /** People apply and are chosen (#2361): the preview shows the page as applicants see it. */
   selection?: boolean;
+  /** The course the button for other websites leads to; absent on a template. */
+  courseId?: number;
+  /** The websites (origins) the course's Program lets buyers return to. */
+  allowedReturnOrigins?: string[];
 }

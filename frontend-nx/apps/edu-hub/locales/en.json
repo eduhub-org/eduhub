@@ -2842,7 +2842,44 @@
       "preview_empty": "No ticket type yet.",
       "unnamed_tier": "(unnamed)",
       "save_failed": "The change could not be saved. Please try again.",
-      "load_failed": "The Ticket could not be loaded."
+      "load_failed": "The Ticket could not be loaded.",
+      "WebsiteButton": {
+        "heading": "Button for your website",
+        "hint": "Add this button to any website. It opens the buying page in a new tab.",
+        "not_published": "The button only works once the offering is published.",
+        "language_label": "Language",
+        "languages": {
+          "de": "German",
+          "en": "English"
+        },
+        "page_label": "Address of the page with the button (optional)",
+        "page_hint": "Lets EduHub show a link back to your page after the purchase.",
+        "page_invalid": "Enter a web address, e.g. https://example.org/event.",
+        "page_allowed": "After the purchase, EduHub shows a link back to {site}.",
+        "page_not_allowed": "{site} is not allowed for this program yet. The button works, but the link back is missing. Admins and Org Admins allow websites under Programs.",
+        "preview": "Preview",
+        "code_label": "Code of the button",
+        "copy_html": "Copy button code",
+        "copy_link": "Copy link only",
+        "copy_hint": "Does your website already have a button? Then enter only the link there.",
+        "html_copied": "Code copied.",
+        "link_copied": "Link copied.",
+        "copy_failed": "Copying failed. Select the code and copy it by hand.",
+        "labels": {
+          "buy": {
+            "de": "Ticket kaufen",
+            "en": "Buy ticket"
+          },
+          "apply": {
+            "de": "Jetzt bewerben",
+            "en": "Apply now"
+          },
+          "register": {
+            "de": "Jetzt anmelden",
+            "en": "Register now"
+          }
+        }
+      }
     }
   },
   "projectsOverview": {
@@ -3031,6 +3068,13 @@
       "create_button": "Create",
       "success": "Program created.",
       "error": "The program could not be created. Please try again."
+    },
+    "ReturnWebsites": {
+      "title": "Websites with a ticket button",
+      "label": "Allowed websites",
+      "help_text": "Someone who buys a Ticket through a button on one of these websites gets a link back to it afterwards. The exact address counts: https://example.org and https://www.example.org are two websites.",
+      "invalid": "“{text}” is not a web address. Enter it like this: https://example.org",
+      "save_failed": "The change could not be saved. Please try again."
     }
   },
   "manageUsers": {

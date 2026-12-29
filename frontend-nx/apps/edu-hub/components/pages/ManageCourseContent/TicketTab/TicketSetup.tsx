@@ -11,6 +11,7 @@ import { QuestionEditor } from './QuestionEditor';
 import { TicketPreview } from './TicketPreview';
 import { Checklist, PublishArea, TemplateNote } from './TicketStatus';
 import { OptionDraft, OptionKind, TicketSetupProps } from './types';
+import { WebsiteButton } from './WebsiteButton';
 import { WithdrawalSetting } from './WithdrawalSetting';
 
 /**
@@ -79,6 +80,14 @@ export const TicketSetup: FC<TicketSetupProps> = (props) => {
             maxPerOrder={props.maxPerOrder}
             onChange={props.onMaxPerOrderChange}
             onCommit={props.onMaxPerOrderCommit}
+          />
+        )}
+        {props.courseId !== undefined && props.tiers.length > 0 && (
+          <WebsiteButton
+            courseId={props.courseId}
+            published={props.published}
+            purpose={props.selection ? 'apply' : isPaid(ticket) ? 'buy' : 'register'}
+            allowedReturnOrigins={props.allowedReturnOrigins ?? []}
           />
         )}
       </div>

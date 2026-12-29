@@ -75,6 +75,14 @@ type CreatableTagSelectorProps = {
   // Hasura role of the update: 'admin' (default, settings screens) or 'role' (the current session /
   // management role, e.g. an org admin editing an event)
   mutationPreset?: 'admin' | 'role';
+
+  // Turns what was typed into the tag to store; null = not a valid tag. Then nothing is saved and
+  // onInvalidTag gets the text.
+  normalizeTag?: (text: string) => string | null;
+  onInvalidTag?: (text: string) => void;
+
+  // The mutation's `tags` value; the list itself by default (a jsonb column).
+  toTagsVariable?: (tags: string[]) => unknown;
 };
 
 interface TagOption {
@@ -98,6 +106,9 @@ const CreatableTagSelector: React.FC<CreatableTagSelectorProps> = ({
   helpText,
   className,
   mutationPreset = 'admin',
+  normalizeTag,
+  onInvalidTag,
+  toTagsVariable,
 }) => {
   const [tags, setTags] = useState<TagOption[]>(values.map((tag) => ({ value: tag } as TagOption)));
   const [inputValue, setInputValue] = useState('');
@@ -112,18 +123,27 @@ const CreatableTagSelector: React.FC<CreatableTagSelectorProps> = ({
     refetchQueries,
   });
 
-  const handleTagChange = async (_event: React.SyntheticEvent, newValue: TagOption[]) => {
+  const handleTagChange = async (_event: React.SyntheticEvent, newValue: (TagOption | string)[]) => {
     const updatedTags = newValue
-      .map((option) => option.inputValue?.trim() || option.value?.trim() || '')
+      // Text confirmed with Enter arrives as a plain string.
+      .map((option) => (typeof option === 'string' ? option.trim() : option.inputValue?.trim() || option.value?.trim() || ''))
       .filter((tag) => tag !== ''); // Filter out empty strings
 
-    const uniqueTags = Array.from(new Set(updatedTags)); // Remove duplicates
+    // Only new tags are checked, so one stored before never blocks removing or adding others.
+    const normalizedTags = updatedTags.map((tag) => (values.includes(tag) || !normalizeTag ? tag : normalizeTag(tag)));
+    const invalidIndex = normalizedTags.indexOf(null);
+    if (invalidIndex !== -1) {
+      onInvalidTag?.(updatedTags[invalidIndex]);
+      return;
+    }
+
+    const uniqueTags = Array.from(new Set(normalizedTags as string[])); // Remove duplicates
 
     try {
       const result = await updateValues({
         variables: {
           id: itemId,
-          tags: uniqueTags,
+          tags: toTagsVariable ? toTagsVariable(uniqueTags) : uniqueTags,
         },
       });
       setTags(uniqueTags.map((tag) => ({ value: tag })));
@@ -144,18 +164,6 @@ const CreatableTagSelector: React.FC<CreatableTagSelectorProps> = ({
     }
   };
 
-  const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'Enter' && inputValue.trim()) {
-      event.preventDefault();
-      const newTag = inputValue.trim();
-      if (newTag && !tags.some((tag) => tag.value === newTag)) {
-        const newTags = [...tags, { value: newTag }];
-        handleTagChange(event, newTags);
-        setInputValue('');
-      }
-    }
-  };
-
   const baseClass = 'w-full px-3 py-1 mb-8 text-label-primary rounded bg-fill-primary';
   const finalClassName = prioritizeClasses(baseClass);
 
@@ -166,7 +174,7 @@ const CreatableTagSelector: React.FC<CreatableTagSelectorProps> = ({
         id={`${tagsAutocompleteId}-tags-autocomplete`}
         options={options.map((tag) => ({ value: tag }))}
         value={tags}
-        onChange={(e, v) => handleTagChange(e, v as TagOption[])}
+        onChange={(e, v) => handleTagChange(e, v)}
         inputValue={inputValue}
         onInputChange={(_event, newInputValue) => {
           setInputValue(newInputValue);
@@ -202,7 +210,6 @@ const CreatableTagSelector: React.FC<CreatableTagSelectorProps> = ({
             variant="standard"
             label={label}
             placeholder={placeholder}
-            onKeyDown={handleKeyDown}
             InputProps={{
               ...params.InputProps,
               endAdornment: (
@@ -267,7 +274,7 @@ const CreatableTagSelector: React.FC<CreatableTagSelectorProps> = ({
             id={`${tagsAutocompleteId}-tags-autocomplete`}
             options={options.map((tag) => ({ value: tag }))}
             value={tags}
-            onChange={(e, v) => handleTagChange(e, v as TagOption[])}
+            onChange={(e, v) => handleTagChange(e, v)}
             inputValue={inputValue}
             onInputChange={(_event, newInputValue) => {
               setInputValue(newInputValue);
@@ -304,7 +311,6 @@ const CreatableTagSelector: React.FC<CreatableTagSelectorProps> = ({
                 {...params}
                 variant="standard"
                 placeholder={placeholder}
-                onKeyDown={handleKeyDown}
                 className={finalClassName}
                 InputProps={{
                   ...params.InputProps,
