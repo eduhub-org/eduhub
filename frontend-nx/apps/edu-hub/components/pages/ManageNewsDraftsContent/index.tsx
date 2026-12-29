@@ -65,7 +65,9 @@ const AnnouncementPreview: FC<{ id: number; intro?: string }> = ({ id, intro }) 
   const t = useTranslations('manageNewsDrafts.DraftCard');
   const { data, loading, error } = useAdminQuery<PreviewEventAnnouncement, PreviewEventAnnouncementVariables>(
     PREVIEW_EVENT_ANNOUNCEMENT,
-    { variables: { eventAnnouncementId: id, intro } }
+    // Never from the cache: approving saves an edited intro under the same
+    // variables as before, and the Event's facts can change at any time.
+    { variables: { eventAnnouncementId: id, intro }, fetchPolicy: 'network-only' }
   );
   const preview = data?.previewEventAnnouncement;
 
@@ -75,7 +77,7 @@ const AnnouncementPreview: FC<{ id: number; intro?: string }> = ({ id, intro }) 
   }
   return (
     <div
-      className="prose max-w-none break-words rounded-lg border border-border-primary bg-fill-secondary p-4"
+      className="prose max-w-none break-words rounded-lg border border-border-primary bg-bg-secondary p-4"
       // Rendered by the server from escaped Event data; sanitized again as a precaution.
       dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(preview.formattedBody) }}
     />
@@ -131,7 +133,7 @@ const DecisionForm: FC<{
       <label className="flex flex-col gap-1 text-sm font-medium">
         {t('intro_label')}
         <textarea
-          className="min-h-[6rem] rounded-lg border border-border-primary bg-fill-secondary p-3 font-normal text-label-primary"
+          className="min-h-[6rem] rounded-lg border border-border-primary bg-bg-secondary p-3 font-normal text-label-primary"
           value={intro}
           onChange={(event) => onIntroChange(event.target.value)}
           disabled={loading}
@@ -291,7 +293,7 @@ const DraftCard: FC<{ draft: EventAnnouncementList_EventAnnouncement }> = ({ dra
             </p>
           )}
         </div>
-        <span className="rounded-full bg-fill-secondary px-3 py-1 text-sm font-medium">
+        <span className="rounded-full bg-bg-secondary px-3 py-1 text-sm font-medium">
           {t(`status.${draft.status}`)}
         </span>
       </div>
@@ -328,7 +330,7 @@ const ManageNewsDraftsContent: FC = () => {
   const drafts = data?.EventAnnouncement ?? [];
 
   return (
-    <>
+    <div className="px-3 md:px-16">
       <CommonPageHeader headline={t('title')} />
       <p className="mb-6 max-w-3xl">{t('intro')}</p>
       {loading && <Loading />}
@@ -339,7 +341,7 @@ const ManageNewsDraftsContent: FC = () => {
           <DraftCard key={draft.id} draft={draft} />
         ))}
       </ul>
-    </>
+    </div>
   );
 };
 
