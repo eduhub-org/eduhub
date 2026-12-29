@@ -229,12 +229,12 @@ _Avoid_: event confirmation vs. course confirmation as separate emails
 ### Announcements
 
 **Event Announcement**:
-A message in a News Channel that tells the opencampus.sh community about an upcoming public Event, a few days before its First Session. It appears only after an Approver has approved its Announcement Draft. Its facts (when, where, who speaks, what you take away, the link) always come from the Event itself; only its short intro is generated.
+A message in a News Room that tells the opencampus.sh community about an upcoming public Event, a few days before its First Session. It appears only after an Approver has approved its Announcement Draft. Its facts (when, where, who speaks, what you take away, the link) always come from the Event itself; only its short intro is generated.
 _Avoid_: news post, Matrix message, Einzelveranstaltungs-Post
 
-**News Channel**:
-A chat room on the opencampus.sh chat server where Event Announcements appear. The general News Channel ("opencampus News") gets every announced Event.
-_Avoid_: Matrix room, Kanal; Course Chat (which belongs to one Course)
+**News Room**:
+A chat room on the opencampus.sh chat server where Event Announcements appear. The general News Room ("opencampus News") gets every announced Event.
+_Avoid_: News Channel, Matrix room, Kanal; Course Chat (which belongs to one Course)
 
 **Announcement Draft**:
 The generated intro of an Event Announcement, waiting for an Approver. It is approved, edited and approved, or rejected; a rejected draft comes back only when the Event's First Session moves.
@@ -253,7 +253,7 @@ A reply to an Event Announcement saying that the Event will not take place as an
 _Avoid_: Announcement Correction (a changed time or place, posted without anyone deciding); cancelling, which a Participant does to a Registration
 
 **News bot**:
-The chat account that posts Event Announcements, Announcement Corrections and Cancellation Notices. Each environment has its own, and it can post only in the News Channels it was invited to; it is never the chat server's admin account, which creates Course Chats.
+The chat account that posts Event Announcements, Announcement Corrections and Cancellation Notices. Each environment has its own, and it can post only in the News Rooms it was invited to; it is never the chat server's admin account, which creates Course Chats.
 _Avoid_: Matrix admin, bot user, Assistant (which is not a chat account)
 
 ### Chat
@@ -319,7 +319,7 @@ _Avoid_: Report (that is a bug report or idea sent through the Assistant), parti
 - A **Course** has zero or more **Sessions**; when it has any, exactly one of them is its **First Session**
 - A published course or event has at least one instructor (for an event, its **Organizers**); a degree has none
 - A **Participant** receives at most one **Session Reminder** per **Course**
-- An **Event** has at most one **Event Announcement** per **News Channel**, and only if its organization allows its Events to be announced; one approved **Announcement Draft** covers every News Channel it appears in
+- An **Event** has at most one **Event Announcement** per **News Room**, and only if its organization allows its Events to be announced; one approved **Announcement Draft** covers every News Room it appears in
 - An EduHub account has exactly one **Chat Account**; a **Course** has at most one **Course Chat**
 - A **Session** has many **Attendance Records** and at most one **Attendance** per **Participant** (or person who completed the Course); a **Manual Attendance** overrides the automatic one
 - An **Attendance Record** belongs to at most one **Attendance**; an **Attendance** can combine several Zoom **Attendance Records** of the same person

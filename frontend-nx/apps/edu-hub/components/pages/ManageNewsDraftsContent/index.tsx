@@ -60,7 +60,7 @@ const currentIntro = (draft: EventAnnouncementList_EventAnnouncement) =>
 const isEdited = (draft: EventAnnouncementList_EventAnnouncement, intro: string) =>
   intro.trim() !== currentIntro(draft).trim();
 
-/** The announcement as the News Channel would show it, from the posting template. */
+/** The announcement as the News Room would show it, from the posting template. */
 const AnnouncementPreview: FC<{ id: number; intro?: string }> = ({ id, intro }) => {
   const t = useTranslations('manageNewsDrafts.DraftCard');
   const { data, loading, error } = useAdminQuery<PreviewEventAnnouncement, PreviewEventAnnouncementVariables>(

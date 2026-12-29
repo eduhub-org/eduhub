@@ -3360,8 +3360,8 @@
     },
     "announcements": {
       "title": "Event-Ankündigungen",
-      "help": "EduHub kündigt öffentliche Events im News Channel an, nachdem eine Approverin oder ein Approver den Entwurf freigegeben hat. Solange kein Raum eingetragen ist, ist die Funktion aus. Welche Organisationen angekündigt werden, legst Du unter Organisationen fest.",
-      "newsChannelRoomId": "Raum-ID des News Channels",
+      "help": "EduHub kündigt öffentliche Events im News Room an, nachdem eine Approverin oder ein Approver den Entwurf freigegeben hat. Solange kein Raum eingetragen ist, ist die Funktion aus. Welche Organisationen angekündigt werden, legst Du unter Organisationen fest.",
+      "newsChannelRoomId": "Raum-ID des News Rooms",
       "newsChannelRoomIdHelp": "Die Matrix-Raum-ID (beginnt mit „!“). Du kannst auch einen Link auf den Raum aus Element einfügen. Leer lassen schaltet die Ankündigungen aus.",
       "approverEmails": "Approver (E-Mail-Adressen)",
       "approverEmailsHelp": "Eine Adresse pro Zeile. Diese Personen bekommen neue Entwürfe per E-Mail und entscheiden darüber; die erste Entscheidung zählt.",
@@ -3629,7 +3629,7 @@
     },
     "announce_events": {
       "label": "Events in opencampus News ankündigen",
-      "help": "Öffentliche Events dieser Organisation bekommen einen Ankündigungs-Entwurf für den News Channel. Ohne Freigabe wird nichts gepostet."
+      "help": "Öffentliche Events dieser Organisation bekommen einen Ankündigungs-Entwurf für den News Room. Ohne Freigabe wird nichts gepostet."
     }
   },
   "manageLocationAddresses": {
@@ -4057,7 +4057,7 @@
         },
         "chat": {
           "label": "Chat",
-          "description": "Kurs-Chat auf Kursseiten und News Channel für Event-Ankündigungen"
+          "description": "Kurs-Chat auf Kursseiten und News Room für Event-Ankündigungen"
         },
         "emails": {
           "label": "E-Mail-Vorlagen",
@@ -4575,7 +4575,7 @@
   "manageNewsDrafts": {
     "NewsDrafts": {
       "title": "News-Entwürfe",
-      "intro": "Sieben Tage vor dem ersten Termin eines angekündigten Events entsteht hier ein Entwurf für seine Ankündigung im News Channel. Du kannst das Intro bearbeiten und den Entwurf freigeben oder ablehnen; die erste Entscheidung zählt. Die Vorschau zeigt die Ankündigung so, wie sie gepostet würde; Datum, Ort und Referent:innen kommen immer aktuell aus dem Event.",
+      "intro": "Sieben Tage vor dem ersten Termin eines angekündigten Events entsteht hier ein Entwurf für seine Ankündigung im News Room. Du kannst das Intro bearbeiten und den Entwurf freigeben oder ablehnen; die erste Entscheidung zählt. Die Vorschau zeigt die Ankündigung so, wie sie gepostet würde; Datum, Ort und Referent:innen kommen immer aktuell aus dem Event.",
       "none": "Noch keine Entwürfe.",
       "load_failed": "Die Entwürfe konnten nicht geladen werden."
     },
@@ -4586,11 +4586,11 @@
       "decided_by": "Entschieden von {name} am {date}",
       "decided_at": "Entschieden am {date}",
       "waiting_for_posting": "Freigegeben. Die Ankündigung wird um 9:00 Uhr fünf Tage vor dem ersten Termin gepostet, oder sofort, wenn dieser Zeitpunkt vorbei ist, aber nicht später als 24 Stunden vor dem ersten Termin.",
-      "posted_at": "Im News Channel gepostet am {date}",
+      "posted_at": "Im News Room gepostet am {date}",
       "post_failed": "Posten fehlgeschlagen: {error}.",
       "post_retry": "Der tägliche Lauf versucht es um 9:00 Uhr erneut, bis 24 Stunden vor dem ersten Termin.",
       "not_posted_too_late": "Die Ankündigung wird nicht mehr gepostet, weil weniger als 24 Stunden bis zum ersten Termin bleiben.",
-      "unpublished_after_posting": "Das Event ist nicht mehr veröffentlicht, wurde aber schon angekündigt. Im News Channel wurde dazu nichts gepostet.",
+      "unpublished_after_posting": "Das Event ist nicht mehr veröffentlicht, wurde aber schon angekündigt. Im News Room wurde dazu nichts gepostet.",
       "post_cancellation_notice": "Absage-Hinweis im Thread posten",
       "cancellation_notice_posted_at": "Absage-Hinweis im Thread gepostet am {date}",
       "intro_label": "Intro",
@@ -4617,7 +4617,7 @@
       "errors": {
         "EVENT_ANNOUNCEMENT_ALREADY_DECIDED": "Jemand anderes hat über diesen Entwurf schon entschieden. Die Liste zeigt jetzt die getroffene Entscheidung.",
         "EVENT_ANNOUNCEMENT_INTRO_EMPTY": "Das Intro darf nicht leer sein.",
-        "EVENT_ANNOUNCEMENT_ROOM_CHANGED": "Der News Channel wurde seit diesem Entwurf geändert oder ausgeschaltet, deshalb kannst Du ihn nicht freigeben. Für einen neuen News Channel entsteht am nächsten Morgen ein neuer Entwurf.",
+        "EVENT_ANNOUNCEMENT_ROOM_CHANGED": "Der News Room wurde seit diesem Entwurf geändert oder ausgeschaltet, deshalb kannst Du ihn nicht freigeben. Für einen neuen News Room entsteht am nächsten Morgen ein neuer Entwurf.",
         "DECISION_FAILED": "Die Entscheidung konnte nicht gespeichert werden. Versuch es bitte noch einmal.",
         "EVENT_ANNOUNCEMENT_NOTICE_ALREADY_POSTED": "Der Absage-Hinweis wurde schon gepostet.",
         "EVENT_ANNOUNCEMENT_EVENT_PUBLISHED": "Das Event ist wieder veröffentlicht, deshalb wird kein Absage-Hinweis gepostet.",

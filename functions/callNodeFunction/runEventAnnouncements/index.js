@@ -226,7 +226,7 @@ async function notifyApprovers({
  * For every announceable Event whose First Session is at most DRAFT_LEAD_DAYS
  * away it:
  * - generates an Announcement Draft if the Event has no EventAnnouncement row
- *   for the News Channel room yet, and emails the Approvers;
+ *   for the News Room yet, and emails the Approvers;
  * - drafts a rejected Event again, and emails the Approvers, once its First
  *   Session has moved; until then a rejected draft stays rejected (#2348);
  * - reminds the Approvers once of a draft still undecided REMINDER_LEAD_DAYS
@@ -270,7 +270,7 @@ export default async function runEventAnnouncements(req, logger) {
   const client = createHasuraClient();
   const settings = (await client.request(GET_SETTINGS))?.AppSettings?.[0];
   const roomId = settings?.newsChannelRoomId?.trim();
-  if (!roomId) return { success: true, skipped: 'No News Channel room is set' };
+  if (!roomId) return { success: true, skipped: 'No News Room is set' };
   const approvers = approverEmails(settings);
 
   // One day wider than the rule: isDraftDue counts calendar days, and an

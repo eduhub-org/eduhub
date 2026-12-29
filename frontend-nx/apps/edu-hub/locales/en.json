@@ -3375,8 +3375,8 @@
     },
     "announcements": {
       "title": "Event Announcements",
-      "help": "EduHub announces public Events in the News Channel once an Approver has approved the draft. As long as no room is set, the feature is off. Which organizations get announced is set under Organizations.",
-      "newsChannelRoomId": "News Channel room ID",
+      "help": "EduHub announces public Events in the News Room once an Approver has approved the draft. As long as no room is set, the feature is off. Which organizations get announced is set under Organizations.",
+      "newsChannelRoomId": "News Room ID",
       "newsChannelRoomIdHelp": "The Matrix room ID (starts with \"!\"). You can also paste a link to the room from Element. Leave empty to turn announcements off.",
       "approverEmails": "Approvers (email addresses)",
       "approverEmailsHelp": "One address per line. These people get new drafts by email and decide on them; the first decision counts.",
@@ -3644,7 +3644,7 @@
     },
     "announce_events": {
       "label": "Announce Events in opencampus News",
-      "help": "This organization's public Events get an announcement draft for the News Channel. Nothing is posted without approval."
+      "help": "This organization's public Events get an announcement draft for the News Room. Nothing is posted without approval."
     }
   },
   "manageLocationAddresses": {
@@ -4072,7 +4072,7 @@
         },
         "chat": {
           "label": "Chat",
-          "description": "Course chat on course pages and the News Channel for Event Announcements"
+          "description": "Course chat on course pages and the News Room for Event Announcements"
         },
         "emails": {
           "label": "Email templates",
@@ -4590,7 +4590,7 @@
   "manageNewsDrafts": {
     "NewsDrafts": {
       "title": "News drafts",
-      "intro": "Seven days before the first session of an announced event, a draft of its announcement in the News Channel appears here. You can edit the intro and approve or reject the draft; the first decision counts. The preview shows the announcement as it would be posted; date, place and speakers always come up to date from the event.",
+      "intro": "Seven days before the first session of an announced event, a draft of its announcement in the News Room appears here. You can edit the intro and approve or reject the draft; the first decision counts. The preview shows the announcement as it would be posted; date, place and speakers always come up to date from the event.",
       "none": "No drafts yet.",
       "load_failed": "The drafts could not be loaded."
     },
@@ -4601,11 +4601,11 @@
       "decided_by": "Decided by {name} on {date}",
       "decided_at": "Decided on {date}",
       "waiting_for_posting": "Approved. It is posted at 09:00 five days before the first session, or right away if that time has passed, but not later than 24 hours before the first session.",
-      "posted_at": "Posted in the News Channel on {date}",
+      "posted_at": "Posted in the News Room on {date}",
       "post_failed": "Posting failed: {error}.",
       "post_retry": "The daily run tries again at 09:00 until 24 hours before the first session.",
       "not_posted_too_late": "It is no longer posted because less than 24 hours are left before the first session.",
-      "unpublished_after_posting": "The event is no longer published, but it has already been announced. Nothing about this was posted in the News Channel.",
+      "unpublished_after_posting": "The event is no longer published, but it has already been announced. Nothing about this was posted in the News Room.",
       "post_cancellation_notice": "Post a cancellation notice in the thread",
       "cancellation_notice_posted_at": "Cancellation notice posted in the thread on {date}",
       "intro_label": "Intro",
@@ -4632,7 +4632,7 @@
       "errors": {
         "EVENT_ANNOUNCEMENT_ALREADY_DECIDED": "Someone else has already decided on this draft. The list now shows their decision.",
         "EVENT_ANNOUNCEMENT_INTRO_EMPTY": "The intro must not be empty.",
-        "EVENT_ANNOUNCEMENT_ROOM_CHANGED": "The News Channel was changed or turned off after this draft was written, so you cannot approve it. For a new News Channel, a new draft is written the next morning.",
+        "EVENT_ANNOUNCEMENT_ROOM_CHANGED": "The News Room was changed or turned off after this draft was written, so you cannot approve it. For a new News Room, a new draft is written the next morning.",
         "DECISION_FAILED": "The decision could not be saved. Please try again.",
         "EVENT_ANNOUNCEMENT_NOTICE_ALREADY_POSTED": "The cancellation notice has already been posted.",
         "EVENT_ANNOUNCEMENT_EVENT_PUBLISHED": "The event is published again, so no cancellation notice is posted.",

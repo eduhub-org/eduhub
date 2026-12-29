@@ -14,7 +14,7 @@ export interface AnnouncementSettings_AppSettings_by_pk {
    */
   appName: string;
   /**
-   * Matrix room ID of the News Channel where Event Announcements are posted. NULL turns Event Announcements off.
+   * Matrix room ID of the News Room where Event Announcements are posted. NULL turns Event Announcements off.
    */
   newsChannelRoomId: string | null;
   /**

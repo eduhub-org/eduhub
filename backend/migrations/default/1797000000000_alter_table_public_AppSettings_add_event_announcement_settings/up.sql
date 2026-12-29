@@ -1,5 +1,5 @@
 -- Event Announcements (ADR 0014): where announcements go and who approves
--- them. An empty News Channel room means the feature is off.
+-- them. An empty News Room means the feature is off.
 
 -- Same shape check as isValidMatrixRoomId in the frontend: "!opaque:server",
 -- or "!opaque" alone as in room version 12.
@@ -8,7 +8,7 @@ ALTER TABLE "public"."AppSettings"
     CONSTRAINT "AppSettings_newsChannelRoomId_format"
     CHECK ("newsChannelRoomId" ~ '^![^\s:#/?]+(:[^\s#/?]+)?$');
 
-COMMENT ON COLUMN "public"."AppSettings"."newsChannelRoomId" IS E'Matrix room ID of the News Channel where Event Announcements are posted. NULL turns Event Announcements off.';
+COMMENT ON COLUMN "public"."AppSettings"."newsChannelRoomId" IS E'Matrix room ID of the News Room where Event Announcements are posted. NULL turns Event Announcements off.';
 
 CREATE FUNCTION "public"."announcement_approver_emails_valid"(emails jsonb)
 RETURNS boolean

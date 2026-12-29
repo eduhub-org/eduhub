@@ -20,13 +20,13 @@ SELECT
 <body>
   <!-- Deutsch -->
   <p>Moin,</p>
-  <p>über den Entwurf für die Ankündigung des Events <strong>[Enrollment:CourseId--Course:Name]</strong> (erster Termin: [Session:DateTimeRange]) hat noch niemand entschieden. Fünf Tage vor dem ersten Termin soll er im News Channel erscheinen; ohne Freigabe wird er nicht gepostet.</p>
+  <p>über den Entwurf für die Ankündigung des Events <strong>[Enrollment:CourseId--Course:Name]</strong> (erster Termin: [Session:DateTimeRange]) hat noch niemand entschieden. Fünf Tage vor dem ersten Termin soll er im News Room erscheinen; ohne Freigabe wird er nicht gepostet.</p>
   <p>Gib ihn hier frei oder lehne ihn ab: <a href="[EventAnnouncement:DraftsLink]">[EventAnnouncement:DraftsLink]</a></p>
   <p>Du bekommst diese E-Mail, weil Du als Approver für Event-Ankündigungen eingetragen bist.</p>
   <hr style="margin: 2em 0; border: none; border-top: 1px solid #ccc;" />
   <!-- English -->
   <p>Hello,</p>
-  <p>Nobody has decided yet on the draft announcing the event <strong>[Enrollment:CourseId--Course:Name]</strong> (first session: [Session:DateTimeRange]). It is due in the News Channel five days before the first session; it is not posted unless it is approved.</p>
+  <p>Nobody has decided yet on the draft announcing the event <strong>[Enrollment:CourseId--Course:Name]</strong> (first session: [Session:DateTimeRange]). It is due in the News Room five days before the first session; it is not posted unless it is approved.</p>
   <p>Approve or reject it here: <a href="[EventAnnouncement:DraftsLink]">[EventAnnouncement:DraftsLink]</a></p>
   <p>You receive this email because you are listed as an Approver for Event Announcements.</p>
 </body>

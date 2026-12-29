@@ -11,7 +11,7 @@ export interface UpdateOrganizationAnnounceEvents_update_Organization_by_pk {
   __typename: "Organization";
   id: number;
   /**
-   * Whether this organization's public Events get Event Announcements in the News Channel.
+   * Whether this organization's public Events get Event Announcements in the News Room.
    */
   announceEvents: boolean;
 }

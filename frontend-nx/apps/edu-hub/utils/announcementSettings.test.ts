@@ -17,7 +17,7 @@ describe('parseApproverEmails', () => {
 });
 
 describe('parseNewsChannelRoomId', () => {
-  it('treats an empty field as no News Channel, which turns announcements off', () => {
+  it('treats an empty field as no News Room, which turns announcements off', () => {
     expect(parseNewsChannelRoomId('   ')).toEqual({ roomId: null, valid: true });
   });
 

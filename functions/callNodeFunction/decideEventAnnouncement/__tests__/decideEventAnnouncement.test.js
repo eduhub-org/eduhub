@@ -163,7 +163,7 @@ describe('decideEventAnnouncement', () => {
   it.each([
     ['was cleared', null],
     ['changed', '!other:opencampus.sh'],
-  ])('refuses an approval when the News Channel room %s, and posts nothing', async (_label, newRoom) => {
+  ])('refuses an approval when the News Room %s, and posts nothing', async (_label, newRoom) => {
     respondWith([draft()], buildEvent({ firstSessionInDays: 3 }));
     room = newRoom;
 

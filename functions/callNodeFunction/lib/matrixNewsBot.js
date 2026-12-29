@@ -4,7 +4,7 @@ import { parseMatrixResponse } from './matrixRoomUtils.js';
 
 /**
  * The News bot (#2349, ADR 0014): the dedicated Matrix account that posts
- * Event Announcements, their corrections and notices into the News Channel.
+ * Event Announcements, their corrections and notices into the News Room.
  * It authenticates with its own token, never the Matrix admin token the room
  * functions use, so it can do nothing outside the rooms it was invited to.
  */

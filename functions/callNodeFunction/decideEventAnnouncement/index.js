@@ -97,7 +97,7 @@ const refuse = (messageKey, error) => ({ success: false, messageKey, error });
  * and may edit its intro at the same time. The decision, the Approver (the
  * calling admin) and the time are recorded. The first decision counts: a
  * draft that is no longer undecided is refused, and so is an approval once the
- * News Channel room was cleared or changed. Admins only (the action has
+ * News Room was cleared or changed. Admins only (the action has
  * no other role). An approval after the posting time (09:00 in Berlin, five
  * days before the First Session) posts right away, but never within 24 hours
  * of the First Session (#2349). A failed post keeps the approval and answers
@@ -123,8 +123,8 @@ export default async function decideEventAnnouncement(req, logger) {
   try {
     const { AppSettings: [settings] = [], EventAnnouncement_by_pk: draft } = await client.request(GET_CONTEXT, { id });
     if (decision === 'APPROVED' && draft?.status === 'DRAFTED' && draft.roomId !== settings?.newsChannelRoomId?.trim()) {
-      logger.info(`Event Announcement ${id}: approval refused, its room is no longer the News Channel`);
-      return refuse('EVENT_ANNOUNCEMENT_ROOM_CHANGED', 'The News Channel room was cleared or changed');
+      logger.info(`Event Announcement ${id}: approval refused, its room is no longer the News Room`);
+      return refuse('EVENT_ANNOUNCEMENT_ROOM_CHANGED', 'The News Room was cleared or changed');
     }
     // A rejection holds for the First Session as it is now: only a later move
     // brings the draft back, not one from before the decision.

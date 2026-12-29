@@ -21,7 +21,7 @@ const inputClassName = 'bg-fill-primary text-label-primary p-4 w-full block';
 const labelClassName = 'text-xs uppercase tracking-widest font-medium text-label-secondary';
 
 /**
- * Event Announcements (ADR 0014): the News Channel room, where an empty room
+ * Event Announcements (ADR 0014): the News Room, where an empty room
  * turns the feature off, and the Approvers who decide on drafts.
  */
 const AnnouncementSettingsSection: FC = () => {

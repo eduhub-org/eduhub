@@ -69,7 +69,7 @@ export interface EventAnnouncementList_EventAnnouncement {
    */
   decidedAt: any | null;
   /**
-   * When the announcement was posted in the News Channel.
+   * When the announcement was posted in the News Room.
    */
   postedAt: any | null;
   /**

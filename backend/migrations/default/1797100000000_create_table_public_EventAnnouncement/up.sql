@@ -1,4 +1,4 @@
--- Event Announcements (#2343, ADR 0014): one row per Event and News Channel
+-- Event Announcements (#2343, ADR 0014): one row per Event and News Room
 -- room, created as an Announcement Draft by the daily runEventAnnouncements
 -- cron seven days before the Event's First Session (#2347). Approving,
 -- posting and corrections (#2348-#2350) add their columns to this row.
@@ -8,7 +8,7 @@ INSERT INTO "public"."EventAnnouncementStatus" ("value", "comment") VALUES
   ('DRAFTED', 'Announcement Draft generated, waiting for an Approver'),
   ('APPROVED', 'An Approver approved the intro; posted when due'),
   ('REJECTED', 'An Approver rejected the draft; it returns only when the First Session moves'),
-  ('POSTED', 'Posted in the News Channel'),
+  ('POSTED', 'Posted in the News Room'),
   ('FAILED', 'Posting failed');
 
 CREATE TABLE "public"."EventAnnouncement" (
@@ -23,11 +23,11 @@ CREATE TABLE "public"."EventAnnouncement" (
   PRIMARY KEY ("id"),
   CONSTRAINT "EventAnnouncement_courseId_fkey" FOREIGN KEY ("courseId") REFERENCES "public"."Course"("id") ON UPDATE CASCADE ON DELETE CASCADE,
   CONSTRAINT "EventAnnouncement_status_fkey" FOREIGN KEY ("status") REFERENCES "public"."EventAnnouncementStatus"("value") ON UPDATE CASCADE ON DELETE RESTRICT,
-  -- At most one announcement per Event and News Channel room.
+  -- At most one announcement per Event and News Room.
   CONSTRAINT "EventAnnouncement_courseId_roomId_key" UNIQUE ("courseId", "roomId")
 );
-COMMENT ON TABLE "public"."EventAnnouncement" IS E'Event Announcements: one per Event (Course) and News Channel room (ADR 0014).';
-COMMENT ON COLUMN "public"."EventAnnouncement"."roomId" IS E'Matrix room ID of the News Channel (AppSettings.newsChannelRoomId when the draft was made).';
+COMMENT ON TABLE "public"."EventAnnouncement" IS E'Event Announcements: one per Event (Course) and News Room (ADR 0014).';
+COMMENT ON COLUMN "public"."EventAnnouncement"."roomId" IS E'Matrix room ID of the News Room (AppSettings.newsChannelRoomId when the draft was made).';
 COMMENT ON COLUMN "public"."EventAnnouncement"."generatedIntro" IS E'The 2-3 sentence intro written by the language model.';
 COMMENT ON COLUMN "public"."EventAnnouncement"."firstSessionStart" IS E'Start of the First Session the draft was made for; a rejected draft returns when it moves.';
 

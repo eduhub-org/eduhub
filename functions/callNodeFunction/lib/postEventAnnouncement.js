@@ -23,7 +23,7 @@ const RECORD_POST_RESULT = gql`
 export const announcementTxnId = (eventAnnouncementId) => `eduhub-event-announcement-${eventAnnouncementId}`;
 
 /**
- * Posts an APPROVED (or earlier FAILED) Event Announcement in its News Channel
+ * Posts an APPROVED (or earlier FAILED) Event Announcement in its News Room
  * room as the News bot (#2349): the approved intro plus the facts from the
  * Event's current data. On success the row becomes POSTED with the Matrix
  * event ID and a snapshot of the posted facts; on failure it becomes FAILED

@@ -3,7 +3,7 @@ import { resolveSessionLocations } from './sessionLocations.js';
 
 /**
  * Event Announcements (#2343, ADR 0014): the template that turns an Event and
- * its approved intro into the message posted in the News Channel, the prompt
+ * its approved intro into the message posted in the News Room, the prompt
  * for the generated intro, and the timing rules. The facts in the message
  * always come from the Event; the model writes the intro only.
  */
@@ -29,7 +29,7 @@ export const REF_PARAM = 'ref=matrix-news';
 
 /**
  * The Course fields the template and the intro read. Meeting links are left
- * out on purpose: the News Channel is public, so an online place says "Online".
+ * out on purpose: the News Room is public, so an online place says "Online".
  */
 export const EVENT_ANNOUNCEMENT_COURSE_FIELDS = `
   id

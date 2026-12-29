@@ -69,7 +69,7 @@ export interface OrganizationList_Organization {
    */
   ghostNewsletterDoubleOptInEnabled: boolean;
   /**
-   * Whether this organization's public Events get Event Announcements in the News Channel.
+   * Whether this organization's public Events get Event Announcements in the News Room.
    */
   announceEvents: boolean;
   created_at: any;
