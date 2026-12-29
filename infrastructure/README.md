@@ -304,6 +304,10 @@ The Assistant key is referenced only with `assistant_llm_provider = "ionos"`, an
 GitHub secrets only with `github_app_id`, `github_app_installation_id` and
 `github_issue_repo` set; without those the feature stays off although the setting is on.
 
+The News bot has a wizard for all three steps and for the bot's account on the chat
+server, also to replace its token: `scripts/matrix-news-bot-wizard.sh staging` (or
+`production`). Run it after Event Announcements have been deployed to that environment.
+
 To switch a feature off, set the setting to `false` and apply. The value can stay.
 
 # The state and its key
