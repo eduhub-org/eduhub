@@ -21,6 +21,7 @@ import {
   PrivacyOverview,
   PrivacyOverviewTracking,
   PrivacyPayments,
+  PrivacyTickets,
 } from '../../components/legal/PrivacySections';
 
 /**
@@ -55,6 +56,7 @@ const Privacy: FC = () => {
             <PrivacyOrganizationAccounts />
             <PrivacyCourseParticipation />
             <PrivacyGuestRegistration />
+            <PrivacyTickets />
             <PrivacyNewsletter />
           </PrivacyDataCollection>
           <PrivacyOnlineSessions n={5} />

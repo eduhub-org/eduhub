@@ -2,14 +2,16 @@
 
 ## Overview
 
-EduHub integrates with [Formbricks](https://formbricks.com) to provide customizable enrollment questionnaires for courses. Formbricks surveys replace traditional motivation letters, offering a more structured and user-friendly experience with advanced question types and real-time response viewing.
+EduHub integrates with [Formbricks](https://formbricks.com) to provide application questionnaires for free courses where organizers select participants (registration type `APPROVAL_WITH_INPUT`). The survey replaces the motivation letter.
+
+Nothing else uses Formbricks. Direct registration asks for a text (`DIRECT_WITH_INPUT`), and Tickets with their prices, add-ons and questions are defined and bought in EduHub ([ADR 0015](./adr/0015-tickets-defined-in-eduhub.md)).
 
 ## Key Features
 
 - **Embedded Surveys**: Formbricks surveys are embedded directly in the registration modal via iframe
 - **Hidden Fields**: User ID, Course ID, and Enrollment ID are passed as hidden fields to correlate responses
 - **Auto-submission**: Registration automatically completes when the survey is submitted
-- **Program Defaults**: Programs can set a default enrollment survey URL that applies to all courses
+- **Program Defaults**: Programs can set a default survey URL that applies to all its courses with free applications
 - **Course Overrides**: Individual courses can override the program default with their own survey URL
 - **Response Display**: Course managers can view survey responses in the Applications tab
 - **Backward Compatible**: Courses without Formbricks surveys continue using the traditional motivation letter
@@ -40,7 +42,7 @@ Embeds a Formbricks survey via iframe with hidden field passthrough.
 **Usage Example:**
 ```typescript
 <FormbricksSurveyEmbed
-  surveyUrl={effectiveSurveyUrl}
+  surveyUrl={surveyUrl}
   userId={userId}
   courseId={course.id}
   onComplete={() => {
@@ -71,10 +73,9 @@ Displays survey responses for an enrollment in the Applications tab.
 - Graceful fallback if no responses found
 
 #### 3. `RegistrationModal.tsx`
-Modified to support Formbricks surveys during enrollment.
+Shows the survey for applications to free courses.
 
-**Key Changes:**
-- Detects if course has a Formbricks survey configured (course-level or program default)
+- `applicationSurveyUrl` (`Registration/types.ts`) gives the survey of the course or its program, and none for other registration types
 - Shows `FormbricksSurveyEmbed` instead of motivation letter textarea
 - Auto-submits registration when survey is completed
 - Hides submit button when using Formbricks (auto-submit only)
@@ -128,10 +129,7 @@ Fetches survey responses from Formbricks API.
 
 **Resolution Logic:**
 ```typescript
-const effectiveSurveyUrl = 
-  course.formbricksEnrollmentSurveyUrl || 
-  course.Program?.defaultFormbricksEnrollmentSurveyUrl || 
-  null;
+const surveyUrl = applicationSurveyUrl(course.registrationType, course);
 ```
 
 #### 3. Environment Variables
@@ -202,16 +200,16 @@ environment's Google Cloud project and roll out `call-node-function`:
 
 1. Go to **Manage Programs** in EduHub
 2. Expand a program row
-3. Find **"Default Enrollment Survey URL"** field
+3. Find the **"Default application questionnaire"** field
 4. Paste the Formbricks survey URL
 5. Save
 
-All courses in this program will now use this survey by default (unless overridden at course level).
+Applications to free courses in this program now use this survey (unless overridden at course level).
 
 ### 4. Link Survey to Course (Optional - Override)
 
-1. Go to **Manage Course → Description tab** (or **Manage Courses → expand course**)
-2. Find **"Enrollment Questionnaire"** section
+1. Go to **Manage Courses** and expand the course. Its registration type must be an application process without payment
+2. Find the **"Application Questionnaire"** section
 3. Paste the Formbricks survey URL (or leave empty to use program default)
 4. Save
 
@@ -221,9 +219,9 @@ This course will now use this specific survey, overriding the program default.
 
 ### Test Registration Flow
 
-1. Ensure course has a survey configured (course-level or program default)
+1. Ensure the course takes free applications and has a survey configured (course-level or program default)
 2. Go to course detail page
-3. Click "Register" or "Apply"
+3. Click "Apply now"
 4. Verify:
    - Survey loads in modal (not motivation letter textarea)
    - Hidden fields are passed (check survey URL in iframe src)
@@ -421,7 +419,7 @@ Potential improvements:
 
 ## Related Documentation
 
-- `docs/FORMBRICKS_IMPLEMENTATION_SUMMARY.md`: Implementation details and next steps
-- `docs/FORMBRICKS_INTEGRATION_PLAN.md`: Original technical plan
+- `docs/FORMBRICKS_IMPLEMENTATION_SUMMARY.md`: What the first implementation created (historical)
+- `docs/FORMBRICKS_INTEGRATION_PLAN.md`: Original technical plan (historical)
 - `.cursor/rules/formbricks-integration.mdc`: Development guidelines (Cursor rule)
 

@@ -1,0 +1,131 @@
+table:
+  name: Order
+  schema: public
+# A buyer's checkout for a course (ADR 0015). Written only by buyTicket and the Stripe webhook
+# (admin secret); buyers read their own Orders, e.g. for the return address after checkout.
+object_relationships:
+  # The buyer.
+  - name: User
+    using:
+      foreign_key_constraint_on: userId
+  - name: Course
+    using:
+      foreign_key_constraint_on: courseId
+  - name: OrderStatus
+    using:
+      foreign_key_constraint_on: status
+array_relationships:
+  - name: CourseEnrollments
+    using:
+      foreign_key_constraint_on:
+        column: orderId
+        table:
+          name: CourseEnrollment
+          schema: public
+  - name: Invoices
+    using:
+      foreign_key_constraint_on:
+        column: orderId
+        table:
+          name: Invoice
+          schema: public
+  - name: TicketAddons
+    using:
+      foreign_key_constraint_on:
+        column: orderId
+        table:
+          name: CourseEnrollmentTicketAddon
+  - name: Refunds
+    using:
+      foreign_key_constraint_on:
+        column: orderId
+        table:
+          name: Refund
+          schema: public
+computed_fields:
+  # The places an open checkout holds, so a buyer who tries again is not kept out by their own.
+  - name: heldOptionIds
+    definition:
+      function:
+        name: order_held_option_ids
+        schema: public
+    comment: Ticket options this Order holds a place of, one entry per place
+select_permissions:
+  - role: user_access
+    permission:
+      columns:
+        - id
+        - courseId
+        # Own Orders only (the filter); lets a page ask for them whatever the viewer's role.
+        - userId
+        - status
+        - returnUrl
+        - expiresAt
+        - rightOfWithdrawal
+        - earlyStartAcceptedAt
+        - contractFormedAt
+        - revokedAt
+        - created_at
+        - updated_at
+      computed_fields:
+        - heldOptionIds
+      filter:
+        userId:
+          _eq: X-Hasura-User-Id
+event_triggers:
+  # An Order was completed: on a course with application and payment the applicant is mailed that
+  # the application was received (issue #2362). The handler ignores every other status and course.
+  # It answers non-2xx when the mail could not be queued, and mails once per Order, so trying
+  # again is safe.
+  - name: application_received_email
+    definition:
+      enable_manual: true
+      update:
+        columns:
+          - status
+    retry_conf:
+      interval_sec: 60
+      num_retries: 10
+      timeout_sec: 120
+    webhook_from_env: CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION
+    headers:
+      - name: Function-Name
+        value: sendApplicationReceivedEmail
+      - name: Hasura-Secret
+        value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+  # The same moment on a course with direct registration: a buyer whose own enrollment mail would
+  # not carry the terms, above all one who only buys for others (issue #2358). Once per Order too.
+  - name: ticket_order_confirmed_email
+    definition:
+      enable_manual: true
+      update:
+        columns:
+          - status
+    retry_conf:
+      interval_sec: 60
+      num_retries: 10
+      timeout_sec: 120
+    webhook_from_env: CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION
+    headers:
+      - name: Function-Name
+        value: sendTicketOrderConfirmedEmail
+      - name: Hasura-Secret
+        value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+  # The buyer withdrew from the contract (issue #2358): mails the receipt, cancels the Tickets and
+  # refunds them. Every step can be repeated, so a failed one is tried again.
+  - name: order_revoked
+    definition:
+      enable_manual: true
+      update:
+        columns:
+          - revokedAt
+    retry_conf:
+      interval_sec: 60
+      num_retries: 10
+      timeout_sec: 120
+    webhook_from_env: CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION
+    headers:
+      - name: Function-Name
+        value: settleRevokedOrder
+      - name: Hasura-Secret
+        value_from_env: HASURA_CLOUD_FUNCTION_SECRET

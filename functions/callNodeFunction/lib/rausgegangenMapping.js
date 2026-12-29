@@ -1,6 +1,7 @@
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 import { escapeHtml } from './html.js';
+import { requiresTicket } from './registrationTypes.js';
 
 /**
  * Maps an EduHub event (a Course in an EVENTS program) to Rausgegangen API
@@ -208,11 +209,19 @@ export const normalizeTags = (tags) =>
     MAX_TAGS
   );
 
-/** "12.50", "0.00" when free; null when only a free-text price is known. */
+const centsToPrice = (cents) => (cents / 100).toFixed(2);
+
+/**
+ * "12.50", "0.00" when free; null when only a free-text price is known. A course that sells
+ * Tickets costs what its visible Ticket Tiers say (ADR 0015): Rausgegangen takes a single price,
+ * so tiers with different prices give null, as neither would be true for everyone.
+ */
 export const formatPrice = (course) => {
-  if (course.basePrice !== null && course.basePrice !== undefined && course.basePrice !== '') {
-    const value = Number(course.basePrice);
-    if (Number.isFinite(value) && value >= 0) return value.toFixed(2);
+  const needsTicket = requiresTicket(course.registrationType);
+  if (needsTicket || course.registrationType?.startsWith('DIRECT')) {
+    const prices = new Set((course.Ticket?.TicketOptions ?? []).map(({ price }) => price));
+    if (prices.size === 1) return centsToPrice([...prices][0]);
+    if (prices.size > 1 || needsTicket) return null;
   }
   return trimmed(course.cost) ? null : '0.00';
 };

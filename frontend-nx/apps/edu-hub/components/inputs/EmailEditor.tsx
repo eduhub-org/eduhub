@@ -54,6 +54,23 @@ export function getTemplateCategory(templateType?: string): string {
     'EVENT_ANNOUNCEMENT_CORRECTED',
     'EVENT_ANNOUNCEMENT_UNPUBLISHED',
   ];
+  // The end of a paid application (#2374): [User:*] is the applicant, the money is what goes back.
+  const applicationRefundTemplates = ['APPLICATION_DECLINED_PAID', 'APPLICATION_WITHDRAWN_PAID'];
+  // Ticket refunds and cancellations (#2338): [User:*] is the organizer or the buyer, the Ticket's
+  // holder and the money have their own [Refund:*] placeholders.
+  const refundTemplates = [
+    'REFUND_FAILED_ORGANIZER',
+    'TICKET_CANCELLED_BUYER_NOTICE',
+    'CREDIT_NOTE_ISSUED',
+    'CREDIT_NOTE_FAILED_ORGANIZER',
+    'TICKET_HOLDER_DELETED_ORGANIZER',
+  ];
+  // A whole Ticket order (#2358): [User:*] is the buyer.
+  const ticketOrderTemplates = ['TICKET_ORDER_CONFIRMED'];
+  // The receipt of a withdrawal from the contract (#2358): [User:*] is the buyer.
+  const orderRevokedTemplates = ['ORDER_REVOKED'];
+  // Paid applications nobody decided on (#2357): [User:*] is the organizer.
+  const undecidedApplicationsTemplates = ['UNDECIDED_APPLICATIONS_REMINDER'];
   // StuJo job board mails address employers, not participants, so none of the
   // enrollment placeholders apply to them.
   const jobPostingTemplates = [
@@ -76,6 +93,11 @@ export function getTemplateCategory(templateType?: string): string {
   if (organizerTemplates.includes(templateType)) return 'organizer';
   if (cancellationRequestTemplates.includes(templateType)) return 'cancellationrequest';
   if (announcementTemplates.includes(templateType)) return 'announcement';
+  if (applicationRefundTemplates.includes(templateType)) return 'applicationrefund';
+  if (refundTemplates.includes(templateType)) return 'refund';
+  if (ticketOrderTemplates.includes(templateType)) return 'ticketorder';
+  if (orderRevokedTemplates.includes(templateType)) return 'orderrevoked';
+  if (undecidedApplicationsTemplates.includes(templateType)) return 'undecidedapplications';
   if (jobPostingTemplates.includes(templateType)) return 'jobposting';
   if (organizationClaimTemplates.includes(templateType)) return 'organizationclaim';
 
@@ -117,28 +139,37 @@ export const INSTRUCTOR_CERTIFICATE_HTML_VARIABLES: EditorVariable[] = [
 ];
 
 const EMAIL_PLACEHOLDERS: EditorVariable[] = [
-  { text: '[User:FirstName]', label: 'User Firstname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest'] },
-  { text: '[User:LastName]', label: 'User Lastname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest'] },
-  { text: '[Enrollment:CourseId--Course:Name]', label: 'Course Name', categories: ['enrollment', 'session', 'organizer', 'cancellationrequest', 'announcement'] },
-  { text: '[Course:StartTime]', label: 'Course Start', categories: ['enrollment'] },
-  { text: '[Course:EndTime]', label: 'Course End', categories: ['enrollment'] },
-  { text: '[Course:DateTime]', label: 'Course Date & Time', categories: ['enrollment'] },
-  { text: '[Course:LocationList]', label: 'Course Locations', categories: ['enrollment'] },
-  { text: '[#if:CourseDateTime][/if:CourseDateTime]', label: 'Block: has date', categories: ['enrollment'] },
-  { text: '[#if:CourseLocation][/if:CourseLocation]', label: 'Block: has location', categories: ['enrollment'] },
+  { text: '[User:FirstName]', label: 'User Firstname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest', 'refund', 'applicationrefund', 'undecidedapplications', 'ticketorder', 'orderrevoked'] },
+  { text: '[User:LastName]', label: 'User Lastname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest', 'refund', 'applicationrefund', 'undecidedapplications', 'ticketorder', 'orderrevoked'] },
+  { text: '[Enrollment:CourseId--Course:Name]', label: 'Course Name', categories: ['enrollment', 'session', 'organizer', 'cancellationrequest', 'refund', 'applicationrefund', 'undecidedapplications', 'ticketorder', 'orderrevoked', 'announcement'] },
+  { text: '[Course:StartTime]', label: 'Course Start', categories: ['enrollment', 'applicationrefund'] },
+  { text: '[Course:EndTime]', label: 'Course End', categories: ['enrollment', 'applicationrefund'] },
+  { text: '[Course:DateTime]', label: 'Course Date & Time', categories: ['enrollment', 'ticketorder'] },
+  { text: '[Course:LocationList]', label: 'Course Locations', categories: ['enrollment', 'ticketorder'] },
+  { text: '[#if:CourseDateTime][/if:CourseDateTime]', label: 'Block: has date', categories: ['enrollment', 'ticketorder'] },
+  { text: '[#if:CourseLocation][/if:CourseLocation]', label: 'Block: has location', categories: ['enrollment', 'ticketorder'] },
   { text: '[#if:Online][/if:Online]', label: 'Block: takes place online', categories: ['enrollment'] },
   { text: '[#if:Calendar][/if:Calendar]', label: 'Block: calendar attached', categories: ['enrollment'] },
   { text: '[Enrollment:CreatedAt]', label: 'Application Date', categories: ['enrollment'] },
+  { text: '[Order:BuyerName]', label: 'Ticket Buyer', categories: ['enrollment'] },
   { text: '[Enrollment:ExpirationDate]', label: 'Expiration Date', categories: ['enrollment'] },
-  { text: '[Enrollment:CourseLink]', label: 'Course Link', categories: ['enrollment', 'session', 'organizer'] },
+  { text: '[Enrollment:CourseLink]', label: 'Course Link', categories: ['enrollment', 'session', 'organizer', 'refund', 'applicationrefund', 'ticketorder', 'orderrevoked'] },
   { text: '[Session:Title]', label: 'Session Title', categories: ['session'] },
   { text: '[Session:StartDateTime]', label: 'Session Start', categories: ['session'] },
   { text: '[Session:DateTimeRange]', label: 'Session Date & Time', categories: ['session', 'announcement'] },
   { text: '[Session:Location]', label: 'Session Location', categories: ['session'] },
   { text: '[Session:Duration]', label: 'Session Duration', categories: ['session'] },
   { text: '[System:PasswordResetLink]', label: 'Password Reset Link', categories: ['general'] },
-  { text: '[System:PortalUrl]', label: 'Portal URL', categories: ['general', 'organizer'] },
-  { text: '[System:PrivacyPolicyLink]', label: 'Privacy Policy Link', categories: ['general', 'organizer'] },
+  { text: '[System:PortalUrl]', label: 'Portal URL', categories: ['general', 'organizer', 'ticketorder', 'orderrevoked'] },
+  { text: '[System:PrivacyPolicyLink]', label: 'Privacy Policy Link', categories: ['general', 'organizer', 'ticketorder', 'orderrevoked'] },
+  { text: '[System:Terms]', label: 'Terms (AGB), full text', categories: ['enrollment', 'ticketorder'] },
+  { text: '[Order:CreatedAt]', label: 'Order Date', categories: ['ticketorder', 'orderrevoked'] },
+  { text: '[Revocation:OrderNumber]', label: 'Order Number', categories: ['orderrevoked'] },
+  { text: '[Revocation:Email]', label: 'Buyer Email', categories: ['orderrevoked'] },
+  { text: '[Revocation:ReceivedAt]', label: 'Withdrawal Received (date and time)', categories: ['orderrevoked'] },
+  { text: '[Order:TicketList]', label: 'Tickets in the Order', categories: ['ticketorder'] },
+  { text: '[Order:TotalCost]', label: 'Order Total', categories: ['ticketorder'] },
+  { text: '[#if:OrderPaid][/if:OrderPaid]', label: 'Block: order cost something', categories: ['ticketorder'] },
   // StuJo job board. Substituted by the two local replacers in
   // lib/stripeJobPosting.ts and publishJobPosting/index.js, not by the shared
   // registry in emailTemplateVariables.js.
@@ -183,6 +214,22 @@ const EMAIL_PLACEHOLDERS: EditorVariable[] = [
   { text: '[Cancellation:ManageLink]', label: 'Course Management Link', categories: ['cancellationrequest'] },
   { text: '[EventAnnouncement:DraftsLink]', label: 'News Drafts Link', categories: ['announcement'] },
   { text: '[EventAnnouncement:CorrectionText]', label: 'Posted Correction', categories: ['announcement'] },
+  { text: '[Refund:BuyerName]', label: 'Buyer Name', categories: ['refund'] },
+  { text: '[Refund:BuyerEmail]', label: 'Buyer Email', categories: ['refund'] },
+  { text: '[Refund:ParticipantName]', label: 'Ticket Holder Name', categories: ['refund'] },
+  { text: '[Refund:Amount]', label: 'Refund Amount', categories: ['refund', 'applicationrefund'] },
+  { text: '[Refund:FailureReason]', label: 'Stripe Failure Reason', categories: ['refund'] },
+  { text: '[Refund:ManageLink]', label: 'Course Management Link', categories: ['refund'] },
+  { text: '[CreditNote:Number]', label: 'Credit Note Number', categories: ['refund'] },
+  { text: '[CreditNote:PdfUrl]', label: 'Credit Note PDF Link', categories: ['refund'] },
+  { text: '[#if:RefundAfterDebit][/if:RefundAfterDebit]', label: 'Block: direct debit not collected yet', categories: ['applicationrefund'] },
+  { text: '[#if:RetryInEduHub][/if:RetryInEduHub]', label: 'Block: refund can be retried', categories: ['refund'] },
+  { text: '[#if:SettleByHand][/if:SettleByHand]', label: 'Block: settle refund by hand', categories: ['refund'] },
+  { text: '[Applications:UndecidedCount]', label: 'Undecided Applications', categories: ['undecidedapplications'] },
+  { text: '[Applications:DeclineDate]', label: 'Automatic Decline Date', categories: ['undecidedapplications'] },
+  { text: '[Applications:ManageLink]', label: 'Applications Link', categories: ['undecidedapplications'] },
+  { text: '[#if:BeforeStart][/if:BeforeStart]', label: 'Block: first Session is set', categories: ['undecidedapplications'] },
+  { text: '[#if:NoSessionDate][/if:NoSessionDate]', label: 'Block: no Session date', categories: ['undecidedapplications'] },
 ];
 
 const sanitizeEmailHtml = (content: string): string =>

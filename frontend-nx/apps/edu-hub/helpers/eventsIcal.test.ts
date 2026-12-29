@@ -239,6 +239,7 @@ describe('registrationKind', () => {
     ['EXTERNAL_REGISTRATION', 'REGISTRATION'],
     ['DIRECT_CONFIRMATION_AND_PAYMENT', 'PAID'],
     ['DIRECT_WITH_INPUT_AND_PAYMENT', 'PAID'],
+    ['APPROVAL_WITH_INPUT_AND_PAYMENT', 'PAID'],
     ['APPROVAL_WITH_INPUT', 'APPLICATION'],
     [null, 'APPLICATION'],
   ])('maps %s to %s', (registrationType, kind) => {

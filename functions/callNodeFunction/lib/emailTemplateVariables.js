@@ -2,6 +2,7 @@ import { applyConditionalBlocks } from './conditionalBlocks.js';
 import { describeCourseSchedule } from './courseSchedule.js';
 import * as config from './config.js';
 import { escapeHtml as escapeHtmlString } from './html.js';
+import { termsHtml, withdrawalNoteHtml } from '../legalTexts/index.js';
 
 /**
  * Centralized Email Template Variables System
@@ -105,7 +106,7 @@ export const EMAIL_VARIABLES = {
       categories: ['enrollment']
     },
     '[Course:BasePrice]': {
-      description: 'Base course price formatted as currency (e.g., "49,00")',
+      description: 'Price of the ticket type at purchase, without currency (e.g., "49,00")',
       example: '49,00',
       categories: ['enrollment']
     }
@@ -113,6 +114,11 @@ export const EMAIL_VARIABLES = {
 
   // Enrollment-related variables
   ENROLLMENT: {
+    '[Order:BuyerName]': {
+      description: 'Name of whoever bought this Ticket, when it is someone else (several Tickets in one Order)',
+      example: 'Bea Buyer',
+      categories: ['enrollment']
+    },
     '[Enrollment:CreatedAt]': {
       description: 'Application/enrollment date (formatted)',
       example: '10. Januar 2024',
@@ -135,11 +141,11 @@ export const EMAIL_VARIABLES = {
     },
     '[Enrollment:Addons]': {
       description: 'HTML list of booked add-ons with prices (empty if no add-ons)',
-      example: '<strong>Add-ons:</strong>\n– Networking Dinner: 15,00 € inkl. MwSt.\n– Workshop-Materialien: 10,00 € inkl. MwSt.',
+      example: '<strong>Add-ons:</strong>\n– Networking Dinner: 15,00 €\n– Workshop-Materialien: 10,00 €',
       categories: ['enrollment']
     },
     '[Enrollment:TotalCost]': {
-      description: 'Total cost formatted as currency including base price and add-ons (e.g., "74,00")',
+      description: 'Total cost of the Ticket and its add-ons, without currency (e.g., "74,00")',
       example: '74,00',
       categories: ['enrollment']
     }
@@ -257,6 +263,11 @@ export const EMAIL_VARIABLES = {
       description: 'Link to the privacy policy',
       example: 'https://edu.opencampus.sh/privacy',
       categories: ['general', 'organizer']
+    },
+    '[System:Terms]': {
+      description: 'Whether the order can be withdrawn from (Widerrufsrecht), then the full current terms (AGB) in German, as on the terms page (HTML, body only)',
+      example: '<p><strong>Allgemeine Geschäftsbedingungen (AGB)</strong></p><h2>§ 1 Geltungsbereich</h2>…',
+      categories: ['enrollment', 'ticketorder']
     }
   },
 
@@ -330,6 +341,43 @@ export const EMAIL_VARIABLES = {
     '[Cancellation:RequestedAt]': { description: 'When the cancellation was requested', example: '29.09.2026', categories: ['cancellationrequest'] },
     '[Cancellation:Reason]': { description: 'Labelled block with the reason the participant gave; empty when they gave none', example: 'Begründung / Reason: ...', categories: ['cancellationrequest'] },
     '[Cancellation:ManageLink]': { description: 'Link to the course management page with the applications', example: 'https://edu.opencampus.sh/manage/course/123', categories: ['cancellationrequest'] }
+  },
+
+  // Ticket refunds and cancellations (#2338): REFUND_FAILED_ORGANIZER to the organizers and
+  // TICKET_CANCELLED_BUYER_NOTICE to a buyer. [User:*] is the recipient. An applicant whose paid
+  // application ended (#2374) gets the amount only, next to the enrollment variables.
+  REFUND: {
+    '[Refund:BuyerName]': { description: 'Who bought and paid for the Ticket', example: 'Bea Buyer', categories: ['refund'] },
+    '[Refund:BuyerEmail]': { description: 'The buyer\'s email address', example: 'bea@beispiel.de', categories: ['refund'] },
+    '[Refund:ParticipantName]': { description: 'Whose Ticket it is', example: 'Gabi Guest', categories: ['refund'] },
+    '[Refund:Amount]': { description: 'The amount to refund, with currency', example: '49,00 €', categories: ['refund', 'applicationrefund'] },
+    '[Refund:FailureReason]': { description: 'Why Stripe could not refund, as Stripe gives it', example: 'expired_or_canceled_card', categories: ['refund'] },
+    '[Refund:ManageLink]': { description: 'Link to the course management page with the applications', example: 'https://edu.opencampus.sh/manage/course/123', categories: ['refund'] },
+    '[CreditNote:Number]': { description: 'Number of the credit note (Gutschrift) for a refund', example: 'OC-0001-CN-01', categories: ['refund'] },
+    '[CreditNote:PdfUrl]': { description: 'Link to the credit note PDF', example: 'https://pay.stripe.com/credit_notes/example/pdf', categories: ['refund'] }
+  },
+
+  // A whole Ticket order (#2358): TICKET_ORDER_CONFIRMED to the buyer, who is [User:*].
+  TICKET_ORDER: {
+    '[Order:CreatedAt]': { description: 'Date of the order (formatted)', example: '10. Januar 2026', categories: ['ticketorder', 'orderrevoked'] },
+    '[Order:TicketList]': { description: 'Bulleted list of every ticket: person, ticket type, extras and price', example: '<ul><li>Ada Beispiel: Regulär, Abendessen – 64,50 €</li></ul>', categories: ['ticketorder'] },
+    '[Order:TotalCost]': { description: 'What the whole order cost, without currency; [#if:OrderPaid] is kept only when it cost something', example: '113,50', categories: ['ticketorder'] }
+  },
+
+  // A buyer withdrew from the contract (#2358): ORDER_REVOKED to the buyer, who is [User:*].
+  ORDER_REVOKED: {
+    '[Revocation:OrderNumber]': { description: 'Number of the order that was withdrawn from', example: '4711', categories: ['orderrevoked'] },
+    '[Revocation:Email]': { description: 'Where the receipt goes: the email address of the buyer', example: 'bea@beispiel.de', categories: ['orderrevoked'] },
+    '[Revocation:ReceivedAt]': { description: 'Date and time the withdrawal arrived, which the law requires in the receipt', example: '12. Januar 2026 um 14:05 Uhr (Berlin)', categories: ['orderrevoked'] }
+  },
+
+  // Undecided paid applications (#2357): UNDECIDED_APPLICATIONS_REMINDER to the organizers.
+  // [User:*] is the organizer. Blocks: [#if:BeforeStart] (a first Session is set, the rest are
+  // declined on its day) and [#if:NoSessionDate].
+  UNDECIDED_APPLICATIONS: {
+    '[Applications:UndecidedCount]': { description: 'How many paid applications nobody has decided on yet', example: '3', categories: ['undecidedapplications'] },
+    '[Applications:DeclineDate]': { description: 'Day of the first Session, when the rest are declined and refunded', example: '20.01.2027', categories: ['undecidedapplications'] },
+    '[Applications:ManageLink]': { description: 'Link to the course management page with the applications', example: 'https://edu.opencampus.sh/manage/course/123', categories: ['undecidedapplications'] }
   }
 };
 
@@ -460,11 +508,62 @@ export function createVariableReplacer(data, formatDate) {
       .replaceAll('[Course:StartTime]', data.course?.startTime ? formatDate(data.course.startTime) : 'TBD')
       .replaceAll('[Course:EndTime]', data.course?.endTime ? formatDate(data.course.endTime) : 'TBD');
     
-    // Format base price (convert cents to euros with 2 decimal places)
-    const basePrice = data.course?.basePrice || 0;
-    const formattedBasePrice = (basePrice / 100).toFixed(2).replace('.', ',');
-    result = result.replaceAll('[Course:BasePrice]', formattedBasePrice);
+    // What the Ticket cost (cents to euros with 2 decimal places). The variable keeps the name
+    // stored templates use.
+    const ticketPrice = data.ticketPrice ?? 0;
+    result = result.replaceAll('[Course:BasePrice]', (ticketPrice / 100).toFixed(2).replace('.', ','));
     
+    // Who bought the Ticket (#2337): a name the buyer typed into their account.
+    const buyerName = [data.orderBuyer?.firstName, data.orderBuyer?.lastName].filter(Boolean).join(' ');
+    result = result.replaceAll('[Order:BuyerName]', escape(buyerName));
+
+    // Ticket refunds and cancellations (#2338). The names and Stripe's reason are not ours, so
+    // they are escaped like any personal data.
+    if (data.refund) {
+      result = applyConditionalBlocks(result, { RefundAfterDebit: !!data.refund.afterDebit }, { onlyFlags: true })
+        .replaceAll('[Refund:BuyerName]', escape(data.refund.buyerName || ''))
+        .replaceAll('[Refund:BuyerEmail]', escape(data.refund.buyerEmail || ''))
+        .replaceAll('[Refund:ParticipantName]', escape(data.refund.participantName || ''))
+        .replaceAll('[Refund:Amount]', escape(data.refund.amount || ''))
+        .replaceAll('[Refund:FailureReason]', escape(data.refund.failureReason || ''))
+        .replaceAll('[Refund:ManageLink]', data.refund.manageLink || '')
+        .replaceAll('[CreditNote:Number]', escape(data.refund.creditNoteNumber || ''))
+        .replaceAll('[CreditNote:PdfUrl]', data.refund.creditNotePdfUrl || '');
+    }
+
+    // A whole Ticket order (#2358), to its buyer. The names are what the buyer typed.
+    if (data.ticketOrder) {
+      const { createdAt, tickets, total } = data.ticketOrder;
+      const euros = (cents) => (cents / 100).toFixed(2).replace('.', ',');
+      const lines = tickets.map(({ name, options, price }) => escape(`${name}: ${options.join(', ')} – ${euros(price)} €`));
+      result = applyConditionalBlocks(result, { OrderPaid: total > 0 }, { onlyFlags: true })
+        .replaceAll('[Order:CreatedAt]', formatDate(createdAt))
+        .replaceAll('[Order:TotalCost]', euros(total))
+        .replaceAll('[Order:TicketList]', isHtml ? `<ul>${lines.map((line) => `<li>${line}</li>`).join('')}</ul>` : lines.join('; '));
+    }
+
+    // The receipt of a withdrawal from the contract (#2358), to its buyer.
+    if (data.revocation) {
+      result = result
+        .replaceAll('[Order:CreatedAt]', data.revocation.orderedAt)
+        .replaceAll('[Revocation:OrderNumber]', String(data.revocation.orderNumber))
+        .replaceAll('[Revocation:Email]', escape(data.user?.email || ''))
+        .replaceAll('[Revocation:ReceivedAt]', data.revocation.receivedAt);
+    }
+
+    // Undecided paid applications (#2357), to the organizers. Without a decline date the course
+    // has no Session, and nothing is declined by itself.
+    if (data.applications) {
+      result = applyConditionalBlocks(
+        result,
+        { BeforeStart: !!data.applications.declineDate, NoSessionDate: !data.applications.declineDate },
+        { onlyFlags: true }
+      )
+        .replaceAll('[Applications:UndecidedCount]', String(data.applications.undecidedCount ?? 0))
+        .replaceAll('[Applications:DeclineDate]', data.applications.declineDate || '')
+        .replaceAll('[Applications:ManageLink]', data.applications.manageLink || '');
+    }
+
     // Enrollment variables - always attempt replacement
     result = result
       .replaceAll('[Enrollment:CreatedAt]', data.enrollment?.created_at ? formatDate(data.enrollment.created_at) : '')
@@ -481,26 +580,20 @@ export function createVariableReplacer(data, formatDate) {
     
     // Build addons HTML list (escape user-controlled strings to prevent XSS)
     let addonsHtml = '';
-    if (data.enrollmentAddons && Array.isArray(data.enrollmentAddons) && data.enrollmentAddons.length > 0) {
-      const currencySymbolMap = { EUR: '€', USD: '$', GBP: '£', CHF: 'CHF' };
-      const addonLines = data.enrollmentAddons.map(addon => {
-        const description = escape(addon.CourseAddonMapping?.description || addon.name || 'Zusatzleistung / Add-on');
-        const price = addon.priceAtPurchase ?? 0;
-        const currencyCode = addon.currency || 'EUR';
-        const currencySymbol = currencySymbolMap[currencyCode] || currencyCode;
-        const formattedPrice = (price / 100).toFixed(2).replace('.', ',');
-        return `– ${description}: ${formattedPrice} ${currencySymbol} inkl. MwSt.`;
+    const ticketAddons = data.ticketAddons ?? [];
+    if (ticketAddons.length > 0) {
+      const addonLines = ticketAddons.map((addon) => {
+        const description = escape(addon.name || 'Zusatzleistung / Add-on');
+        const formattedPrice = ((addon.priceAtPurchase ?? 0) / 100).toFixed(2).replace('.', ',');
+        return `– ${description}: ${formattedPrice} €`;
       });
       addonsHtml = (isHtml ? '<strong>Add-ons:</strong>\n' : 'Add-ons:\n') + addonLines.join('\n');
     }
     result = result.replaceAll('[Enrollment:Addons]', addonsHtml);
     
-    // Calculate and format total cost (base price + all addon prices)
-    // Reuse basePrice declared above
-    const addonsTotal = data.enrollmentAddons && Array.isArray(data.enrollmentAddons)
-      ? data.enrollmentAddons.reduce((sum, addon) => sum + (addon.priceAtPurchase || 0), 0)
-      : 0;
-    const totalCost = basePrice + addonsTotal;
+    // Calculate and format total cost (Ticket + all its add-ons)
+    const addonsTotal = ticketAddons.reduce((sum, addon) => sum + (addon.priceAtPurchase || 0), 0);
+    const totalCost = data.totalCost ?? ticketPrice + addonsTotal;
     const formattedTotalCost = (totalCost / 100).toFixed(2).replace('.', ',');
     result = result.replaceAll('[Enrollment:TotalCost]', formattedTotalCost);
     
@@ -557,7 +650,10 @@ export function createVariableReplacer(data, formatDate) {
     const portalUrl = data.portalUrl || config.frontendUrl();
     result = result
       .replaceAll('[System:PortalUrl]', portalUrl)
-      .replaceAll('[System:PrivacyPolicyLink]', `${portalUrl}/privacy`);
+      .replaceAll('[System:PrivacyPolicyLink]', `${portalUrl}/privacy`)
+      // In full: buyers get the terms in text form, which a link to a page that changes is not. Before
+      // them, what § 6 leaves to the order: whether it can be withdrawn from.
+      .replaceAll('[System:Terms]', isHtml ? withdrawalNoteHtml(data.order, portalUrl) + termsHtml('de', `${portalUrl}/privacy`) : '');
 
     // Session variables (for reminders) - always attempt replacement
     result = result
@@ -605,14 +701,18 @@ export function createVariableReplacer(data, formatDate) {
 
 /**
  * Convenience function for enrollment emails
- * @param {Object} enrollmentDetails - Enrollment data from GraphQL (should include CourseEnrollmentAddons with CourseAddonMapping)
+ * @param {Object} enrollmentDetails - Enrollment data from GraphQL (a Ticket's prices come from withTicketPrices)
  * @param {Function} formatDate - Date formatting function  
  * @param {Object} [options]
  * @param {boolean} [options.calendarAttached] - Whether the mail carries the
  *   course's .ics file; sets the [#if:Calendar] block
+ * @param {{ amount: string, afterDebit: boolean }} [options.refund] - What goes back when a paid
+ *   application ends; `afterDebit` sets the [#if:RefundAfterDebit] block
+ * @param {number | null} [options.totalCost] - Cents for [Enrollment:TotalCost] when what was paid
+ *   is known, instead of the sum of the Ticket and its add-ons
  * @returns {Function} Variable replacement function
  */
-export function createEnrollmentVariableReplacer(enrollmentDetails, formatDate, { calendarAttached = false } = {}) {
+export function createEnrollmentVariableReplacer(enrollmentDetails, formatDate, { calendarAttached = false, refund = null, totalCost = null } = {}) {
   const courseLink = `${config.frontendUrl()}/course/${enrollmentDetails.Course.id}`;
   // An invitation can only be accepted when logged in; logged out, the course page offers to apply
   // instead. force_login sends a logged-out recipient through the login first (withAuthRedirect).
@@ -622,7 +722,12 @@ export function createEnrollmentVariableReplacer(enrollmentDetails, formatDate, 
     user: enrollmentDetails.User,
     course: enrollmentDetails.Course,
     enrollment: enrollmentDetails,
-    enrollmentAddons: enrollmentDetails.CourseEnrollmentAddons || [],
+    ticketPrice: enrollmentDetails.ticketPrice,
+    ticketAddons: enrollmentDetails.ticketAddons,
+    orderBuyer: enrollmentDetails.Order?.User ?? null,
+    order: enrollmentDetails.Order ?? null,
+    refund,
+    totalCost,
     courseLink: forceLogin ? `${courseLink}?force_login=true` : courseLink,
     certificateLink: enrollmentDetails.certificateLink || null,
     courseSchedule: { ...describeCourseSchedule(enrollmentDetails.Course), calendarAttached }
@@ -656,6 +761,42 @@ export function createCancellationRequestVariableReplacer(recipientUser, course,
     course,
     cancellation,
   }, formatDate);
+}
+
+/**
+ * Convenience function for the Ticket refund mails
+ * @param {Object} recipientUser - Recipient ({ firstName, lastName }): an organizer, or the buyer
+ * @param {Object} course - Course data ({ id, title })
+ * @param {Object} refund - ({ buyerName, buyerEmail, participantName, amount, failureReason, manageLink,
+ *   creditNoteNumber, creditNotePdfUrl }), amount formatted
+ * @returns {Function} Variable replacement function
+ */
+export function createRefundVariableReplacer(recipientUser, course, refund) {
+  return createVariableReplacer({ user: recipientUser, course, refund }, (value) => value);
+}
+
+/**
+ * Convenience function for the mail about a whole Ticket order
+ * @param {Object} buyer - Recipient ({ firstName, lastName })
+ * @param {Object} course - Course data with its Sessions
+ * @param {{ createdAt: string, tickets: Array<{ name: string, options: string[], price: number }>, total: number }} ticketOrder - prices in cents
+ * @param {{ rightOfWithdrawal?: boolean | null, earlyStartAcceptedAt?: string | null }} order - what [System:Terms] says about withdrawing
+ * @param {Function} formatDate - Date formatting function
+ * @returns {Function} Variable replacement function
+ */
+export function createTicketOrderVariableReplacer(buyer, course, ticketOrder, order, formatDate) {
+  return createVariableReplacer({ user: buyer, course, ticketOrder, order, courseSchedule: describeCourseSchedule(course) }, formatDate);
+}
+
+/**
+ * Convenience function for the receipt of a withdrawal from the contract (Widerruf)
+ * @param {Object} buyer - Recipient ({ firstName, lastName, email })
+ * @param {Object} course - Course data ({ id, title })
+ * @param {{ orderNumber: number, orderedAt: string, receivedAt: string }} revocation - dates formatted
+ * @returns {Function} Variable replacement function
+ */
+export function createOrderRevokedVariableReplacer(buyer, course, revocation) {
+  return createVariableReplacer({ user: buyer, course, revocation }, (value) => value);
 }
 
 /**

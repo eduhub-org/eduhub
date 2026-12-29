@@ -1,11 +1,21 @@
 import { gql } from 'graphql-request';
-import { createEnrollmentVariableReplacer } from '../lib/emailTemplateVariables.js';
+import { createEnrollmentVariableReplacer, createRefundVariableReplacer } from '../lib/emailTemplateVariables.js';
+import { queueEmail } from '../lib/queueEmail.js';
 import { appendGuestMailFooter, guestSafeCopyRecipients } from '../lib/guestRegistration.js';
+import { endedPaidApplication } from './applicationRefund.js';
 import { isDeclinedByParticipant, notifyOrganizersOfDecline } from './invitationDeclined.js';
 import { buildCourseCalendar } from '../lib/courseCalendar.js';
 import { createHasuraClient } from '../lib/hasura.js';
+import { personName } from '../lib/ticketRefunds.js';
+import { APPLICATION_WITH_PAYMENT } from '../lib/registrationTypes.js';
+import { sellsTickets, ticketTotal, withTicketPrices } from '../lib/ticketMail.js';
 
-const PAID_REGISTRATION_TYPES = ['DIRECT_CONFIRMATION_AND_PAYMENT', 'DIRECT_WITH_INPUT_AND_PAYMENT'];
+const PAID_REGISTRATION_TYPES = [
+  'DIRECT_CONFIRMATION_AND_PAYMENT',
+  'DIRECT_WITH_INPUT_AND_PAYMENT',
+  // Nobody is invited on this type; only for invitations from before a course was switched to it.
+  APPLICATION_WITH_PAYMENT,
+];
 
 // Mails that tell someone they have a place: these carry the course's sessions
 // as an .ics file, so the dates can go straight into their calendar.
@@ -14,6 +24,7 @@ const CALENDAR_TEMPLATE_TYPES = [
   'APPLICATION_CONFIRMED',
   'WAITLIST_CONFIRMED',
   'GUEST_ENROLLED_BY_ORGANIZER',
+  'TICKET_BOUGHT_FOR_YOU',
 ];
 
 /**
@@ -69,11 +80,9 @@ export default async function sendEnrollmentEmail(req, logger) {
           status
           created_at
           invitationExpirationDate
+          priceAtPurchase
           achievementCertificateURL
           attendanceCertificateURL
-          Invoices(limit: 1, order_by: { created_at: desc }) {
-            status
-          }
           User {
             id
             firstName
@@ -87,8 +96,6 @@ export default async function sendEnrollmentEmail(req, logger) {
             registrationType
             startTime
             endTime
-            basePrice
-            currency
             Sessions(order_by: [{ startDateTime: asc }, { id: asc }]) {
               id
               title
@@ -114,13 +121,27 @@ export default async function sendEnrollmentEmail(req, logger) {
               }
             }
           }
-          CourseEnrollmentAddons {
+          # The Ticket's Order (ADR 0015): its buyer may be someone else (#2337).
+          Order {
             id
-            priceAtPurchase
-            currency
-            CourseAddonMapping {
+            userId
+            status
+            rightOfWithdrawal
+            earlyStartAcceptedAt
+            User {
               id
-              description
+              firstName
+              lastName
+              email
+              status
+            }
+          }
+          # Also those of earlier, abandoned Orders of the enrollment.
+          TicketAddons(order_by: { id: asc }) {
+            orderId
+            priceAtPurchase
+            TicketOption {
+              name
             }
           }
         }
@@ -141,6 +162,30 @@ export default async function sendEnrollmentEmail(req, logger) {
     }
 
     const enrollmentDetails = enrollmentData.CourseEnrollment_by_pk;
+
+    // buyTicket writes a Ticket's enrollment as APPLIED when the checkout opens, so APPLIED sends
+    // nothing here. Once the Order is completed, a direct registration is CONFIRMED (someone else's
+    // Ticket, #2337, with the mail that names the buyer), and an application with payment gets its
+    // mail from the Order (#2362, sendApplicationReceivedEmail).
+    // On a free application course an Order is left from before; it says nothing about applying now.
+    const boughtByOther =
+      !!enrollmentDetails.Order && enrollmentDetails.Order.userId !== enrollmentDetails.User?.id;
+    const hasTicket = !!enrollmentDetails.Order && sellsTickets(enrollmentDetails.Course?.registrationType);
+    if (enrollment.status === 'APPLIED' && (boughtByOther || hasTicket)) {
+      return {
+        success: true,
+        messageKey: 'NO_ACTION_NEEDED',
+        message: 'The Ticket of this enrollment is announced once its Order is completed - no mail sent'
+      };
+    }
+
+    if (boughtByOther && isCancelledByOtherThanBuyer(event, enrollmentDetails.Order.userId)) {
+      await notifyBuyerOfCancellation(enrollmentDetails, client, logger);
+    }
+    // The direct debit of the Order bounced after its places were confirmed (FailTicketOrder):
+    // everyone in it hears that, not that their participation was marked unsuccessful.
+    const paymentFailed =
+      !!enrollmentDetails.Order && enrollmentDetails.Order.status === 'FAILED' && enrollment.status === 'ABORTED';
 
     // Get appropriate email template based on status
     // First try course-specific template, then fall back to default template
@@ -175,6 +220,9 @@ export default async function sendEnrollmentEmail(req, logger) {
     const achievementNewlyIssued = !oldEnrollment?.achievementCertificateURL && !!enrollment.achievementCertificateURL;
     const attendanceNewlyIssued = !oldEnrollment?.attendanceCertificateURL && !!enrollment.attendanceCertificateURL;
 
+    // An undecided paid application that ended: its mail announces the full refund.
+    const endedApplication = await endedPaidApplication(event, client);
+
     // certificateLink is passed into the variable replacer for [Enrollment:CertificateLink]
     let certificateLink = null;
 
@@ -200,12 +248,20 @@ export default async function sendEnrollmentEmail(req, logger) {
       // On a paid course an invitation is accepted by paying, whoever it went to.
       const paidCourse = PAID_REGISTRATION_TYPES.includes(enrollmentDetails.Course?.registrationType);
 
-      if (paidCourse && enrollment.status === 'INVITED') {
+      if (paymentFailed) {
+        baseTemplateType = 'TICKET_PAYMENT_FAILED';
+      } else if (endedApplication) {
+        baseTemplateType = endedApplication.templateType;
+      } else if (paidCourse && enrollment.status === 'INVITED') {
         baseTemplateType = 'WAITLIST_PROMOTED_PAYMENT';
       } else if (fromWaitlist && enrollment.status === 'INVITED') {
         baseTemplateType = 'WAITLIST_PROMOTED';
       } else if (fromWaitlist && enrollment.status === 'CONFIRMED') {
         baseTemplateType = 'WAITLIST_CONFIRMED';
+      } else if (boughtByOther && enrollment.status === 'CONFIRMED' && oldEnrollment?.status === 'APPLIED') {
+        // The Order was paid (or was free): the person learns who registered them, like a guest
+        // enrolled by an organizer, but naming the buyer.
+        baseTemplateType = 'TICKET_BOUGHT_FOR_YOU';
       } else if (op === 'INSERT' && enrollment.status === 'CONFIRMED' && enrollmentDetails.User?.status === 'GUEST') {
         // A guest who registers themself is REGISTERED, and the account search
         // lists active accounts only, so a new CONFIRMED guest enrollment comes
@@ -266,11 +322,23 @@ export default async function sendEnrollmentEmail(req, logger) {
       }
     }
 
-    // Select paid template variant if latest invoice is paid
-    // (CourseEnrollment.paymentStatus was removed in favor of Invoice.status)
+    // Select the paid template variant. What the Ticket cost decides: the webhook writes the
+    // invoice after it confirmed the enrollment, and a direct debit's stays ISSUED for days. Only the
+    // confirmation of the purchase itself counts: a buyer added again after cancelling may have been
+    // refunded. It comes from APPLIED or, for someone invited from the waitlist, from INVITED (EXPIRED
+    // when the invitation ran out during the checkout). The webhook has no user id; an organizer who
+    // confirms such a person by hand has one.
     let templateType = baseTemplateType;
-    const latestInvoiceStatus = enrollmentDetails.Invoices?.[0]?.status;
-    const isPaid = latestInvoiceStatus === 'PAID';
+    const ticketAddons = (enrollmentDetails.TicketAddons ?? []).filter(
+      (addon) => addon.orderId === enrollmentDetails.Order?.id
+    );
+    const invitedBought =
+      ['INVITED', 'EXPIRED'].includes(oldEnrollment?.status) && !event.session_variables?.['x-hasura-user-id'];
+    const isPaid =
+      hasTicket &&
+      enrollmentDetails.Order.status === 'COMPLETED' &&
+      (oldEnrollment?.status === 'APPLIED' || invitedBought) &&
+      ticketTotal(enrollmentDetails, ticketAddons) > 0;
     if (isPaid) {
       if (baseTemplateType === 'REGISTRATION_CONFIRMED') {
         templateType = 'REGISTRATION_CONFIRMED_PAID';
@@ -385,9 +453,11 @@ export default async function sendEnrollmentEmail(req, logger) {
       ? [{ content: calendar, filename: `kurs-${courseId}.ics`, contentType: 'text/calendar' }]
       : null;
 
-    const replaceVariables = createEnrollmentVariableReplacer(enrollmentDetails, formatDate, {
-      calendarAttached: !!calendar
-    });
+    const replaceVariables = createEnrollmentVariableReplacer(
+      hasTicket ? withTicketPrices(enrollmentDetails, ticketAddons) : enrollmentDetails,
+      formatDate,
+      { calendarAttached: !!calendar, refund: endedApplication?.refund }
+    );
 
     // The subject is plain text, so variables must not be HTML-escaped there
     const emailSubject = replaceVariables(template.subject, { html: false });
@@ -469,5 +539,47 @@ export default async function sendEnrollmentEmail(req, logger) {
       error: error.message,
       messageKey: 'EMAIL_PROCESSING_FAILED'
     };
+  }
+}
+
+/** Statuses that hold or wait for a place: leaving them is giving the Ticket up. */
+const HOLDING_STATUSES = ['APPLIED', 'WAITLIST', 'INVITED', 'CONFIRMED', 'REGISTERED'];
+
+/**
+ * Whether a held Ticket was given up by anyone but its buyer: the organizers (after a holder's
+ * cancellation request, as a paid Ticket is never cancelled by its holder), or the holder of a
+ * free one. The buyer cancelling knows already. A bounced debit fails the whole Order and is told
+ * by TICKET_PAYMENT_FAILED instead.
+ */
+export const isCancelledByOtherThanBuyer = (event, buyerId) => {
+  const { op, data, session_variables: session } = event ?? {};
+  if (op !== 'UPDATE' || !['CANCELLED', 'ABORTED'].includes(data?.new?.status)) return false;
+  if (!HOLDING_STATUSES.includes(data?.old?.status)) return false;
+  const actor = session?.['x-hasura-user-id'];
+  return !actor || String(actor).toLowerCase() !== String(buyerId ?? '').toLowerCase();
+};
+
+/**
+ * Tells the buyer that a Ticket they bought for someone else was cancelled (#2338). A refund, which
+ * the organizers decide when they cancel, comes with its own credit note mail. Never throws.
+ */
+async function notifyBuyerOfCancellation(enrollmentDetails, client, logger) {
+  const buyer = enrollmentDetails.Order?.User;
+  if (enrollmentDetails.Order?.status === 'FAILED' || !buyer?.email || buyer.status === 'DELETED') return;
+  try {
+    const result = await queueEmail({
+      templateType: 'TICKET_CANCELLED_BUYER_NOTICE',
+      variableReplacer: createRefundVariableReplacer(buyer, enrollmentDetails.Course, {
+        participantName: personName(enrollmentDetails.User),
+      }),
+      recipientEmail: buyer.email,
+      recipientUser: buyer,
+      courseId: enrollmentDetails.Course?.id ?? null,
+      client,
+      logger,
+    });
+    if (!result.success) logger.error('Could not queue the buyer notice of a cancelled Ticket', { enrollmentId: enrollmentDetails.id, error: result.error });
+  } catch (error) {
+    logger.error(`Could not notify the buyer of a cancelled Ticket: ${error.message}`, { enrollmentId: enrollmentDetails.id });
   }
 }

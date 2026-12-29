@@ -5830,15 +5830,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"axios@npm:^1.21.1":
-  version: 1.21.1
-  resolution: "axios@npm:1.21.1"
+"axios@npm:^1.22.0":
+  version: 1.22.0
+  resolution: "axios@npm:1.22.0"
   dependencies:
     follow-redirects: ^1.16.2
     form-data: ^4.0.6
     https-proxy-agent: ^5.0.1
-    proxy-from-env: ^2.1.0
-  checksum: c2e05c1dcf5c10945ca5ebe20550539dbec1a526843851f9a9a52b7a0b8bd1dbcfdcd5c3d016d62c3c73b408ece7d9ee1595bc8f3480b1738661e9b9460c1cd7
+  checksum: 4e90fb01eb56e1930075dbe98cf2d5b3fa86d171f4d8bfd781d9c40876aafaa23eec135256662caf1426913b1b91ff6914a406cae2f605e0758ca4b8ee68ec35
   languageName: node
   linkType: hard
 
@@ -7715,15 +7714,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dompurify@npm:^3.5.1":
-  version: 3.5.1
-  resolution: "dompurify@npm:3.5.1"
+"dompurify@npm:^3.5.2":
+  version: 3.5.2
+  resolution: "dompurify@npm:3.5.2"
   dependencies:
     "@types/trusted-types": ^2.0.7
   dependenciesMeta:
     "@types/trusted-types":
       optional: true
-  checksum: 90a39d715b5b30dd160777c8c5801c6fdb7123c287c5db43fa9d7fab40a650cd2796c6db63293a9c98e4b8907d8886878e9d9dfee91288ffb94be5c0e76a8b94
+  checksum: f7e548faaf81be13b7043f641a4bc5b00825ed80b5f85b797ad1cbc576d2c36140a0404ebfda6dc8e00d85c2ed99017589925c4ff4ee728f6885b2fa53c95307
   languageName: node
   linkType: hard
 
@@ -14828,12 +14827,12 @@ __metadata:
     "@types/react-dom": ^19
     apollo: ^2.34.0
     autoprefixer: ^10.4.20
-    axios: ^1.21.1
+    axios: ^1.22.0
     clsx: ^2.1.1
     cookie: ^0.7.0
     date-fns: ^3.6.0
     date-fns-tz: ^3.1.3
-    dompurify: ^3.5.1
+    dompurify: ^3.5.2
     eslint: ^9.39.5
     eslint-config-next: 16.2.10
     eslint-plugin-react: ^7.37.5
@@ -15990,13 +15989,6 @@ __metadata:
     forwarded: 0.2.0
     ipaddr.js: 1.9.1
   checksum: 1878fa24a104ac3833f55583918964fbdcc6eedc076450548633dc1b4321e89947a9e93fc61d0c931712d3c46197de18855bc96a4feb73ba7bd4890a45508649
-  languageName: node
-  linkType: hard
-
-"proxy-from-env@npm:^2.1.0":
-  version: 2.1.0
-  resolution: "proxy-from-env@npm:2.1.0"
-  checksum: b106ad790f26d47ba4791af3fe8cba5c8d35d85020119c82c05b413eb11b3ab97d2393ecaed51bca97c2788fa256408283dfeb4d970b2ebcae6702310f064e7e
   languageName: node
   linkType: hard
 
@@ -19858,9 +19850,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ws@npm:^8.23.2":
-  version: 8.23.2
-  resolution: "ws@npm:8.23.2"
+"ws@npm:^8.23.4":
+  version: 8.23.4
+  resolution: "ws@npm:8.23.4"
   peerDependencies:
     bufferutil: ^4.0.1
     utf-8-validate: ">=5.0.2"
@@ -19869,7 +19861,7 @@ __metadata:
       optional: true
     utf-8-validate:
       optional: true
-  checksum: 61d681e5182242b20375a7728a56248dc0d166e1fd917baffb240826b1d5757b418027fb3cdf1e301af80b74fcebcdf484cd434c0cffbad366fdbfd56a8afd0a
+  checksum: fc456ecec26b637610eea10e41be946d0f87e756430c41b311064a07f8410f4311f178a0a897b192925235c199bc04a0d9702ed733015b00fdaa9bd7d4cd1ba9
   languageName: node
   linkType: hard
 

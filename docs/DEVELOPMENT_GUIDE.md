@@ -28,7 +28,7 @@ For local development with Docker Compose, create a `.env` file in the project r
 
 See the sections in **`.env.example`** (Matrix, Formbricks, Stripe, Ghost, and **Python serverless functions** for Zoom and LimeSurvey used by `python_functions`).
 
-- **Formbricks Integration:** `FORMBRICKS_API_KEY` — get from Formbricks → Settings → Organization → API Keys. Details: `docs/FORMBRICKS_IMPLEMENTATION_SUMMARY.md`.
+- **Formbricks Integration:** `FORMBRICKS_API_KEY` — get from Formbricks → Settings → Organization → API Keys. Details: `docs/FORMBRICKS_INTEGRATION.md`.
 
 ### Previewing from a phone
 

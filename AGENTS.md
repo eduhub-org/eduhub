@@ -21,6 +21,13 @@ Frontend internals:
 - `locales/de.json`, `locales/en.json` — translations (German must use informal "Du")
 - `hooks/authedQuery.ts`, `hooks/authedMutation.ts` — role-aware Apollo hooks
 
+`frontend-nx/libs/ticket-rules/` holds the Ticket rules (plain ESM + JSDoc, no
+dependencies): edu-hub/StuJo import `@opencampus/ticket-rules`,
+`functions/callNodeFunction` imports `./ticketRules/index.js` (a symlink).
+Tests: `node --test frontend-nx/libs/ticket-rules/*.test.js`.
+`frontend-nx/libs/legal-texts/` holds the AGB the same way (`./legalTexts`):
+the terms page renders them, mails insert them through `[System:Terms]`.
+
 The two apps share a single yarn workspace. `apps/stujo` imports edu-hub code
 through the `@eduhub/*` alias (`tsconfig.base.json`) with
 `experimental.externalDir` enabled in its `next.config.js`.
@@ -131,6 +138,7 @@ context from this file by design.
 | `/release-workflow` | Promoting branches and reasoning about release impact |
 | `/cherrypick-hotfix` | Backporting a production fix to `develop`/`staging` |
 | `/version-update-summaries` | User-facing release notes for Slack/announcements |
+| `/run-tickets` | (User-only, desktop app) Building a chain of tickets, one session each, into an integration branch |
 | `/create-project-issue` | Filing a GitHub issue on the EduHub project board |
 | `/pencil-design` | Reading/editing `.pen` design files via the Pencil MCP |
 | `/update-manual` | Before a PR into `develop` (or a promotion): update `docs/manual` for user-visible changes |

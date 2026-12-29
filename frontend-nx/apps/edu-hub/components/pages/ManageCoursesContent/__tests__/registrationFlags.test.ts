@@ -17,10 +17,21 @@ describe('registrationFlags', () => {
     });
   });
 
-  it('ignores questionnaire and payment while the application process is on', () => {
-    expect(
-      flagsToRegistrationType({ external: false, application: true, questionnaire: false, payment: true })
-    ).toBe(CourseRegistrationType_enum.APPROVAL_WITH_INPUT);
+  it('combines the application process with payment, whatever the questionnaire switch says', () => {
+    const flags = { external: false, application: true, questionnaire: false };
+    expect(flagsToRegistrationType({ ...flags, payment: true })).toBe(
+      CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT
+    );
+    expect(flagsToRegistrationType({ ...flags, payment: false })).toBe(CourseRegistrationType_enum.APPROVAL_WITH_INPUT);
+  });
+
+  it('switches back from application with payment, one switch at a time', () => {
+    const flags = registrationTypeToFlags(CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT);
+    expect(flags).toEqual({ external: false, application: true, questionnaire: true, payment: true });
+    expect(flagsToRegistrationType({ ...flags, payment: false })).toBe(CourseRegistrationType_enum.APPROVAL_WITH_INPUT);
+    expect(flagsToRegistrationType({ ...flags, application: false })).toBe(
+      CourseRegistrationType_enum.DIRECT_WITH_INPUT_AND_PAYMENT
+    );
   });
 
   it('lets external registration win over all other switches', () => {

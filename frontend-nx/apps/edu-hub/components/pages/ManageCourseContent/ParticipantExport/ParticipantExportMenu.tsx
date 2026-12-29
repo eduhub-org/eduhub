@@ -14,13 +14,16 @@ import {
 import type { AddParticipantsSettings } from '../ApplicationsTab/AddParticipantsForm';
 import { NameTagDialog, NameTagOptions } from './NameTagDialog';
 import {
+  type ExportParticipant,
   buildAttendanceListHtml,
   buildCsv,
   downloadFile,
   exportFileName,
+  participantCsvRows,
   printHtml,
   toExportParticipants,
 } from './participantExport';
+import { ticketColumns } from '../../../../helpers/ticketColumns';
 
 type ExportKind = 'csv' | 'attendance_list' | 'name_tags';
 
@@ -39,6 +42,7 @@ interface ParticipantExportMenuProps {
  */
 export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId, addParticipants }) => {
   const t = useTranslations('manageCourse.participant_export');
+  const tTicket = useTranslations('manageCourse.TicketTab');
   const locale = useLocale();
 
   const [anchorElement, setAnchorElement] = useState<HTMLElement | null>(null);
@@ -100,11 +104,23 @@ export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId
         if (kind === 'csv') {
           const statusLabel = (status: string) =>
             ['REGISTERED', 'CONFIRMED', 'COMPLETED'].includes(status) ? t(`statuses.${status}`) : status;
+          const labels = {
+            lastName: t('last_name'),
+            firstName: t('first_name'),
+            organization: t('organization'),
+            email: t('email'),
+            status: t('status'),
+          };
+          const ticket = ticketColumns(course.Ticket, { tier: tTicket('column_tier'), yes: tTicket('answer_yes'), unlabelled: tTicket('unlabelled_question') });
+          // The buyer columns only when someone's Ticket was bought by someone else (#2337).
+          const buyer = participants.some((p) => p.buyerName || p.buyerEmail)
+            ? [
+                { header: t('buyer'), value: (p: ExportParticipant) => p.buyerName },
+                { header: t('buyer_email'), value: (p: ExportParticipant) => p.buyerEmail },
+              ]
+            : [];
           const csv = buildCsv(
-            [
-              [t('last_name'), t('first_name'), t('organization'), t('email'), t('status')],
-              ...participants.map((p) => [p.lastName, p.firstName, p.organization, p.email, statusLabel(p.status)]),
-            ],
+            participantCsvRows(participants, labels, statusLabel, [...buyer, ...ticket]),
             locale === 'de' ? ';' : ','
           );
           downloadFile(csv, exportFileName(course.title, t('file_suffix'), 'csv'), 'text/csv;charset=utf-8');
@@ -141,7 +157,7 @@ export const ParticipantExportMenu: FC<ParticipantExportMenuProps> = ({ courseId
         setErrorMessage(t('failed'));
       }
     },
-    [fetchCourse, loadCourse, locale, t]
+    [fetchCourse, loadCourse, locale, t, tTicket]
   );
 
   /**

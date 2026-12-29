@@ -764,8 +764,7 @@ export default async function publishJobPosting(req, logger) {
     const currency = (priceRow?.currency || 'EUR').toLowerCase();
 
     // Prefer the bootstrapped Stripe price (createStripeJobPostingPrices),
-    // fall back to dynamic pricing — same validation approach as the course
-    // checkout in createStripeCheckout/index.js.
+    // fall back to dynamic pricing.
     let lineItem = null;
     if (priceRow?.stripePriceId) {
       try {

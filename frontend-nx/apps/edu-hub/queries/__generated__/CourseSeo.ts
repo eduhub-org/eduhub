@@ -169,14 +169,6 @@ export interface CourseSeo_Course_by_pk {
    */
   applicationEnd: any;
   /**
-   * Base price in cents (e.g., 5000 = €50.00)
-   */
-  basePrice: number | null;
-  /**
-   * Currency code (EUR, USD, etc.)
-   */
-  currency: string | null;
-  /**
    * Participant limit; NULL means no limit (0 or less is stored as NULL)
    */
   maxParticipants: number | null;

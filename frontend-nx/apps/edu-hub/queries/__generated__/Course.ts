@@ -442,15 +442,20 @@ export interface Course_Course_by_pk_CourseFundingOrganizations {
   Organization: Course_Course_by_pk_CourseFundingOrganizations_Organization;
 }
 
-export interface Course_Course_by_pk_CourseAddonMappings {
-  __typename: "CourseAddonMapping";
+export interface Course_Course_by_pk_Ticket_TicketOptions {
+  __typename: "TicketOption";
   id: number;
-  description: string;
+  name: string;
+  price: number;
+}
+
+export interface Course_Course_by_pk_Ticket {
+  __typename: "Ticket";
+  id: number;
   /**
-   * Admin-validated price (in cents), can override extracted price
+   * An array relationship
    */
-  validatedPrice: number;
-  currency: string;
+  TicketOptions: Course_Course_by_pk_Ticket_TicketOptions[];
 }
 
 export interface Course_Course_by_pk {
@@ -538,7 +543,7 @@ export interface Course_Course_by_pk {
    */
   publicParticipantCount: any | null;
   /**
-   * A computed field, executes function "course_waitlist_count"
+   * People on the waitlist of a course (preview enrollments excluded). Free places are reserved for them: new registrations need maxParticipants > active participants + this count.
    */
   waitlistCount: any | null;
   /**
@@ -627,17 +632,9 @@ export interface Course_Course_by_pk {
    */
   CourseFundingOrganizations: Course_Course_by_pk_CourseFundingOrganizations[];
   /**
-   * Base price in cents (e.g., 5000 = €50.00)
+   * An object relationship
    */
-  basePrice: number | null;
-  /**
-   * Currency code (EUR, USD, etc.)
-   */
-  currency: string | null;
-  /**
-   * An array relationship
-   */
-  CourseAddonMappings: Course_Course_by_pk_CourseAddonMappings[];
+  Ticket: Course_Course_by_pk_Ticket | null;
 }
 
 export interface Course {

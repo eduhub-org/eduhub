@@ -89,6 +89,11 @@ describe('ParticipationExitButton', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('renders nothing for a paid Ticket someone else bought: its holder asks the organizers', () => {
+    const { container } = renderButton({ courseEnrollment: enrollment({ Invoices: [], isPaid: true }) });
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('reports no success when the enrollment had already moved on', async () => {
     cancelOwnEnrollment.mockResolvedValue({ data: { update_CourseEnrollment: { affected_rows: 0 } } });
     const onExit = jest.fn();

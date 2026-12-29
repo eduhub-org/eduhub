@@ -10,6 +10,8 @@ describe('enrollmentStatusMailTemplate', () => {
     ['CONFIRMED', 'DIRECT_WITH_INPUT_AND_PAYMENT', 'REGISTRATION_CONFIRMED'],
     ['REGISTERED', 'DIRECT_CONFIRMATION', 'REGISTRATION_CONFIRMED'],
     ['CONFIRMED', 'APPROVAL_WITH_INPUT', 'APPLICATION_CONFIRMED'],
+    ['CONFIRMED', 'APPROVAL_WITH_INPUT_AND_PAYMENT', 'APPLICATION_CONFIRMED'],
+    ['INVITED', 'APPROVAL_WITH_INPUT_AND_PAYMENT', 'WAITLIST_PROMOTED_PAYMENT'],
     ['APPLIED', 'APPROVAL_WITH_INPUT', 'APPLICATION_RECEIVED'],
     ['INVITED', 'APPROVAL_WITH_INPUT', 'INVITE'],
     ['REJECTED', 'APPROVAL_WITH_INPUT', 'DECLINE'],
@@ -29,6 +31,12 @@ describe('enrollmentStatusMailTemplate', () => {
         isPaid: true,
       })
     ).toBe('REGISTRATION_CONFIRMED_PAID');
+  });
+
+  it.each(['REJECTED', 'CANCELLED'])('announces the refund when a paid application is %s before a decision', (newStatus) => {
+    expect(enrollmentStatusMailTemplate({ oldStatus: 'APPLIED', newStatus, refundsApplication: true })).toBe(
+      'APPLICATION_DECLINED_PAID'
+    );
   });
 
   it('tells someone moved up from the waitlist that they have the place', () => {

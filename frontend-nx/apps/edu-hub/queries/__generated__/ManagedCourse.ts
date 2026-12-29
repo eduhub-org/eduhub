@@ -552,15 +552,20 @@ export interface ManagedCourse_Course_by_pk_CourseFundingOrganizations {
   Organization: ManagedCourse_Course_by_pk_CourseFundingOrganizations_Organization;
 }
 
-export interface ManagedCourse_Course_by_pk_CourseAddonMappings {
-  __typename: "CourseAddonMapping";
+export interface ManagedCourse_Course_by_pk_Ticket_TicketOptions {
+  __typename: "TicketOption";
   id: number;
-  description: string;
+  name: string;
+  price: number;
+}
+
+export interface ManagedCourse_Course_by_pk_Ticket {
+  __typename: "Ticket";
+  id: number;
   /**
-   * Admin-validated price (in cents), can override extracted price
+   * An array relationship
    */
-  validatedPrice: number;
-  currency: string;
+  TicketOptions: ManagedCourse_Course_by_pk_Ticket_TicketOptions[];
 }
 
 export interface ManagedCourse_Course_by_pk {
@@ -648,7 +653,7 @@ export interface ManagedCourse_Course_by_pk {
    */
   publicParticipantCount: any | null;
   /**
-   * A computed field, executes function "course_waitlist_count"
+   * People on the waitlist of a course (preview enrollments excluded). Free places are reserved for them: new registrations need maxParticipants > active participants + this count.
    */
   waitlistCount: any | null;
   /**
@@ -701,10 +706,6 @@ export interface ManagedCourse_Course_by_pk {
    */
   formbricksEnrollmentSurveyUrl: string | null;
   /**
-   * How many hours before the first session participants get the session reminder email. Null sends none.
-   */
-  sessionReminderLeadHours: number | null;
-  /**
    * The time the course starts each week.
    */
   startTime: any | null;
@@ -741,17 +742,9 @@ export interface ManagedCourse_Course_by_pk {
    */
   CourseFundingOrganizations: ManagedCourse_Course_by_pk_CourseFundingOrganizations[];
   /**
-   * Base price in cents (e.g., 5000 = €50.00)
+   * An object relationship
    */
-  basePrice: number | null;
-  /**
-   * Currency code (EUR, USD, etc.)
-   */
-  currency: string | null;
-  /**
-   * An array relationship
-   */
-  CourseAddonMappings: ManagedCourse_Course_by_pk_CourseAddonMappings[];
+  Ticket: ManagedCourse_Course_by_pk_Ticket | null;
   /**
    * Shows whether the current status is DRAFT, READY_FOR_PUBLICATION, READY_FOR_APPLICATION, APPLICANTS_INVITED, or PARTICIPANTS_RATED, which is set in correspondance to the tabs completed on the course administration page
    */
@@ -762,13 +755,9 @@ export interface ManagedCourse_Course_by_pk {
   requiredEventCount: number | null;
   matrixRoomId: string | null;
   /**
-   * Stripe Product ID for the base course price
+   * How many hours before the first session participants get the session reminder email. Null sends none.
    */
-  stripeProductId: string | null;
-  /**
-   * Stripe Price ID for the base course price
-   */
-  stripePriceId: string | null;
+  sessionReminderLeadHours: number | null;
 }
 
 export interface ManagedCourse {

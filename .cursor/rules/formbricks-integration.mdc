@@ -1,6 +1,6 @@
 ---
 title: Formbricks Integration
-description: Apply when implementing Formbricks surveys, embedding surveys in registration flows, displaying survey responses, or configuring enrollment questionnaires in EduHub
+description: Apply when implementing Formbricks surveys, embedding surveys in registration flows, displaying survey responses, or configuring application questionnaires in EduHub
 tags: [formbricks, surveys, enrollment, questionnaires, registration]
 ---
 
@@ -10,11 +10,16 @@ tags: [formbricks, surveys, enrollment, questionnaires, registration]
 
 Apply when:
 - Implementing or modifying Formbricks survey embeds
-- Adding enrollment questionnaires to courses or programs
+- Adding application questionnaires to courses or programs
 - Displaying survey responses in the Applications tab
 - Modifying registration flows that include surveys
 - Debugging Formbricks API integration
 - Configuring hidden fields or survey URLs
+
+## Scope
+
+Formbricks is only for applications to free courses (`APPROVAL_WITH_INPUT`). Prices, add-ons and
+questions of everything else belong to the Ticket (`docs/adr/0015-tickets-defined-in-eduhub.md`).
 
 ## Core Principles
 
@@ -31,11 +36,8 @@ Apply when:
 
 ### 3. Survey URL Resolution
 ```typescript
-// Program default can be overridden by course-specific URL
-const effectiveSurveyUrl = 
-  course.formbricksEnrollmentSurveyUrl || 
-  course.Program?.defaultFormbricksEnrollmentSurveyUrl || 
-  null;
+// Program default can be overridden by course-specific URL; null for other registration types
+const surveyUrl = applicationSurveyUrl(registrationType, course); // Registration/types.ts
 ```
 
 ### 4. Auto-submission Pattern
@@ -56,7 +58,7 @@ const effectiveSurveyUrl =
 **Required props:**
 ```typescript
 <FormbricksSurveyEmbed
-  surveyUrl={effectiveSurveyUrl}
+  surveyUrl={surveyUrl}
   userId={userId}
   courseId={course.id}
   enrollmentId={enrollmentId} // Optional, omit during registration
@@ -100,7 +102,7 @@ const handleMessage = (event: MessageEvent) => {
   courseId={courseId}
   userId={userId}
   enrollmentId={enrollmentId}
-  formbricksEnrollmentSurveyUrl={effectiveSurveyUrl}
+  formbricksEnrollmentSurveyUrl={surveyUrl}
 />
 ```
 
@@ -125,10 +127,10 @@ const { data, loading, error } = useRoleQuery<
     courseId, 
     userId, 
     enrollmentId, 
-    formbricksSurveyUrl: effectiveSurveyUrl 
+    formbricksSurveyUrl: surveyUrl
   },
   fetchPolicy: 'cache-first',
-  skip: !effectiveSurveyUrl,
+  skip: !surveyUrl,
 });
 ```
 
@@ -167,24 +169,17 @@ const { data, loading, error } = useRoleQuery<
 ### Detection Pattern
 
 ```typescript
-// Determine if Formbricks should be used
-const effectiveSurveyUrl = 
-  course.formbricksEnrollmentSurveyUrl || 
-  course.Program?.defaultFormbricksEnrollmentSurveyUrl || 
-  null;
-
-const hasFormbricksSurvey = !!effectiveSurveyUrl;
-const useFormbricks = hasFormbricksSurvey && config.requiresInput;
+const surveyUrl = applicationSurveyUrl(registrationType, course);
 ```
 
 ### Conditional Rendering
 
 ```typescript
 {/* Show Formbricks survey OR traditional motivation letter */}
-{useFormbricks ? (
+{surveyUrl ? (
   <div className="flex-1" style={{ minHeight: '500px' }}>
     <FormbricksSurveyEmbed
-      surveyUrl={effectiveSurveyUrl}
+      surveyUrl={surveyUrl}
       userId={userId}
       courseId={course.id}
       onComplete={handleFormbricksComplete}
@@ -200,7 +195,7 @@ const useFormbricks = hasFormbricksSurvey && config.requiresInput;
 ) : null}
 
 {/* Hide submit button when using Formbricks */}
-{!useFormbricks && (
+{!surveyUrl && (
   <DialogActions>
     {/* Submit button */}
   </DialogActions>
@@ -216,7 +211,7 @@ const handleFormbricksComplete = useCallback(() => {
   // Auto-submit registration with placeholder text
   onSubmit({
     motivationLetter: '[Formbricks Survey Completed]',
-    acceptTerms: true,
+    acceptTerms: false,
   }).then((result) => {
     if (result.success) {
       closeModal();
@@ -428,59 +423,11 @@ Manager and roll out `call-node-function` (see `infrastructure/README.md`).
 
 ## Example Implementation
 
-### Adding Survey to New Registration Type
+### Displaying Responses
 
-```typescript
-// 1. Check for survey configuration
-const effectiveSurveyUrl = 
-  course.formbricksEnrollmentSurveyUrl || 
-  course.Program?.defaultFormbricksEnrollmentSurveyUrl;
-
-const useFormbricks = !!effectiveSurveyUrl && requiresInput;
-
-// 2. Conditional rendering
-{useFormbricks ? (
-  <FormbricksSurveyEmbed
-    surveyUrl={effectiveSurveyUrl}
-    userId={userId}
-    courseId={course.id}
-    onComplete={handleFormbricksComplete}
-    onError={setError}
-  />
-) : (
-  <textarea /* traditional input */ />
-)}
-
-// 3. Auto-submit handler
-const handleFormbricksComplete = useCallback(() => {
-  onSubmit({
-    motivationLetter: '[Formbricks Survey Completed]',
-    acceptTerms: true,
-  });
-}, [onSubmit]);
-```
-
-### Displaying Responses in New View
-
-```typescript
-import { FormbricksResponsesDisplay } from 'path/to/component';
-
-// In your component
-const effectiveSurveyUrl = 
-  enrollment.Course.formbricksEnrollmentSurveyUrl ||
-  enrollment.Course.Program?.defaultFormbricksEnrollmentSurveyUrl;
-
-{effectiveSurveyUrl ? (
-  <FormbricksResponsesDisplay
-    courseId={enrollment.courseId}
-    userId={enrollment.userId}
-    enrollmentId={enrollment.id}
-    formbricksEnrollmentSurveyUrl={effectiveSurveyUrl}
-  />
-) : (
-  <div>{enrollment.motivationLetter}</div>
-)}
-```
+Decide per enrollment, not per course: `ApplicationDetails.tsx` shows the survey for a stored response
+or the `SURVEY_COMPLETED` marker (`helpers/formbricks.ts`), otherwise what the person wrote. Courses
+with direct registration can still have old answers and a survey URL.
 
 ## Summary
 
@@ -491,4 +438,4 @@ The Formbricks integration replaces traditional motivation letters with structur
 - Seamless integration with existing registration flows
 - Comprehensive error handling and security measures
 
-Always prefer Formbricks surveys over plain text inputs when collecting structured enrollment data.
+Use Formbricks only for applications to free courses, never for prices or paid registrations.

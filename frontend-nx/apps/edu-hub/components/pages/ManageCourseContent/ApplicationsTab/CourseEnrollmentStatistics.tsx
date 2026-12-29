@@ -48,10 +48,15 @@ export const CourseEnrollmentStatistics: FC<Props> = ({ course, hasCourseStarted
             <>
               {/* Approval-based Registration: Show application outcomes */}
               <StatCard label={t('statistics_applications_total')} value={applicationStats.totalApplications} />
-              <StatCard label={t('statistics_invitations_total')} value={applicationStats.invitedApplicants} />
+              {/* Accepted without an invitation on a course with payment, so there are none to count. */}
+              {!features.canAcceptApplications && (
+                <StatCard label={t('statistics_invitations_total')} value={applicationStats.invitedApplicants} />
+              )}
               <StatCard label={t('statistics_applications_rejected')} value={applicationStats.rejectedApplications} />
               <StatCard label={t('statistics_participation_confirmed')} value={applicationStats.confirmedApplicants} />
-              <StatCard label={t(hasCourseStarted ? 'statistics_participation_aborted' : 'statistics_invitations_expired')} value={hasCourseStarted ? applicationStats.abortedParticipants : applicationStats.expiredInvitations} />
+              {(hasCourseStarted || !features.canAcceptApplications) && (
+                <StatCard label={t(hasCourseStarted ? 'statistics_participation_aborted' : 'statistics_invitations_expired')} value={hasCourseStarted ? applicationStats.abortedParticipants : applicationStats.expiredInvitations} />
+              )}
             </>
           ) : (
             <>
