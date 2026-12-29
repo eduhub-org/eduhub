@@ -1,7 +1,7 @@
 # ADR 0006: Course setup through an EduHub MCP server with propose and apply
 
 ## Status
-Accepted
+Accepted; points 2 and 4 revised by ADR 0016 for external clients
 
 ## Context
 
