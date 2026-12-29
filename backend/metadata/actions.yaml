@@ -908,6 +908,39 @@ actions:
     permissions:
       - role: user
     comment: Passages of the Assistant's knowledge index (rules, manual, glossary, locales, released code) closest to a question, ranked docs before code (issue #2195). Organization rules only of the asker's organizations.
+  - name: previewEventAnnouncement
+    definition:
+      kind: ""
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      timeout: 30
+      headers:
+        - name: Function-Name
+          value: previewEventAnnouncement
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+    comment: The full Event Announcement of a draft, rendered from the Event's current data with the posting template, for the News drafts page (issue 2347). Admins only.
+  - name: decideEventAnnouncement
+    definition:
+      kind: synchronous
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      timeout: 30
+      headers:
+        - name: Function-Name
+          value: decideEventAnnouncement
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+    comment: An Approver approves or rejects an Announcement Draft and may edit its intro; the first decision counts (issue 2348). An approval after the posting time posts it right away, never within 24 hours of the First Session (issue 2349). Admins only.
+  - name: postEventAnnouncementCancellation
+    definition:
+      kind: synchronous
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      timeout: 30
+      headers:
+        - name: Function-Name
+          value: postEventAnnouncementCancellation
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+    comment: Posts the fixed-template cancellation notice in the thread of a posted Event Announcement whose Event was unpublished, once (issue 2350). Admins only.
 custom_types:
   enums:
     - name: EnrollmentCancellationStatus
@@ -983,4 +1016,7 @@ custom_types:
     - name: SearchRausgegangenLocationsResult
     - name: RausgegangenLocation
     - name: SyncRausgegangenEventResult
+    - name: PreviewEventAnnouncementResult
+    - name: DecideEventAnnouncementResult
+    - name: PostEventAnnouncementCancellationResult
   scalars: []

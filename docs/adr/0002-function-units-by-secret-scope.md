@@ -104,7 +104,7 @@ table when a handler moves or starts reading a new variable.
 | all three (dispatcher) | `HASURA_CLOUD_FUNCTION_SECRET` | `ENVIRONMENT` |
 | identity | `HASURA_ADMIN_SECRET`, `KEYCLOAK_PW`, `MATRIX_ADMIN_ACCESS_TOKEN`, `MATRIX_SYNAPSE_ADMIN_TOKEN` (when set), `GHOST_NEWSLETTER_CREDENTIALS_ENCRYPTION_KEY` (anonymizeUser / deleteMyAccount) | `HASURA_ENDPOINT`, `KEYCLOAK_URL`, `KEYCLOAK_USER`, `MATRIX_*` (5), `FRONTEND_URL`, `STORAGE_BUCKET_PUBLIC_URL`, `STUJO_ADMIN_EMAIL` |
 | media | `HASURA_ADMIN_SECRET` | `HASURA_ENDPOINT` |
-| callNodeFunction | all of the above plus `FORMBRICKS_API_KEY`, `STRIPE_SECRET_KEY`, `GUEST_TOKEN_SECRET` (unchanged by the split) | identity's plus `FORMBRICKS_API_URL`, `STUJO_FRONTEND_URL`, `STRIPE_TAX_RATE_ID`, `STUJO_SELLER_ORGANIZATION_ID` (unchanged) |
+| callNodeFunction | all of the above plus `FORMBRICKS_API_KEY`, `STRIPE_SECRET_KEY`, `GUEST_TOKEN_SECRET` (unchanged by the split), `MATRIX_NEWS_BOT_ACCESS_TOKEN` (when set; ADR 0014) | identity's plus `FORMBRICKS_API_URL`, `STUJO_FRONTEND_URL`, `STRIPE_TAX_RATE_ID`, `STUJO_SELLER_ORGANIZATION_ID` (unchanged) |
 
 Notes:
 

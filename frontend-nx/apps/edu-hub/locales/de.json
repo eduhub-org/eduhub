@@ -55,6 +55,7 @@
       "faq": "FAQ",
       "user": "Benutzer",
       "reports": "Meldungen",
+      "news_drafts": "News-Entwürfe",
       "admin_users": "Admin-Benutzer",
       "experts": "Experten",
       "courses": "Kurse",
@@ -3356,6 +3357,17 @@
         "create_failed": "Das Badge konnte nicht erstellt werden.",
         "duplicate_title": "Ein Badge mit diesem Titel existiert bereits."
       }
+    },
+    "announcements": {
+      "title": "Event-Ankündigungen",
+      "help": "EduHub kündigt öffentliche Events im News Room an, nachdem eine Approverin oder ein Approver den Entwurf freigegeben hat. Solange kein Raum eingetragen ist, ist die Funktion aus. Welche Organisationen angekündigt werden, legst Du unter Organisationen fest.",
+      "newsRoomId": "Raum-ID des News Rooms",
+      "newsRoomIdHelp": "Die Matrix-Raum-ID (beginnt mit „!“). Du kannst auch einen Link auf den Raum aus Element einfügen. Leer lassen schaltet die Ankündigungen aus.",
+      "approverEmails": "Approver (E-Mail-Adressen)",
+      "approverEmailsHelp": "Eine Adresse pro Zeile. Diese Personen bekommen neue Entwürfe per E-Mail und entscheiden darüber; die erste Entscheidung zählt.",
+      "invalidRoomId": "Das ist keine gültige Matrix-Raum-ID. Eine Raum-ID beginnt mit „!“, z. B. !abc123:opencampus.sh.",
+      "invalidEmails": "Keine gültige E-Mail-Adresse: {entries}",
+      "saved": "Gespeichert."
     }
   },
   "manageExperts": {
@@ -3614,6 +3626,10 @@
       "title": "Rausgegangen",
       "test_mode": "Testmodus",
       "test_mode_help": "Im Testmodus werden Veranstaltungen unveröffentlicht an Rausgegangen übertragen. Prüfe sie über den Vorschau-Link und schalte den Testmodus danach aus. Außerhalb der Produktion wird ohnehin nie veröffentlicht."
+    },
+    "announce_events": {
+      "label": "Events in opencampus News ankündigen",
+      "help": "Öffentliche Events dieser Organisation bekommen einen Ankündigungs-Entwurf für den News Room. Ohne Freigabe wird nichts gepostet."
     }
   },
   "manageLocationAddresses": {
@@ -3847,6 +3863,10 @@
       "JOB_ORGANIZATION_CLAIMED": "Stellen-Zugang: neu übernommen",
       "JOB_ORGANIZATION_ACCESS_REQUEST": "Stellen-Zugang: Anfrage an Verwalter:innen",
       "GUEST_ENROLLED_BY_ORGANIZER": "Gast von Veranstalter:innen angemeldet",
+      "EVENT_ANNOUNCEMENT_DRAFTED": "Event-Ankündigung: neuer Entwurf",
+      "EVENT_ANNOUNCEMENT_REMINDER": "Event-Ankündigung: Erinnerung",
+      "EVENT_ANNOUNCEMENT_CORRECTED": "Event-Ankündigung: Korrektur gepostet",
+      "EVENT_ANNOUNCEMENT_UNPUBLISHED": "Event-Ankündigung: Event nicht mehr veröffentlicht",
       "TICKET_BOUGHT_FOR_YOU": "Ticket von jemand anderem gekauft",
       "TICKET_CANCELLED_BUYER_NOTICE": "Ticket storniert (an Käufer:innen)",
       "TICKET_PAYMENT_FAILED": "Ticket: Zahlung fehlgeschlagen",
@@ -3928,6 +3948,10 @@
       "JOB_ORGANIZATION_CLAIMED": "Geht an die StuJo-Kontaktadresse, wenn jemand die Stellen-Verwaltung eines Unternehmens selbst übernimmt",
       "JOB_ORGANIZATION_ACCESS_REQUEST": "Geht an die bisherigen Verwalter:innen, wenn jemand anderes Zugang zu ihren Stellenanzeigen anfragt",
       "GUEST_ENROLLED_BY_ORGANIZER": "Gesendet, wenn Veranstalter:innen einen Gast ohne Konto direkt anmelden (Info-E-Mail mit Datenschutzerklärung und Link zum Stornieren und Löschen)",
+      "EVENT_ANNOUNCEMENT_DRAFTED": "Geht an alle Approver, sobald sieben Tage vor dem ersten Termin eines Events ein Ankündigungsentwurf entstanden ist (oder ein abgelehnter Entwurf neu entsteht, weil sich der erste Termin verschoben hat)",
+      "EVENT_ANNOUNCEMENT_REMINDER": "Geht einmal an alle Approver, wenn sechs Tage vor dem ersten Termin noch niemand über den Ankündigungsentwurf entschieden hat",
+      "EVENT_ANNOUNCEMENT_CORRECTED": "Geht an alle Approver, wenn der News-Bot eine Korrektur unter einer Ankündigung gepostet hat, weil sich Uhrzeit oder Ort des ersten Termins geändert haben",
+      "EVENT_ANNOUNCEMENT_UNPUBLISHED": "Geht an alle Approver, wenn ein schon angekündigtes Event nicht mehr veröffentlicht ist, damit sie bei einer Absage einen Hinweis posten können",
       "TICKET_BOUGHT_FOR_YOU": "Geht an jede weitere Person einer Ticket-Bestellung, sobald sie bezahlt ist: wer sie angemeldet hat, wann und wo",
       "TICKET_CANCELLED_BUYER_NOTICE": "Geht an Käufer:innen, wenn ein Ticket, das sie für jemand anderen gekauft haben, storniert wird; nicht, wenn sie es selbst stornieren",
       "TICKET_PAYMENT_FAILED": "Geht an jede Person einer Ticket-Bestellung, wenn die Lastschrift fehlschlägt, nachdem ihr Platz schon bestätigt war",
@@ -4052,8 +4076,8 @@
           "description": "FAQ-Bereich auf der Startseite"
         },
         "chat": {
-          "label": "Kurs-Chat",
-          "description": "Eingebetteten Matrix-Chat auf Kursseiten ein- oder ausschalten"
+          "label": "Chat",
+          "description": "Kurs-Chat auf Kursseiten und News Room für Event-Ankündigungen"
         },
         "emails": {
           "label": "E-Mail-Vorlagen",
@@ -4567,6 +4591,66 @@
     "org_rules_link": "Zu den Regeln und FAQ",
     "version_release": "Stand des Handbuchs: Release <release></release>, Commit <commit></commit>",
     "version_commit": "Stand des Handbuchs: Commit <commit></commit> (noch kein Release)"
+  },
+  "manageNewsDrafts": {
+    "NewsDrafts": {
+      "title": "News-Entwürfe",
+      "intro": "Sieben Tage vor dem ersten Termin eines angekündigten Events entsteht hier ein Entwurf für seine Ankündigung im News Room. Du kannst das Intro bearbeiten und den Entwurf freigeben oder ablehnen; die erste Entscheidung zählt. Die Vorschau zeigt die Ankündigung so, wie sie gepostet würde; Datum, Ort und Referent:innen kommen immer aktuell aus dem Event.",
+      "none": "Noch keine Entwürfe.",
+      "load_failed": "Die Entwürfe konnten nicht geladen werden."
+    },
+    "DraftCard": {
+      "first_session": "Entwurf für den ersten Termin am {date}",
+      "preview": "Vorschau der Ankündigung",
+      "preview_failed": "Die Vorschau konnte nicht erstellt werden.",
+      "decided_by": "Entschieden von {name} am {date}",
+      "decided_at": "Entschieden am {date}",
+      "waiting_for_posting": "Freigegeben. Die Ankündigung wird um 9:00 Uhr fünf Tage vor dem ersten Termin gepostet, oder sofort, wenn dieser Zeitpunkt vorbei ist, aber nicht später als 24 Stunden vor dem ersten Termin.",
+      "posted_at": "Im News Room gepostet am {date}",
+      "post_failed": "Posten fehlgeschlagen: {error}.",
+      "post_retry": "Der tägliche Lauf versucht es um 9:00 Uhr erneut, bis 24 Stunden vor dem ersten Termin.",
+      "not_posted_too_late": "Die Ankündigung wird nicht mehr gepostet, weil weniger als 24 Stunden bis zum ersten Termin bleiben.",
+      "unpublished_after_posting": "Das Event ist nicht mehr veröffentlicht, wurde aber schon angekündigt. Im News Room wurde dazu nichts gepostet.",
+      "post_cancellation_notice": "Absage-Hinweis im Thread posten",
+      "cancellation_notice_posted_at": "Absage-Hinweis im Thread gepostet am {date}",
+      "intro_label": "Intro",
+      "intro_hint": "Nur das Intro stammt vom Sprachmodell. Prüf es auf erfundene Angaben; alles darunter kommt aus dem Event.",
+      "approve": "Freigeben",
+      "reject": "Ablehnen",
+      "confirm": {
+        "APPROVED": {
+          "title": "Entwurf freigeben?",
+          "question": "Die Ankündigung für „{title}“ wird mit diesem Intro freigegeben. Ist ihr Zeitpunkt zum Posten (9:00 Uhr, fünf Tage vor dem ersten Termin) schon vorbei, wird sie sofort gepostet. Die Entscheidung lässt sich nicht ändern.",
+          "confirm": "Freigeben"
+        },
+        "REJECTED": {
+          "title": "Entwurf ablehnen?",
+          "question": "„{title}“ wird nicht angekündigt. Einen neuen Entwurf gibt es nur, wenn sich der erste Termin verschiebt. Die Entscheidung lässt sich nicht ändern.",
+          "confirm": "Ablehnen"
+        },
+        "CANCELLATION": {
+          "title": "Absage-Hinweis posten?",
+          "question": "Der News-Bot antwortet im Thread der Ankündigung von „{title}“ in der Sprache des Events: „⚠️ Abgesagt: Dieses Event findet nicht wie angekündigt statt.“ Das geht nur einmal und lässt sich nicht zurücknehmen.",
+          "confirm": "Posten"
+        }
+      },
+      "errors": {
+        "EVENT_ANNOUNCEMENT_ALREADY_DECIDED": "Jemand anderes hat über diesen Entwurf schon entschieden. Die Liste zeigt jetzt die getroffene Entscheidung.",
+        "EVENT_ANNOUNCEMENT_INTRO_EMPTY": "Das Intro darf nicht leer sein.",
+        "EVENT_ANNOUNCEMENT_ROOM_CHANGED": "Der News Room wurde seit diesem Entwurf geändert oder ausgeschaltet, deshalb kannst Du ihn nicht freigeben. Für einen neuen News Room entsteht am nächsten Morgen ein neuer Entwurf.",
+        "DECISION_FAILED": "Die Entscheidung konnte nicht gespeichert werden. Versuch es bitte noch einmal.",
+        "EVENT_ANNOUNCEMENT_NOTICE_ALREADY_POSTED": "Der Absage-Hinweis wurde schon gepostet.",
+        "EVENT_ANNOUNCEMENT_EVENT_PUBLISHED": "Das Event ist wieder veröffentlicht, deshalb wird kein Absage-Hinweis gepostet.",
+        "EVENT_ANNOUNCEMENT_NOTICE_FAILED": "Der Absage-Hinweis konnte nicht gepostet werden, zum Beispiel weil der News-Bot nicht im Raum ist. Versuch es später noch einmal."
+      },
+      "status": {
+        "DRAFTED": "Entwurf",
+        "APPROVED": "Freigegeben",
+        "REJECTED": "Abgelehnt",
+        "POSTED": "Gepostet",
+        "FAILED": "Fehlgeschlagen"
+      }
+    }
   },
   "manageReports": {
     "headline": "Meldungen",

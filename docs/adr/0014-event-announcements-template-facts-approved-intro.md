@@ -22,10 +22,10 @@ models invent people and promises when an Event's description is thin.
   approval, and Announcement Corrections (pure template) are posted
   automatically.
 - **A dedicated bot account per environment posts**, never the Matrix admin
-  account the room provisioning uses. The News Channel's room is a setting
+  account the room provisioning uses. The News Room is a setting
   admins edit in the app; what keeps staging out of the real channel is that
   the staging bot is not a member of it.
-- **Announcements are recorded per Event and News Channel**, so routing by
+- **Announcements are recorded per Event and News Room**, so routing by
   Course Group to further channels can be added without changing drafts,
   approvals or corrections.
 
@@ -48,4 +48,4 @@ models invent people and promises when an Event's description is thin.
   sessions tab, as organizers already can; there is no separate free-text
   speaker field.
 - The bot's access token is a separate secret per environment, and the bot
-  has to be invited into each News Channel by hand.
+  has to be invited into each News Room by hand.

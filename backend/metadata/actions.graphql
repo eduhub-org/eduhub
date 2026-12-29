@@ -1043,3 +1043,49 @@ type EnrollGuestForCourseResult {
   """The person already held a place; nothing was changed."""
   alreadyEnrolled: Boolean
 }
+
+type Query {
+  previewEventAnnouncement(
+    eventAnnouncementId: Int!
+    """Intro to render instead of the stored one, e.g. while an Approver edits it"""
+    intro: String
+  ): PreviewEventAnnouncementResult!
+}
+
+type PreviewEventAnnouncementResult {
+  success: Boolean!
+  error: String
+  messageKey: String
+  """Plain-text body of the Event Announcement"""
+  body: String
+  """HTML body of the Event Announcement (Matrix formatted_body)"""
+  formattedBody: String
+}
+
+type Mutation {
+  decideEventAnnouncement(
+    eventAnnouncementId: Int!
+    """APPROVED or REJECTED"""
+    decision: String!
+    """The edited intro; omitted, the generated intro is kept"""
+    intro: String
+  ): DecideEventAnnouncementResult!
+}
+
+type DecideEventAnnouncementResult {
+  success: Boolean!
+  error: String
+  messageKey: String
+  """The status after the decision"""
+  status: String
+}
+
+type Mutation {
+  postEventAnnouncementCancellation(eventAnnouncementId: Int!): PostEventAnnouncementCancellationResult!
+}
+
+type PostEventAnnouncementCancellationResult {
+  success: Boolean!
+  error: String
+  messageKey: String
+}

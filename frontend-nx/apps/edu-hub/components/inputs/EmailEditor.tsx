@@ -47,6 +47,13 @@ export function getTemplateCategory(templateType?: string): string {
   // Cancellation request of a paid enrollment: [User:*] is the recipient, the
   // participant has their own [Cancellation:*] placeholders.
   const cancellationRequestTemplates = ['CANCELLATION_REQUEST_ORGANIZER', 'CANCELLATION_REQUEST_CONFIRMATION'];
+  // Event Announcement mails go to the Approvers, listed by email address only.
+  const announcementTemplates = [
+    'EVENT_ANNOUNCEMENT_DRAFTED',
+    'EVENT_ANNOUNCEMENT_REMINDER',
+    'EVENT_ANNOUNCEMENT_CORRECTED',
+    'EVENT_ANNOUNCEMENT_UNPUBLISHED',
+  ];
   // The end of a paid application (#2374): [User:*] is the applicant, the money is what goes back.
   const applicationRefundTemplates = ['APPLICATION_DECLINED_PAID', 'APPLICATION_WITHDRAWN_PAID'];
   // Ticket refunds and cancellations (#2338): [User:*] is the organizer or the buyer, the Ticket's
@@ -85,6 +92,7 @@ export function getTemplateCategory(templateType?: string): string {
   if (generalTemplates.includes(templateType)) return 'general';
   if (organizerTemplates.includes(templateType)) return 'organizer';
   if (cancellationRequestTemplates.includes(templateType)) return 'cancellationrequest';
+  if (announcementTemplates.includes(templateType)) return 'announcement';
   if (applicationRefundTemplates.includes(templateType)) return 'applicationrefund';
   if (refundTemplates.includes(templateType)) return 'refund';
   if (ticketOrderTemplates.includes(templateType)) return 'ticketorder';
@@ -133,7 +141,7 @@ export const INSTRUCTOR_CERTIFICATE_HTML_VARIABLES: EditorVariable[] = [
 const EMAIL_PLACEHOLDERS: EditorVariable[] = [
   { text: '[User:FirstName]', label: 'User Firstname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest', 'refund', 'applicationrefund', 'undecidedapplications', 'ticketorder', 'orderrevoked'] },
   { text: '[User:LastName]', label: 'User Lastname', categories: ['enrollment', 'session', 'general', 'organizer', 'cancellationrequest', 'refund', 'applicationrefund', 'undecidedapplications', 'ticketorder', 'orderrevoked'] },
-  { text: '[Enrollment:CourseId--Course:Name]', label: 'Course Name', categories: ['enrollment', 'session', 'organizer', 'cancellationrequest', 'refund', 'applicationrefund', 'undecidedapplications', 'ticketorder', 'orderrevoked'] },
+  { text: '[Enrollment:CourseId--Course:Name]', label: 'Course Name', categories: ['enrollment', 'session', 'organizer', 'cancellationrequest', 'refund', 'applicationrefund', 'undecidedapplications', 'ticketorder', 'orderrevoked', 'announcement'] },
   { text: '[Course:StartTime]', label: 'Course Start', categories: ['enrollment', 'applicationrefund'] },
   { text: '[Course:EndTime]', label: 'Course End', categories: ['enrollment', 'applicationrefund'] },
   { text: '[Course:DateTime]', label: 'Course Date & Time', categories: ['enrollment', 'ticketorder'] },
@@ -148,7 +156,7 @@ const EMAIL_PLACEHOLDERS: EditorVariable[] = [
   { text: '[Enrollment:CourseLink]', label: 'Course Link', categories: ['enrollment', 'session', 'organizer', 'refund', 'applicationrefund', 'ticketorder', 'orderrevoked'] },
   { text: '[Session:Title]', label: 'Session Title', categories: ['session'] },
   { text: '[Session:StartDateTime]', label: 'Session Start', categories: ['session'] },
-  { text: '[Session:DateTimeRange]', label: 'Session Date & Time', categories: ['session'] },
+  { text: '[Session:DateTimeRange]', label: 'Session Date & Time', categories: ['session', 'announcement'] },
   { text: '[Session:Location]', label: 'Session Location', categories: ['session'] },
   { text: '[Session:Duration]', label: 'Session Duration', categories: ['session'] },
   { text: '[System:PasswordResetLink]', label: 'Password Reset Link', categories: ['general'] },
@@ -204,6 +212,8 @@ const EMAIL_PLACEHOLDERS: EditorVariable[] = [
   { text: '[Cancellation:RequestedAt]', label: 'Request Date', categories: ['cancellationrequest'] },
   { text: '[Cancellation:Reason]', label: 'Reason (block)', categories: ['cancellationrequest'] },
   { text: '[Cancellation:ManageLink]', label: 'Course Management Link', categories: ['cancellationrequest'] },
+  { text: '[EventAnnouncement:DraftsLink]', label: 'News Drafts Link', categories: ['announcement'] },
+  { text: '[EventAnnouncement:CorrectionText]', label: 'Posted Correction', categories: ['announcement'] },
   { text: '[Refund:BuyerName]', label: 'Buyer Name', categories: ['refund'] },
   { text: '[Refund:BuyerEmail]', label: 'Buyer Email', categories: ['refund'] },
   { text: '[Refund:ParticipantName]', label: 'Ticket Holder Name', categories: ['refund'] },
