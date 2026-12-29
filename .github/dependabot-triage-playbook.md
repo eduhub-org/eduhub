@@ -231,6 +231,18 @@ against the actual code rather than the advisory text alone.
   branch that is also patched.
 - Fix requires a **major** version bump of a runtime dep → NEEDS-MANUAL-DECISION. Do not
   attempt it.
+- **Before calling anything NEEDS-MANUAL-DECISION, trace where it comes from — on every
+  run, not once.** Run `yarn why <pkg>` (or `npm ls <pkg>` in the unit) for the exact
+  vulnerable version and follow it up to the entry in `package.json` that pulls it in. Name
+  that entry in the PR body or the issue. If it is a dev tool nothing runs any more,
+  propose removing it: that is often a smaller change than the major bump.
+- **Re-read the advisory's current ranges before repeating an item from an earlier run.**
+  Maintainers backport fixes and correct ranges, so a "needs a major" item can already be
+  fixed in the version shipped here. If it is, drop the item and say so.
+
+  Both rules come from the standing issue #2077. It blamed `apollo@2` for `cross-spawn`
+  5.1.0 when the real source was the unused `unused-exports`, and it kept listing TipTap 2
+  after 2.27.3 had shipped the fix.
 - When unsure whether something is exploitable, treat it as relevant and patch it if a safe
   patch/minor bump exists. **Bias toward reporting over silence.**
 
@@ -474,6 +486,13 @@ for br in develop staging production; do
     | grep -A2 "^\"\?<pkg>@npm:" | grep -m1 '^  version:'
 done
 
+# functions/ unit: resolved version on each branch, from that unit's npm lockfile
+for br in develop staging production; do
+  printf '%s: ' "$br"
+  git show "origin/$br:functions/<unit>/package-lock.json" \
+    | jq -r '.packages["node_modules/<pkg>"].version'
+done
+
 # container image: the tag on each branch, from every manifest the entry lists
 for br in develop staging production; do
   printf '%s: ' "$br"
@@ -482,8 +501,8 @@ done
 ```
 
 Check every manifest an entry names, not the first one — `keycloak/Dockerfile-dev` and the
-`node` base images in `frontend-nx/Dockerfile-edu`, `frontend-nx/Dockerfile-stujo` and
-`functions/Dockerfile` are each a separate answer. The dev-only manifests are not deployed,
+`node` base images in `frontend-nx/Dockerfile-edu` and `frontend-nx/Dockerfile-stujo` are
+each a separate answer. The dev-only manifests are not deployed,
 so they are not exposure in the same sense; report them as drift instead, and say which is
 which. A `Dockerfile-dev` left on an old Keycloak tag is how the pair in section 4 silently
 comes apart.
