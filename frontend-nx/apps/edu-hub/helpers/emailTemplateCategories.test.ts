@@ -1,3 +1,4 @@
+import { MailTemplateType_enum } from '../__generated__/globalTypes';
 import {
   EMAIL_TEMPLATE_CATEGORIES,
   UPCOMING_EMAIL_TEMPLATE_CATEGORIES,
@@ -129,18 +130,9 @@ describe('template labels', () => {
   // templates were effectively invisible before.
   const de = require('../locales/de.json');
   const en = require('../locales/en.json');
-  const labelledTypes = [
-    'APPLICATION_DECLINED_PAID',
-    'APPLICATION_WITHDRAWN_PAID',
-    'JOB_POSTING_PUBLISHED',
-    'JOB_POSTING_EXPIRED',
-    'JOB_POSTING_ADMIN_NOTICE',
-    'JOB_POSTING_PAYMENT_FAILED',
-    'JOB_POSTING_INVOICE',
-    'JOB_ALERT',
-    'JOB_ORGANIZATION_CLAIMED',
-    'JOB_ORGANIZATION_ACCESS_REQUEST',
-  ];
+  // Generated from the MailTemplateType table, so a new type is covered as soon as
+  // the GraphQL types are regenerated.
+  const labelledTypes = Object.values(MailTemplateType_enum);
 
   it.each(labelledTypes)('has a German name and trigger description for %s', (type) => {
     expect(de.manageEmailTemplates.template_types[type]).toBeTruthy();
