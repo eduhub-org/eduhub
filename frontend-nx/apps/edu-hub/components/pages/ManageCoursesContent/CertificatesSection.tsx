@@ -26,6 +26,8 @@ interface CertificatesSectionProps {
   course: AdminCourseList_Course;
   isEventCourse: boolean;
   degreeCourses: { id: number; name: string }[];
+  /** Set when the user may not change the degree links; shown when they try. */
+  degreesLockedMessage?: string;
   onSetAttendanceCertificatePossible: (c: AdminCourseList_Course, isPossible: boolean) => any;
   onSetAchievementCertificatePossible: (c: AdminCourseList_Course, isPossible: boolean) => any;
 }
@@ -60,6 +62,7 @@ const CertificatesSection: FC<CertificatesSectionProps> = ({
   course,
   isEventCourse,
   degreeCourses,
+  degreesLockedMessage,
   onSetAttendanceCertificatePossible,
   onSetAchievementCertificatePossible,
 }) => {
@@ -241,6 +244,7 @@ const CertificatesSection: FC<CertificatesSectionProps> = ({
             options={degreeCourses}
             insertValueMutation={INSERT_COURSE_DEGREE_TAG}
             deleteValueMutation={DELETE_COURSE_DEGREE_TAG}
+            lockedMessage={degreesLockedMessage}
             refetchQueries={['AdminCourseList']}
           />
         </div>

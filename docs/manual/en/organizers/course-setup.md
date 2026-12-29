@@ -45,6 +45,7 @@ Org Admins and Admins change further settings in the expanded row of the course 
 - **Show available places on the offering's page**.
 - **Email Templates**, including when the Session reminder is sent: off, or 2 hours to 1 week before the first Session. On courses with application and payment there are two emails for a received application: **Application Received (Paid)** with the total, and **Application Received** when there was nothing to pay. When a paid application ends before it is accepted, **Paid Application Declined** or **Paid Application Withdrawn** is sent, with the amount that is refunded; **Application Declined** is only used there when there was nothing to pay. Courses with direct registration that sell Tickets likewise use **Payment Confirmed** with the total, also for a direct debit that is still to be collected, and **Registration Confirmed** when there was nothing to pay. Someone who only buys Tickets for others gets **Ticket order confirmed** with every Ticket of the order.
 - **Award certificates**: which certificates the course can award (Attendance Certificate, Achievement Certificate), the ECTS credits and the **Maximum Missed Sessions**.
+- **Sliders & widgets** and **Part of the following degrees**: which sliders, widgets and degrees the course belongs to. Only Admins can change these. If an Org Admin tries, a message says so. Org Admins also can't copy a course that belongs to a slider, widget group or degree this way: nothing is copied, and the message names the courses to deselect. An Admin can copy them.
 
 ## Publishing
 

@@ -1334,6 +1334,7 @@
     "title": "Kurse verwalten",
     "title_taken": "In diesem Programm gibt es schon „{title}“. Titel müssen innerhalb eines Programms eindeutig sein.",
     "all_programs": "Alle",
+    "admin_only_assignment": "Nur Admins können diese Zuordnung ändern. Bitte wende Dich dafür an einen Admin.",
     "course_degree_title": {
       "label": "Teil der folgenden Degrees",
       "placeholder": "Degrees auswählen"
@@ -1588,6 +1589,11 @@
         "courses": "Nicht kopiert, weil {programTitle} schon Kurse mit diesen Titeln hat: {titles}",
         "events": "Nicht kopiert, weil {programTitle} schon Events mit diesen Titeln hat: {titles}",
         "degrees": "Nicht kopiert, weil {programTitle} schon Degrees mit diesen Titeln hat: {titles}"
+      },
+      "copy_admin_only": {
+        "courses": "Nichts kopiert: Diese Kurse sind Slidern, Widgets oder Degrees zugeordnet, und nur Admins können sie kopieren: {titles}. Wähle sie ab oder wende Dich an einen Admin.",
+        "events": "Nichts kopiert: Diese Events sind Slidern, Widgets oder Degrees zugeordnet, und nur Admins können sie kopieren: {titles}. Wähle sie ab oder wende Dich an einen Admin.",
+        "degrees": "Nichts kopiert: Diese Degrees sind Slidern oder Widgets zugeordnet, und nur Admins können sie kopieren: {titles}. Wähle sie ab oder wende Dich an einen Admin."
       }
     },
     "participants": {

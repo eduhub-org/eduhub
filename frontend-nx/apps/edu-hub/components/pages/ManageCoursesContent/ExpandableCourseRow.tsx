@@ -62,7 +62,7 @@ import { Button } from '../../common/Button';
 import Card from '../../common/Card';
 import InstructorPaymentSection from './InstructorPaymentSection';
 import InstructorCertificatesButton from './InstructorCertificatesButton';
-import { ProgramType } from '../../../types/enums';
+import { AuthRoles, ProgramType } from '../../../types/enums';
 import { manageCoursePath } from '../../../helpers/coursePath';
 import { isLastInstructorOfPublishedCourse } from '../../../helpers/courseInstructorRequirement';
 import { UPDATE_COURSE_COVER_IMAGE_CREDITS, UPDATE_COURSE_PROPERTY } from '../../../queries/mutateCourse';
@@ -102,6 +102,8 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
   const managementRole = useManagementRoleContext();
   const currentRole = useCurrentRole();
   const queryRole = managementRole ?? currentRole;
+  // Org admins have no write permission on CourseGroup and CourseDegree.
+  const isAdmin = queryRole === AuthRoles.admin;
 
   // A course series belongs to the organization of the course's program.
   const courseOrganizationId = course.Program?.organizationId ?? null;
@@ -631,6 +633,7 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
                 course={course}
                 isEventCourse={isEventCourse}
                 degreeCourses={degreeCourses}
+                degreesLockedMessage={isAdmin ? undefined : t('manageCourses.admin_only_assignment')}
                 onSetAttendanceCertificatePossible={onSetAttendanceCertificatePossible}
                 onSetAchievementCertificatePossible={onSetAchievementCertificatePossible}
               />
@@ -692,6 +695,7 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
                   markLabel={t('manageCourses.course_group.slider_badge')}
                   insertValueMutation={INSERT_COURSE_GROUP_TAG}
                   deleteValueMutation={DELETE_COURSE_GROUP_TAG}
+                  lockedMessage={isAdmin ? undefined : t('manageCourses.admin_only_assignment')}
                   refetchQueries={['AdminCourseList']}
                 />
 

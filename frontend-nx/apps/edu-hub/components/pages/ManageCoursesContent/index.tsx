@@ -30,6 +30,7 @@ import {
 } from '../../../queries/__generated__/UpdateCourseAchievementCertificatePossible';
 import { isKnownCourseGroupOptionTitle } from '../../../helpers/courseGroupOptions';
 import { programTypeMessageKey } from '../../../helpers/programType';
+import { coursesWithAdminOnlyLinks } from '../../../helpers/adminOnlyCourseLinks';
 import { coursesWithoutInstructor } from '../../../helpers/courseInstructorRequirement';
 import { coursesWithTicketProblems } from '../../../helpers/ticket';
 import { COURSES_TICKETS } from '../../../queries/ticket';
@@ -78,7 +79,7 @@ import { MdMarkEmailRead, MdOpenInNew, MdSettings } from 'react-icons/md';
 
 import { ProgramsMenubar } from '../../layout/ProgramsMenubar';
 import type { StaticComponentProperty } from '../../../types/UIComponents';
-import { ProgramType } from '../../../types/enums';
+import { AuthRoles, ProgramType } from '../../../types/enums';
 import { useRausgegangenUnpublishPrompt } from '../ManageCourseContent/useRausgegangenUnpublishPrompt';
 import {
   formatAttendedPercent,
@@ -508,6 +509,17 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
       const courseIds = selectedCourses.map((course) => course.id);
 
       if (action === 'copy') {
+        // Hasura refuses the whole copy when an org admin copies groups or degree links with it.
+        const adminOnly = manageRole === AuthRoles.admin ? [] : coursesWithAdminOnlyLinks(selectedCourses);
+        if (adminOnly.length > 0) {
+          setErrorMessage(
+            t(`notifications.copy_admin_only.${messageKey}`, {
+              titles: adminOnly.map((course) => course.title).join(', '),
+            })
+          );
+          setShowErrorNotification(true);
+          return false;
+        }
         // Open program selection dialog; handleProgramDialogClose settles the action.
         setCoursesToCopy(selectedCourses);
         setShowProgramDialog(true);
@@ -614,6 +626,7 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
     },
     [
       copyBulkAction,
+      manageRole,
       refetch,
       updateCourse,
       publishCourses,

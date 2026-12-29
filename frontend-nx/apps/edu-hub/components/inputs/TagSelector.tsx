@@ -103,6 +103,9 @@ type TagSelectorProps = {
 
   // Badge text shown next to marked options/tags.
   markLabel?: string;
+
+  // Set when the user may not change the tags: every change is refused with this message.
+  lockedMessage?: string;
 };
 
 const TagSelector: React.FC<TagSelectorProps> = ({
@@ -124,6 +127,7 @@ const TagSelector: React.FC<TagSelectorProps> = ({
   optionsTranslationPrefix = '',
   markedOptionIds,
   markLabel,
+  lockedMessage,
 }) => {
   const t = useTranslations('common');
   const [tags, setTags] = useState(values);
@@ -194,10 +198,14 @@ const TagSelector: React.FC<TagSelectorProps> = ({
 
   const handleTagChange = useCallback(
     (_event: React.SyntheticEvent, newValue: { id: number; name: string }[]) => {
+      if (lockedMessage) {
+        handleError(lockedMessage);
+        return;
+      }
       setTags(newValue);
       debouncedUpdateTags(newValue);
     },
-    [debouncedUpdateTags]
+    [debouncedUpdateTags, lockedMessage, handleError]
   );
 
   const handleBlur = useCallback(() => {

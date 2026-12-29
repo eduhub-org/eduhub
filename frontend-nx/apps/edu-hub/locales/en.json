@@ -1350,6 +1350,7 @@
     "title": "Manage Courses",
     "title_taken": "This program already has “{title}”. Titles must be unique within a program.",
     "all_programs": "All",
+    "admin_only_assignment": "Only Admins can change this assignment. Please ask an Admin to do it.",
     "course_degree_title": {
       "label": "Part of the following degrees",
       "placeholder": "Select degrees"
@@ -1606,6 +1607,11 @@
         "courses": "Not copied because {programTitle} already has courses with these titles: {titles}",
         "events": "Not copied because {programTitle} already has events with these titles: {titles}",
         "degrees": "Not copied because {programTitle} already has degrees with these titles: {titles}"
+      },
+      "copy_admin_only": {
+        "courses": "Nothing was copied: these courses belong to sliders, widgets or degrees, and only Admins can copy them: {titles}. Deselect them or ask an Admin.",
+        "events": "Nothing was copied: these events belong to sliders, widgets or degrees, and only Admins can copy them: {titles}. Deselect them or ask an Admin.",
+        "degrees": "Nothing was copied: these degrees belong to sliders or widgets, and only Admins can copy them: {titles}. Deselect them or ask an Admin."
       }
     },
     "participants": {
