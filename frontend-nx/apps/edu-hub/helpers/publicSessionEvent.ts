@@ -47,8 +47,8 @@ const sessionDay = (value: Date | string, timeZone: string) => formatInTimeZone(
  * are not part of the row - the database copies them from `sourceSessionId`.
  *
  * Registration stays open until the session's day; the database starts the
- * event with direct registration (org admins may not set the type), so anyone
- * can sign up without applying to the course.
+ * event with direct registration, so anyone can sign up without applying to
+ * the course.
  */
 export const buildEventFromSession = (
   course: PublicEventSourceCourse,
