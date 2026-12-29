@@ -25,8 +25,8 @@ import { correctionTxnId } from '../lib/announcementTxnIds.js';
 import { newsBotConfig, sendNewsThreadReply } from '../lib/matrixNewsBot.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-// Per correction, so one slow Matrix request cannot use up the cron's 170 s.
-const REPLY_TIMEOUT_MS = 20_000;
+// Per message, so one slow Matrix request cannot use up the cron's 170 s.
+const MATRIX_TIMEOUT_MS = 20_000;
 export const DRAFTED_MAIL_TYPE = 'EVENT_ANNOUNCEMENT_DRAFTED';
 export const REMINDER_MAIL_TYPE = 'EVENT_ANNOUNCEMENT_REMINDER';
 export const CORRECTED_MAIL_TYPE = 'EVENT_ANNOUNCEMENT_CORRECTED';
@@ -115,8 +115,8 @@ const MARK_REMINDED = gql`
   }
 `;
 
-// Posted announcements whose Event still has a Session ahead and that have no
-// cancellation notice yet: these are watched for corrections and for the
+// Posted announcements whose Event still has a Session ahead, or has lost all
+// its Sessions, and that have no cancellation notice yet: these are watched for corrections and for the
 // Event being unpublished (#2350). Not limited to the drafting window or to
 // published Events, and in every room, since each reply goes to the room of
 // its own announcement.
@@ -126,7 +126,7 @@ const GET_POSTED = gql`
       where: {
         status: { _eq: POSTED }
         cancellationNoticeMatrixEventId: { _is_null: true }
-        Course: { Sessions: { startDateTime: { _gt: $now } } }
+        _or: [{ Course: { Sessions: { startDateTime: { _gt: $now } } } }, { _not: { Course: { Sessions: {} } } }]
       }
     ) {
       id
@@ -183,10 +183,19 @@ const approverEmails = (settings) =>
  * waiting (DRAFTED_MAIL_TYPE), that it is still undecided
  * (REMINDER_MAIL_TYPE), what correction was posted (CORRECTED_MAIL_TYPE, with
  * `correctionText`) or that the posted Event was unpublished
- * (UNPUBLISHED_MAIL_TYPE). Returns how many were queued.
+ * (UNPUBLISHED_MAIL_TYPE). `firstSession` is the one the email names. Returns
+ * how many were queued.
  */
-async function notifyApprovers({ templateType, approvers, course, eventAnnouncementId, correctionText, client, logger }) {
-  const firstSession = course.Sessions[0];
+async function notifyApprovers({
+  templateType,
+  approvers,
+  course,
+  firstSession,
+  eventAnnouncementId,
+  correctionText,
+  client,
+  logger,
+}) {
   const replaceVariables = createVariableReplacer({
     course: { id: course.id, title: course.title },
     session: { dateTimeRange: formatReminderDateTimeRange(firstSession.startDateTime, firstSession.endDateTime) },
@@ -225,14 +234,15 @@ async function notifyApprovers({ templateType, approvers, course, eventAnnouncem
  * - posts an approved announcement once its posting time has passed, as long
  *   as the First Session is more than POSTING_FLOOR_HOURS away, and tries a
  *   FAILED one again (#2349).
- * Then, for every posted announcement whose Event still has a Session ahead
- * (#2350), it:
+ * For every posted announcement whose Event still has a Session ahead, or
+ * whose Sessions were deleted (#2350), it:
  * - posts an Announcement Correction in the announcement's thread when the
  *   First Session's time or place no longer matches the posted facts, stores
  *   the new facts and emails the Approvers what was posted;
  * - emails the Approvers once when the Event was unpublished, and posts
  *   nothing: an Approver decides on the News drafts page whether to post a
  *   cancellation notice.
+ * Drafts are written last, so slow intros hold up nothing else.
  * An empty room setting turns the feature off. An Event whose intro could not
  * be written is left for the next run; without an intro model, drafts wait but
  * approved announcements are still posted.
@@ -263,7 +273,9 @@ export default async function runEventAnnouncements(req, logger) {
   if (!roomId) return { success: true, skipped: 'No News Channel room is set' };
   const approvers = approverEmails(settings);
 
-  const horizon = new Date(now.getTime() + DRAFT_LEAD_DAYS * DAY_MS);
+  // One day wider than the rule: isDraftDue counts calendar days, and an
+  // evening Event seven days ahead is more than 7 × 24 hours away at 09:00.
+  const horizon = new Date(now.getTime() + (DRAFT_LEAD_DAYS + 1) * DAY_MS);
   const candidates = (
     (await client.request(GET_CANDIDATES, { now: now.toISOString(), horizon: horizon.toISOString() }))?.Course ?? []
   ).filter((course) => isAnnounceable(course) && isDraftDue(course.Sessions?.[0]?.startDateTime, now));
@@ -306,12 +318,18 @@ export default async function runEventAnnouncements(req, logger) {
     }
   }
 
-  async function tellApprovers(templateType, course, eventAnnouncementId, correctionText) {
+  async function tellApprovers(
+    templateType,
+    course,
+    eventAnnouncementId,
+    { correctionText, firstSession = course.Sessions[0] } = {}
+  ) {
     try {
       return await notifyApprovers({
         templateType,
         approvers,
         course,
+        firstSession,
         eventAnnouncementId,
         correctionText,
         client,
@@ -326,6 +344,136 @@ export default async function runEventAnnouncements(req, logger) {
     }
   }
 
+  for (const course of candidates) {
+    const row = rowByCourse.get(course.id);
+    if (!row) continue;
+    const firstSessionStart = course.Sessions[0].startDateTime;
+
+    if (row.status === 'DRAFTED' && !row.reminderSentAt && isReminderDue(firstSessionStart, now)) {
+      let marked;
+      try {
+        marked = (await client.request(MARK_REMINDED, { id: row.id, now: now.toISOString() }))
+          ?.update_EventAnnouncement?.affected_rows;
+      } catch (error) {
+        failed++;
+        logger.error(`Event Announcements: reminder for announcement ${row.id} not marked, retried in the next run`, {
+          error: error.message,
+        });
+        continue;
+      }
+      if (!marked) continue;
+      remindersSent++;
+      logger.info(`Event Announcements: reminding the Approvers of undecided announcement ${row.id}`);
+      emailsQueued += await tellApprovers(REMINDER_MAIL_TYPE, course, row.id);
+    } else if (POSTABLE_STATUSES.includes(row.status) && isPostingDue(firstSessionStart, now)) {
+      const { status } = await postEventAnnouncement({
+        row,
+        course,
+        client,
+        logger,
+        now,
+        signal: AbortSignal.timeout(MATRIX_TIMEOUT_MS),
+      });
+      if (status === 'POSTED') posted++;
+      else postFailed++;
+    }
+  }
+
+  // Announcement Corrections and unpublished Events (#2350).
+  let postedRows = [];
+  try {
+    postedRows = (await client.request(GET_POSTED, { now: now.toISOString() }))?.EventAnnouncement ?? [];
+  } catch (error) {
+    failed++;
+    logger.error('Event Announcements: posted announcements not read, corrections wait for the next run', {
+      error: error.message,
+    });
+  }
+
+  for (const row of postedRows) {
+    const course = row.Course;
+    const firstSession = course?.Sessions?.[0];
+
+    if (isUnpublished(course)) {
+      if (row.unpublishedNotifiedAt) continue;
+      // Without Sessions, the date that was announced says whether it still matters.
+      const announced = { startDateTime: row.postedFacts?.firstSessionStart, endDateTime: row.postedFacts?.firstSessionEnd };
+      if (!firstSession && !(new Date(announced.startDateTime ?? 0) > now)) continue;
+      let marked;
+      try {
+        marked = (await client.request(MARK_UNPUBLISHED_NOTIFIED, { id: row.id, now: now.toISOString() }))
+          ?.update_EventAnnouncement?.affected_rows;
+      } catch (error) {
+        failed++;
+        logger.error(`Event Announcements: unpublished announcement ${row.id} not marked, retried in the next run`, {
+          error: error.message,
+        });
+        continue;
+      }
+      if (!marked) continue;
+      unpublishedNotices++;
+      logger.info(`Event Announcements: the Event of posted announcement ${row.id} was unpublished, telling the Approvers`);
+      emailsQueued += await tellApprovers(UNPUBLISHED_MAIL_TYPE, course, row.id, {
+        firstSession: firstSession ?? announced,
+      });
+      continue;
+    }
+    if (row.unpublishedNotifiedAt) {
+      try {
+        await client.request(CLEAR_UNPUBLISHED_NOTIFIED, { id: row.id });
+      } catch (error) {
+        failed++;
+        logger.error(`Event Announcements: republished announcement ${row.id} not reset, retried in the next run`, {
+          error: error.message,
+        });
+      }
+    }
+
+    // A correction only helps while the First Session is ahead.
+    if (!firstSession || new Date(firstSession.startDateTime) <= now) continue;
+    const correction = announcementCorrection(course, row.postedFacts);
+    if (!correction) continue;
+    try {
+      await sendNewsThreadReply(newsBotConfig(), {
+        roomId: row.roomId,
+        threadRootId: row.matrixEventId,
+        body: correction.body,
+        formattedBody: correction.formattedBody,
+        txnId: correctionTxnId(row.id, correction.facts),
+        signal: AbortSignal.timeout(MATRIX_TIMEOUT_MS),
+      });
+    } catch (error) {
+      failed++;
+      logger.error(`Event Announcements: correction for announcement ${row.id} not posted, retried in the next run`, {
+        error: error.message,
+      });
+      continue;
+    }
+    corrections++;
+    logger.info(`Event Announcements: posted a correction for announcement ${row.id}`);
+    // The reply is in the thread whatever happens here, so the Approvers are
+    // told either way. An unrecorded one keeps the old snapshot: a retry
+    // within Synapse's transaction memory gets the same event, a later one
+    // posts the correction again.
+    let recorded;
+    let recordError = 'no row updated';
+    try {
+      recorded = (await client.request(RECORD_CORRECTION, { id: row.id, postedFacts: correction.facts }))
+        ?.update_EventAnnouncement?.affected_rows;
+    } catch (error) {
+      recordError = error.message;
+    }
+    if (!recorded) {
+      failed++;
+      logger.error(`Event Announcements: correction for announcement ${row.id} was posted but not recorded`, {
+        error: recordError,
+      });
+    }
+    emailsQueued += await tellApprovers(CORRECTED_MAIL_TYPE, course, row.id, { correctionText: correction.body });
+  }
+
+  // Drafts come last: an intro can take minutes, and posts, corrections and
+  // reminders must not wait for it.
   for (const course of candidates) {
     const firstSessionStart = course.Sessions[0].startDateTime;
     const row = rowByCourse.get(course.id);
@@ -368,115 +516,7 @@ export default async function runEventAnnouncements(req, logger) {
       draftsCreated++;
       logger.info(`Event Announcements: rejected announcement ${row.id} drafted again, its First Session moved`);
       emailsQueued += await tellApprovers(DRAFTED_MAIL_TYPE, course, row.id);
-    } else if (row.status === 'DRAFTED' && !row.reminderSentAt && isReminderDue(firstSessionStart, now)) {
-      let marked;
-      try {
-        marked = (await client.request(MARK_REMINDED, { id: row.id, now: now.toISOString() }))
-          ?.update_EventAnnouncement?.affected_rows;
-      } catch (error) {
-        failed++;
-        logger.error(`Event Announcements: reminder for announcement ${row.id} not marked, retried in the next run`, {
-          error: error.message,
-        });
-        continue;
-      }
-      if (!marked) continue;
-      remindersSent++;
-      logger.info(`Event Announcements: reminding the Approvers of undecided announcement ${row.id}`);
-      emailsQueued += await tellApprovers(REMINDER_MAIL_TYPE, course, row.id);
-    } else if (POSTABLE_STATUSES.includes(row.status) && isPostingDue(firstSessionStart, now)) {
-      const { status } = await postEventAnnouncement({ row, course, client, logger, now });
-      if (status === 'POSTED') posted++;
-      else postFailed++;
     }
-  }
-
-  // Announcement Corrections and unpublished Events (#2350).
-  let postedRows = [];
-  try {
-    postedRows = (await client.request(GET_POSTED, { now: now.toISOString() }))?.EventAnnouncement ?? [];
-  } catch (error) {
-    failed++;
-    logger.error('Event Announcements: posted announcements not read, corrections wait for the next run', {
-      error: error.message,
-    });
-  }
-
-  for (const row of postedRows) {
-    const course = row.Course;
-    const firstSessionStart = course?.Sessions?.[0]?.startDateTime;
-    // Corrections and notices only matter while the First Session is ahead.
-    if (!firstSessionStart || new Date(firstSessionStart) <= now) continue;
-
-    if (isUnpublished(course)) {
-      if (row.unpublishedNotifiedAt) continue;
-      let marked;
-      try {
-        marked = (await client.request(MARK_UNPUBLISHED_NOTIFIED, { id: row.id, now: now.toISOString() }))
-          ?.update_EventAnnouncement?.affected_rows;
-      } catch (error) {
-        failed++;
-        logger.error(`Event Announcements: unpublished announcement ${row.id} not marked, retried in the next run`, {
-          error: error.message,
-        });
-        continue;
-      }
-      if (!marked) continue;
-      unpublishedNotices++;
-      logger.info(`Event Announcements: the Event of posted announcement ${row.id} was unpublished, telling the Approvers`);
-      emailsQueued += await tellApprovers(UNPUBLISHED_MAIL_TYPE, course, row.id);
-      continue;
-    }
-    if (row.unpublishedNotifiedAt) {
-      try {
-        await client.request(CLEAR_UNPUBLISHED_NOTIFIED, { id: row.id });
-      } catch (error) {
-        failed++;
-        logger.error(`Event Announcements: republished announcement ${row.id} not reset, retried in the next run`, {
-          error: error.message,
-        });
-      }
-    }
-
-    const correction = announcementCorrection(course, row.postedFacts);
-    if (!correction) continue;
-    try {
-      await sendNewsThreadReply(newsBotConfig(), {
-        roomId: row.roomId,
-        threadRootId: row.matrixEventId,
-        body: correction.body,
-        formattedBody: correction.formattedBody,
-        txnId: correctionTxnId(row.id, correction.facts),
-        signal: AbortSignal.timeout(REPLY_TIMEOUT_MS),
-      });
-    } catch (error) {
-      failed++;
-      logger.error(`Event Announcements: correction for announcement ${row.id} not posted, retried in the next run`, {
-        error: error.message,
-      });
-      continue;
-    }
-    corrections++;
-    logger.info(`Event Announcements: posted a correction for announcement ${row.id}`);
-    // The reply is in the thread whatever happens here, so the Approvers are
-    // told either way. An unrecorded one keeps the old snapshot: a retry
-    // within Synapse's transaction memory gets the same event, a later one
-    // posts the correction again.
-    let recorded;
-    let recordError = 'no row updated';
-    try {
-      recorded = (await client.request(RECORD_CORRECTION, { id: row.id, postedFacts: correction.facts }))
-        ?.update_EventAnnouncement?.affected_rows;
-    } catch (error) {
-      recordError = error.message;
-    }
-    if (!recorded) {
-      failed++;
-      logger.error(`Event Announcements: correction for announcement ${row.id} was posted but not recorded`, {
-        error: recordError,
-      });
-    }
-    emailsQueued += await tellApprovers(CORRECTED_MAIL_TYPE, course, row.id, correction.body);
   }
 
   return {

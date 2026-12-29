@@ -29,6 +29,7 @@ const APPROVER_A = '11111111-1111-1111-1111-111111111111';
 const APPROVER_B = '22222222-2222-2222-2222-222222222222';
 
 let rows;
+let room;
 let event;
 
 /** The Event of draft 7, its First Session `firstSessionInDays` from NOW. */
@@ -59,11 +60,19 @@ const buildEvent = ({ firstSessionInDays = 10, published = true } = {}) => ({
 const respondWith = (initialRows, course = buildEvent()) => {
   rows = initialRows.map((row) => ({ ...row }));
   event = course;
+  room = ROOM;
   mockGraphqlRequest.mockImplementation((query, variables) => {
     if (query.includes('DecideEventAnnouncement')) {
       const matching = rows.filter((row) => row.id === variables.id && row.status === 'DRAFTED');
       matching.forEach((row) => Object.assign(row, variables.set));
       return Promise.resolve({ update_EventAnnouncement: { affected_rows: matching.length } });
+    }
+    if (query.includes('EventAnnouncementDecisionContext')) {
+      const row = rows.find((r) => r.id === variables.id);
+      return Promise.resolve({
+        AppSettings: [{ newsChannelRoomId: room }],
+        EventAnnouncement_by_pk: row ? { status: row.status, roomId: row.roomId, Course: { Sessions: event.Sessions } } : null,
+      });
     }
     if (query.includes('EventAnnouncementForPosting')) {
       const row = rows.find((r) => r.id === variables.id);
@@ -141,6 +150,30 @@ describe('decideEventAnnouncement', () => {
 
     expect(result).toEqual({ success: true, status: 'REJECTED' });
     expect(rows[0]).toMatchObject({ status: 'REJECTED', decidedByUserId: APPROVER_A, decidedAt: NOW.toISOString() });
+  });
+
+  it('rejects for the First Session as it is now, so an earlier move does not bring the draft back', async () => {
+    respondWith([draft({ firstSessionStart: '2027-01-15T18:00:00Z' })], buildEvent({ firstSessionInDays: 6 }));
+
+    await decide({ eventAnnouncementId: 7, decision: 'REJECTED' });
+
+    expect(rows[0].firstSessionStart).toBe(event.Sessions[0].startDateTime);
+  });
+
+  it.each([
+    ['was cleared', null],
+    ['changed', '!other:opencampus.sh'],
+  ])('refuses an approval when the News Channel room %s, and posts nothing', async (_label, newRoom) => {
+    respondWith([draft()], buildEvent({ firstSessionInDays: 3 }));
+    room = newRoom;
+
+    expect(await decide({ eventAnnouncementId: 7, decision: 'APPROVED' })).toMatchObject({
+      success: false,
+      messageKey: 'EVENT_ANNOUNCEMENT_ROOM_CHANGED',
+    });
+    expect(rows[0].status).toBe('DRAFTED');
+    expect(mockSendNewsMessage).not.toHaveBeenCalled();
+    expect((await decide({ eventAnnouncementId: 7, decision: 'REJECTED' })).success).toBe(true);
   });
 
   it('keeps the first decision and refuses a second one', async () => {

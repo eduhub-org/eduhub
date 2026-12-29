@@ -58,7 +58,9 @@ Solange über einen Entwurf noch niemand entschieden hat, steht über der Vorsch
 
 Beides fragt vorher nach und lässt sich danach nicht mehr ändern. Die erste Entscheidung zählt: Hat schon jemand anderes entschieden, wird Deine Entscheidung nicht gespeichert und die Seite zeigt die getroffene. Danach stehen beim Eintrag der Status und **Entschieden von <Name> am <Datum>**.
 
-Ein abgelehnter Entwurf bleibt abgelehnt, auch wenn Du das Event änderst. Nur wenn sich sein erster Termin verschiebt, entsteht ein neuer Entwurf, sobald der neue erste Termin höchstens sieben Tage entfernt ist, und die Approver bekommen wieder eine E-Mail.
+Wurde der News Channel nach dem Entwurf geändert oder ausgeschaltet, lässt sich der Entwurf nicht mehr freigeben. Für einen neuen News Channel entsteht am nächsten Morgen ein neuer Entwurf.
+
+Ein abgelehnter Entwurf bleibt abgelehnt, auch wenn Du das Event änderst. Nur wenn sich sein erster Termin danach verschiebt, entsteht ein neuer Entwurf, sobald der neue erste Termin höchstens sieben Tage entfernt ist, und die Approver bekommen wieder eine E-Mail.
 
 Hat sechs Tage vor dem ersten Termin, am Tag vor dem Posten, noch niemand entschieden, bekommen alle Approver einmal eine Erinnerung per E-Mail. Ohne Freigabe wird nichts gepostet.
 
@@ -76,7 +78,7 @@ Schlägt das Posten fehl, etwa weil der News-Bot nicht im Raum ist oder sein Zug
 
 ## Korrekturen und Absagen
 
-Nach dem Posten prüft EduHub jeden Morgen um 9:00 Uhr die angekündigten Events, solange ihr erster Termin noch bevorsteht.
+Nach dem Posten prüft EduHub jeden Morgen um 9:00 Uhr die angekündigten Events, solange noch Termine bevorstehen. Korrekturen gibt es nur bis zum Beginn des ersten Termins.
 
 **Korrekturen:** Ändern sich Uhrzeit oder Ort des ersten Termins, antwortet der News-Bot im Thread der Ankündigung, zum Beispiel mit
 

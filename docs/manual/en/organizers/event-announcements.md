@@ -58,7 +58,9 @@ While nobody has decided on a draft yet, its **Intro** is shown above the previe
 
 Both ask you first and can't be changed afterwards. The first decision counts: if another Approver has already decided, yours is not saved and the page shows theirs. After that, the entry shows the status and **Decided by <name> on <date>**.
 
-A rejected draft stays rejected, even if you change the Event. Only if its first session moves is a new draft made, once the new first session is at most seven days away, and the Approvers get an email again.
+If the News Channel was changed or turned off after the draft was written, the draft can no longer be approved. For a new News Channel, a new draft is written the next morning.
+
+A rejected draft stays rejected, even if you change the Event. Only if its first session moves afterwards is a new draft made, once the new first session is at most seven days away, and the Approvers get an email again.
 
 If nobody has decided six days before the first session, the day before posting, all Approvers get one reminder by email. Nothing is posted without approval.
 
@@ -76,7 +78,7 @@ If posting fails, for example because the News bot is not a member of the room o
 
 ## Corrections and cancellations
 
-After posting, EduHub checks the announced Events every morning at 9:00, as long as their first session is still ahead.
+After posting, EduHub checks the announced Events every morning at 9:00, as long as they still have sessions ahead. Corrections are only posted until the first session starts.
 
 **Corrections:** if the time or place of the first session changes, the News bot replies in the announcement's thread, for example with
 

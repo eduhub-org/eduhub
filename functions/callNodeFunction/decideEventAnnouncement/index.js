@@ -13,6 +13,25 @@ const POST_TIMEOUT_MS = 20_000;
 
 const DECISIONS = ['APPROVED', 'REJECTED'];
 
+// What the decision depends on: the room announcements go to now, and the
+// First Session as it is now.
+const GET_CONTEXT = gql`
+  query EventAnnouncementDecisionContext($id: Int!) {
+    AppSettings(where: { appName: { _eq: "edu" } }, limit: 1) {
+      newsChannelRoomId
+    }
+    EventAnnouncement_by_pk(id: $id) {
+      status
+      roomId
+      Course {
+        Sessions(order_by: { startDateTime: asc }, limit: 1) {
+          startDateTime
+        }
+      }
+    }
+  }
+`;
+
 // Changes the row only while it is undecided, so of two Approvers deciding at
 // the same time only the first one gets a row back.
 const DECIDE = gql`
@@ -77,7 +96,8 @@ const refuse = (messageKey, error) => ({ success: false, messageKey, error });
  * An Approver approves or rejects an Announcement Draft (#2348, parent #2343)
  * and may edit its intro at the same time. The decision, the Approver (the
  * calling admin) and the time are recorded. The first decision counts: a
- * draft that is no longer undecided is refused. Admins only (the action has
+ * draft that is no longer undecided is refused, and so is an approval once the
+ * News Channel room was cleared or changed. Admins only (the action has
  * no other role). An approval after the posting time (09:00 in Berlin, five
  * days before the First Session) posts right away, but never within 24 hours
  * of the First Session (#2349). A failed post keeps the approval and answers
@@ -101,6 +121,16 @@ export default async function decideEventAnnouncement(req, logger) {
   const client = createHasuraClient();
   let changed;
   try {
+    const { AppSettings: [settings] = [], EventAnnouncement_by_pk: draft } = await client.request(GET_CONTEXT, { id });
+    if (decision === 'APPROVED' && draft?.status === 'DRAFTED' && draft.roomId !== settings?.newsChannelRoomId?.trim()) {
+      logger.info(`Event Announcement ${id}: approval refused, its room is no longer the News Channel`);
+      return refuse('EVENT_ANNOUNCEMENT_ROOM_CHANGED', 'The News Channel room was cleared or changed');
+    }
+    // A rejection holds for the First Session as it is now: only a later move
+    // brings the draft back, not one from before the decision.
+    const firstSessionStart = draft?.Course?.Sessions?.[0]?.startDateTime;
+    if (decision === 'REJECTED' && firstSessionStart) set.firstSessionStart = firstSessionStart;
+
     changed = (await client.request(DECIDE, { id, set }))?.update_EventAnnouncement?.affected_rows;
   } catch (error) {
     logger.error(`Event Announcement ${id}: saving the decision failed`, { error: error.message });

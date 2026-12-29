@@ -40,7 +40,7 @@ const AnnouncementSettingsSection: FC = () => {
   const [saved, setSaved] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const { data } = useAdminQuery<AnnouncementSettings, AnnouncementSettingsVariables>(ANNOUNCEMENT_SETTINGS, {
+  const { data, loading, error, refetch } = useAdminQuery<AnnouncementSettings, AnnouncementSettingsVariables>(ANNOUNCEMENT_SETTINGS, {
     variables: { appName: 'edu' },
     skip: !sessionData,
   });
@@ -92,6 +92,15 @@ const AnnouncementSettingsSection: FC = () => {
     <div className="mt-12">
       <label className={`${labelClassName} mb-4 block`}>{t('title')}</label>
       <p className="mb-4 max-w-2xl text-sm text-label-secondary">{t('help')}</p>
+      {loading && !initialized && <p className="mb-4 text-sm text-label-secondary">{tSettings('loading')}</p>}
+      {error && !initialized && (
+        <p className="mb-4 text-sm text-error" role="alert">
+          {tSettings('errorLoadingSettings')}{' '}
+          <button type="button" className="underline" onClick={() => refetch()}>
+            {tSettings('retry')}
+          </button>
+        </p>
+      )}
       <form onSubmit={onSubmit} className="max-w-2xl">
         <label htmlFor="newsChannelRoomId" className={labelClassName}>
           {t('newsChannelRoomId')}

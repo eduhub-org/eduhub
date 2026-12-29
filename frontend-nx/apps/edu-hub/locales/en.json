@@ -3876,6 +3876,8 @@
       "GUEST_ENROLLED_BY_ORGANIZER": "Guest enrolled by organizers",
       "EVENT_ANNOUNCEMENT_DRAFTED": "Event announcement: new draft",
       "EVENT_ANNOUNCEMENT_REMINDER": "Event announcement: reminder",
+      "EVENT_ANNOUNCEMENT_CORRECTED": "Event announcement: correction posted",
+      "EVENT_ANNOUNCEMENT_UNPUBLISHED": "Event announcement: event unpublished",
       "TICKET_BOUGHT_FOR_YOU": "Ticket bought by someone else",
       "ORDER_REVOKED": "Withdrawal received",
       "TICKET_ORDER_CONFIRMED": "Ticket order confirmed"
@@ -3949,6 +3951,8 @@
       "GUEST_ENROLLED_BY_ORGANIZER": "Sent when organizers enroll a guest without an account directly (information email with the privacy policy and a link to cancel and delete)",
       "EVENT_ANNOUNCEMENT_DRAFTED": "Sent to all Approvers once an announcement draft has been written seven days before an event's first session (or a rejected draft is written again because the first session moved)",
       "EVENT_ANNOUNCEMENT_REMINDER": "Sent once to all Approvers when nobody has decided on the announcement draft six days before the first session",
+      "EVENT_ANNOUNCEMENT_CORRECTED": "Sent to all Approvers when the News bot has posted a correction under an announcement because the time or place of the first session changed",
+      "EVENT_ANNOUNCEMENT_UNPUBLISHED": "Sent to all Approvers when an event that was already announced is unpublished, so they can post a notice if it is cancelled",
       "TICKET_BOUGHT_FOR_YOU": "Sent to each other person of a ticket order once it is paid: who registered them, when and where",
       "ORDER_REVOKED": "Sent to buyers who withdrew from an order in EduHub: the confirmation the law requires, with content, date and time.",
       "TICKET_ORDER_CONFIRMED": "Sent to buyers who only buy tickets for others, or whose own ticket was free, once the order is completed: every ticket, the total and the terms"
@@ -4628,6 +4632,7 @@
       "errors": {
         "EVENT_ANNOUNCEMENT_ALREADY_DECIDED": "Someone else has already decided on this draft. The list now shows their decision.",
         "EVENT_ANNOUNCEMENT_INTRO_EMPTY": "The intro must not be empty.",
+        "EVENT_ANNOUNCEMENT_ROOM_CHANGED": "The News Channel was changed or turned off after this draft was written, so you cannot approve it. For a new News Channel, a new draft is written the next morning.",
         "DECISION_FAILED": "The decision could not be saved. Please try again.",
         "EVENT_ANNOUNCEMENT_NOTICE_ALREADY_POSTED": "The cancellation notice has already been posted.",
         "EVENT_ANNOUNCEMENT_EVENT_PUBLISHED": "The event is published again, so no cancellation notice is posted.",

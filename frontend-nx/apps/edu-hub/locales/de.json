@@ -3861,6 +3861,8 @@
       "GUEST_ENROLLED_BY_ORGANIZER": "Gast von Veranstalter:innen angemeldet",
       "EVENT_ANNOUNCEMENT_DRAFTED": "Event-Ankündigung: neuer Entwurf",
       "EVENT_ANNOUNCEMENT_REMINDER": "Event-Ankündigung: Erinnerung",
+      "EVENT_ANNOUNCEMENT_CORRECTED": "Event-Ankündigung: Korrektur gepostet",
+      "EVENT_ANNOUNCEMENT_UNPUBLISHED": "Event-Ankündigung: Event nicht mehr veröffentlicht",
       "TICKET_BOUGHT_FOR_YOU": "Ticket von jemand anderem gekauft",
       "ORDER_REVOKED": "Widerruf eingegangen",
       "TICKET_ORDER_CONFIRMED": "Ticket-Bestellung bestätigt"
@@ -3934,6 +3936,8 @@
       "GUEST_ENROLLED_BY_ORGANIZER": "Gesendet, wenn Veranstalter:innen einen Gast ohne Konto direkt anmelden (Info-E-Mail mit Datenschutzerklärung und Link zum Stornieren und Löschen)",
       "EVENT_ANNOUNCEMENT_DRAFTED": "Geht an alle Approver, sobald sieben Tage vor dem ersten Termin eines Events ein Ankündigungsentwurf entstanden ist (oder ein abgelehnter Entwurf neu entsteht, weil sich der erste Termin verschoben hat)",
       "EVENT_ANNOUNCEMENT_REMINDER": "Geht einmal an alle Approver, wenn sechs Tage vor dem ersten Termin noch niemand über den Ankündigungsentwurf entschieden hat",
+      "EVENT_ANNOUNCEMENT_CORRECTED": "Geht an alle Approver, wenn der News-Bot eine Korrektur unter einer Ankündigung gepostet hat, weil sich Uhrzeit oder Ort des ersten Termins geändert haben",
+      "EVENT_ANNOUNCEMENT_UNPUBLISHED": "Geht an alle Approver, wenn ein schon angekündigtes Event nicht mehr veröffentlicht ist, damit sie bei einer Absage einen Hinweis posten können",
       "TICKET_BOUGHT_FOR_YOU": "Geht an jede weitere Person einer Ticket-Bestellung, sobald sie bezahlt ist: wer sie angemeldet hat, wann und wo",
       "ORDER_REVOKED": "Geht an Käufer:innen, die eine Bestellung in EduHub widerrufen haben: die gesetzlich vorgeschriebene Bestätigung mit Inhalt, Datum und Uhrzeit.",
       "TICKET_ORDER_CONFIRMED": "Geht an Käufer:innen, die nur Tickets für andere kaufen oder deren eigenes Ticket kostenfrei war, sobald die Bestellung abgeschlossen ist: alle Tickets, der Gesamtbetrag und die AGB"
@@ -4613,6 +4617,7 @@
       "errors": {
         "EVENT_ANNOUNCEMENT_ALREADY_DECIDED": "Jemand anderes hat über diesen Entwurf schon entschieden. Die Liste zeigt jetzt die getroffene Entscheidung.",
         "EVENT_ANNOUNCEMENT_INTRO_EMPTY": "Das Intro darf nicht leer sein.",
+        "EVENT_ANNOUNCEMENT_ROOM_CHANGED": "Der News Channel wurde seit diesem Entwurf geändert oder ausgeschaltet, deshalb kannst Du ihn nicht freigeben. Für einen neuen News Channel entsteht am nächsten Morgen ein neuer Entwurf.",
         "DECISION_FAILED": "Die Entscheidung konnte nicht gespeichert werden. Versuch es bitte noch einmal.",
         "EVENT_ANNOUNCEMENT_NOTICE_ALREADY_POSTED": "Der Absage-Hinweis wurde schon gepostet.",
         "EVENT_ANNOUNCEMENT_EVENT_PUBLISHED": "Das Event ist wieder veröffentlicht, deshalb wird kein Absage-Hinweis gepostet.",
