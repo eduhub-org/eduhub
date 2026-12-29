@@ -78,11 +78,6 @@ packages:
     upstream: nextauthjs/next-auth
     why: Session issuance and validation for every authenticated route. Auth bypasses land here.
 
-  - package: keycloak-js
-    manifest: frontend-nx/package.json
-    upstream: keycloak/keycloak
-    why: The browser half of the identity provider integration — token handling and refresh.
-
   - package: dompurify
     manifest: frontend-nx/package.json
     upstream: cure53/DOMPurify
@@ -96,9 +91,31 @@ packages:
     why: Every GraphQL request and the client-side cache that answers from prior responses.
 
   - package: axios
-    manifest: frontend-nx/package.json
+    manifest: frontend-nx/package.json, functions/sendMail/package.json
     upstream: axios/axios
     why: Server-side HTTP client. SSRF and redirect-handling flaws are reachable from API routes.
+
+  - package: hono
+    manifest: frontend-nx/package.json
+    upstream: honojs/hono
+    why: >-
+      HTTP layer under `@modelcontextprotocol/sdk`, which serves the MCP endpoint
+      (`apps/edu-hub/pages/api/mcp.ts`). Transitive, pinned through `resolutions`.
+
+  - package: sanitize-html
+    manifest: functions/callNodeFunction/package.json
+    upstream: apostrophecms/apostrophe
+    why: >-
+      Sanitizes the HTML of Event Announcements built from organizer-written markdown
+      (`lib/rausgegangenMapping.js`). The upstream is a monorepo: read only the
+      advisories that name `sanitize-html`.
+
+  - package: domutils
+    manifest: functions/callNodeFunction/package.json
+    upstream: fb55/domutils
+    why: >-
+      Walks that same untrusted HTML under `sanitize-html`. Transitive, so its version is
+      only in the unit's `package-lock.json`. Alert 796 (high) reached us 19 days late.
 
   - package: cookie
     manifest: frontend-nx/package.json
@@ -114,11 +131,11 @@ packages:
 
 images:
   - image: hasura/graphql-engine
-    manifest: backend/Dockerfile
+    manifest: backend/Dockerfile, backend/Dockerfile-dev
     upstream: hasura/graphql-engine
     why: >-
       The GraphQL API and the row-level permission engine — the control that decides which
-      student may read which record. Pinned at v2.19.0.cli-migrations-v3.
+      student may read which record.
 
   - image: quay.io/keycloak/keycloak
     manifest: keycloak/Dockerfile, keycloak/Dockerfile-dev
@@ -129,7 +146,7 @@ images:
       it is not a fix.
 
   - image: node
-    manifest: frontend-nx/Dockerfile-edu, frontend-nx/Dockerfile-stujo, functions/Dockerfile
+    manifest: frontend-nx/Dockerfile-edu, frontend-nx/Dockerfile-stujo
     upstream: nodejs/node
     why: >-
       The runtime under the deployed server. Node security releases are announced on the
@@ -139,7 +156,7 @@ images:
 
 # DELIBERATELY NOT LISTED
 # -----------------------
-# - Build, test and codegen tooling (cypress, eslint, the apollo@2 CLI, semantic-release).
+# - Build, test and codegen tooling (cypress, eslint, the apollo@2 CLI, tar, minimatch).
 #   Dev scope, and Dependabot alerts already cover them adequately — see the standing
 #   manual-decision issue for the ones that are open.
 # - `postgres` in docker-compose.yml. That pin is the local development stack only;
