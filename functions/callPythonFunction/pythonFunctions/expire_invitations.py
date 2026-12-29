@@ -28,7 +28,12 @@ INVITATION_TIME_ZONE = tz.gettz("Europe/Berlin")
 MAIL_TYPE = "INVITATION_EXPIRING_SOON"
 # On a paid course an invitation is accepted by paying, so its reminder asks for that.
 PAID_MAIL_TYPE = "INVITATION_EXPIRING_SOON_PAYMENT"
-PAID_REGISTRATION_TYPES = {"DIRECT_CONFIRMATION_AND_PAYMENT", "DIRECT_WITH_INPUT_AND_PAYMENT"}
+PAID_REGISTRATION_TYPES = {
+    "DIRECT_CONFIRMATION_AND_PAYMENT",
+    "DIRECT_WITH_INPUT_AND_PAYMENT",
+    # Nobody is invited on this type; only for invitations from before a course was switched to it.
+    "APPROVAL_WITH_INPUT_AND_PAYMENT",
+}
 
 
 def expire_invitations(arguments):

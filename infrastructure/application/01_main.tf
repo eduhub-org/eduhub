@@ -17,9 +17,8 @@ terraform {
   }
 
   # The state (and any saved plan) is encrypted on the client with the
-  # environment's Cloud KMS key before it is written. Every write uses
-  # method.aes_gcm.state. `enforced` makes OpenTofu refuse plain text; for
-  # the state it is off only while the migration fallback below exists.
+  # environment's Cloud KMS key before it is written. `enforced` makes
+  # OpenTofu refuse plain text.
   encryption {
     key_provider "gcp_kms" "state" {
       kms_encryption_key = var.state_encryption_key
@@ -29,22 +28,9 @@ terraform {
       keys = key_provider.gcp_kms.state
     }
 
-    # MIGRATION ONLY, REMOVE AFTERWARDS: lets the first run read the
-    # plain-text state moved over from the previous backend; that run writes
-    # it back encrypted. Once staging and production have each written their
-    # state encrypted (ADR 0013, decision 6), delete this method and the
-    # fallback below, and set the state's `enforced` to true. OpenTofu
-    # refuses an unencrypted fallback while `enforced` is true.
-    method "unencrypted" "migration" {}
-
     state {
       method   = method.aes_gcm.state
-      enforced = false # MIGRATION ONLY: true once the fallback is gone
-
-      # MIGRATION ONLY, REMOVE AFTERWARDS (see the method above).
-      fallback {
-        method = method.unencrypted.migration
-      }
+      enforced = true
     }
     plan {
       method   = method.aes_gcm.state

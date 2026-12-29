@@ -179,8 +179,9 @@ P='<project-id>'; S='<secret>'; IFS= read -rsp "Value for $S: " V && echo && [ -
   ```
 
   Don't commit your copy. Leave the optional features off
-  (`matrix_synapse_admin_token_enabled`, `assistant_llm_api_key_enabled`,
-  `github_reports_enabled`) until their secrets have values.
+  (`matrix_synapse_admin_token_enabled`, `matrix_news_bot_access_token_enabled`,
+  `assistant_llm_api_key_enabled`, `github_reports_enabled`) until their
+  secrets have values.
 
 ### The terraform account's roles
 

@@ -1,0 +1,641 @@
+table:
+  name: TicketOption
+  schema: public
+# Ticket Tiers and Add-ons. Same access as Ticket; buyers only read the options still offered.
+object_relationships:
+  - name: Ticket
+    using:
+      foreign_key_constraint_on: ticketId
+  - name: TicketOptionKind
+    using:
+      foreign_key_constraint_on: kind
+# Places that count against an option's capacity: paid purchases and open checkouts, of tiers and
+# add-ons alike (ADR 0015).
+computed_fields:
+  - name: soldCount
+    definition:
+      function:
+        name: ticket_option_sold_count
+        schema: public
+    comment: Tickets of this option in completed Orders that still hold their place (not of undecided applications)
+  - name: inCheckoutCount
+    definition:
+      function:
+        name: ticket_option_in_checkout_count
+        schema: public
+    comment: Tickets of this option in Orders whose checkout is still open (none for applications)
+select_permissions:
+  - role: anonymous
+    permission:
+      columns:
+        - id
+        - ticketId
+        - kind
+        - name
+        - description
+        - price
+        - capacity
+        - vat
+        - hidden
+        - onlyWith
+        - sortOrder
+      computed_fields:
+        - soldCount
+        - inCheckoutCount
+      filter:
+        _and:
+          - Ticket:
+              Course:
+                _and:
+                  - published:
+                      _eq: true
+                  - Program:
+                      published:
+                        _eq: true
+          - hidden:
+              _eq: false
+  - role: instructor_access
+    permission:
+      columns:
+        - id
+        - ticketId
+        - kind
+        - name
+        - description
+        - price
+        - capacity
+        - vat
+        - hidden
+        - freeConfirmed
+        - onlyWith
+        - sortOrder
+        - created_at
+        - updated_at
+      computed_fields:
+        - soldCount
+        - inCheckoutCount
+      filter:
+        Ticket:
+          Course:
+            CourseInstructors:
+              User:
+                id:
+                  _eq: X-Hasura-User-Id
+  - role: org_admin_access
+    permission:
+      columns:
+        - id
+        - ticketId
+        - kind
+        - name
+        - description
+        - price
+        - capacity
+        - vat
+        - hidden
+        - freeConfirmed
+        - onlyWith
+        - sortOrder
+        - created_at
+        - updated_at
+      computed_fields:
+        - soldCount
+        - inCheckoutCount
+      filter:
+        Ticket:
+          _or:
+            - Course:
+                Program:
+                  _or:
+                    - _and:
+                        - type:
+                            _eq: EVENTS
+                        - Organization:
+                            OrganizationAdmins:
+                              _and:
+                                - userId:
+                                    _eq: X-Hasura-User-Id
+                                - canManageEvents:
+                                    _eq: true
+                    - _and:
+                        - type:
+                            _eq: COURSES
+                        - Organization:
+                            OrganizationAdmins:
+                              _and:
+                                - userId:
+                                    _eq: X-Hasura-User-Id
+                                - canManageCourses:
+                                    _eq: true
+                    - _and:
+                        - type:
+                            _eq: DEGREES
+                        - Organization:
+                            OrganizationAdmins:
+                              _and:
+                                - userId:
+                                    _eq: X-Hasura-User-Id
+                                - canManageDegrees:
+                                    _eq: true
+                    # A settings admin manages every program type for their organization.
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageSettings:
+                                _eq: true
+            # A Program's Ticket Template (#2340).
+            - Program:
+                _or:
+                  - _and:
+                      - type:
+                          _eq: EVENTS
+                      - Organization:
+                          OrganizationAdmins:
+                            _and:
+                              - userId:
+                                  _eq: X-Hasura-User-Id
+                              - canManageEvents:
+                                  _eq: true
+                  - _and:
+                      - type:
+                          _eq: COURSES
+                      - Organization:
+                          OrganizationAdmins:
+                            _and:
+                              - userId:
+                                  _eq: X-Hasura-User-Id
+                              - canManageCourses:
+                                  _eq: true
+                  - _and:
+                      - type:
+                          _eq: DEGREES
+                      - Organization:
+                          OrganizationAdmins:
+                            _and:
+                              - userId:
+                                  _eq: X-Hasura-User-Id
+                              - canManageDegrees:
+                                  _eq: true
+                  # A settings admin manages every program type for their organization.
+                  - Organization:
+                      OrganizationAdmins:
+                        _and:
+                          - userId:
+                              _eq: X-Hasura-User-Id
+                          - canManageSettings:
+                              _eq: true
+insert_permissions:
+  - role: instructor_access
+    permission:
+      columns:
+        - ticketId
+        - kind
+        - name
+        - description
+        - price
+        - capacity
+        - vat
+        - hidden
+        - freeConfirmed
+        - onlyWith
+        - sortOrder
+      check:
+        Ticket:
+          Course:
+            CourseInstructors:
+              User:
+                id:
+                  _eq: X-Hasura-User-Id
+  - role: org_admin_access
+    permission:
+      columns:
+        - ticketId
+        - kind
+        - name
+        - description
+        - price
+        - capacity
+        - vat
+        - hidden
+        - freeConfirmed
+        - onlyWith
+        - sortOrder
+      check:
+        Ticket:
+          _or:
+            - Course:
+                Program:
+                  _or:
+                    - _and:
+                        - type:
+                            _eq: EVENTS
+                        - Organization:
+                            OrganizationAdmins:
+                              _and:
+                                - userId:
+                                    _eq: X-Hasura-User-Id
+                                - canManageEvents:
+                                    _eq: true
+                    - _and:
+                        - type:
+                            _eq: COURSES
+                        - Organization:
+                            OrganizationAdmins:
+                              _and:
+                                - userId:
+                                    _eq: X-Hasura-User-Id
+                                - canManageCourses:
+                                    _eq: true
+                    - _and:
+                        - type:
+                            _eq: DEGREES
+                        - Organization:
+                            OrganizationAdmins:
+                              _and:
+                                - userId:
+                                    _eq: X-Hasura-User-Id
+                                - canManageDegrees:
+                                    _eq: true
+                    # A settings admin manages every program type for their organization.
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageSettings:
+                                _eq: true
+            # A Program's Ticket Template (#2340).
+            - Program:
+                _or:
+                  - _and:
+                      - type:
+                          _eq: EVENTS
+                      - Organization:
+                          OrganizationAdmins:
+                            _and:
+                              - userId:
+                                  _eq: X-Hasura-User-Id
+                              - canManageEvents:
+                                  _eq: true
+                  - _and:
+                      - type:
+                          _eq: COURSES
+                      - Organization:
+                          OrganizationAdmins:
+                            _and:
+                              - userId:
+                                  _eq: X-Hasura-User-Id
+                              - canManageCourses:
+                                  _eq: true
+                  - _and:
+                      - type:
+                          _eq: DEGREES
+                      - Organization:
+                          OrganizationAdmins:
+                            _and:
+                              - userId:
+                                  _eq: X-Hasura-User-Id
+                              - canManageDegrees:
+                                  _eq: true
+                  # A settings admin manages every program type for their organization.
+                  - Organization:
+                      OrganizationAdmins:
+                        _and:
+                          - userId:
+                              _eq: X-Hasura-User-Id
+                          - canManageSettings:
+                              _eq: true
+update_permissions:
+  - role: instructor_access
+    permission:
+      columns:
+        - name
+        - description
+        - price
+        - capacity
+        - vat
+        - hidden
+        - freeConfirmed
+        - onlyWith
+        - sortOrder
+      filter:
+        Ticket:
+          Course:
+            CourseInstructors:
+              User:
+                id:
+                  _eq: X-Hasura-User-Id
+      check:
+        Ticket:
+          Course:
+            CourseInstructors:
+              User:
+                id:
+                  _eq: X-Hasura-User-Id
+  - role: org_admin_access
+    permission:
+      columns:
+        - name
+        - description
+        - price
+        - capacity
+        - vat
+        - hidden
+        - freeConfirmed
+        - onlyWith
+        - sortOrder
+      filter:
+        Ticket:
+          _or:
+            - Course:
+                Program:
+                  _or:
+                    - _and:
+                        - type:
+                            _eq: EVENTS
+                        - Organization:
+                            OrganizationAdmins:
+                              _and:
+                                - userId:
+                                    _eq: X-Hasura-User-Id
+                                - canManageEvents:
+                                    _eq: true
+                    - _and:
+                        - type:
+                            _eq: COURSES
+                        - Organization:
+                            OrganizationAdmins:
+                              _and:
+                                - userId:
+                                    _eq: X-Hasura-User-Id
+                                - canManageCourses:
+                                    _eq: true
+                    - _and:
+                        - type:
+                            _eq: DEGREES
+                        - Organization:
+                            OrganizationAdmins:
+                              _and:
+                                - userId:
+                                    _eq: X-Hasura-User-Id
+                                - canManageDegrees:
+                                    _eq: true
+                    # A settings admin manages every program type for their organization.
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageSettings:
+                                _eq: true
+            # A Program's Ticket Template (#2340).
+            - Program:
+                _or:
+                  - _and:
+                      - type:
+                          _eq: EVENTS
+                      - Organization:
+                          OrganizationAdmins:
+                            _and:
+                              - userId:
+                                  _eq: X-Hasura-User-Id
+                              - canManageEvents:
+                                  _eq: true
+                  - _and:
+                      - type:
+                          _eq: COURSES
+                      - Organization:
+                          OrganizationAdmins:
+                            _and:
+                              - userId:
+                                  _eq: X-Hasura-User-Id
+                              - canManageCourses:
+                                  _eq: true
+                  - _and:
+                      - type:
+                          _eq: DEGREES
+                      - Organization:
+                          OrganizationAdmins:
+                            _and:
+                              - userId:
+                                  _eq: X-Hasura-User-Id
+                              - canManageDegrees:
+                                  _eq: true
+                  # A settings admin manages every program type for their organization.
+                  - Organization:
+                      OrganizationAdmins:
+                        _and:
+                          - userId:
+                              _eq: X-Hasura-User-Id
+                          - canManageSettings:
+                              _eq: true
+      check:
+        Ticket:
+          _or:
+            - Course:
+                Program:
+                  _or:
+                    - _and:
+                        - type:
+                            _eq: EVENTS
+                        - Organization:
+                            OrganizationAdmins:
+                              _and:
+                                - userId:
+                                    _eq: X-Hasura-User-Id
+                                - canManageEvents:
+                                    _eq: true
+                    - _and:
+                        - type:
+                            _eq: COURSES
+                        - Organization:
+                            OrganizationAdmins:
+                              _and:
+                                - userId:
+                                    _eq: X-Hasura-User-Id
+                                - canManageCourses:
+                                    _eq: true
+                    - _and:
+                        - type:
+                            _eq: DEGREES
+                        - Organization:
+                            OrganizationAdmins:
+                              _and:
+                                - userId:
+                                    _eq: X-Hasura-User-Id
+                                - canManageDegrees:
+                                    _eq: true
+                    # A settings admin manages every program type for their organization.
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageSettings:
+                                _eq: true
+            # A Program's Ticket Template (#2340).
+            - Program:
+                _or:
+                  - _and:
+                      - type:
+                          _eq: EVENTS
+                      - Organization:
+                          OrganizationAdmins:
+                            _and:
+                              - userId:
+                                  _eq: X-Hasura-User-Id
+                              - canManageEvents:
+                                  _eq: true
+                  - _and:
+                      - type:
+                          _eq: COURSES
+                      - Organization:
+                          OrganizationAdmins:
+                            _and:
+                              - userId:
+                                  _eq: X-Hasura-User-Id
+                              - canManageCourses:
+                                  _eq: true
+                  - _and:
+                      - type:
+                          _eq: DEGREES
+                      - Organization:
+                          OrganizationAdmins:
+                            _and:
+                              - userId:
+                                  _eq: X-Hasura-User-Id
+                              - canManageDegrees:
+                                  _eq: true
+                  # A settings admin manages every program type for their organization.
+                  - Organization:
+                      OrganizationAdmins:
+                        _and:
+                          - userId:
+                              _eq: X-Hasura-User-Id
+                          - canManageSettings:
+                              _eq: true
+delete_permissions:
+  - role: instructor_access
+    permission:
+      filter:
+        Ticket:
+          Course:
+            CourseInstructors:
+              User:
+                id:
+                  _eq: X-Hasura-User-Id
+  - role: org_admin_access
+    permission:
+      filter:
+        Ticket:
+          _or:
+            - Course:
+                Program:
+                  _or:
+                    - _and:
+                        - type:
+                            _eq: EVENTS
+                        - Organization:
+                            OrganizationAdmins:
+                              _and:
+                                - userId:
+                                    _eq: X-Hasura-User-Id
+                                - canManageEvents:
+                                    _eq: true
+                    - _and:
+                        - type:
+                            _eq: COURSES
+                        - Organization:
+                            OrganizationAdmins:
+                              _and:
+                                - userId:
+                                    _eq: X-Hasura-User-Id
+                                - canManageCourses:
+                                    _eq: true
+                    - _and:
+                        - type:
+                            _eq: DEGREES
+                        - Organization:
+                            OrganizationAdmins:
+                              _and:
+                                - userId:
+                                    _eq: X-Hasura-User-Id
+                                - canManageDegrees:
+                                    _eq: true
+                    # A settings admin manages every program type for their organization.
+                    - Organization:
+                        OrganizationAdmins:
+                          _and:
+                            - userId:
+                                _eq: X-Hasura-User-Id
+                            - canManageSettings:
+                                _eq: true
+            # A Program's Ticket Template (#2340).
+            - Program:
+                _or:
+                  - _and:
+                      - type:
+                          _eq: EVENTS
+                      - Organization:
+                          OrganizationAdmins:
+                            _and:
+                              - userId:
+                                  _eq: X-Hasura-User-Id
+                              - canManageEvents:
+                                  _eq: true
+                  - _and:
+                      - type:
+                          _eq: COURSES
+                      - Organization:
+                          OrganizationAdmins:
+                            _and:
+                              - userId:
+                                  _eq: X-Hasura-User-Id
+                              - canManageCourses:
+                                  _eq: true
+                  - _and:
+                      - type:
+                          _eq: DEGREES
+                      - Organization:
+                          OrganizationAdmins:
+                            _and:
+                              - userId:
+                                  _eq: X-Hasura-User-Id
+                              - canManageDegrees:
+                                  _eq: true
+                  # A settings admin manages every program type for their organization.
+                  - Organization:
+                      OrganizationAdmins:
+                        _and:
+                          - userId:
+                              _eq: X-Hasura-User-Id
+                          - canManageSettings:
+                              _eq: true
+# Keeps a Stripe product and price per option (syncStripeTicketPrice), archiving the old price when
+# the price changes and both when the option is hidden or deleted. Its own writes (stripeProductId,
+# stripePriceId) are not among the columns, so it does not fire itself again.
+event_triggers:
+  - name: ticket_option_stripe_price
+    definition:
+      enable_manual: true
+      insert:
+        columns: '*'
+      update:
+        columns:
+          - name
+          - price
+          - hidden
+      delete:
+        columns: '*'
+    retry_conf:
+      interval_sec: 60
+      num_retries: 5
+      timeout_sec: 60
+    webhook_from_env: CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION
+    headers:
+      - name: Function-Name
+        value: syncStripeTicketPrice
+      - name: Hasura-Secret
+        value_from_env: HASURA_CLOUD_FUNCTION_SECRET

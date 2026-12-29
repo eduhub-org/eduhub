@@ -1013,6 +1013,41 @@ export const PrivacyJobLetter: FC<SectionProps> = ({ n }) => {
   );
 };
 
+/**
+ * edu-hub only. Changed practice (ADR 0015, policy version 2026-12-29): Tickets replace the external
+ * questionnaire, and one person can book for others. DRAFT for the legal check (issue #2358): not for
+ * production before it.
+ */
+export const PrivacyTickets: FC = () => {
+  const isEnglish = useIsEnglish();
+
+  return (
+    <>
+      <h3 className="text-lg mt-2 mb-2 italic">Tickets</h3>
+      <p>
+        {isEnglish
+          ? 'When you book a ticket or apply for an offering with one, we store the ticket type and extras you chose, their prices, your answers to the questions about the offering, and the time and status of the order. EduHub collects these details itself; no external questionnaire tool is involved. We use them to process your booking or application and to run the offering. The instructors and the responsible admins of the organizing organization can see them. The legal basis is Art. 6 para. 1 lit. b GDPR (performance of a contract and pre-contractual measures).'
+          : 'Wenn du ein Ticket buchst oder dich mit einem Ticket auf ein Angebot bewirbst, speichern wir die gewählte Ticketart und die Extras, ihre Preise, deine Antworten auf die Fragen zum Angebot sowie Zeitpunkt und Status der Bestellung. Diese Angaben erhebt EduHub selbst; ein externes Umfragewerkzeug ist nicht beteiligt. Wir verwenden sie, um deine Buchung oder Bewerbung zu bearbeiten und das Angebot durchzuführen. Die Kursleitung und die zuständigen Admins der veranstaltenden Organisation können sie einsehen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Vertragserfüllung und vorvertragliche Maßnahmen).'}
+      </p>
+      <p>
+        {isEnglish
+          ? 'For some offerings, someone else can book a ticket for you. In that case we receive your data from the person who books: your name, your email address, the ticket type and extras chosen for you, and the answers to the questions about the offering. If the email address already belongs to a user account, we register that account; otherwise we create a guest record without an account. There is no double opt-in. Once the order is completed, we send you an email saying who registered you, with the date and place of the offering and a link to this privacy policy. The instructors and the responsible admins of the organizing organization see your details and the name and email address of the person who booked. We do not sign you up for any newsletter. We do not pass your details on to the payment service provider when the ticket is bought; if it is refunded, your name appears on the credit note that Stripe issues to the person who booked.'
+          : 'Bei manchen Angeboten kann jemand anderes ein Ticket für dich buchen. Dann erhalten wir deine Daten von der Person, die bucht: deinen Namen, deine E-Mail-Adresse, die für dich gewählte Ticketart und die Extras sowie die Antworten auf die Fragen zum Angebot. Gehört die E-Mail-Adresse schon zu einem Nutzerkonto, melden wir dieses Konto an; sonst legen wir einen Gast-Datensatz ohne Konto an. Ein Double-Opt-in gibt es dabei nicht. Sobald die Bestellung abgeschlossen ist, schicken wir dir eine E-Mail, in der steht, wer dich angemeldet hat, mit Datum und Ort des Angebots und einem Link auf diese Datenschutzerklärung. Die Kursleitung und die zuständigen Admins der veranstaltenden Organisation sehen deine Angaben sowie Namen und E-Mail-Adresse der Person, die gebucht hat. Für einen Newsletter tragen wir dich nicht ein. An den Zahlungsdienstleister geben wir deine Angaben beim Kauf nicht weiter; wird das Ticket erstattet, steht dein Name auf der Gutschrift, die Stripe für die Person ausstellt, die gebucht hat.'}
+      </p>
+      <p>
+        {isEnglish
+          ? 'The legal basis for this is Art. 6 para. 1 lit. f GDPR. The legitimate interest of the person who books, of the organizers and of us is to carry out the booking and to know who is taking part. You can object to this at any time (Art. 21 GDPR), for example by email to us; as a guest you can also have your data deleted yourself through the personal link in our emails. If your ticket is cancelled, we inform the person who booked it, who also receives any refund.'
+          : 'Rechtsgrundlage dafür ist Art. 6 Abs. 1 lit. f DSGVO. Das berechtigte Interesse der Person, die bucht, der Veranstalter:innen und von uns liegt darin, die Buchung durchzuführen und zu wissen, wer teilnimmt. Du kannst dem jederzeit widersprechen (Art. 21 DSGVO), zum Beispiel per E-Mail an uns; als Gast kannst du deine Daten auch selbst über den persönlichen Link in unseren E-Mails löschen lassen. Wird dein Ticket storniert, informieren wir die Person, die es gebucht hat; sie erhält auch eine eventuelle Erstattung.'}
+      </p>
+      <p>
+        {isEnglish
+          ? 'We delete the details of guests on the same schedule as other guest data (see "Guest Registration for Events"), even if the order was not completed. If you have a user account, we delete your answers together with the account. Invoices are kept as described under "Payment Processing". If you book tickets for other people, please only enter people who have agreed to this.'
+          : 'Die Angaben von Gästen löschen wir nach denselben Fristen wie andere Gast-Daten (siehe „Gast-Anmeldung zu Veranstaltungen“), auch wenn die Bestellung nicht abgeschlossen wurde. Hast du ein Nutzerkonto, löschen wir deine Antworten zusammen mit dem Konto. Rechnungen bewahren wir auf wie unter „Zahlungsabwicklung“ beschrieben. Wenn du Tickets für andere buchst, trage bitte nur Personen ein, die damit einverstanden sind.'}
+      </p>
+    </>
+  );
+};
+
 /** edu-hub only. */
 export const PrivacyFormbricks: FC<SectionProps> = ({ n }) => {
   const isEnglish = useIsEnglish();
@@ -1030,8 +1065,8 @@ export const PrivacyFormbricks: FC<SectionProps> = ({ n }) => {
       <ul className="list-disc list-inside pl-5">
         <li>
           {isEnglish
-            ? 'Registration and applications for courses, events, and other educational offerings'
-            : 'Registrierung und Bewerbungen für Kurse, Veranstaltungen und andere Bildungsangebote'}
+            ? 'Applications for free courses, events, and other educational offerings; in the past also registrations'
+            : 'Bewerbungen für kostenfreie Kurse, Veranstaltungen und andere Bildungsangebote; früher auch Registrierungen'}
         </li>
         <li>
           {isEnglish

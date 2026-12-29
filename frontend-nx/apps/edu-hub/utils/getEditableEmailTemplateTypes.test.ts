@@ -27,6 +27,18 @@ describe('getEditableEmailTemplateTypes', () => {
     expect(getEditableEmailTemplateTypes(course(null))).toContain('APPLICATION_RECEIVED');
   });
 
+  it('offers the received, declined, withdrawn and confirmed mails for application with payment, which invites nobody', () => {
+    expect(getEditableEmailTemplateTypes(course(CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT))).toEqual([
+      'APPLICATION_RECEIVED',
+      'APPLICATION_RECEIVED_PAID',
+      'DECLINE',
+      'APPLICATION_DECLINED_PAID',
+      'APPLICATION_WITHDRAWN_PAID',
+      'APPLICATION_CONFIRMED',
+      'SESSION_REMINDER',
+    ]);
+  });
+
   it('offers the registration and waitlist confirmations for direct registration', () => {
     for (const type of [CourseRegistrationType_enum.DIRECT_CONFIRMATION, CourseRegistrationType_enum.DIRECT_WITH_INPUT]) {
       expect(getEditableEmailTemplateTypes(course(type))).toEqual([

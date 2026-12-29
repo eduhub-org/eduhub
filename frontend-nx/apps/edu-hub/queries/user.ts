@@ -134,7 +134,7 @@ export const USERS_BY_LAST_NAME = gql`
         id
         name
       }
-      CourseEnrollments(where: { isTest: { _eq: false } }) {
+      CourseEnrollments(where: { isTest: { _eq: false }, isUnpaidApplication: { _eq: false } }) {
         ...EnrollmentHistoryFragment
       }
     }

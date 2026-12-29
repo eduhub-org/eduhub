@@ -23,7 +23,7 @@ The people who registered while no place was open to them, in the order they reg
 _Avoid_: Queue
 
 **Invitation**:
-An offer of a held place that the invited person accepts by a deadline (the invitation's last day). On an application course they confirm it; on a paid course they accept it by paying. An invitation that is not accepted in time expires and frees its place.
+An offer of a held place that the invited person accepts by a deadline (the invitation's last day). On an application course they confirm it; on a paid course they accept it by paying. An invitation that is not accepted in time expires and frees its place. On a course with application and payment nobody is invited: accepting an applicant confirms them at once, as they have paid already.
 _Avoid_: Offer, promotion (for the invitation itself)
 
 **Moving up**:
@@ -31,11 +31,23 @@ An organizer giving someone on the waitlist a place: confirmed straight away on 
 _Avoid_: Promotion (in copy), automatic moving up — it is always the organizer's decision
 
 **Declining**:
-An invited person giving up their invitation. Its place is free again and the organizers are told.
+An invited person giving up their invitation. Its place is free again and the organizers are told. On a course with application and payment nobody is invited; there, declining is the organizer's final "no" to an applicant, who always gets the full amount back.
+
+**Withdrawing**:
+An applicant ending their own paid application before the organizers have decided on it. They always get the full amount back and can apply again while applications are open. Having their data deleted before a decision counts as withdrawing. Once accepted, a person sends a cancellation request instead.
+_Avoid_: Cancelling (for a paid, undecided application), declining (that is the organizer's decision)
+
+**Revoking an Order**:
+A buyer withdrawing from the contract within 14 days (Widerruf, § 355 BGB), for all Tickets of the Order at once and with the full amount back. Only where the Order carries a right of withdrawal, which the Ticket sets when it is bought. In copy: "Vertrag widerrufen" / "Withdraw from contract".
+_Avoid_: Withdrawing (that ends an undecided application), cancelling
 
 **Event**:
 A Course whose Program has type `EVENTS`. It follows every Course rule; it is not a separate concept.
 _Avoid_: treating externally synced listings (e.g. Rausgegangen) as Events
+
+**Course Group**:
+A named set of Courses. A Course Group tied to a Program type holds all its published Courses on its own; the others hold the Courses put into them by hand. Only Course Groups owned by no organization can be rows on the start page; an organization's own Course Groups appear only in its course widget.
+_Avoid_: category, slider (for the group itself)
 
 **Session**:
 One scheduled meeting of a Course, with a start and an end.
@@ -90,6 +102,31 @@ _Avoid_: Receipt, Beleg (for the invoice itself)
 **Direct debit**:
 Paying by SEPA Lastschrift: the course place or job posting is granted at checkout, but the money is collected days later, and the invoice is sent separately once it is.
 _Avoid_: SEPA (on its own, in copy)
+
+**Ticket**:
+What is chosen for one person registering for a course, free or paid: exactly one **Ticket Tier**, any **Add-ons**, and answers to the **Ticket Questions**. Defined in EduHub, not in a questionnaire (ADR 0015).
+_Avoid_: Enrollment survey, questionnaire (for the ticket itself)
+
+**Ticket Tier**:
+One of the mutually exclusive choices of a Ticket (e.g. student, regular, supporter), each with its own price, which may be 0. A paid Course has no other price. Eligibility is the buyer's own statement; nobody checks proof.
+_Avoid_: Discount, price level
+
+**Add-on**:
+An optional extra with its own price, bought on top of the Ticket Tier (e.g. a dinner or a certificate).
+_Avoid_: Addon mapping (in copy), choice
+
+**Ticket Question**:
+A question answered when buying a Ticket. It never changes the price (e.g. meal choice, T-shirt size). Where organizers select participants, the Ticket Questions are the application, answered together with paying.
+
+**Order**:
+One checkout in which a buyer pays for one or more Tickets, their own and other people's, each other person named with at least name and email (ADR 0015).
+
+**Option Capacity**:
+The most times a Ticket Tier or Add-on can be sold. Paid purchases and open checkouts count; an open checkout releases its count when its payment session expires. An option at capacity is **sold out**: buyers still see it, greyed out. With application and payment only accepted people count, and an option at capacity can still be applied for.
+_Avoid_: Stock, inventory
+
+**Ticket Template**:
+A Program's default Ticket. It is copied into a course once, when the course first gets a direct registration type or application with payment; after that the course's Ticket is its own, and changes to the template do not reach it.
 
 ### Organizers
 
@@ -189,6 +226,36 @@ The email organizers send by hand when Sessions are rescheduled or their Session
 The email a person gets once their Registration is confirmed. It is the same for Events and other Courses: when and where it names follow the Course's Sessions and Session Locations, not its Program type.
 _Avoid_: event confirmation vs. course confirmation as separate emails
 
+### Announcements
+
+**Event Announcement**:
+A message in a News Room that tells the opencampus.sh community about an upcoming public Event, a few days before its First Session. It appears only after an Approver has approved its Announcement Draft. Its facts (when, where, who speaks, what you take away, the link) always come from the Event itself; only its short intro is generated.
+_Avoid_: news post, Matrix message, Einzelveranstaltungs-Post
+
+**News Room**:
+A chat room on the opencampus.sh chat server where Event Announcements appear. The general News Room ("opencampus News") gets every announced Event.
+_Avoid_: News Channel, Matrix room, Kanal; Course Chat (which belongs to one Course)
+
+**Announcement Draft**:
+The generated intro of an Event Announcement, waiting for an Approver. It is approved, edited and approved, or rejected; a rejected draft comes back only when the Event's First Session moves.
+_Avoid_: Assistant output (the Assistant acts for one person and writes no drafts)
+
+**Approver**:
+An Admin who is told about new Announcement Drafts and decides on them. The first decision counts.
+_Avoid_: Org Admin as Approver by default, editor, moderator
+
+**Announcement Correction**:
+A reply to an Event Announcement saying that the Event's time or place changed. It is posted without approval because it holds no generated text.
+_Avoid_: Session Change Notification (the email organizers send by hand)
+
+**Cancellation Notice**:
+A reply to an Event Announcement saying that the Event will not take place as announced. When an announced Event is unpublished, nothing is posted on its own: the Approvers are told, and one of them may post the Cancellation Notice, once, because unpublishing does not always mean the Event is cancelled.
+_Avoid_: Announcement Correction (a changed time or place, posted without anyone deciding); cancelling, which a Participant does to a Registration
+
+**News bot**:
+The chat account that posts Event Announcements, Announcement Corrections and Cancellation Notices. Each environment has its own, and it can post only in the News Rooms it was invited to; it is never the chat server's admin account, which creates Course Chats.
+_Avoid_: Matrix admin, bot user, Assistant (which is not a chat account)
+
 ### Chat
 
 **Chat Account**:
@@ -252,6 +319,7 @@ _Avoid_: Report (that is a bug report or idea sent through the Assistant), parti
 - A **Course** has zero or more **Sessions**; when it has any, exactly one of them is its **First Session**
 - A published course or event has at least one instructor (for an event, its **Organizers**); a degree has none
 - A **Participant** receives at most one **Session Reminder** per **Course**
+- An **Event** has at most one **Event Announcement** per **News Room**, and only if its organization allows its Events to be announced; one approved **Announcement Draft** covers every News Room it appears in
 - An EduHub account has exactly one **Chat Account**; a **Course** has at most one **Course Chat**
 - A **Session** has many **Attendance Records** and at most one **Attendance** per **Participant** (or person who completed the Course); a **Manual Attendance** overrides the automatic one
 - An **Attendance Record** belongs to at most one **Attendance**; an **Attendance** can combine several Zoom **Attendance Records** of the same person
@@ -286,4 +354,5 @@ _Avoid_: Report (that is a bug report or idea sent through the Assistant), parti
 - "Event confirmation mail" was asked for as a separate template from the course one. Resolved: there is one **Registration Confirmation**; a Course with a single Session simply reads like an event invitation because it has one date.
 - "Course" in MOOChub v4 and the Participants API means what EduHub calls a Course, but a funder books and counts per location. Resolved: the per-location variant is a **Course Instance**; v1's "course id" was already one.
 - "Chatbot" was used for the in-app AI help, and "instructors" for those who may change courses through it. Resolved: it is the **Assistant**, and course changes through it are for **Organizers** (and **Admins**), within the rights they already have.
+- "Einzelveranstaltungen" was asked for in the opencampus News chat, with a "summary from Claude". Resolved: they are **Events**, including Events with several Sessions, announced once before the First Session; the summary is the generated intro of an **Announcement Draft**, not the **Assistant**.
 - "Guests" was used both for people registered without an account and for unregistered helpers who need a name tag. Resolved: a **Guest** is a Participant without an account; a helper who is not a Participant is an **Extra Person**.

@@ -339,15 +339,20 @@ export interface AdminCourseList_Course_CourseFundingOrganizations {
   Organization: AdminCourseList_Course_CourseFundingOrganizations_Organization;
 }
 
-export interface AdminCourseList_Course_CourseAddonMappings {
-  __typename: "CourseAddonMapping";
+export interface AdminCourseList_Course_Ticket_TicketOptions {
+  __typename: "TicketOption";
   id: number;
-  description: string;
+  name: string;
+  price: number;
+}
+
+export interface AdminCourseList_Course_Ticket {
+  __typename: "Ticket";
+  id: number;
   /**
-   * Admin-validated price (in cents), can override extracted price
+   * An array relationship
    */
-  validatedPrice: number;
-  currency: string;
+  TicketOptions: AdminCourseList_Course_Ticket_TicketOptions[];
 }
 
 export interface AdminCourseList_Course_InstructorPayment {
@@ -654,17 +659,9 @@ export interface AdminCourseList_Course {
    */
   CourseFundingOrganizations: AdminCourseList_Course_CourseFundingOrganizations[];
   /**
-   * Base price in cents (e.g., 5000 = €50.00)
+   * An object relationship
    */
-  basePrice: number | null;
-  /**
-   * Currency code (EUR, USD, etc.)
-   */
-  currency: string | null;
-  /**
-   * An array relationship
-   */
-  CourseAddonMappings: AdminCourseList_Course_CourseAddonMappings[];
+  Ticket: AdminCourseList_Course_Ticket | null;
   /**
    * Shows whether the current status is DRAFT, READY_FOR_PUBLICATION, READY_FOR_APPLICATION, APPLICANTS_INVITED, or PARTICIPANTS_RATED, which is set in correspondance to the tabs completed on the course administration page
    */
@@ -678,14 +675,6 @@ export interface AdminCourseList_Course {
    * How many hours before the first session participants get the session reminder email. Null sends none.
    */
   sessionReminderLeadHours: number | null;
-  /**
-   * Stripe Product ID for the base course price
-   */
-  stripeProductId: string | null;
-  /**
-   * Stripe Price ID for the base course price
-   */
-  stripePriceId: string | null;
   /**
    * An object relationship
    */

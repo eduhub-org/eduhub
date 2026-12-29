@@ -13,6 +13,7 @@
 
 import { getPublicImageUrl } from './filehandling';
 import { courseUrl } from './coursePath';
+import { requiresTicket, sellsTickets } from './ticket';
 import { firstSessionStart, lastSessionEnd, ScheduleSession } from './sessionSchedule';
 
 type SeoUser = { firstName: string | null; lastName: string | null } | null;
@@ -31,8 +32,9 @@ export type StructuredDataCourse = {
   coverImage?: string | null;
   language?: string | null;
   applicationEnd?: any;
-  basePrice?: number | null;
-  currency?: string | null;
+  registrationType?: string | null;
+  /** The ticket types buyers can choose, with prices in cents. */
+  Ticket?: { TicketOptions: { price: number }[] } | null;
   maxParticipants?: number | null;
   requiredEcts?: any;
   contentDescriptionField1?: string | null;
@@ -127,15 +129,21 @@ const locations = (course: StructuredDataCourse, siteUrl: string) =>
     .filter(Boolean);
 
 /**
- * Every course has an offer: a paid one carries its price, everything else is
- * explicitly free, which is what search results want to show.
+ * A paid course's offer carries its price, everything else is explicitly free,
+ * which is what search results want to show. A course that sells Tickets costs
+ * what its cheapest ticket type does (ADR 0015); with payment but without one
+ * there is no offer yet. External registration is paid elsewhere, if at all.
  */
 const offers = (course: StructuredDataCourse, siteUrl: string) => {
-  const priceInCents = course.basePrice ?? 0;
+  const tierPrices = sellsTickets(course.registrationType)
+    ? (course.Ticket?.TicketOptions ?? []).map(({ price }) => price)
+    : [];
+  if (tierPrices.length === 0 && requiresTicket(course.registrationType)) return undefined;
+  const priceInCents = tierPrices.length > 0 ? Math.min(...tierPrices) : 0;
   return compact({
     '@type': 'Offer',
     price: (priceInCents / 100).toFixed(2),
-    priceCurrency: course.currency || 'EUR',
+    priceCurrency: 'EUR',
     url: courseUrl(course.id, course.Program?.type, siteUrl),
     validThrough: toIsoString(course.applicationEnd),
   });

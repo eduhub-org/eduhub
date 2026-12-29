@@ -53,9 +53,9 @@ describe('formattedResponsesForEnrollment', () => {
     const result = formattedResponsesForEnrollment(loaded, { userId: USER_ID, courseId: 42 });
     expect(result.map((r) => r.id)).toEqual(['new', 'old']);
     expect(result[0].answers).toEqual([
-      { questionId: 'q1', questionType: 'openText', headline: 'Experience?', answer: 'a lot', rawAnswer: 'a lot' },
+      { questionId: 'q1', questionType: 'openText', headline: 'Experience?', answer: 'a lot' },
       expect.objectContaining({ questionId: 'q2', questionType: 'multipleChoiceMulti', headline: 'Topics' }),
-      { questionId: 'extra', questionType: 'unknown', headline: 'extra', answer: 'x', rawAnswer: 'x' },
+      { questionId: 'extra', questionType: 'unknown', headline: 'extra', answer: 'x' },
     ]);
   });
 

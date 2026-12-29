@@ -25,8 +25,8 @@ import { LearningGoals } from './LearningGoals';
 import { Sessions } from './Sessions';
 import { CourseParticipants } from './CourseParticipants';
 import { CompletedDegreeCourses, CurrentDegreeCourses } from './DegreeCourses';
-import PricingSummary from '../../common/PricingSummary';
 import { ParticipationExitKind, ParticipationExitOutcome } from './Registration/participationExit';
+import { WithdrawalOutcome } from './Registration/WithdrawApplicationButton';
 import { getRegistrationTypeConfig } from './Registration/types';
 import { getBackgroundImage } from '../../../helpers/imageHandling';
 import { Attendances } from './Attendances';
@@ -39,6 +39,8 @@ import {
 } from './Projects/projectEffectiveSubmissionDeadline';
 import { useIsCourseWithEnrollment } from '../../../hooks/course';
 import { coursePath } from '../../../helpers/coursePath';
+import { joinsByTicket } from '../../../helpers/ticket';
+import { ErrorMessageDialog } from '../../common/dialogs/ErrorMessageDialog';
 import NotificationSnackbar from '../../common/dialogs/NotificationSnackbar';
 import { useDeclareParticipantPreview } from '../../../contexts/ParticipantPreviewContext';
 import { useCourseChatsAvailable } from '../../../hooks/courseChatsAvailable';
@@ -88,7 +90,7 @@ const RAIL_GAP_PX = 24;
 
 /**
  * The sticky `top` for the rail. A card that fits the viewport pins to the top;
- * a taller one (a paid course with add-ons and several instructors, or a short
+ * a taller one (a course with several Ticket Tiers and instructors, or a short
  * window) gets a negative offset, so it scrolls with the page until its bottom
  * edge is in view and pins there. An inner scroll box would clip the bottom of
  * the card instead, behind a scrollbar nobody finds.
@@ -133,6 +135,7 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
   const [registrationSuccessWaitlist, setRegistrationSuccessWaitlist] = useState(false);
   const [participationExitKind, setParticipationExitKind] = useState<ParticipationExitKind | null>(null);
   const [cancellationRequested, setCancellationRequested] = useState(false);
+  const [withdrawal, setWithdrawal] = useState<WithdrawalOutcome | null>(null);
 
   // Query for authorized course data. Only with a user id: when a session expires or briefly drops
   // during a token refresh, userId turns undefined, and a query left running would go out
@@ -151,13 +154,15 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
     fetchPolicy: 'cache-and-network',
     onCompleted(data) {
       // Check if user has been invited to the course and the invitation has not expired. An
-      // invitation to a paid course is accepted by paying instead (the rail's "pay now").
+      // invitation to a paid course, or one with a Ticket, is accepted by buying instead (the
+      // rail's "pay now").
       const courseEnrollment = getCourseEnrollment(data?.Course_by_pk, userId ?? '');
       const enrollmentStatus = courseEnrollment?.status;
       const registrationType = data?.Course_by_pk?.registrationType;
       if (
         enrollmentStatus === CourseEnrollmentStatus_enum.INVITED &&
         !getRegistrationTypeConfig(registrationType || CourseRegistrationType_enum.APPROVAL_WITH_INPUT).requiresPayment &&
+        !(data?.Course_by_pk && joinsByTicket(data.Course_by_pk)) &&
         courseEnrollment?.invitationExpirationDate.setHours(0, 0, 0, 0) >= new Date().setHours(0, 0, 0, 0)
       ) {
         setResetValues(true);
@@ -236,6 +241,12 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
     refetchCourse();
   };
 
+  // An applicant withdrew their paid application, or could not. The refetch shows where it stands.
+  const handleApplicationWithdrawn = (outcome: WithdrawalOutcome) => {
+    setWithdrawal(outcome);
+    refetchCourse();
+  };
+
   // Get success message based on registration type (waitlist vs approval vs direct). Each of these
   // status changes also emails the participant (sendEnrollmentEmail), which the message says; the
   // direct registration message already promises the confirmation email.
@@ -284,20 +295,6 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
   // Check if course is a degree course
   const isDegreeCourse = course.Program?.type === 'DEGREES';
   const isEventCourse = course.Program?.type === 'EVENTS';
-
-  // Check if registration requires payment
-  const registrationConfig = course.registrationType 
-    ? getRegistrationTypeConfig(course.registrationType)
-    : null;
-  const requiresPayment = registrationConfig?.requiresPayment ?? false;
-
-  // Map CourseAddonMappings to AddonItem format for PricingSummary
-  const addonItems = course.CourseAddonMappings?.map((mapping) => ({
-    id: mapping.id,
-    description: mapping.description,
-    validatedPrice: mapping.validatedPrice,
-    currency: mapping.currency || course.currency || 'EUR',
-  })) || [];
 
   const isLoggedInParticipant =
     isLoggedIn &&
@@ -381,6 +378,7 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
                       onRegistrationSuccess={handleRegistrationSuccess}
                       onParticipationExit={handleParticipationExit}
                       onCancellationRequested={handleCancellationRequested}
+                      onApplicationWithdrawn={handleApplicationWithdrawn}
                     />
                   </div>
 
@@ -398,18 +396,6 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
                       />
                     ) : (
                       <CurrentDegreeCourses degreeCourses={course.DegreeCourses} />
-                    )}
-                    {!!(requiresPayment && (course.basePrice || course.basePrice === 0 || course.basePrice === null || addonItems.length > 0)) && (
-                      <div>
-                        <span className="text-3xl font-semibold block mb-6">{tCoursePage('pricing_section_title')}</span>
-                        <PricingSummary
-                          basePrice={course.basePrice || 0}
-                          currency={course.currency || 'EUR'}
-                          addons={addonItems}
-                          showStripeStatus={false}
-                          showTotal={false}
-                        />
-                      </div>
                     )}
                   </div>
                 </div>
@@ -511,6 +497,17 @@ const CourseContent: FC<{ id: number }> = ({ id }) => {
         }}
         message={getSuccessMessage()}
         duration={4000}
+      />
+      <NotificationSnackbar
+        open={!!withdrawal && !withdrawal.isProblem}
+        onClose={() => setWithdrawal(null)}
+        message={withdrawal?.message ?? ''}
+        duration={8000}
+      />
+      <ErrorMessageDialog
+        open={!!withdrawal?.isProblem}
+        onClose={() => setWithdrawal(null)}
+        errorMessage={withdrawal?.message ?? ''}
       />
     </div>
   );

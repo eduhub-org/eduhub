@@ -1,3 +1,6 @@
+/** Stands in the motivation letter of an enrollment whose answers are in Formbricks. */
+export const SURVEY_COMPLETED = '[Formbricks Survey Completed]';
+
 /**
  * Extracts the survey ID from a Formbricks survey URL.
  * 

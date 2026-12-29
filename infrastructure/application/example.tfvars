@@ -109,6 +109,11 @@ matrix_admin_user_id      = "@eduhub-bot:example.org"
 # value first, then turn this on.
 # matrix_synapse_admin_token_enabled = false
 
+# Feature setting: give callNodeFunction the matrix-news-bot-access-token
+# secret (the News bot posts Event Announcements). Set the secret's value
+# first, then turn this on.
+# matrix_news_bot_access_token_enabled = false
+
 ######
 # Mail (Mailgun)
 ###

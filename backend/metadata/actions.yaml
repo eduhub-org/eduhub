@@ -76,18 +76,6 @@ actions:
       # action permission.
       - role: org_admin
     comment: Renders the instructor certificates of the given courses from the program templates
-  - name: createStripeBasePrice
-    definition:
-      kind: synchronous
-      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
-      headers:
-        - name: secret
-          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
-        - name: name
-          value: createStripeBasePrice
-    permissions:
-      - role: instructor_access
-    comment: Creates or updates Stripe Product and Price for a course's base price
   - name: createMatrixRoom
     definition:
       kind: synchronous
@@ -153,30 +141,89 @@ actions:
         - name: Function-Name
           value: syncProgramInstructorMatrixRoom
     comment: Invites all program course instructors to the configured Matrix instructor room
-  - name: createEnrollmentWithAddons
+  - name: buyTicket
     definition:
       kind: synchronous
       handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
       headers:
-        - name: secret
+        - name: Hasura-Secret
           value_from_env: HASURA_CLOUD_FUNCTION_SECRET
-        - name: name
-          value: createEnrollmentWithAddons
+        - name: Function-Name
+          value: buyTicket
     permissions:
       - role: user_access
-    comment: Creates a course enrollment and saves selected addons from Formbricks survey to the database
-  - name: createStripeCheckout
+    comment: Buys the Tickets of one Order of a course (ADR 0015) and opens its Stripe checkout
+  - name: cancelEnrollments
     definition:
       kind: synchronous
       handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
       headers:
-        - name: secret
+        - name: Hasura-Secret
           value_from_env: HASURA_CLOUD_FUNCTION_SECRET
-        - name: name
-          value: createStripeCheckout
+        - name: Function-Name
+          value: cancelEnrollments
+    permissions:
+      - role: instructor_access
+      # Listed as org_admin itself: the inherited role does not pick up an
+      # org_admin_access action permission.
+      - role: org_admin
+    comment: An organizer cancels or declines registrations (issue 2338). Paid Tickets are refunded through Stripe as a partial refund of their Order's payment and recorded on the Order's invoice. Authorization is in the handler (admins, the course's instructors, org admins whose grant covers the program type), because it queries with the admin secret.
+  - name: enrollmentRefunds
+    definition:
+      kind: ""
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      headers:
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+        - name: Function-Name
+          value: enrollmentRefunds
+    permissions:
+      - role: instructor_access
+      # Listed as org_admin itself: the inherited role does not pick up an
+      # org_admin_access action permission.
+      - role: org_admin
+    comment: What cancelling or declining registrations would refund (issue 2338), for the confirmation dialog. Authorization as cancelEnrollments.
+  - name: retryRefund
+    definition:
+      kind: synchronous
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      headers:
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+        - name: Function-Name
+          value: retryRefund
+      # Several refunds, one after another, each with several calls to Stripe.
+      timeout: 60
+    permissions:
+      - role: instructor_access
+      # Listed as org_admin itself: the inherited role does not pick up an
+      # org_admin_access action permission.
+      - role: org_admin
+    comment: An organizer tries the failed refunds of a registration again, each with the amount and Order recorded for it (issue 2368). Authorization as cancelEnrollments.
+  - name: withdrawApplication
+    definition:
+      kind: synchronous
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      headers:
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+        - name: Function-Name
+          value: withdrawApplication
     permissions:
       - role: user_access
-    comment: Creates a Stripe Checkout Session for course enrollment with add-ons
+    comment: An applicant withdraws their own undecided application with payment and is refunded in full (issue 2366). Authorization is in the handler, which takes the applicant from the session, because it queries with the admin secret.
+  - name: revokeOrder
+    definition:
+      kind: synchronous
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      headers:
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+        - name: Function-Name
+          value: revokeOrder
+    permissions:
+      - role: user_access
+    comment: A buyer withdraws from the contract of their own Order (Widerruf, § 356a BGB, issue 2358). Only records it; the order_revoked event trigger does the rest. Authorization is in the handler, which takes the buyer from the session, because it queries with the admin secret.
   - name: archiveJobPosting
     definition:
       kind: synchronous
@@ -311,18 +358,6 @@ actions:
       # inherited role does not pick up an org_admin_access action permission.
       - role: org_admin
     comment: Fetches Formbricks survey responses for a course enrollment
-  - name: getFormbricksAddonSelections
-    definition:
-      kind: ""
-      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
-      headers:
-        - name: secret
-          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
-        - name: name
-          value: getFormbricksAddonSelections
-    permissions:
-      - role: user_access
-    comment: Fetches selected addons from Formbricks survey responses for course registration
   - name: getSignedUrl
     definition:
       kind: ""
@@ -421,18 +456,6 @@ actions:
           value: achievement-records/record-${achievementRecordId}/private/documentation/${filename}
     permissions:
       - role: user_access
-  - name: saveAddonMappings
-    definition:
-      kind: synchronous
-      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
-      headers:
-        - name: secret
-          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
-        - name: name
-          value: createStripeAddonPrices
-    permissions:
-      - role: instructor_access
-    comment: Saves validated add-on mappings and creates Stripe Products/Prices
   - name: saveAttendanceCertificateTemplate
     definition:
       kind: synchronous
@@ -730,18 +753,6 @@ actions:
           value_from_env: HASURA_BUCKET
         - name: Function-Name
           value: updateAdminUser
-  - name: validateFormbricksSurvey
-    definition:
-      kind: synchronous
-      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
-      headers:
-        - name: secret
-          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
-        - name: name
-          value: validateFormbricksSurvey
-    permissions:
-      - role: instructor_access
-    comment: Validates a Formbricks survey and extracts add-on questions with pricing information
   - name: saveCourseFormbricksEnrollmentSurvey
     definition:
       kind: synchronous
@@ -897,15 +908,48 @@ actions:
     permissions:
       - role: user
     comment: Passages of the Assistant's knowledge index (rules, manual, glossary, locales, released code) closest to a question, ranked docs before code (issue #2195). Organization rules only of the asker's organizations.
+  - name: previewEventAnnouncement
+    definition:
+      kind: ""
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      timeout: 30
+      headers:
+        - name: Function-Name
+          value: previewEventAnnouncement
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+    comment: The full Event Announcement of a draft, rendered from the Event's current data with the posting template, for the News drafts page (issue 2347). Admins only.
+  - name: decideEventAnnouncement
+    definition:
+      kind: synchronous
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      timeout: 30
+      headers:
+        - name: Function-Name
+          value: decideEventAnnouncement
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+    comment: An Approver approves or rejects an Announcement Draft and may edit its intro; the first decision counts (issue 2348). An approval after the posting time posts it right away, never within 24 hours of the First Session (issue 2349). Admins only.
+  - name: postEventAnnouncementCancellation
+    definition:
+      kind: synchronous
+      handler: '{{CLOUD_FUNCTION_LINK_CALL_NODE_FUNCTION}}'
+      timeout: 30
+      headers:
+        - name: Function-Name
+          value: postEventAnnouncementCancellation
+        - name: Hasura-Secret
+          value_from_env: HASURA_CLOUD_FUNCTION_SECRET
+    comment: Posts the fixed-template cancellation notice in the thread of a posted Event Announcement whose Event was unpublished, once (issue 2350). Admins only.
 custom_types:
-  enums: []
+  enums:
+    - name: EnrollmentCancellationStatus
+    - name: RefundBlockReason
   input_objects:
-    - name: AddonMappingInput
-    - name: CourseInput
+    - name: RefundAmountInput
     - name: JobPostingBillingInput
     - name: PreviousSessionLocation
     - name: PreviousSessionState
-    - name: SelectedAddonInput
   objects:
     - name: SemanticExpertSearchResult
     - name: ExpertRoleMatchResult
@@ -949,23 +993,16 @@ custom_types:
     - name: FormbricksResponse
     - name: FormbricksAnswer
     - name: FormbricksSurvey
-    - name: ValidateFormbricksSurveyResult
     - name: SaveCourseFormbricksEnrollmentSurveyResult
-    - name: AddonQuestion
-    - name: AddonWarning
-    - name: DetectedPrice
-    - name: SaveAddonMappingsResult
-    - name: StripePriceCreationResult
-    - name: StripePriceResult
-    - name: StripePriceSummary
-    - name: CreateEnrollmentWithAddonsResult
-    - name: CreateStripeBasePriceResult
     - name: CreateMatrixRoomResult
     - name: SyncProgramInstructorMatrixRoomResult
-    - name: CreateStripeCheckoutResult
-    - name: CourseAddonMapping
-    - name: GetFormbricksAddonSelectionsResult
-    - name: SelectedAddon
+    - name: BuyTicketResult
+    - name: WithdrawApplicationResult
+    - name: RevokeOrderResult
+    - name: CancelEnrollmentsResult
+    - name: RetryRefundResult
+    - name: EnrollmentRefundsResult
+    - name: EnrollmentRefund
     - name: SetProjectDocumentationInstructionDefaultResult
     - name: DeleteProjectDocumentationInstructionResult
     - name: RegisterGuestForCourseResult
@@ -979,4 +1016,7 @@ custom_types:
     - name: SearchRausgegangenLocationsResult
     - name: RausgegangenLocation
     - name: SyncRausgegangenEventResult
+    - name: PreviewEventAnnouncementResult
+    - name: DecideEventAnnouncementResult
+    - name: PostEventAnnouncementCancellationResult
   scalars: []

@@ -24,7 +24,9 @@
     "forceConsistentCasingInFileNames": true,
     "paths": {
       "@eduhub/*": ["apps/edu-hub/*"],
-      "@opencampus/shared-components": ["apps/edu-hub/components/shared-components/index.ts"]
+      "@opencampus/shared-components": ["apps/edu-hub/components/shared-components/index.ts"],
+      "@opencampus/legal-texts": ["libs/legal-texts/index.js"],
+      "@opencampus/ticket-rules": ["libs/ticket-rules/index.js"]
     }
   },
   "exclude": ["node_modules", "tmp"]

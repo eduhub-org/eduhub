@@ -4,7 +4,7 @@ slug: organizers/registrations
 audience: [organizer, admin]
 order: 30
 language: de
-summary: Bewerbungen bewerten, Einladungen und Absagen senden, Einladungsfristen, Nachrücken von der Warteliste, Überbuchung, Gäste ohne Konto anmelden, Teilnehmende exportieren, Namensschilder drucken und Anmeldungen stornieren.
+summary: Bewerbungen bewerten, Einladungen und Absagen senden, Einladungsfristen, Nachrücken von der Warteliste, Überbuchung, Gäste ohne Konto anmelden, Teilnehmende exportieren, Namensschilder drucken, Anmeldungen stornieren und bezahlte Tickets erstatten.
 ---
 
 Anmeldungen bearbeitest Du auf dem Anmeldereiter der Verwaltungsseite des Kurses. Je nach Anmeldeart heißt er **Bewerbungen**, **Registrierungen** oder **Registrierungen und Zahlungen**. Kurse mit externem Anmeldelink haben diesen Reiter nicht.
@@ -19,6 +19,8 @@ Bei einem Kurs mit Bewerbung bewertest Du jede Bewerbung in der Spalte **Beurtei
 - grau **Unbewertet**
 
 Die Bewertung allein verschickt nichts. Du entscheidest, wann die Bewerber:innen informiert werden.
+
+Bei Kursen mit Bewerbung und Zahlung heißt Grün **Annehmen** und Rot **Ablehnen**: Du nimmst Personen ohne Einladung an, und wer abgelehnt wird, bekommt das Geld zurück. Siehe [Bewerbungen mit Zahlung](paid-applications.md#nach-bewertung-entscheiden).
 
 ## Einladungen und Absagen senden
 
@@ -60,7 +62,7 @@ Nach jeder Anmeldung ist das Formular wieder leer, sodass Du mehrere Gäste nach
 
 **Teilnehmende exportieren** enthält alle angemeldeten, bestätigten und abgeschlossenen Teilnehmenden:
 
-- **Teilnahmeliste (CSV für Excel)** für Tabellen und Serienbriefe.
+- **Teilnahmeliste (CSV für Excel)** für Tabellen und Serienbriefe. Bei einem Kurs, der Tickets verkauft, enthält sie auch die Ticketart und die Antworten auf die [Fragen](ticket.md#fragen).
 - **Anwesenheitsliste (Drucken / PDF)** zum Abhaken vor Ort. Sie öffnet den Druckdialog Deines Browsers.
 - **Namensschilder (PDF)** öffnet einen Dialog, siehe unten.
 
@@ -93,6 +95,43 @@ Dein Browser merkt sich die weiteren Personen und geänderten Rollenzeilen für 
 **PDF herunterladen** erstellt das PDF auf Deinem Gerät; die Daten werden dafür nirgends hingeschickt. Jedes Namensschild zeigt groß den Vornamen, darunter Nachnamen und Organisation oder Rollenzeile und klein den Kurstitel. Zuerst kommen die Teilnehmenden, nach Nachnamen von A bis Z sortiert, dann Team und weitere Personen, zuletzt die leeren Namensschilder. Lange Namen werden kleiner gesetzt, nie abgeschnitten.
 
 Drucke das PDF in **Originalgröße** (100 %), nicht „An Seite anpassen“, sonst passen die Schilder nicht auf die Etiketten.
+
+## Ein bezahltes Ticket mit Erstattung stornieren
+
+Wenn Du Registrierungen mit **Ausgewählte Registrierungen stornieren** stornierst, zeigt der Dialog, welche davon bezahlte Tickets sind und ihren Betrag. Ist das Kästchen **Das bezahlte Ticket erstatten** angehakt (Standard), zahlt EduHub über Stripe den Betrag jedes Tickets (Ticketart und Extras) an die ursprüngliche Zahlungsart zurück. Erstattet wird nur dieses Ticket: Andere Tickets desselben Kaufs bleiben gültig.
+
+- Stornogebühren werden nicht berechnet. Nach den Stornobedingungen entscheidest Du je Fall: voll erstatten (Standard), den Betrag unter **Erstattung für …** senken und den Rest als Gebühr behalten, oder das Kästchen abwählen und ohne Erstattung stornieren. Der Dialog zeigt, was erstattet wird und was Du behältst. Mehr, als das Ticket gekostet hat, wird nicht angenommen.
+- Sobald Stripe eine Erstattung als abgeschlossen meldet, stellt EduHub in Stripe eine **Gutschrift** zur Rechnung des Kaufs aus, mit eigener Nummer, dem erstatteten Betrag und der Mehrwertsteuer je Satz, und schickt sie der Käuferin bzw. dem Käufer per E-Mail. Eine Erstattung, die noch läuft (zum Beispiel bei einer Lastschrift), bekommt ihre Gutschrift, wenn sie abgeschlossen ist. Sind alle Tickets eines Kaufs voll erstattet, gilt die Rechnung als erstattet, und in der Spalte **Zahlung** steht bei der Käuferin bzw. dem Käufer **Erstattet**.
+- Eine Erstattung kann scheitern, sofort oder erst Tage später: siehe [Wenn eine Erstattung scheitert](#wenn-eine-erstattung-scheitert).
+- Kann EduHub eine Gutschrift nicht ausstellen, versucht es das einen Tag lang weiter. Danach bekommen die Kursleitung und die Org-Admins des Kurses eine E-Mail, in der steht, was zu tun ist; die Erstattung selbst ist davon nicht betroffen.
+- Lässt eine Person mit einem bezahlten Ticket ihre Daten löschen, wird ihre Registrierung storniert und nichts erstattet. Die Kursleitung und die Org-Admins des Kurses bekommen eine E-Mail mit Betrag und Käufer:in und entscheiden über eine Erstattung. Die Registrierung steht danach ohne den Namen der Person in der Liste. Eine [Bewerbung, über die Du noch nicht entschieden hast](paid-applications.md#wenn-jemand-die-eigenen-daten-loeschen-laesst), wird stattdessen vollständig erstattet, ohne E-Mail.
+- Kostenlose Tickets werden ohne Erstattung storniert.
+- Eine [Bewerbung mit Zahlung](paid-applications.md#bewerbungen-ablehnen), über die Du noch nicht entschieden hast, wird immer vollständig erstattet; eine Gebühr oder ein Kästchen zum Abwählen gibt es dabei nicht. Ist die Lastschrift noch nicht eingezogen, gilt die Stornierung sofort, und die Erstattung folgt von selbst, sobald das Geld da ist.
+- Bei allen anderen Tickets kann eine Lastschrift, die noch nicht eingezogen ist, nicht erstattet werden. Storniere vorerst ohne Erstattung oder warte, bis das Geld da ist.
+- Um später zu erstatten, zum Beispiel eine inzwischen eingezogene Lastschrift, wähle die stornierte Registrierung aus und storniere sie noch einmal mit angehaktem Kästchen. Sonst ändert sich nichts, und es geht keine zweite E-Mail raus.
+- Ein Ticket wird nie zweimal erstattet.
+- Registrierungen, die ohne Ticket bezahlt wurden, erstattest Du wie bisher in Stripe.
+- Nimmt Stripe eine Erstattung nicht an, wird die Registrierung trotzdem storniert und Du bekommst einen Hinweis.
+
+Wer ein bezahltes Ticket hat, das jemand anderes gekauft hat, kann es nicht selbst stornieren, weder über das eigene Konto noch als Gast über den Link in den E-Mails: Daraus wird eine Stornierungsanfrage, die wie jede andere bei Dir ankommt. Stimmst Du zu, stornierst Du die Registrierung wie oben; die Erstattung geht an die Käuferin bzw. den Käufer. Ein kostenloses Ticket kann die Person weiterhin selbst stornieren. Wird ein Ticket storniert, das jemand für eine andere Person gekauft hat, bekommt die Käuferin bzw. der Käufer eine E-Mail; eine Erstattung kommt mit der E-Mail zur Gutschrift.
+
+Bezahlt jemand einen Checkout, nachdem EduHub dessen Plätze schon freigegeben hatte (selten: eine Zahlung, die kurz nach einem Fehler abgeschlossen wird), geht das Geld automatisch zurück.
+
+### Wenn jemand den Vertrag widerruft
+
+Käufer:innen mit [Widerrufsrecht](ticket.md#widerrufsrecht) können eine bezahlte Bestellung binnen 14 Tagen in EduHub widerrufen. EduHub storniert dann jede Anmeldung dieser Bestellung und erstattet den vollen Betrag. Hattest Du ein Ticket davon schon storniert und nur einen Teil oder nichts erstattet, zahlt EduHub den Rest aus. Die Personen stehen als **Storniert** in der Liste, und die Spalte **Zahlung** zeigt **Erstattet**, sobald die Erstattung abgeschlossen ist. Du bekommst dazu keine eigene E-Mail. Widerruft jemand stattdessen per E-Mail oder Brief, storniere die Anmeldungen selbst und erstatte den vollen Betrag.
+
+### Wenn eine Erstattung scheitert
+
+Eine Erstattung kann sofort scheitern, weil Stripe sie ablehnt, oder erst Tage später, zum Beispiel weil die Karte gekündigt wurde. Ob Du storniert oder abgelehnt hast oder eine Person ihre Bewerbung zurückgezogen hat oder ihre Daten löschen ließ, der Ablauf ist derselbe:
+
+- Die Kursleitung und die Org-Admins des Kurses bekommen eine E-Mail mit Käufer:in, Betrag und dem Grund von Stripe. Die E-Mail kommt bei jeder gescheiterten Erstattung, auch wenn Du sie selbst ausgelöst und die Meldung gesehen hast.
+- Die Zeile der Person in der Bewerbungsübersicht zeigt **Erstattung fehlgeschlagen**. Das bleibt so, bis die Erstattung geklappt hat, auch wenn die Person sich inzwischen neu beworben hat. Hat sie die neue Bewerbung noch nicht bezahlt, steht daneben **Zahlung nicht abgeschlossen**. In der Spalte **Zahlung** steht statt **Erstattet** so lange wieder **Bezahlt**, denn das Geld ist nicht zurückgegangen.
+- Um es erneut zu versuchen, klappe die Zeile auf und klicke auf **Erstattung erneut versuchen**. EduHub erstattet den offenen Betrag und zahlt ihn nie doppelt, auch wenn mehrere gleichzeitig klicken. Scheitert es wieder, bekommst Du noch eine E-Mail.
+- Selten wird eine Erstattung unterbrochen, bevor Stripe antwortet. Dann zeigt die Zeile nach zwei Stunden **Erstattung fehlgeschlagen**, ohne E-Mail, und Du kannst es genauso erneut versuchen.
+- Klappt es dauerhaft nicht, kläre mit der Käuferin bzw. dem Käufer, wie das Geld zurückkommt, zum Beispiel per Überweisung. Versuche es danach nicht noch einmal in EduHub: EduHub weiß nichts von der Überweisung, und die Zeile zeigt weiter **Erstattung fehlgeschlagen**.
+- Erstatte nicht von Hand in Stripe und zusätzlich in EduHub, sonst bekommt die Person das Geld doppelt.
+- Scheitert die Erstattung, nachdem ihre Gutschrift ausgestellt wurde, lässt sie sich in EduHub nicht erneut versuchen, und die Zeile hat keinen Button. Zahle das Geld auf anderem Weg zurück; die Gutschrift bleibt gültig und belegt diesen Betrag.
 
 ## Weitere Aktionen
 

@@ -1,5 +1,10 @@
 import { InvoiceStatus_enum } from '../__generated__/globalTypes';
-import { canRetryPayment, getPaymentStatusFromInvoices, hasPaidInvoice } from './invoicePaymentStatus';
+import {
+  canRetryPayment,
+  getPaymentStatusForOrganizers,
+  getPaymentStatusFromInvoices,
+  hasPaidInvoice,
+} from './invoicePaymentStatus';
 
 const invoices = (...statuses: InvoiceStatus_enum[]) => statuses.map((status) => ({ status }));
 
@@ -33,5 +38,23 @@ describe('getPaymentStatusFromInvoices', () => {
     // whether to offer a retry are about the most recent attempt.
     expect(getPaymentStatusFromInvoices(invoices(InvoiceStatus_enum.ISSUED, InvoiceStatus_enum.PAID))).toBe('PENDING');
     expect(canRetryPayment(invoices(InvoiceStatus_enum.ISSUED, InvoiceStatus_enum.PAID))).toBe(true);
+  });
+});
+
+describe('a refunded invoice', () => {
+  const refunded = invoices(InvoiceStatus_enum.REFUNDED);
+
+  it('is refunded, not a failed payment to try again', () => {
+    expect(getPaymentStatusFromInvoices(refunded)).toBe('REFUNDED');
+    expect(getPaymentStatusForOrganizers({ Invoices: refunded, failedRefundAmount: null })).toBe('REFUNDED');
+    expect(canRetryPayment(refunded)).toBe(false);
+  });
+
+  it('counts as paid for organizers while its refund has failed', () => {
+    expect(getPaymentStatusForOrganizers({ Invoices: refunded, failedRefundAmount: 4900 })).toBe('COMPLETED');
+  });
+
+  it('leaves a payment that failed as failed', () => {
+    expect(getPaymentStatusForOrganizers({ Invoices: invoices(InvoiceStatus_enum.CANCELLED) })).toBe('FAILED');
   });
 });

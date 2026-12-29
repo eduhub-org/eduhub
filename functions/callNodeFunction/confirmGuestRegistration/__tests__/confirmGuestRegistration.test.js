@@ -173,4 +173,13 @@ describe('confirmGuestRegistration', () => {
     expect(result).toEqual({ success: false, messageKey: 'TOKEN_EXPIRED' });
     expect(requestedOperations(client)).toEqual(['FindGuestRegistrationToken']);
   });
+
+  it('refuses a course that got a Ticket since the link was sent', async () => {
+    const client = createClient({ courseRow: { ...course, sellsTickets: true } });
+
+    const result = await confirmGuestRegistration({ body: { input: { token: 'raw-confirmation-token' } } }, logger, { client });
+
+    expect(result).toMatchObject({ success: false, messageKey: 'COURSE_NOT_AVAILABLE' });
+    expect(requestedOperations(client)).not.toContain('InsertGuestEnrollment');
+  });
 });

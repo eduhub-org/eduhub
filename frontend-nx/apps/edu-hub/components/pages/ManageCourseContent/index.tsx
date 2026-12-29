@@ -27,6 +27,8 @@ import { SessionsTab } from './SessionsTab';
 import { ApplicationsTab } from './ApplicationsTab';
 import { CourseParticipationsTab } from './CourseParticipationsTab';
 import { DegreeParticipationsTab } from './DegreeParticipationsTab';
+import { TicketTab } from './TicketTab';
+import { canOrderForOthers, requiresTicket, sellsTickets } from '../../../helpers/ticket';
 import { ParticipantPreviewButton } from './ParticipantPreviewButton';
 import { PublicEventNotice } from './PublicEventNotice';
 import { RausgegangenEventSection } from './RausgegangenEventSection';
@@ -60,6 +62,11 @@ interface CourseManagementProps extends Props {
 
 // The tab holding participations and, with achievement certificates, the course's projects.
 const PARTICIPATIONS_TAB_INDEX = 3;
+// The course's Ticket (tiers and prices, ADR 0015). Tab indices are ids, not positions: it is shown
+// between the sessions and the registrations.
+const TICKET_TAB_INDEX = 5;
+// Hashes that links use to open a certain tab.
+const TAB_OF_HASH: Record<string, number> = { '#projects': PARTICIPATIONS_TAB_INDEX, '#ticket': TICKET_TAB_INDEX };
 
 const determineTabClasses = (tabIndex: number, selectedTabIndex: number) =>
   tabIndex === selectedTabIndex
@@ -203,23 +210,29 @@ const CourseManagement: FC<CourseManagementProps> = ({
   const [rememberedTabIndex, setRememberedTabIndex] = useState<number | null>(null);
 
   // Read on mount, while the course is still loading, so the page opens on the right tab directly.
-  // Project emails to instructors and mentors link to `#projects`, which lives on the participations tab.
+  // Project emails to instructors and mentors link to `#projects`, which lives on the participations
+  // tab, and Manage Courses links to `#ticket`.
   useEffect(() => {
-    setChosenTabIndex(window.location.hash === '#projects' ? PARTICIPATIONS_TAB_INDEX : null);
+    setChosenTabIndex(TAB_OF_HASH[window.location.hash] ?? null);
     setRememberedTabIndex(readLastOpenedTab(courseId));
   }, [courseId]);
 
   const isDegreeCourse = course?.Program.type === ProgramType.DEGREES;
+  // A link kept from an earlier external registration hides the tabs, except on a course with
+  // payment: it can only be published with a Ticket, so its Ticket tab has to stay reachable.
+  const isExternal = !!course?.externalRegistrationLink && !requiresTicket(course.registrationType);
+  const hasTicket = !isDegreeCourse && !isExternal && sellsTickets(course?.registrationType);
   const visibleTabIndices = useMemo(() => {
     if (course == null) return [0];
     return [
       0,
       ...(isDegreeCourse ? [] : [1]),
-      ...(course.externalRegistrationLink ? [] : [2]),
-      ...(course.externalRegistrationLink || isDegreeCourse ? [] : [3]),
+      ...(hasTicket ? [TICKET_TAB_INDEX] : []),
+      ...(isExternal ? [] : [2]),
+      ...(isExternal || isDegreeCourse ? [] : [3]),
       ...(isDegreeCourse ? [4] : []),
     ];
-  }, [course, isDegreeCourse]);
+  }, [course, isDegreeCourse, isExternal, hasTicket]);
 
   // A tab that is no longer shown (e.g. after an external registration link was set) never stays open.
   const isVisibleTab = (tabIndex: number | null): tabIndex is number =>
@@ -316,6 +329,7 @@ const CourseManagement: FC<CourseManagementProps> = ({
     // name is misleading.
     3: t(course.achievementCertificatePossible ? 'participations_and_achievements' : 'participations'),
     4: t('degree_participations'),
+    [TICKET_TAB_INDEX]: t('TicketTab.tab'),
   };
 
   const pageBody = (
@@ -331,8 +345,8 @@ const CourseManagement: FC<CourseManagementProps> = ({
       <PublicEventNotice course={course} />
       {isEventCourse && (isAdmin || orgAdminOfCourse) && <RausgegangenEventSection courseId={course.id} />}
 
-      {/* Two tiles per row on phones, one row from md up. */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4 mb-8 md:mb-12">
+      {/* Two tiles per row on phones, one row of equal tiles from md up. */}
+      <div className="grid grid-cols-2 md:grid-cols-none md:grid-flow-col md:auto-cols-fr gap-2 md:gap-4 mb-8 md:mb-12">
         {visibleTabIndices.map((tabIndex) => (
           <button
             key={tabIndex}
@@ -351,6 +365,16 @@ const CourseManagement: FC<CourseManagementProps> = ({
       {openTabIndex === 2 && <ApplicationsTab course={course} manageAsOrgAdmin={manageAsOrgAdmin} />}
       {openTabIndex === 3 && <CourseParticipationsTab course={course} qResult={qResult} />}
       {openTabIndex === 4 && <DegreeParticipationsTab course={course} />}
+      {openTabIndex === TICKET_TAB_INDEX && (
+        <TicketTab
+          courseId={course.id}
+          programType={course.Program.type}
+          published={course.published}
+          canPublish={isAdmin || manageAsOrgAdmin}
+          allowOthers={canOrderForOthers(course.registrationType)}
+          onPublished={() => qResult.refetch()}
+        />
+      )}
     </>
   );
 

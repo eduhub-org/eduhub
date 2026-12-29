@@ -12,7 +12,7 @@ Registration/
 ├── types.ts                     # Type definitions and configuration
 ├── RegistrationButton.tsx       # Registration button component
 ├── RegistrationStatus.tsx       # Status display for enrolled users
-├── RegistrationModal.tsx        # Modal for input forms and payment
+├── RegistrationModal.tsx        # Modal for input forms
 ├── hooks/
 │   └── useRegistrationHandler.ts # Registration logic hook
 └── README.md                    # This documentation
@@ -104,17 +104,16 @@ INVITED (with valid expiration) → Onboarding Component → CONFIRMED/CANCELLED
 
 ## Registration Types
 
-The system supports 6 different registration types as defined in the backend:
+The system supports 7 different registration types as defined in the backend:
 
-### Currently Implemented (4/6)
+### Currently Implemented (7/7)
 1. **APPROVAL_WITH_INPUT** - Registration with approval process and motivation letter
 2. **EXTERNAL_REGISTRATION** - Redirect to external registration link
 3. **DIRECT_WITH_INPUT** - Direct registration with input form
 4. **DIRECT_CONFIRMATION** - Direct registration without input
-
-### To Be Added (2/6)
-5. **DIRECT_WITH_INPUT_AND_PAYMENT** - Direct registration with input form and payment
-6. **DIRECT_CONFIRMATION_AND_PAYMENT** - Direct registration with payment
+5. **DIRECT_WITH_INPUT_AND_PAYMENT** - Joined by buying a Ticket (`TicketPurchase`); its waitlist needs the input form
+6. **DIRECT_CONFIRMATION_AND_PAYMENT** - Joined by buying a Ticket (`TicketPurchase`)
+7. **APPROVAL_WITH_INPUT_AND_PAYMENT** - Application made by buying a Ticket (`TicketPurchase`), also when every place is taken. The enrollment stays `APPLIED` until the organizer decides; `isUnpaidApplication` tells an unfinished checkout from an application.
 
 ## Components
 
@@ -152,7 +151,7 @@ Shows the current enrollment status for users who are already enrolled.
 - **CONFIRMED**: "The course invitation was confirmed by the student" - Shows course resource buttons
 - **ABORTED**: "The course was not successfully completed" - Shows aborted status badge
 - **COMPLETED**: "The course was successfully completed by receiving at least one certificate" - Shows course resource buttons
-- **CANCELLED**: "User has cancelled application" - Shows cancelled status badge
+- **CANCELLED**: "User has cancelled application" - Shows cancelled status badge; says "withdrawn" when `withdrawnAt` is set (paid application ended by the applicant, #2366)
 
 **Important Note**: For `INVITED` status, the RegistrationStatus component only displays a status message. The actual invitation confirmation functionality is handled by the separate Onboarding component, which appears above the Registration component when a user has an active invitation.
 
@@ -166,7 +165,6 @@ Modal component for registration types that require user input.
 
 **Features:**
 - Motivation letter input with validation
-- Payment terms acceptance
 - Comprehensive error handling and validation
 - Success feedback with automatic modal closure
 - Mobile-responsive design
@@ -214,7 +212,7 @@ Registration types are configured in `types.ts` with the following properties:
 interface RegistrationTypeConfig {
   requiresInput: boolean;      // Show input form
   requiresApproval: boolean;   // Requires admin approval
-  requiresPayment: boolean;    // Requires payment processing
+  requiresPayment: boolean;    // Joined by buying a Ticket
   isExternal: boolean;         // External registration link
   isDirect: boolean;           // Direct registration without approval
 }
@@ -299,13 +297,6 @@ The Registration component is integrated into the main CourseContent component a
 - Profile-related mutations for user data updates (Onboarding)
 
 ## Future Enhancements
-
-### Payment Integration
-The system is prepared for payment integration with:
-- Payment form components in RegistrationModal
-- Payment provider hooks in useRegistrationHandler
-- Payment result handling with appropriate notifications
-- Payment status tracking and error recovery
 
 ### Enhanced Onboarding
 Potential improvements to the invitation confirmation flow:

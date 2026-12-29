@@ -562,15 +562,20 @@ export interface CourseWithEnrollment_Course_by_pk_CourseFundingOrganizations {
   Organization: CourseWithEnrollment_Course_by_pk_CourseFundingOrganizations_Organization;
 }
 
-export interface CourseWithEnrollment_Course_by_pk_CourseAddonMappings {
-  __typename: "CourseAddonMapping";
+export interface CourseWithEnrollment_Course_by_pk_Ticket_TicketOptions {
+  __typename: "TicketOption";
   id: number;
-  description: string;
+  name: string;
+  price: number;
+}
+
+export interface CourseWithEnrollment_Course_by_pk_Ticket {
+  __typename: "Ticket";
+  id: number;
   /**
-   * Admin-validated price (in cents), can override extracted price
+   * An array relationship
    */
-  validatedPrice: number;
-  currency: string;
+  TicketOptions: CourseWithEnrollment_Course_by_pk_Ticket_TicketOptions[];
 }
 
 export interface CourseWithEnrollment_Course_by_pk_CourseEnrollments_Invoices {
@@ -588,6 +593,16 @@ export interface CourseWithEnrollment_Course_by_pk_CourseEnrollments_Invoices {
    * Stripe-hosted PDF download URL
    */
   stripeInvoicePdfUrl: string | null;
+}
+
+export interface CourseWithEnrollment_Course_by_pk_CourseEnrollments_TicketAddons {
+  __typename: "CourseEnrollmentTicketAddon";
+  id: number;
+  orderId: number;
+  /**
+   * Price of the add-on when bought, cents, gross.
+   */
+  priceAtPurchase: number;
 }
 
 export interface CourseWithEnrollment_Course_by_pk_CourseEnrollments {
@@ -634,6 +649,30 @@ export interface CourseWithEnrollment_Course_by_pk_CourseEnrollments {
    * When the participant asked the organizer to cancel this paid enrollment. Set once, server time; cleared when they register again.
    */
   cancellationRequestedAt: any | null;
+  /**
+   * Whether money was taken for this enrollment, also when someone else bought its Ticket
+   */
+  isPaid: boolean | null;
+  /**
+   * Whether this is an unfinished checkout of an application with payment
+   */
+  isUnpaidApplication: boolean | null;
+  /**
+   * When the applicant withdrew their application with payment themselves. Null when an organizer cancelled, and once the status is no longer CANCELLED. Written by the node functions only.
+   */
+  withdrawnAt: any | null;
+  /**
+   * The Order this Ticket was last bought through (ADR 0015).
+   */
+  orderId: number | null;
+  /**
+   * Price of the chosen tier when bought, cents, gross.
+   */
+  priceAtPurchase: number | null;
+  /**
+   * An array relationship
+   */
+  TicketAddons: CourseWithEnrollment_Course_by_pk_CourseEnrollments_TicketAddons[];
 }
 
 export interface CourseWithEnrollment_Course_by_pk {
@@ -721,7 +760,7 @@ export interface CourseWithEnrollment_Course_by_pk {
    */
   publicParticipantCount: any | null;
   /**
-   * A computed field, executes function "course_waitlist_count"
+   * People on the waitlist of a course (preview enrollments excluded). Free places are reserved for them: new registrations need maxParticipants > active participants + this count.
    */
   waitlistCount: any | null;
   /**
@@ -810,17 +849,9 @@ export interface CourseWithEnrollment_Course_by_pk {
    */
   CourseFundingOrganizations: CourseWithEnrollment_Course_by_pk_CourseFundingOrganizations[];
   /**
-   * Base price in cents (e.g., 5000 = €50.00)
+   * An object relationship
    */
-  basePrice: number | null;
-  /**
-   * Currency code (EUR, USD, etc.)
-   */
-  currency: string | null;
-  /**
-   * An array relationship
-   */
-  CourseAddonMappings: CourseWithEnrollment_Course_by_pk_CourseAddonMappings[];
+  Ticket: CourseWithEnrollment_Course_by_pk_Ticket | null;
   matrixRoomId: string | null;
   /**
    * An array relationship

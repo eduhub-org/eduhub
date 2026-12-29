@@ -26,6 +26,7 @@ export const ORGANIZATION_LIST = gql`
       ghostNewsletterSlug
       ghostNewsletterLabel
       ghostNewsletterDoubleOptInEnabled
+      announceEvents
       created_at
       updated_at
       # Only populated for admins who may manage this organization's settings; null otherwise
@@ -252,6 +253,15 @@ export const UPDATE_ORGANIZATION_RAUSGEGANGEN_TEST_MODE = gql`
   mutation UpdateOrganizationRausgegangenTestMode($id: Int!, $value: Boolean!) {
     update_Organization_by_pk(pk_columns: { id: $id }, _set: { rausgegangenTestMode: $value }) {
       id
+    }
+  }
+`;
+
+export const UPDATE_ORGANIZATION_ANNOUNCE_EVENTS = gql`
+  mutation UpdateOrganizationAnnounceEvents($id: Int!, $value: Boolean!) {
+    update_Organization_by_pk(pk_columns: { id: $id }, _set: { announceEvents: $value }) {
+      id
+      announceEvents
     }
   }
 `;

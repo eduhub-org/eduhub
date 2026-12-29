@@ -64,7 +64,7 @@ export const ADMIN_COURSE_LIST = gql`
         }
       }
       courseSeriesId
-      CourseEnrollments(where: { isTest: { _eq: false } }) {
+      CourseEnrollments(where: { isTest: { _eq: false }, isUnpaidApplication: { _eq: false } }) {
         id
         userId
         CourseEnrollmentStatus {
@@ -111,6 +111,7 @@ export const ADMIN_COURSE_LIST = gql`
         where: {
           _and: [
             { isTest: { _eq: false } }
+            { isUnpaidApplication: { _eq: false } }
             { CourseEnrollmentStatus: { value: { _eq: "APPLIED" } } }
             { MotivationRating: { value: { _eq: "UNRATED" } } }
           ]
