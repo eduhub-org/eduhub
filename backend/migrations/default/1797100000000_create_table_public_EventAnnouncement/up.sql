@@ -27,7 +27,7 @@ CREATE TABLE "public"."EventAnnouncement" (
   CONSTRAINT "EventAnnouncement_courseId_roomId_key" UNIQUE ("courseId", "roomId")
 );
 COMMENT ON TABLE "public"."EventAnnouncement" IS E'Event Announcements: one per Event (Course) and News Room (ADR 0014).';
-COMMENT ON COLUMN "public"."EventAnnouncement"."roomId" IS E'Matrix room ID of the News Room (AppSettings.newsChannelRoomId when the draft was made).';
+COMMENT ON COLUMN "public"."EventAnnouncement"."roomId" IS E'Matrix room ID of the News Room (AppSettings.newsRoomId when the draft was made).';
 COMMENT ON COLUMN "public"."EventAnnouncement"."generatedIntro" IS E'The 2-3 sentence intro written by the language model.';
 COMMENT ON COLUMN "public"."EventAnnouncement"."firstSessionStart" IS E'Start of the First Session the draft was made for; a rejected draft returns when it moves.';
 

@@ -15,7 +15,7 @@ import {
   UpdateAnnouncementSettings,
   UpdateAnnouncementSettingsVariables,
 } from '../../../queries/__generated__/UpdateAnnouncementSettings';
-import { parseApproverEmails, parseNewsChannelRoomId } from '../../../utils/announcementSettings';
+import { parseApproverEmails, parseNewsRoomId } from '../../../utils/announcementSettings';
 
 const inputClassName = 'bg-fill-primary text-label-primary p-4 w-full block';
 const labelClassName = 'text-xs uppercase tracking-widest font-medium text-label-secondary';
@@ -48,7 +48,7 @@ const AnnouncementSettingsSection: FC = () => {
 
   useEffect(() => {
     if (settings && !initialized) {
-      setRoomInput(settings.newsChannelRoomId ?? '');
+      setRoomInput(settings.newsRoomId ?? '');
       setEmailsInput(((settings.announcementApproverEmails as string[] | null) ?? []).join('\n'));
       setInitialized(true);
     }
@@ -62,7 +62,7 @@ const AnnouncementSettingsSection: FC = () => {
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setSaved(false);
-    const room = parseNewsChannelRoomId(roomInput);
+    const room = parseNewsRoomId(roomInput);
     const approvers = parseApproverEmails(emailsInput);
     setRoomError(!room.valid);
     setInvalidEmails(approvers.invalid);
@@ -73,7 +73,7 @@ const AnnouncementSettingsSection: FC = () => {
       await updateSettings({
         variables: {
           appName: 'edu',
-          newsChannelRoomId: room.roomId,
+          newsRoomId: room.roomId,
           announcementApproverEmails: approvers.emails,
         },
       });
@@ -102,11 +102,11 @@ const AnnouncementSettingsSection: FC = () => {
         </p>
       )}
       <form onSubmit={onSubmit} className="max-w-2xl">
-        <label htmlFor="newsChannelRoomId" className={labelClassName}>
-          {t('newsChannelRoomId')}
+        <label htmlFor="newsRoomId" className={labelClassName}>
+          {t('newsRoomId')}
         </label>
         <input
-          id="newsChannelRoomId"
+          id="newsRoomId"
           type="text"
           value={roomInput}
           onChange={(event) => setRoomInput(event.target.value)}
@@ -120,7 +120,7 @@ const AnnouncementSettingsSection: FC = () => {
             {t('invalidRoomId')}
           </p>
         )}
-        <p className="mt-1 mb-5 text-xs text-label-secondary">{t('newsChannelRoomIdHelp')}</p>
+        <p className="mt-1 mb-5 text-xs text-label-secondary">{t('newsRoomIdHelp')}</p>
 
         <label htmlFor="announcementApproverEmails" className={labelClassName}>
           {t('approverEmails')}

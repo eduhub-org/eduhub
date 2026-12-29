@@ -18,7 +18,7 @@ const DECISIONS = ['APPROVED', 'REJECTED'];
 const GET_CONTEXT = gql`
   query EventAnnouncementDecisionContext($id: Int!) {
     AppSettings(where: { appName: { _eq: "edu" } }, limit: 1) {
-      newsChannelRoomId
+      newsRoomId
     }
     EventAnnouncement_by_pk(id: $id) {
       status
@@ -122,7 +122,7 @@ export default async function decideEventAnnouncement(req, logger) {
   let changed;
   try {
     const { AppSettings: [settings] = [], EventAnnouncement_by_pk: draft } = await client.request(GET_CONTEXT, { id });
-    if (decision === 'APPROVED' && draft?.status === 'DRAFTED' && draft.roomId !== settings?.newsChannelRoomId?.trim()) {
+    if (decision === 'APPROVED' && draft?.status === 'DRAFTED' && draft.roomId !== settings?.newsRoomId?.trim()) {
       logger.info(`Event Announcement ${id}: approval refused, its room is no longer the News Room`);
       return refuse('EVENT_ANNOUNCEMENT_ROOM_CHANGED', 'The News Room was cleared or changed');
     }

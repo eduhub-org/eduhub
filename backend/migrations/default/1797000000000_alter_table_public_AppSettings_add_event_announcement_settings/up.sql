@@ -4,11 +4,11 @@
 -- Same shape check as isValidMatrixRoomId in the frontend: "!opaque:server",
 -- or "!opaque" alone as in room version 12.
 ALTER TABLE "public"."AppSettings"
-  ADD COLUMN "newsChannelRoomId" text
-    CONSTRAINT "AppSettings_newsChannelRoomId_format"
-    CHECK ("newsChannelRoomId" ~ '^![^\s:#/?]+(:[^\s#/?]+)?$');
+  ADD COLUMN "newsRoomId" text
+    CONSTRAINT "AppSettings_newsRoomId_format"
+    CHECK ("newsRoomId" ~ '^![^\s:#/?]+(:[^\s#/?]+)?$');
 
-COMMENT ON COLUMN "public"."AppSettings"."newsChannelRoomId" IS E'Matrix room ID of the News Room where Event Announcements are posted. NULL turns Event Announcements off.';
+COMMENT ON COLUMN "public"."AppSettings"."newsRoomId" IS E'Matrix room ID of the News Room where Event Announcements are posted. NULL turns Event Announcements off.';
 
 CREATE FUNCTION "public"."announcement_approver_emails_valid"(emails jsonb)
 RETURNS boolean

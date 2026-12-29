@@ -70,7 +70,7 @@ const respondWith = (initialRows, course = buildEvent()) => {
     if (query.includes('EventAnnouncementDecisionContext')) {
       const row = rows.find((r) => r.id === variables.id);
       return Promise.resolve({
-        AppSettings: [{ newsChannelRoomId: room }],
+        AppSettings: [{ newsRoomId: room }],
         EventAnnouncement_by_pk: row ? { status: row.status, roomId: row.roomId, Course: { Sessions: event.Sessions } } : null,
       });
     }

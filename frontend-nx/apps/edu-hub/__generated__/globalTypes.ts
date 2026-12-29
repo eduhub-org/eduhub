@@ -280,7 +280,7 @@ export enum AppSettings_update_column {
   heroHeadlineEn = "heroHeadlineEn",
   logoUrl = "logoUrl",
   matrixChatEnabled = "matrixChatEnabled",
-  newsChannelRoomId = "newsChannelRoomId",
+  newsRoomId = "newsRoomId",
   operatorName = "operatorName",
   previewImageURL = "previewImageURL",
   primaryColor = "primaryColor",
@@ -4519,7 +4519,7 @@ export interface AppSettings_bool_exp {
   heroHeadlineEn?: String_comparison_exp | null;
   logoUrl?: String_comparison_exp | null;
   matrixChatEnabled?: Boolean_comparison_exp | null;
-  newsChannelRoomId?: String_comparison_exp | null;
+  newsRoomId?: String_comparison_exp | null;
   operatorName?: String_comparison_exp | null;
   previewImageURL?: String_comparison_exp | null;
   primaryColor?: String_comparison_exp | null;
@@ -4551,7 +4551,7 @@ export interface AppSettings_insert_input {
   heroHeadlineEn?: string | null;
   logoUrl?: string | null;
   matrixChatEnabled?: boolean | null;
-  newsChannelRoomId?: string | null;
+  newsRoomId?: string | null;
   operatorName?: string | null;
   previewImageURL?: string | null;
   primaryColor?: string | null;

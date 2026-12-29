@@ -3376,8 +3376,8 @@
     "announcements": {
       "title": "Event Announcements",
       "help": "EduHub announces public Events in the News Room once an Approver has approved the draft. As long as no room is set, the feature is off. Which organizations get announced is set under Organizations.",
-      "newsChannelRoomId": "News Room ID",
-      "newsChannelRoomIdHelp": "The Matrix room ID (starts with \"!\"). You can also paste a link to the room from Element. Leave empty to turn announcements off.",
+      "newsRoomId": "News Room ID",
+      "newsRoomIdHelp": "The Matrix room ID (starts with \"!\"). You can also paste a link to the room from Element. Leave empty to turn announcements off.",
       "approverEmails": "Approvers (email addresses)",
       "approverEmailsHelp": "One address per line. These people get new drafts by email and decide on them; the first decision counts.",
       "invalidRoomId": "This is not a valid Matrix room ID. It starts with \"!\", e.g. !abc123:opencampus.sh.",

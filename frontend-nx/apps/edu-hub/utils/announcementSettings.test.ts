@@ -1,4 +1,4 @@
-import { parseApproverEmails, parseNewsChannelRoomId } from './announcementSettings';
+import { parseApproverEmails, parseNewsRoomId } from './announcementSettings';
 
 describe('parseApproverEmails', () => {
   it('refuses an entry that is not an email address', () => {
@@ -16,19 +16,19 @@ describe('parseApproverEmails', () => {
   });
 });
 
-describe('parseNewsChannelRoomId', () => {
+describe('parseNewsRoomId', () => {
   it('treats an empty field as no News Room, which turns announcements off', () => {
-    expect(parseNewsChannelRoomId('   ')).toEqual({ roomId: null, valid: true });
+    expect(parseNewsRoomId('   ')).toEqual({ roomId: null, valid: true });
   });
 
   it('reads the room ID from a link copied out of Element', () => {
-    expect(parseNewsChannelRoomId('https://chat.opencampus.sh/#/room/!news123:opencampus.sh')).toEqual({
+    expect(parseNewsRoomId('https://chat.opencampus.sh/#/room/!news123:opencampus.sh')).toEqual({
       roomId: '!news123:opencampus.sh',
       valid: true,
     });
   });
 
   it('refuses anything that is not a room ID, such as a room alias', () => {
-    expect(parseNewsChannelRoomId('#news:opencampus.sh').valid).toBe(false);
+    expect(parseNewsRoomId('#news:opencampus.sh').valid).toBe(false);
   });
 });

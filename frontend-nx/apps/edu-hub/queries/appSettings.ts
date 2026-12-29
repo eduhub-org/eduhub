@@ -37,20 +37,20 @@ export const ANNOUNCEMENT_SETTINGS = gql`
   query AnnouncementSettings($appName: String!) {
     AppSettings_by_pk(appName: $appName) {
       appName
-      newsChannelRoomId
+      newsRoomId
       announcementApproverEmails
     }
   }
 `;
 
 export const UPDATE_APP_SETTINGS_ANNOUNCEMENTS = gql`
-  mutation UpdateAnnouncementSettings($appName: String!, $newsChannelRoomId: String, $announcementApproverEmails: jsonb!) {
+  mutation UpdateAnnouncementSettings($appName: String!, $newsRoomId: String, $announcementApproverEmails: jsonb!) {
     update_AppSettings_by_pk(
       pk_columns: { appName: $appName }
-      _set: { newsChannelRoomId: $newsChannelRoomId, announcementApproverEmails: $announcementApproverEmails }
+      _set: { newsRoomId: $newsRoomId, announcementApproverEmails: $announcementApproverEmails }
     ) {
       appName
-      newsChannelRoomId
+      newsRoomId
       announcementApproverEmails
     }
   }

@@ -89,7 +89,7 @@ const respondWith = ({
   mockGraphqlRequest.mockImplementation((query, variables) => {
     if (query.includes('EventAnnouncementSettings')) {
       return Promise.resolve({
-        AppSettings: [{ newsChannelRoomId: room, announcementApproverEmails: approvers }],
+        AppSettings: [{ newsRoomId: room, announcementApproverEmails: approvers }],
       });
     }
     if (query.includes('EventAnnouncementCandidates')) {

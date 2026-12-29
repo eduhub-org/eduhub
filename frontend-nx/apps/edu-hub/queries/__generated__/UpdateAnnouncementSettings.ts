@@ -16,7 +16,7 @@ export interface UpdateAnnouncementSettings_update_AppSettings_by_pk {
   /**
    * Matrix room ID of the News Room where Event Announcements are posted. NULL turns Event Announcements off.
    */
-  newsChannelRoomId: string | null;
+  newsRoomId: string | null;
   /**
    * Email addresses of the Approvers, who are told about new Announcement Drafts and decide on them (JSON array of strings).
    */
@@ -32,6 +32,6 @@ export interface UpdateAnnouncementSettings {
 
 export interface UpdateAnnouncementSettingsVariables {
   appName: string;
-  newsChannelRoomId?: string | null;
+  newsRoomId?: string | null;
   announcementApproverEmails: any;
 }

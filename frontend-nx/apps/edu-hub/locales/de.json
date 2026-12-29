@@ -3361,8 +3361,8 @@
     "announcements": {
       "title": "Event-Ankündigungen",
       "help": "EduHub kündigt öffentliche Events im News Room an, nachdem eine Approverin oder ein Approver den Entwurf freigegeben hat. Solange kein Raum eingetragen ist, ist die Funktion aus. Welche Organisationen angekündigt werden, legst Du unter Organisationen fest.",
-      "newsChannelRoomId": "Raum-ID des News Rooms",
-      "newsChannelRoomIdHelp": "Die Matrix-Raum-ID (beginnt mit „!“). Du kannst auch einen Link auf den Raum aus Element einfügen. Leer lassen schaltet die Ankündigungen aus.",
+      "newsRoomId": "Raum-ID des News Rooms",
+      "newsRoomIdHelp": "Die Matrix-Raum-ID (beginnt mit „!“). Du kannst auch einen Link auf den Raum aus Element einfügen. Leer lassen schaltet die Ankündigungen aus.",
       "approverEmails": "Approver (E-Mail-Adressen)",
       "approverEmailsHelp": "Eine Adresse pro Zeile. Diese Personen bekommen neue Entwürfe per E-Mail und entscheiden darüber; die erste Entscheidung zählt.",
       "invalidRoomId": "Das ist keine gültige Matrix-Raum-ID. Eine Raum-ID beginnt mit „!“, z. B. !abc123:opencampus.sh.",

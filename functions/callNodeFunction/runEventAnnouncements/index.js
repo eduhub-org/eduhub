@@ -37,7 +37,7 @@ const FAKE_INTRO = '(Fake intro for local development.)';
 const GET_SETTINGS = gql`
   query EventAnnouncementSettings {
     AppSettings(where: { appName: { _eq: "edu" } }, limit: 1) {
-      newsChannelRoomId
+      newsRoomId
       announcementApproverEmails
     }
   }
@@ -269,7 +269,7 @@ export default async function runEventAnnouncements(req, logger) {
 
   const client = createHasuraClient();
   const settings = (await client.request(GET_SETTINGS))?.AppSettings?.[0];
-  const roomId = settings?.newsChannelRoomId?.trim();
+  const roomId = settings?.newsRoomId?.trim();
   if (!roomId) return { success: true, skipped: 'No News Room is set' };
   const approvers = approverEmails(settings);
 
