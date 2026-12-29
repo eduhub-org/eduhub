@@ -276,7 +276,8 @@ say "Checks that you are signed in and that EduHub is ready for the bot."
 gh auth status >/dev/null 2>&1 || die "gh is not signed in. Run: gh auth login"
 # The wrong project would give one environment the other one's bot, and with it
 # staging the right to post in the real News Room.
-EXPECTED_PROJECT=$(gh variable get PROJECT_ID --env "$ENVIRONMENT" --repo "$REPO" 2>/dev/null || true)
+# Not `gh variable get`: older versions of gh, like the one in Ubuntu 24.04, lack it.
+EXPECTED_PROJECT=$(gh api "repos/$REPO/environments/$ENVIRONMENT/variables/PROJECT_ID" --jq .value 2>/dev/null) || EXPECTED_PROJECT=""
 if [[ -n "$EXPECTED_PROJECT" ]]; then
   [[ "${PROJECT:-$EXPECTED_PROJECT}" == "$EXPECTED_PROJECT" ]] ||
     die "PROJECT is set to $PROJECT, but $ENVIRONMENT runs in $EXPECTED_PROJECT. Run: unset PROJECT"
