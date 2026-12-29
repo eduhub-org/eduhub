@@ -1423,8 +1423,8 @@
       "options": {
         "APPROVAL_WITH_INPUT": "Approval Required with Questionnaire and Application Process",
         "APPROVAL_WITH_INPUT_AND_PAYMENT": "Approval Required with Application Process and Payment",
-        "DIRECT_CONFIRMATION": "Direct Confirmation without Questionnaire",
-        "DIRECT_WITH_INPUT": "Direct Confirmation with Questionnaire",
+        "DIRECT_CONFIRMATION": "Direct Confirmation",
+        "DIRECT_WITH_INPUT": "Direct Confirmation with Short Text",
         "EXTERNAL_REGISTRATION": "External Registration",
         "DIRECT_CONFIRMATION_AND_PAYMENT": "Direct Confirmation with Payment",
         "DIRECT_WITH_INPUT_AND_PAYMENT": "Direct Confirmation with Questionnaire and Payment"

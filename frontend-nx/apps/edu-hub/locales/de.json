@@ -670,7 +670,7 @@
       "apply_now": "Jetzt bewerben",
       "join_waitlist": "Auf die Warteliste setzen",
       "register_external": "Über externen Link registrieren",
-      "register_with_payment": "Jetzt Registrieren",
+      "register_with_payment": "Jetzt registrieren",
       "register_now": "Jetzt registrieren",
       "accept_invitation": "Einladung annehmen",
       "placeholder_motivation_letter": "Meine Motivation ...",
@@ -1407,8 +1407,8 @@
       "options": {
         "APPROVAL_WITH_INPUT": "Zulassung mit Fragebogen und Bewerbungsprozess",
         "APPROVAL_WITH_INPUT_AND_PAYMENT": "Zulassung mit Bewerbungsprozess und Zahlung",
-        "DIRECT_CONFIRMATION": "Direkte Zulassung ohne Fragebogen",
-        "DIRECT_WITH_INPUT": "Direkte Zulassung mit Fragebogen",
+        "DIRECT_CONFIRMATION": "Direkte Zulassung",
+        "DIRECT_WITH_INPUT": "Direkte Zulassung mit kurzem Text",
         "EXTERNAL_REGISTRATION": "Externe Anmeldung",
         "DIRECT_CONFIRMATION_AND_PAYMENT": "Direkte Zulassung mit Zahlung",
         "DIRECT_WITH_INPUT_AND_PAYMENT": "Direkte Zulassung mit Fragebogen und Zahlung"
