@@ -4,7 +4,7 @@ slug: organizers/ticket
 audience: [organizer, admin]
 order: 25
 language: en
-summary: The Ticket tab of a course with direct registration or with application and payment, ticket types and extras with their prices, places per option, more options (info, VAT, only with, hidden), free ticket types, questions to buyers, the most tickets per order, the ticket template of a program, the checklist before publishing, selling and the price shown on the course page.
+summary: The Ticket tab of a course with direct registration or with application and payment, ticket types and extras with their prices, places per option, more options (info, VAT, only with, hidden), free ticket types, questions to buyers, the most tickets per order, the ticket template of a program, the checklist before publishing, selling, the button for other websites and the price shown on the course page.
 ---
 
 A **Ticket** is what one person chooses when registering for a course. It consists of **ticket types** (Ticket Tiers), for example "Student", "Regular" and "Supporter", each with its own price, optional **extras** (Add-ons) such as a closing dinner, and optionally **questions** that buyers answer. Buyers pick exactly one ticket type and any extras on top; together their prices are what they pay.
@@ -85,6 +85,18 @@ The checklist names everything that still has to be fixed, for example **Add at 
 ## Selling
 
 As soon as a course with direct registration is published, **Register Now** on the course page opens the buying page with these ticket types: see [Buying a Ticket](../participants/registration.md#buying-a-ticket). The preview on the Ticket tab is that page; you can try choosing there, but not continue. EduHub checks the Ticket again when someone buys, so a course whose Ticket has open points sells nothing even if it was published. Participants who bought a Ticket appear in the registration list like everyone else who registered directly, with a **Ticket** column for the ticket type they bought and one column per question with their answer. On narrow screens some of these columns are missing: open the row to see the ticket type, extras and all answers under **Ticket**. The participant list in CSV has the same columns. If someone else bought a Ticket for a participant, the column **Bought by** names the buyer, with a link to write to them, and the **Payment** column says **Via buyer**, because the payment is on the buyer's row; the CSV export has the columns **Bought by** and **Buyer's email**. Someone registered by another person gets an email saying who registered them, once the order is paid; without an account they are a guest. The Stripe products and prices for the ticket types and extras are kept up to date automatically.
+
+## A button for your website
+
+**Button for your website**, at the end of the editor, gives you a button that offers the Ticket on any other website, for example your homepage. It opens the course's buying page in EduHub in a new tab; choosing, logging in and paying happen there. The section appears once the course has a ticket type, and the button works once the course is published.
+
+1. Choose the **Language** of the button and the buying page.
+2. Optionally enter the **Address of the page with the button**. EduHub then shows a link back to that page after the purchase. The website has to be allowed for the program; the line under the field says whether it is. Without that the button still works, only the link back is missing.
+3. **Copy button code** copies the HTML for your website. If it already has a button, use **Copy link only** and enter the link there.
+
+EduHub doesn't save these entries: for another page or language, simply copy the code again.
+
+Admins and Org Admins allow websites under **Programs**: expand the program's row and enter them under **Websites with a ticket button**, for example `https://example.org`. The exact address counts, so `https://www.example.org` is a website of its own. Degree programs don't have this field.
 
 ## Ticket template per program
 

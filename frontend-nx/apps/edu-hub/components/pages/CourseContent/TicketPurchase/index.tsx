@@ -6,7 +6,7 @@ import { asksForEarlyStart, buyerOnlyOrder, rightOfWithdrawalOf, tidy, withoutCh
 import { useRoleQuery } from '../../../../hooks/authedQuery';
 import { useRoleMutation } from '../../../../hooks/authedMutation';
 import { useIsLoggedIn } from '../../../../hooks/authentication';
-import { canOrderForOthers, isApplicationWithPayment, isEventProgram, sellsTickets, toRulesTicket } from '../../../../helpers/ticket';
+import { canOrderForOthers, isApplicationWithPayment, isEventProgram, sellsTickets, ticketPagePath, toRulesTicket } from '../../../../helpers/ticket';
 import { BUY_TICKET, OWN_TICKET_CHECKOUTS, TICKET_PURCHASE } from '../../../../queries/ticket';
 import { TicketPurchase as TicketPurchaseQuery, TicketPurchaseVariables } from '../../../../queries/__generated__/TicketPurchase';
 import { OwnTicketCheckouts, OwnTicketCheckoutsVariables } from '../../../../queries/__generated__/OwnTicketCheckouts';
@@ -28,10 +28,6 @@ const choiceOf = (order: Order) => {
   const [first] = order.people;
   return { tierId: first?.tierId ?? null, addonIds: first?.addonIds ?? [], answers: first?.answers ?? {}, order };
 };
-
-/** The full buying page's address, where a visitor comes back to after logging in, in their language. */
-export const ticketPagePath = (courseId: number, returnUrl?: string | null, locale?: string) =>
-  `${locale === 'en' ? '/en' : ''}/course/${courseId}/ticket${returnUrl ? `?return=${encodeURIComponent(returnUrl)}` : ''}`;
 
 /**
  * Buying a Ticket (ADR 0015, #2334, add-ons #2335, several people #2337): one component for the course page's dialog and the page

@@ -37,6 +37,13 @@ export const COURSE_TICKET = gql`
   ${TICKET_OPTION_FRAGMENT}
   ${TICKET_QUESTION_FRAGMENT}
   query CourseTicket($courseId: Int!) {
+    Course_by_pk(id: $courseId) {
+      id
+      Program {
+        id
+        allowedReturnOrigins
+      }
+    }
     Ticket(where: { courseId: { _eq: $courseId } }) {
       id
       maxPerOrder
