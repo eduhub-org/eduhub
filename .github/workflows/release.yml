@@ -27,15 +27,12 @@ jobs:
         uses: actions/setup-node@v7.1.0
         with:
           node-version: "22"
-          cache: "yarn"
-          cache-dependency-path: "frontend-nx/yarn.lock"
-
-      - name: Install dependencies
-        working-directory: frontend-nx
-        run: yarn install --frozen-lockfile
 
       - name: Release
         working-directory: frontend-nx
-        run: npx semantic-release
+        # Not a devDependency: it would pull all of npm into the app's lockfile.
+        # Dependabot does not see this pin, so raise it by hand. 26.x needs
+        # Node 26.
+        run: npx --yes semantic-release@25.0.9
         env:
           GITHUB_TOKEN: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
