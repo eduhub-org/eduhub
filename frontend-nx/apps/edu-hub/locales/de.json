@@ -2840,7 +2840,7 @@
         },
         "page_label": "Adresse der Seite mit dem Button (optional)",
         "page_hint": "Damit kann EduHub nach dem Kauf einen Link zurück zu Deiner Seite zeigen.",
-        "page_invalid": "Gib eine Webadresse ein, z. B. https://example.org/event.",
+        "page_invalid": "Gib eine Webadresse ein, z. B. https://example.org/tickets.",
         "page_allowed": "Nach dem Kauf zeigt EduHub einen Link zurück zu {site}.",
         "page_not_allowed": "{site} ist für dieses Programm noch nicht freigegeben. Der Button funktioniert, aber der Link zurück fehlt. Admins und Org-Admins geben Websites unter Programme frei.",
         "preview": "Vorschau",

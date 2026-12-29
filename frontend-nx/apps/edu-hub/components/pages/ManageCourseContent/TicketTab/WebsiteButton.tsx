@@ -78,7 +78,7 @@ export const WebsiteButton: FC<Props> = ({ courseId, published, purpose, allowed
           <input
             type="url"
             className={`${inputClasses} mt-1 block w-full`}
-            placeholder="https://example.org/event"
+            placeholder="https://example.org/tickets"
             value={page}
             aria-invalid={pageInvalid}
             aria-describedby={pageHintId}
