@@ -21,7 +21,8 @@
     "start": "npx @google-cloud/functions-framework --target=sendMail"
   },
   "overrides": {
-    "minimatch": "11.0.12",
+    "axios": "1.22.0",
+    "minimatch": "11.0.14",
     "uuid": "^11.1.1"
   }
 }
