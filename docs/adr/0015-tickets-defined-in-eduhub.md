@@ -181,6 +181,11 @@ widget needs little later:
   the widget, the success page shows "Back to {site}" for return addresses the
   Program has registered; nothing else is followed.
 
+Built on 2026-12-29 as a plain link in a new tab, without a script or popup: the
+Ticket tab gives organizers the button's HTML and its address, and admins and
+org admins register return websites (`allowedReturnOrigins`) in the program's
+settings.
+
 Buying page, settled with the prototype (branch `prototype/ticket-setup`,
 variant D, 2026-12-18): one shop-like page with the order summary beside it.
 It starts with a block for the buyer; "+ Add a person" adds a block with name

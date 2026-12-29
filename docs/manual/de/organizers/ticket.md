@@ -4,7 +4,7 @@ slug: organizers/ticket
 audience: [organizer, admin]
 order: 25
 language: de
-summary: Der Ticket-Reiter eines Kurses mit direkter Anmeldung oder mit Bewerbung und Zahlung, Ticketarten und Extras mit ihren Preisen, Plätze pro Option, weitere Optionen (Info, MwSt., Nur mit, Ausgeblendet), kostenfreie Ticketarten, Fragen beim Kauf, das Widerrufsrecht, die höchste Zahl an Tickets pro Bestellung, die Ticket-Vorlage eines Programms, die Checkliste vor dem Veröffentlichen, der Verkauf und der Preis auf der Kursseite.
+summary: Der Ticket-Reiter eines Kurses mit direkter Anmeldung oder mit Bewerbung und Zahlung, Ticketarten und Extras mit ihren Preisen, Plätze pro Option, weitere Optionen (Info, MwSt., Nur mit, Ausgeblendet), kostenfreie Ticketarten, Fragen beim Kauf, das Widerrufsrecht, die höchste Zahl an Tickets pro Bestellung, die Ticket-Vorlage eines Programms, die Checkliste vor dem Veröffentlichen, der Verkauf, der Button für andere Websites und der Preis auf der Kursseite.
 ---
 
 Ein **Ticket** ist das, was eine Person bei der Anmeldung zu einem Kurs wählt. Es besteht aus **Ticketarten** (Ticket Tiers), zum Beispiel „Studierende“, „Regulär“ und „Förderticket“, jede mit eigenem Preis, optionalen **Extras** (Add-ons) wie einem Abschlussessen und wahlweise aus **Fragen**, die beim Kauf beantwortet werden. Wer sich anmeldet, wählt genau eine Ticketart und dazu beliebige Extras; zusammen ergeben ihre Preise den Betrag, der gezahlt wird.
@@ -85,6 +85,18 @@ Die Checkliste nennt alles, was noch zu klären ist, zum Beispiel **Lege mindest
 ## Verkauf
 
 Sobald ein Kurs mit direkter Anmeldung veröffentlicht ist, öffnet **Jetzt registrieren** auf der Kursseite die Kaufseite mit diesen Ticketarten: siehe [Ein Ticket kaufen](../participants/registration.md#ein-ticket-kaufen). Die Vorschau im Ticket-Reiter ist genau diese Seite; Du kannst dort probehalber auswählen, aber nicht weitergehen. EduHub prüft das Ticket beim Kauf noch einmal, sodass ein Kurs, dessen Ticket noch offene Punkte hat, nichts verkauft, auch wenn er veröffentlicht ist. Wer ein Ticket gekauft hat, steht in der Anmeldeliste wie alle anderen, die sich direkt registriert haben, mit einer Spalte **Ticket** für die gekaufte Ticketart und einer Spalte pro Frage mit der Antwort. Auf schmalen Bildschirmen fehlen einige dieser Spalten: Klappe die Zeile auf, um unter **Ticket** Ticketart, Extras und alle Antworten zu sehen. Die Teilnahmeliste als CSV hat dieselben Spalten. Hat jemand anderes das Ticket für eine Person gekauft, nennt die Spalte **Gekauft von** die kaufende Person, mit einem Link, um ihr zu schreiben, und in der Spalte **Zahlung** steht **Über Käufer:in**, denn die Zahlung steht in deren Zeile; der CSV-Export hat dafür die Spalten **Gekauft von** und **E-Mail der Käufer:in**. Wer von jemand anderem angemeldet wurde, bekommt eine E-Mail, wer sie angemeldet hat, sobald die Bestellung bezahlt ist; ohne Konto ist sie Gast. Die Produkte und Preise der Ticketarten und Extras in Stripe werden automatisch aktuell gehalten.
+
+## Ein Button für Deine Website
+
+Unter **Button für Deine Website**, am Ende des Editors, bekommst Du einen Button, mit dem Du das Ticket auf einer beliebigen anderen Website anbietest, zum Beispiel auf Eurer Homepage. Er öffnet die Kaufseite des Kurses in EduHub in einem neuen Tab; dort wird gewählt, angemeldet und bezahlt. Der Abschnitt erscheint, sobald der Kurs eine Ticketart hat, und der Button funktioniert, sobald der Kurs veröffentlicht ist.
+
+1. Wähle die **Sprache** des Buttons und der Kaufseite.
+2. Trage wahlweise die **Adresse der Seite mit dem Button** ein. Dann zeigt EduHub nach dem Kauf einen Link zurück zu dieser Seite. Dafür muss die Website für das Programm freigegeben sein; ob sie es ist, steht unter dem Feld. Ohne Freigabe funktioniert der Button trotzdem, nur der Link zurück fehlt.
+3. **Button-Code kopieren** kopiert das HTML für Deine Website. Hat sie schon einen Button, nimm **Nur Link kopieren** und trage den Link dort ein.
+
+EduHub speichert diese Angaben nicht: Für eine andere Seite oder Sprache kopierst Du den Code einfach neu.
+
+Admins und Org-Admins geben Websites unter **Programme** frei: Klappe die Zeile des Programms auf und trage sie unter **Websites mit Ticket-Button** ein, zum Beispiel `https://example.org`. Es zählt die genaue Adresse, `https://www.example.org` ist also eine eigene Website. Bei Degree-Programmen gibt es das Feld nicht.
 
 ## Ticket-Vorlage pro Programm
 

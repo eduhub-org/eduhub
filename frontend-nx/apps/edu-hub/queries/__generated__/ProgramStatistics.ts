@@ -189,6 +189,10 @@ export interface ProgramStatistics_Program {
    */
   matrixInstructorRoomId: string | null;
   /**
+   * Origins (e.g. https: // example.org) a buyer may be sent back to after a Ticket checkout.
+   */
+  allowedReturnOrigins: any;
+  /**
    * An array relationship
    */
   Courses: ProgramStatistics_Program_Courses[];

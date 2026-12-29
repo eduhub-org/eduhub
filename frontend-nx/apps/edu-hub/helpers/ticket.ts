@@ -160,3 +160,7 @@ export const formatCents = (cents: number, locale: string): string =>
 
 /** The translation key of a problem the rules module reports: "noTier" is `no_tier`. */
 export const problemKey = (code: Problem['code']): string => code.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+
+/** The full buying page's address, where a visitor comes back to after logging in, in their language. */
+export const ticketPagePath = (courseId: number, returnUrl?: string | null, locale?: string) =>
+  `${locale === 'en' ? '/en' : ''}/course/${courseId}/ticket${returnUrl ? `?return=${encodeURIComponent(returnUrl)}` : ''}`;

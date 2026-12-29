@@ -9,6 +9,24 @@ import { TicketOptionKind_enum, TicketQuestionType_enum } from "./../../__genera
 // GraphQL query operation: CourseTicket
 // ====================================================
 
+export interface CourseTicket_Course_by_pk_Program {
+  __typename: "Program";
+  id: number;
+  /**
+   * Origins (e.g. https: // example.org) a buyer may be sent back to after a Ticket checkout.
+   */
+  allowedReturnOrigins: any;
+}
+
+export interface CourseTicket_Course_by_pk {
+  __typename: "Course";
+  id: number;
+  /**
+   * An object relationship
+   */
+  Program: CourseTicket_Course_by_pk_Program;
+}
+
 export interface CourseTicket_Ticket_TicketOptions {
   __typename: "TicketOption";
   id: number;
@@ -62,6 +80,10 @@ export interface CourseTicket_Ticket {
 }
 
 export interface CourseTicket {
+  /**
+   * fetch data from the table: "Course" using primary key columns
+   */
+  Course_by_pk: CourseTicket_Course_by_pk | null;
   /**
    * fetch data from the table: "Ticket"
    */

@@ -54,6 +54,7 @@ import {
 import InputField from '../../inputs/InputField';
 import ProgramSessionsCard from './ProgramSessionsCard';
 import { TicketTemplateEditor } from '../ManageCourseContent/TicketTab';
+import { ReturnWebsitesCard } from './ReturnWebsitesCard';
 import { ManagementRoleProvider } from '../../../hooks/managementRole';
 import { Button } from '../../common/Button';
 import FileUploadField from '../../inputs/FileUploadField';
@@ -668,6 +669,13 @@ const ExpandableProgramRow: FC<ExpandableProgramRowProps> = ({ program }) => {
                 <TicketTemplateEditor programId={program.id} programType={program.type} />
               </ManagementRoleProvider>
             </div>
+          )}
+
+          {/* Where buyers may return to after buying from a button on another website (ADR 0015). */}
+          {program.type !== 'DEGREES' && (
+            <ManagementRoleProvider>
+              <ReturnWebsitesCard programId={program.id} origins={program.allowedReturnOrigins} />
+            </ManagementRoleProvider>
           )}
         </div>
       </div>
