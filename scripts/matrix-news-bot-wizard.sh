@@ -225,8 +225,13 @@ umask 077
 WORK_DIR=$(mktemp -d)
 SSH_OPTS=(-o ControlMaster=auto -o "ControlPath=$WORK_DIR/ssh" -o ControlPersist=15m)
 cleanup() {
+  local status=$?
   ssh "${SSH_OPTS[@]}" -O exit "$ELEMENT_SSH" >/dev/null 2>&1 || true
   rm -rf "$WORK_DIR"
+  if (( status != 0 )) && [[ -n "${TOKEN:-}" ]]; then
+    warn "The wizard stopped before it was done. Run it again; when it offers to" >&2
+    warn "revoke the older tokens of $BOT_ID, say yes: this run issued one." >&2
+  fi
 }
 trap cleanup EXIT
 
@@ -242,11 +247,19 @@ matrix() {
   curl -sS --max-time 30 -X "$method" -H @<(printf 'Authorization: Bearer %s' "$TOKEN") "$@" "$HOMESERVER$path"
 }
 enc() { jq -rn --arg v "$1" '$v|@uri'; }
-joined_rooms() { matrix GET /_matrix/client/v3/joined_rooms | jq -r '.joined_rooms[]?'; }
 
-# room_state ROOM TYPE prints a state event's content, or {} when there is none.
+# joined_rooms prints the rooms the bot is in, one per line. It fails when the
+# chat server answers with anything but a list: an error is not "no rooms".
+joined_rooms() {
+  matrix GET /_matrix/client/v3/joined_rooms |
+    jq -rn 'input | if (.joined_rooms | type) == "array" then .joined_rooms[] else error("no list of rooms") end' 2>/dev/null
+}
+
+# room_state ROOM TYPE prints a state event's content, or {} when there is
+# none. It fails on every other error.
 room_state() {
-  matrix GET "/_matrix/client/v3/rooms/$(enc "$1")/state/$2" | jq -c 'if .errcode then {} else . end'
+  matrix GET "/_matrix/client/v3/rooms/$(enc "$1")/state/$2" |
+    jq -cn 'input | if .errcode == "M_NOT_FOUND" then {} elif .errcode then error(.errcode) else . end' 2>/dev/null
 }
 
 secret_has_version() {
@@ -261,9 +274,19 @@ banner "News bot for Event Announcements: $ENVIRONMENT"
 stage "Check access"
 say "Checks that you are signed in and that EduHub is ready for the bot."
 gh auth status >/dev/null 2>&1 || die "gh is not signed in. Run: gh auth login"
-PROJECT="${PROJECT:-$(gh variable get PROJECT_ID --env "$ENVIRONMENT" --repo "$REPO" 2>/dev/null || true)}"
-[[ -n "$PROJECT" ]] || ask PROJECT "Google Cloud project ID of $ENVIRONMENT:"
-[[ -n "$PROJECT" ]] || die "No project ID given."
+# The wrong project would give one environment the other one's bot, and with it
+# staging the right to post in the real News Room.
+EXPECTED_PROJECT=$(gh variable get PROJECT_ID --env "$ENVIRONMENT" --repo "$REPO" 2>/dev/null || true)
+if [[ -n "$EXPECTED_PROJECT" ]]; then
+  [[ "${PROJECT:-$EXPECTED_PROJECT}" == "$EXPECTED_PROJECT" ]] ||
+    die "PROJECT is set to $PROJECT, but $ENVIRONMENT runs in $EXPECTED_PROJECT. Run: unset PROJECT"
+  PROJECT="$EXPECTED_PROJECT"
+else
+  warn "Can't read the project ID of $ENVIRONMENT from GitHub."
+  [[ -n "${PROJECT:-}" ]] || ask PROJECT "Google Cloud project ID of $ENVIRONMENT:"
+  [[ -n "$PROJECT" ]] || die "No project ID given."
+  confirm "Is $PROJECT really the project of $ENVIRONMENT?" || die "Stopped. Nothing was changed."
+fi
 G=(--project "$PROJECT" --billing-project "$PROJECT")
 gcloud projects describe "$PROJECT" --billing-project "$PROJECT" >/dev/null 2>&1 ||
   die "No access to project $PROJECT. Run: gcloud auth login"
@@ -357,14 +380,14 @@ NEWS_ROOM=$(matrix GET "/_matrix/client/v3/directory/room/$(enc "$NEWS_ALIAS")" 
 [[ -n "$NEWS_ROOM" ]] || warn "$NEWS_ALIAS was not found on the chat server."
 
 if [[ "$ENVIRONMENT" == production ]]; then
-  say "The bot posts in the real News room. In Element, as an admin of that room:"
+  say "The bot posts in the real News Room. In Element, as an admin of that room:"
   open_url "https://element-chat.opencampus.sh/#/room/$NEWS_ALIAS"
   step "Room settings → Advanced: copy the internal room ID (starts with !)."
   step "Invite $BOT_ID, unless it is a member already."
   step "Room settings → Roles & Permissions: if only some roles may send messages,"
   step "give $BOT_ID a role that may."
 else
-  [[ -n "$NEWS_ROOM" ]] || die "Without its ID, the wizard can't make sure that staging stays out of the News room."
+  [[ -n "$NEWS_ROOM" ]] || die "Without its ID, the wizard can't make sure that staging stays out of the News Room."
   say "Staging posts in a test room, never in $NEWS_ALIAS. In Element:"
   open_url "https://element-chat.opencampus.sh/"
   step "Create a private room, e.g. \"EduHub News Test\", with encryption off."
@@ -375,7 +398,7 @@ while true; do
   ask ROOM "Paste the internal room ID:"
   if [[ ! "$ROOM" =~ ^![^[:space:]]+$ ]]; then warn "A room ID starts with ! and has no spaces."; continue; fi
   if [[ "$ENVIRONMENT" == staging && "$ROOM" == "$NEWS_ROOM" ]]; then
-    warn "That is the real News room. Staging must not post there."; continue
+    warn "That is the real News Room. Staging must not post there."; continue
   fi
   if [[ "$ENVIRONMENT" == production && -n "$NEWS_ROOM" && "$ROOM" != "$NEWS_ROOM" ]]; then
     warn "That is not $NEWS_ALIAS ($NEWS_ROOM)."
@@ -387,27 +410,32 @@ while true; do
   warn "The bot can't join: $RESULT"
   say "Invite $BOT_ID in that room, then paste the ID again."
 done
-good "$BOT_ID is in $(room_state "$ROOM" m.room.name | jq -r '.name // "the room (it has no name)"')"
+ROOM_NAME=$(room_state "$ROOM" m.room.name | jq -r '.name // "the room (it has no name)"') || ROOM_NAME="$ROOM"
+good "$BOT_ID is in $ROOM_NAME"
 
 # The chat server puts every new account into #news and other rooms. The bot
 # may be in its own room only; for staging, ADR 0014 depends on it.
+CANT_LIST="The chat server didn't say which rooms the bot is in, so the wizard can't make sure it is in no other. Run the wizard again."
 sleep 3
+JOINED=$(joined_rooms) || die "$CANT_LIST"
 while read -r other; do
   [[ -z "$other" || "$other" == "$ROOM" ]] && continue
   matrix POST "/_matrix/client/v3/rooms/$(enc "$other")/leave" -H 'Content-Type: application/json' -d '{}' >/dev/null
-done < <(joined_rooms)
-LEFT_OVER=$(joined_rooms | grep -vxF "$ROOM" || true)
+done <<<"$JOINED"
+JOINED=$(joined_rooms) || die "$CANT_LIST"
+LEFT_OVER=$(grep -vxF "$ROOM" <<<"$JOINED" || true)
 if [[ -n "$LEFT_OVER" ]]; then
   printf '%s\n' "$LEFT_OVER"
   die "The bot is still in the rooms above. Remove it there in Element, then run the wizard again."
 fi
-joined_rooms | grep -qxF "$ROOM" || die "The bot is not in $ROOM any more. Run the wizard again."
+grep -qxF "$ROOM" <<<"$JOINED" || die "The bot is not in $ROOM any more. Run the wizard again."
 good "The bot is in no other room"
 
-[[ "$(room_state "$ROOM" m.room.encryption)" == "{}" ]] ||
+ENCRYPTION=$(room_state "$ROOM" m.room.encryption) || die "Can't read whether the room is encrypted. Run the wizard again."
+[[ "$ENCRYPTION" == "{}" ]] ||
   die "The room is encrypted, and the bot can't encrypt. Encryption can't be turned off: use another room."
 while true; do
-  LEVELS=$(room_state "$ROOM" m.room.power_levels)
+  LEVELS=$(room_state "$ROOM" m.room.power_levels) || die "Can't read who may send messages in the room. Run the wizard again."
   if jq -e --arg u "$BOT_ID" '(.users[$u] // .users_default // 0) >= (.events["m.room.message"] // .events_default // 0)' <<<"$LEVELS" >/dev/null; then
     good "The bot may send messages"; break
   fi
@@ -450,15 +478,40 @@ fi
 say ""
 say "EduHub gets the token with the next deployment. Re-running the last one"
 say "of $ENVIRONMENT applies the same code again; it takes about 10 minutes."
-RUN=$(gh run list --repo "$REPO" --workflow "$WORKFLOW" --branch "$ENVIRONMENT" --event push --status completed \
-  --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)
+
+# watch_run ID waits for a run. Ctrl-C ends the waiting only, not the wizard.
+watch_run() {
+  local status=0
+  INTERRUPTED=false
+  trap 'INTERRUPTED=true' INT
+  gh run watch "$1" --repo "$REPO" --exit-status --interval 20 >/dev/null || status=$?
+  trap - INT
+  return "$status"
+}
+
+# The newest run, finished or not: re-running an older one while a newer one is
+# under way would bring the older code back.
+RUN=""
+while true; do
+  read -r RUN RUN_STATUS < <(gh run list --repo "$REPO" --workflow "$WORKFLOW" --branch "$ENVIRONMENT" --event push \
+    --limit 1 --json databaseId,status --jq '.[0] // empty | "\(.databaseId) \(.status)"' 2>/dev/null) || true
+  [[ -n "$RUN" && "$RUN_STATUS" != completed ]] || break
+  warn "A deployment of $ENVIRONMENT is still running: https://github.com/$REPO/actions/runs/$RUN"
+  confirm "Wait for it, then re-run it?" || { RUN=""; break; }
+  watch_run "$RUN" || true
+  [[ $INTERRUPTED == false ]] || { RUN=""; printf '\n'; break; }
+done
 if [[ -n "$RUN" ]] && confirm "Re-run the last $ENVIRONMENT deployment now?"; then
   if gh run rerun "$RUN" --repo "$REPO"; then
     good "Deployment started: https://github.com/$REPO/actions/runs/$RUN"
     say "Waiting for it to finish. Ctrl-C stops the waiting only, not the deployment."
     sleep 10
-    if gh run watch "$RUN" --repo "$REPO" --exit-status --interval 20 >/dev/null; then
+    if watch_run "$RUN"; then
       good "Deployment finished"
+    elif [[ $INTERRUPTED == true ]]; then
+      printf '\n'
+      warn "Not waiting any longer. The deployment goes on."
+      SKIPPED+=("Check that the deployment succeeded: https://github.com/$REPO/actions/runs/$RUN")
     else
       warn "The deployment failed. Look at the run before you go on."
       SKIPPED+=("The deployment failed: https://github.com/$REPO/actions/runs/$RUN")
@@ -480,7 +533,7 @@ stage "Tell EduHub which room to use"
 warn "From now on EduHub writes drafts every morning and emails the Approvers."
 open_url "$EDUHUB_URL/manage/settings"
 step "Sign in as an admin and open Einstellungen → Chat → Event-Ankündigungen."
-step "Raum-ID des News Channels: $ROOM"
+step "Raum-ID des News Rooms: $ROOM"
 step "Approvers: one email address per line."
 step "Speichern."
 step "Einstellungen → Organisationen: only the right organizations should have"
