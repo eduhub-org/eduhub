@@ -15,7 +15,7 @@ A person's enrollment in a course, whatever its state. Direct registration needs
 _Avoid_: Sign-up (in code and copy)
 
 **Registration Type**:
-How people get into a course: by direct registration or by application, each free or paid, or by registering on an external site. It says whether the course sells a **Ticket**. An **Organizer** can change it by hand at any time; a **Proposed Change** can change it only while nobody has registered yet.
+How people get into a course: by direct registration or by application, each free or paid, or by registering on an external site. It says whether the course sells a **Ticket**. An **Organizer** can change it by hand at any time; a **Proposed Change** can change it only while nobody has registered yet (planned, #2385).
 _Avoid_: registration mode, enrollment type
 
 **Place**:
@@ -281,7 +281,7 @@ The in-app AI chat that answers questions about the platform, its courses and th
 _Avoid_: Chatbot, agent, bot (in copy), any persona name
 
 **Proposed Change**:
-A change to a course that the **Assistant**, or an AI assistant of the **Organizer's** own, has drafted for them, shown as before and after. Nothing is saved until the Organizer applies it with a click in EduHub; no assistant can apply one. They can also discard it. A Proposed Change can only touch a Course's Sessions or its **Registration Type** while nobody has registered for the Course yet, in any state (applied, invited, waitlisted or confirmed). It can only create a Course for someone who may already create one.
+A change to a course that the **Assistant**, or an AI assistant of the **Organizer's** own, has drafted for them, shown as before and after. Nothing is saved until the Organizer applies it with a click in EduHub; no assistant can apply one. They can also discard it. A Proposed Change can only touch a Course's Sessions or its **Registration Type** while nobody has registered for the Course yet, in any state (applied, invited, waitlisted or confirmed). It can only create a Course for someone who may already create one. (Planned, see ADR 0016 and #2383: today an own assistant can still apply a change itself, and none can change a Registration Type.)
 _Avoid_: Action, auto-edit
 
 **Report**:
