@@ -5830,14 +5830,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"axios@npm:^1.22.0":
-  version: 1.22.0
-  resolution: "axios@npm:1.22.0"
+"axios@npm:^1.23.0":
+  version: 1.23.0
+  resolution: "axios@npm:1.23.0"
   dependencies:
     follow-redirects: ^1.16.2
     form-data: ^4.0.6
     https-proxy-agent: ^5.0.1
-  checksum: 4e90fb01eb56e1930075dbe98cf2d5b3fa86d171f4d8bfd781d9c40876aafaa23eec135256662caf1426913b1b91ff6914a406cae2f605e0758ca4b8ee68ec35
+  checksum: 55bb4a1846fe4b288bf32e88c335899110c9fc66012ea59d1524a224cfa1031d07b42ed3a6436c9e8e1d90a54a3aa6acf089ba35dbb672eea86ab069ae7a1043
   languageName: node
   linkType: hard
 
@@ -14818,7 +14818,7 @@ __metadata:
     "@types/react-dom": ^19
     apollo: ^2.34.0
     autoprefixer: ^10.4.20
-    axios: ^1.22.0
+    axios: ^1.23.0
     clsx: ^2.1.1
     cookie: ^0.7.0
     date-fns: ^3.6.0
