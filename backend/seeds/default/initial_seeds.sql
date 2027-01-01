@@ -4192,6 +4192,7 @@ INSERT INTO public."CourseDegree" (id, "courseId", "degreeCourseId", created_at,
   (7052, 7209, 7000, '2026-04-20 05:00:00+00', '2026-04-20 05:00:00+00'),
   (7053, 7211, 7000, '2026-04-20 05:00:00+00', '2026-04-20 05:00:00+00')
 ON CONFLICT (id) DO NOTHING;
+SELECT pg_catalog.setval(pg_get_serial_sequence('public."CourseDegree"', 'id'), (SELECT max(id) FROM public."CourseDegree"), true);
 
 -- The degree is organized by the Coding.Waterkant team (shown as "Team Coding.Waterkant" with its homepage).
 INSERT INTO public."User" (id, "firstName", "lastName", email, "externalProfile", status, created_at, updated_at) VALUES
