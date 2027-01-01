@@ -21,6 +21,7 @@ import { errorMessage, toLocale } from './messages';
 const STATUS: Record<OperationErrorCode, number> = {
   UNAUTHENTICATED: 401,
   FORBIDDEN: 403,
+  MANAGED_BY_ORGANIZATION: 403,
   NOT_FOUND: 404,
   INVALID: 400,
   NO_CHANGE: 400,

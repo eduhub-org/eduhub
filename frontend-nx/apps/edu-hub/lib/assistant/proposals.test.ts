@@ -3,6 +3,7 @@
  */
 import { OperationError } from '../mcp/errors';
 import { createCourseSetup } from '../mcp/operations';
+import { signProposal, verifyProposal } from '../mcp/proposals';
 import { createFakeCourseStore, createWorld, FakeWorld } from '../mcp/testing/fakeCourseStore';
 import { createProposalsHandler } from './proposals';
 import { mockHttp, session } from './testing/helpers';
@@ -67,6 +68,20 @@ it('refuses a tampered proposal, another user\'s proposal and a role the token l
   expect(admin.json.error?.code).toBe('ROLE_NOT_ALLOWED');
 
   expect(world.courses.find((c) => c.id === 1)?.fields.tagline).not.toBe('Neue Tagline');
+});
+
+it.each([
+  ['de', 'Das verwaltet Deine Organisation. Bitte einen Org-Admin, es zu ändern.'],
+  ['en', 'Your organization manages this. Ask an Org Admin to change it.'],
+])('tells an instructor that the organization manages the title (%s)', async (locale, message) => {
+  const world = createWorld();
+  // A title change an instructor was offered before they lost the permission.
+  const payload = verifyProposal((await propose(world)).proposedChangeId, SECRET);
+  const proposedChangeId = signProposal({ ...payload, changes: { title: 'Neuer Titel' } }, SECRET);
+  const http = await post(world, { proposedChangeId, action: 'apply', locale });
+  expect(http.status).toBe(403);
+  expect(http.json.error).toEqual({ code: 'MANAGED_BY_ORGANIZATION', message });
+  expect(world.courses.find((c) => c.id === 1)?.fields.title).toBe('Einführung in Machine Learning');
 });
 
 it('answers STALE with 409 when the course changed since the proposal', async () => {

@@ -61,22 +61,15 @@ describe('authorizeUpload', () => {
   });
 
   describe('courseid', () => {
-    it('allows instructors of the course', async () => {
-      requestMock.mockResolvedValue({ CourseInstructor: [{ id: 1 }] });
-
-      expect((await authorizeUpload(request({ courseid: 5 }))).authorized).toBe(true);
-      expect(requestMock).toHaveBeenCalledWith(expect.any(String), { id: 5, userId: USER });
-    });
-
     it('allows org admins whose grant covers the course', async () => {
-      requestMock.mockResolvedValue({ CourseInstructor: [] });
       isOrgAdminOfCourseMock.mockResolvedValue(true);
 
       expect((await authorizeUpload(request({ courseid: 5 }))).authorized).toBe(true);
+      expect(isOrgAdminOfCourseMock).toHaveBeenCalledWith(expect.anything(), USER, 5);
     });
 
-    it('refuses everyone else', async () => {
-      requestMock.mockResolvedValue({ CourseInstructor: [] });
+    it('refuses everyone else, including instructors of the course', async () => {
+      requestMock.mockResolvedValue({ CourseInstructor: [{ id: 1 }] });
 
       expect((await authorizeUpload(request({ courseid: 5 }))).authorized).toBe(false);
     });

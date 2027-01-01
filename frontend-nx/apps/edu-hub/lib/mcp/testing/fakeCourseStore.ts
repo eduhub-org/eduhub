@@ -41,7 +41,16 @@ export interface FakeWorld {
 }
 
 /** Instructors can't update these columns in Hasura (see public_Course.yaml). */
-const NOT_SETTABLE_BY_INSTRUCTOR = ['applicationEnd', 'attendanceCertificatePossible', 'achievementCertificatePossible'];
+const NOT_SETTABLE_BY_INSTRUCTOR = [
+  'title',
+  'learningGoals',
+  'applicationEnd',
+  'maxMissedSessions',
+  'sessionReminderLeadHours',
+  'showAvailablePlaces',
+  'attendanceCertificatePossible',
+  'achievementCertificatePossible',
+];
 /** Org Admins can't set this column when creating a course (see public_Course.yaml). */
 const NOT_INSERTABLE = ['sessionReminderLeadHours'];
 

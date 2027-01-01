@@ -36,7 +36,7 @@ On the **Description** tab of the course's manage page you fill in:
 
 ## Settings in the course list
 
-Org Admins and Admins change further settings in the expanded row of the course under **Manage Courses**:
+The title, the cover image with its credits, the learning goals and the settings below are managed by the organization: only Org Admins and Admins can change them, instructors can't. Prices are the exception: instructors can set them in the Ticket too. You find the title in the list itself and the rest in the expanded row of the course under **Manage Courses**:
 
 - **Registration type**: switch on **External registration**, **Application process**, **Questionnaire** or **Payment**. An application process always includes a questionnaire. Combined with payment, people pay when they apply: see [Applications with payment](paid-applications.md). The line **Registration type** sums up the result, for example "Direct Confirmation with Short Text".
 - **Application Questionnaire**: the Formbricks questionnaire people use to apply to a free course with an application process. If none is set here or as the program's default, they write a **Motivation Letter**. Direct registration has no Formbricks questionnaire; if **Questionnaire** is switched on, people write a short text there.

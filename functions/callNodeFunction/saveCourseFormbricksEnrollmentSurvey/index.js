@@ -1,6 +1,7 @@
 import { validateAndExtractFormbricksSurvey } from '../lib/formbricks.js';
 import { createHasuraClient } from '../lib/hasura.js';
 import * as config from '../lib/config.js';
+import { isOrgAdminOfCourse } from '../lib/orgAdminScope.js';
 
 const UPDATE_COURSE_FORMBRICKS_SURVEY = `
   mutation UpdateCourseFormbricksSurvey($courseId: Int!, $surveyUrl: String) {
@@ -103,6 +104,19 @@ export default async function saveCourseFormbricksEnrollmentSurvey(req, logger) 
 
     const normalizedInput = typeof text === 'string' ? text.trim() : '';
     const hasuraClient = createHasuraClient();
+
+    // The course is caller input and the client below writes with the admin secret.
+    const session = req.body?.session_variables ?? {};
+    const authorized =
+      session['x-hasura-role'] === 'admin' ||
+      (await isOrgAdminOfCourse(hasuraClient, session['x-hasura-user-id'], courseId));
+    if (!authorized) {
+      return {
+        success: false,
+        messageKey: 'FORMBRICKS_UNAUTHORIZED',
+        error: 'Not allowed to change the application questionnaire of this course',
+      };
+    }
 
     if (!normalizedInput) {
       const updatedCourse = await updateCourseSurveyUrl(hasuraClient, courseId, null);

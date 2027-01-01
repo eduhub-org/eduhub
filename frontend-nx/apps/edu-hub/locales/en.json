@@ -2222,6 +2222,7 @@
       "errors": {
         "FORMBRICKS_NOT_CONFIGURED": "Formbricks integration is not configured correctly.",
         "INVALID_SURVEY_URL": "Please enter a valid Formbricks Link Survey URL from a trusted origin.",
+        "FORMBRICKS_UNAUTHORIZED": "You can't change the questionnaire of this offering.",
         "FORMBRICKS_AUTH_ERROR": "The configured Formbricks API token cannot access this survey.",
         "FORMBRICKS_SURVEY_NOT_FOUND": "The Formbricks survey could not be found or is not accessible with the configured API token.",
         "FORMBRICKS_TIMEOUT": "Validation request to Formbricks timed out. Please try again.",
@@ -4512,6 +4513,7 @@
       "FEEDBACK_CONSENT_REQUIRED": "Without your consent we don't store the conversation.",
       "PROPOSAL_UNAUTHENTICATED": "Your login has expired. Please log in again and then apply the change.",
       "PROPOSAL_FORBIDDEN": "You can't change this course with your current role.",
+      "PROPOSAL_MANAGED_BY_ORGANIZATION": "Your organization manages this. Ask an Org Admin to change it.",
       "PROPOSAL_NOT_FOUND": "The course or entry for this change no longer exists.",
       "PROPOSAL_INVALID": "This change can't be applied. Please ask the Assistant for a new proposal.",
       "PROPOSAL_NO_CHANGE": "This change contains nothing new for the course.",

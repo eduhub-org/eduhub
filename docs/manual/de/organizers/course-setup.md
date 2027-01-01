@@ -36,7 +36,7 @@ Auf dem Reiter **Beschreibung** der Verwaltungsseite füllst Du aus:
 
 ## Einstellungen in der Kursliste
 
-Weitere Einstellungen ändern Org-Admins und Admins in der aufgeklappten Zeile des Kurses unter **Kurse verwalten**:
+Den Titel, das Titelbild mit Bildnachweis, die Lernziele und die folgenden Einstellungen verwaltet die Organisation: Nur Org-Admins und Admins können sie ändern, Kursleitungen nicht. Ausgenommen sind die Preise, die auch Kursleitungen im Ticket festlegen können. Den Titel findest Du direkt in der Liste, alles andere in der aufgeklappten Zeile des Kurses unter **Kurse verwalten**:
 
 - **Anmeldeart**: Schalte **Externe Anmeldung**, **Bewerbungsprozess**, **Fragebogen** oder **Zahlung** ein. Ein Bewerbungsprozess enthält immer einen Fragebogen. Kombinierst Du ihn mit Zahlung, bezahlen die Leute gleich bei der Bewerbung: siehe [Bewerbungen mit Zahlung](paid-applications.md). Die Zeile **Anmeldeart** fasst das Ergebnis zusammen, zum Beispiel „Direkte Zulassung mit kurzem Text“.
 - **Bewerbungsfragebogen**: der Formbricks-Fragebogen, mit dem sich Leute auf einen kostenfreien Kurs mit Bewerbungsprozess bewerben. Ist weder hier noch als Standard im Programm einer eingetragen, schreiben sie ein **Motivationsschreiben**. Bei direkter Anmeldung gibt es keinen Formbricks-Fragebogen; dort schreiben die Leute einen kurzen Text, wenn **Fragebogen** eingeschaltet ist.
