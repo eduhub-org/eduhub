@@ -466,6 +466,7 @@ update_permissions:
         - applicationEnd
         - cost
         - externalRegistrationLink
+        - registrationType
         - courseSeriesId
       filter:
         _or:
@@ -575,6 +576,7 @@ insert_permissions:
         - requiredEventCount
         - endTime
         - externalRegistrationLink
+        - registrationType
         - headingDescriptionField1
         - headingDescriptionField2
         - language
