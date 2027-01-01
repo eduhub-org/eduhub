@@ -66,6 +66,11 @@ export interface TableGridProps<T extends BaseRow> {
   enablePagination?: boolean;
   error: ApolloError | null | undefined;
   expandableRowComponent?: (props: ExpandedRowProps<T>) => ReactElement<any> | null;
+  /**
+   * Opens the expandable row of `rowId` and scrolls to it, e.g. for a link to a setting in it. Every
+   * new object is a new request, so the same row can be opened again after the user closed it.
+   */
+  openRowRequest?: { rowId: number } | null;
   loading: boolean;
   pageSize?: number;
   refetchQueries: string[];

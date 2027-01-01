@@ -15,6 +15,8 @@ on:
       - frontend-nx/libs/ticket-rules/**
       # The AGB, linked into callNodeFunction as ./legalTexts.
       - frontend-nx/libs/legal-texts/**
+      # The Setup Points, linked into callNodeFunction as ./courseSetup.
+      - frontend-nx/libs/course-setup/**
       - .github/workflows/functions-code-checks.yml
     branches:
       - develop
@@ -29,6 +31,8 @@ on:
       - frontend-nx/libs/ticket-rules/**
       # The AGB, linked into callNodeFunction as ./legalTexts.
       - frontend-nx/libs/legal-texts/**
+      # The Setup Points, linked into callNodeFunction as ./courseSetup.
+      - frontend-nx/libs/course-setup/**
       - .github/workflows/functions-code-checks.yml
     branches:
       - develop
@@ -97,6 +101,9 @@ jobs:
 
       - name: node --test (AGB, frontend-nx/libs/legal-texts)
         run: node --test '../frontend-nx/libs/legal-texts/*.test.js'
+
+      - name: node --test (Setup Points, frontend-nx/libs/course-setup)
+        run: node --test '../frontend-nx/libs/course-setup/*.test.js'
 
   python:
     name: Python tests (${{ matrix.unit }})

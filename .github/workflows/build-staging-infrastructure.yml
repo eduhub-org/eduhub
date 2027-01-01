@@ -109,6 +109,8 @@ jobs:
           if [[ $(check_folder_changes "frontend-nx/libs/ticket-rules") == "true" ]]; then functions_changed=true; fi
           # The same for callNodeFunction/legalTexts, the AGB in the mails.
           if [[ $(check_folder_changes "frontend-nx/libs/legal-texts") == "true" ]]; then functions_changed=true; fi
+          # The same for callNodeFunction/courseSetup, the Setup Points.
+          if [[ $(check_folder_changes "frontend-nx/libs/course-setup") == "true" ]]; then functions_changed=true; fi
 
           echo "hasura_changed=${hasura_changed}" >> $GITHUB_OUTPUT
           echo "keycloak_changed=${keycloak_changed}" >> $GITHUB_OUTPUT

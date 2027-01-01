@@ -155,6 +155,7 @@ const TableGrid = <T extends BaseRow,>({
   generateDeletionConfirmationQuestion,
   error,
   expandableRowComponent,
+  openRowRequest,
   loading,
   enablePagination = true,
   pageSize = 15,
@@ -424,6 +425,14 @@ const TableGrid = <T extends BaseRow,>({
     setActiveRowId(toRowId);
     setScrollToRowId(toRowId);
   }, []);
+
+  useEffect(() => {
+    if (!openRowRequest) return;
+    const { rowId } = openRowRequest;
+    setExpandedRows((prev) => new Set(prev).add(rowId));
+    setActiveRowId(rowId);
+    setScrollToRowId(rowId);
+  }, [openRowRequest]);
 
   useEffect(() => {
     if (scrollToRowId == null) return;

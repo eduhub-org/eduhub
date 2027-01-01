@@ -1285,12 +1285,47 @@
       "unrated_rated_not_informed": "Unbewertet / Bewertet aber nicht informiert",
       "application_end": "Anmelde- schluss",
       "program": "Programm",
-      "status": "Status",
+      "setup": "Einrichtung",
       "email_templates": "Vorlagen",
       "has_custom_templates": {
         "courses": "Dieser Kurs hat eigene E-Mail-Vorlagen",
         "events": "Dieses Event hat eigene E-Mail-Vorlagen",
         "degrees": "Dieses Degree hat eigene E-Mail-Vorlagen"
+      }
+    },
+    "setup": {
+      "title": "Einrichtung",
+      "progress": "{done} von {total} erledigt",
+      "missing_count": "{count, plural, one {# Punkt fehlt} other {# Punkte fehlen}}",
+      "legend_hint": "Ein Stück pro Reiter. Klicke auf das Diagramm, um alle Punkte zu sehen.",
+      "state": {
+        "done": "Erledigt",
+        "missing": "Fehlt",
+        "open": "Empfohlen"
+      },
+      "tabs": {
+        "organization": "Einstellungen der Organisation",
+        "description": "Beschreibung",
+        "sessions": "Termine",
+        "sessions_event": "Programm",
+        "ticket": "Ticket"
+      },
+      "points": {
+        "title": "Titel",
+        "coverImage": "Titelbild",
+        "instructor": "Leitung",
+        "instructor_event": "Organisator:in",
+        "registrationLink": "Link zur externen Anmeldung",
+        "imageCredits": "Bildnachweis",
+        "learningGoals": "Lernziele",
+        "shortDescription": "Kurzbeschreibung",
+        "details": "Info-Block mit Überschrift und Text",
+        "address": "Adresse",
+        "onlineLink": "Link zum Online-Meeting",
+        "maxParticipants": "Max. Teilnehmendenanzahl",
+        "firstSession": "Erster Termin",
+        "sessionTitles": "Titel aller Termine",
+        "ticket": "Ticket ohne offene Punkte"
       }
     },
     "organization_scope_label": "Organisation",
@@ -2428,9 +2463,6 @@
     "add_new_location": "Ort hinzufügen",
     "no_enrollments_present": "Es wurden noch keine Teilnehmenden zugelassen.",
     "not_submitted": "nicht eingereicht",
-    "confirmation_push_course_to_next_status": "Möchtest du das Angebot in den nächsten Status schieben?",
-    "set_status_high": "Status hochsetzen",
-    "please_fill_all_fields": "Bitte fülle alle Felder aus, um fortzufahren!",
     "errors": {
       "failed_to_load_location_addresses": "Veranstaltungsadressen konnten nicht geladen werden.",
       "certificates": {
