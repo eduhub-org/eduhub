@@ -41,12 +41,12 @@ const Privacy: FC = () => {
       </Head>
       <Page className="text-label-primary">
         <div className="flex flex-row">
-          <h1 className="text-4xl font-bold p-4 md:p-24 md:pl-12 pb-0">
+          <h1 className="min-w-0 break-words text-2xl font-bold px-4 pt-24 sm:text-4xl md:p-24 md:pb-0 md:pl-12">
             {isEnglish ? 'Privacy Policy' : 'Datenschutzerklärung'}
           </h1>
         </div>
 
-        <div className="mx-4 md:ml-12 md:mr-10">
+        <div className="mx-4 break-words md:ml-12 md:mr-10">
           <PrivacyOverview n={1} imprintHref="/imprint">
             <PrivacyOverviewTracking />
           </PrivacyOverview>
