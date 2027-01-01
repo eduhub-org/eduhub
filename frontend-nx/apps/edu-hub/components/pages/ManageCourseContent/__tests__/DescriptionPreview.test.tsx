@@ -153,7 +153,10 @@ const tagline = () => screen.getByPlaceholderText('Enter a brief description...'
 describe('Live preview of the Description tab', () => {
   beforeAll(() => {
     global.ResizeObserver = class {
-      constructor(private readonly callback: () => void) {}
+      private readonly callback: () => void;
+      constructor(callback: ResizeObserverCallback) {
+        this.callback = () => callback([], this);
+      }
       observe() {
         resizeCallbacks.add(this.callback);
       }

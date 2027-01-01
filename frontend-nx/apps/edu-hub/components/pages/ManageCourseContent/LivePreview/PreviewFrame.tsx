@@ -76,7 +76,11 @@ export const PreviewFrame: FC<PreviewFrameProps> = ({ title, device, activePart,
     const frameDocument = element.contentDocument;
     if (!frameDocument) return;
     adoptStyles(frameDocument).then(() =>
-      setFrame({ document: frameDocument, styles: createCache({ key: 'preview', container: frameDocument.head }) })
+      // MUI's styles go first, as on the real page, so Tailwind's classes win over them.
+      setFrame({
+        document: frameDocument,
+        styles: createCache({ key: 'preview', container: frameDocument.head, prepend: true }),
+      })
     );
   }, []);
 
