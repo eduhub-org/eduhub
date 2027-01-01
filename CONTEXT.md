@@ -15,7 +15,7 @@ A person's enrollment in a course, whatever its state. Direct registration needs
 _Avoid_: Sign-up (in code and copy)
 
 **Registration Type**:
-How people get into a course: by direct registration or by application, each free or paid, or by registering on an external site. It says whether the course sells a **Ticket**. Admins, and **Org Admins** once #2384 is done, can change it by hand at any time; a **Proposed Change** can change it only while nobody has registered yet (planned, #2385).
+How people get into a course: by direct registration or by application, each free or paid, or by registering on an external site. It says whether the course sells a **Ticket**. **Admins** and **Org Admins** can change it by hand at any time; a **Proposed Change** can change it only while nobody has registered yet (planned, #2385).
 _Avoid_: registration mode, enrollment type
 
 **Place**:

@@ -797,6 +797,7 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
           let copyable = coursesToCopy;
           const skippedTitles: string[] = [];
           if (enforceUniqueTitles) {
+            // A copy, because Apollo freezes its results in development and the titles are added to below.
             const taken: { id: number; title: string | null }[] = [...(await courseTitlesIn(targetProgram.id))];
             copyable = coursesToCopy.filter((course) => {
               if (findTitleClash(taken, course.title)) {

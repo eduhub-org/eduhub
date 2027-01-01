@@ -2887,7 +2887,7 @@
         },
         "page_label": "Address of the page with the button (optional)",
         "page_hint": "Lets EduHub show a link back to your page after the purchase.",
-        "page_invalid": "Enter a web address, e.g. https://example.org/event.",
+        "page_invalid": "Enter a web address, e.g. https://example.org/tickets.",
         "page_allowed": "After the purchase, EduHub shows a link back to {site}.",
         "page_not_allowed": "{site} is not allowed for this program yet. The button works, but the link back is missing. Admins and Org Admins allow websites under Programs.",
         "preview": "Preview",
