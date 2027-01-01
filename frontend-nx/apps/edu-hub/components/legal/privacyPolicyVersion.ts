@@ -8,7 +8,7 @@
  * For changes that are not material (wording, removed processing) leave
  * PRIVACY_NOTICE_VERSION at its old value. Process: docs/LEGAL_DOCUMENTS.md.
  */
-export const PRIVACY_POLICY_VERSION = '2026-12-29';
+export const PRIVACY_POLICY_VERSION = '2027-01-05';
 
 /**
  * The policy version whose changes account holders are told about once. Equal

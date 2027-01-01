@@ -1014,7 +1014,7 @@ export const PrivacyJobLetter: FC<SectionProps> = ({ n }) => {
 };
 
 /**
- * edu-hub only. Changed practice (ADR 0015, policy version 2026-12-29): Tickets replace the external
+ * edu-hub only. Changed practice (ADR 0015, policy version 2027-01-05): Tickets replace the external
  * questionnaire, and one person can book for others. DRAFT for the legal check (issue #2358): not for
  * production before it.
  */

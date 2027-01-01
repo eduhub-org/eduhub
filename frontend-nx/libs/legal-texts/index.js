@@ -18,7 +18,7 @@
 /** @typedef {{ id?: string, title: Localized, paragraphs: Paragraph[] }} Section `id` is the anchor on the terms page. */
 
 /** The "Stand" of the terms, as an ISO date. */
-export const TERMS_VERSION = '2026-12-29';
+export const TERMS_VERSION = '2027-01-05';
 
 /** @param {string} de @param {string} en @returns {Paragraph} */
 const p = (de, en) => ({ text: { de, en } });
