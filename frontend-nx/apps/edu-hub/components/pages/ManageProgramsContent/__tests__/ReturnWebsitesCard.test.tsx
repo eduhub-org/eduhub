@@ -36,7 +36,7 @@ describe('ReturnWebsitesCard', () => {
     add('www.example.com/events');
     await waitFor(() =>
       expect(mockUpdate).toHaveBeenCalledWith({
-        variables: { id: 3, tags: '{"https://example.org","https://www.example.com"}' },
+        variables: { id: 3, tags: ['https://example.org', 'https://www.example.com'] },
       })
     );
     expect(mockUpdate).toHaveBeenCalledTimes(1);

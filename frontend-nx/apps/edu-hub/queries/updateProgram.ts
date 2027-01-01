@@ -100,9 +100,8 @@ export const UPDATE_PROGRAM_SHORT_TITLE = gql`
 `;
 
 // The websites a buyer may be sent back to after a Ticket checkout, as origins (ADR 0015).
-// `$tags` is a Postgres array literal, see `originsLiteral`.
 export const UPDATE_PROGRAM_ALLOWED_RETURN_ORIGINS = gql`
-  mutation UpdateProgramAllowedReturnOrigins($id: Int!, $tags: _text!) {
+  mutation UpdateProgramAllowedReturnOrigins($id: Int!, $tags: [String!]!) {
     update_Program_by_pk(pk_columns: { id: $id }, _set: { allowedReturnOrigins: $tags }) {
       id
       allowedReturnOrigins
