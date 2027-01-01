@@ -146,6 +146,10 @@ export const ADMIN_COURSE_LIST = gql`
           description
           type
           logo
+          ReportAccess {
+            id
+            hasReportAccess
+          }
         }
       }
       InstructorPayment {

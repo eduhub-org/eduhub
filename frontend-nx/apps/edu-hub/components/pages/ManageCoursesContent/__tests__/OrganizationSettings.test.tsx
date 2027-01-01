@@ -25,7 +25,7 @@ let mockDegrees: unknown[] = [];
 jest.mock('next-intl', () => {
   const translate = (namespace?: string) => {
     const t = (key: string, values?: { names?: string }) =>
-      (namespace ? `${namespace}.${key}` : key) + (key === 'add_ons.locked' ? `: ${values?.names}` : '');
+      (namespace ? `${namespace}.${key}` : key) + (key.endsWith('add_ons.locked') ? `: ${values?.names}` : '');
     t.has = () => true;
     return t;
   };
@@ -63,7 +63,9 @@ jest.mock('../../../../hooks/authentication', () => ({
 }));
 jest.mock('../../../../hooks/user', () => ({ useUserId: () => 'user-1' }));
 jest.mock('../../../common/dialogs/SelectUserDialog', () => ({ SelectUserDialog: () => null }));
-jest.mock('../../../common/dialogs/SelectOrganizationDialog', () => ({ SelectOrganizationDialog: () => null }));
+jest.mock('../../../common/dialogs/SelectOrganizationDialog', () => ({
+  SelectOrganizationDialog: ({ where }: { where?: unknown }) => <p>{`offers ${JSON.stringify(where)}`}</p>,
+}));
 jest.mock('../../../common/dialogs/CreateUserDialog', () => ({ CreateUserDialog: () => null }));
 jest.mock('../../ManageEmailTemplateEditor', () => () => null);
 jest.mock('react-markdown', () => ({ __esModule: true, default: () => null }));
@@ -203,7 +205,7 @@ describe('an add-on', () => {
     [MAILS, ProgramType.COURSES, { sessionReminderLeadHours: null }],
     [GROUPS, ProgramType.COURSES, { CourseGroups: [{ id: 1, CourseGroupOption: { id: 1, title: 'Tech', organizationId: 5 } }] }],
     [SERIES, ProgramType.COURSES, { courseSeriesId: 4 }],
-    [FUNDING, ProgramType.COURSES, { CourseFundingOrganizations: [{ id: 1, Organization: { id: 2, name: 'Fund' } }] }],
+    [FUNDING, ProgramType.COURSES, { CourseFundingOrganizations: [{ id: 1, Organization: { id: 2, name: 'Fund', ReportAccess: { id: 2, hasReportAccess: false } } }] }],
   ])('is on when it differs from the default: %s (%s, %j)', (name, type, changes) => {
     renderSettings(type, changes);
     expect(addOn(name)).toBeChecked();
@@ -272,7 +274,7 @@ describe('an add-on', () => {
     [
       FUNDING,
       ProgramType.COURSES,
-      { CourseFundingOrganizations: [{ id: 1, Organization: { id: 2, name: 'Fund' } }] },
+      { CourseFundingOrganizations: [{ id: 1, Organization: { id: 2, name: 'Fund', ReportAccess: { id: 2, hasReportAccess: false } } }] },
       [['DeleteCourseFundingOrganization', { courseId: 7, organizationId: 2 }]],
     ],
   ])('asks before it discards a value: %s', async (name, type, changes, expected) => {
@@ -410,7 +412,7 @@ describe('an add-on', () => {
     renderSettings(ProgramType.EVENTS, {
       sourceSessionId: 5,
       SourceSession: { id: 5, Course: { id: 1, title: 'ML' } },
-      CourseFundingOrganizations: [{ id: 1, Organization: { id: 2, name: 'Fund' } }],
+      CourseFundingOrganizations: [{ id: 1, Organization: { id: 2, name: 'Fund', ReportAccess: { id: 2, hasReportAccess: false } } }],
     });
     expect(addOn(FUNDING)).toBeDisabled();
     expect(screen.getByText('Fund')).toBeInTheDocument();
@@ -491,5 +493,42 @@ describe('links to groups and degrees', () => {
     mockGrants = [SETTINGS_ADMIN];
     rerender(settings(course));
     expect(screen.getByRole('button', { name: 'Tech' })).toBeInTheDocument();
+  });
+});
+
+describe('funding organizations with access to participant reports', () => {
+  const funder = (id: number, name: string, ReportAccess: unknown) => ({ id, Organization: { id, name, ReportAccess } });
+  const own = funder(2, 'Fund', { id: 2, hasReportAccess: false });
+  const LOCKED = /add_ons\.locked/;
+  const openDialog = () => fireEvent.click(screen.getByText('manageCourses.funding_organizations.add'));
+
+  it.each([
+    ['has access', { id: 3, hasReportAccess: true }],
+    ['has an unknown status', null],
+  ])('keeps an Org Admin from removing one that %s', (_name, access) => {
+    renderSettings(ProgramType.COURSES, { CourseFundingOrganizations: [own, funder(3, 'Ministry', access)] });
+    expect(addOn(FUNDING)).toBeDisabled();
+    expect(screen.getByText('manageCourses.add_ons.locked: Ministry')).toBeInTheDocument();
+    expect(addOns().getAllByText('×')).toHaveLength(1);
+  });
+
+  it('offers an Org Admin only those without access', () => {
+    renderSettings(ProgramType.COURSES, { CourseFundingOrganizations: [own] });
+    expect(addOn(FUNDING)).toBeEnabled();
+    expect(screen.queryByText(LOCKED)).not.toBeInTheDocument();
+    openDialog();
+    expect(screen.getByText('offers {"ReportAccess":{"hasReportAccess":{"_eq":false}}}')).toBeInTheDocument();
+  });
+
+  it('lets an Admin choose and remove all', () => {
+    mockRole = 'admin';
+    renderSettings(ProgramType.COURSES, {
+      CourseFundingOrganizations: [funder(3, 'Ministry', { id: 3, hasReportAccess: true })],
+    });
+    expect(addOn(FUNDING)).toBeEnabled();
+    expect(addOns().getAllByText('×')).toHaveLength(1);
+    expect(screen.queryByText(LOCKED)).not.toBeInTheDocument();
+    openDialog();
+    expect(screen.getByText('offers undefined')).toBeInTheDocument();
   });
 });

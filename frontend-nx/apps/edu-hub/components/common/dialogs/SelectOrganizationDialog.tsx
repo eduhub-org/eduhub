@@ -5,6 +5,7 @@ import { MdClose } from 'react-icons/md';
 import { useRoleQuery } from '../../../hooks/authedQuery';
 import { ORGANIZATION_LIST } from '../../../queries/organization';
 import { OrganizationList_Organization } from '../../../queries/__generated__/OrganizationList';
+import { Organization_bool_exp } from '../../../__generated__/globalTypes';
 import { Button } from '../Button';
 import { createMultiWordSearchCondition } from '../../../helpers/searchUtils';
 
@@ -12,10 +13,12 @@ interface IProps {
   title: string;
   onClose: (confirmed: boolean, organization: OrganizationList_Organization | null) => void;
   open: boolean;
+  /** Only offers organizations this applies to. */
+  where?: Organization_bool_exp;
 }
 
 // Search organization by name, description, or aliases
-export const SelectOrganizationDialog: FC<IProps> = ({ onClose, open, title }) => {
+export const SelectOrganizationDialog: FC<IProps> = ({ onClose, open, title, where }) => {
   const [searchValue, setSearchValue] = useState('');
   const t = useTranslations('common');
 
@@ -42,12 +45,13 @@ export const SelectOrganizationDialog: FC<IProps> = ({ onClose, open, title }) =
   // Create filter condition using multi-word search with aliases support
   const filter = useMemo(() => {
     if (searchValue.trim().length < 2) {
-      return {};
+      return where ?? {};
     }
-    return createMultiWordSearchCondition(searchValue.trim(), ['name', 'description', 'aliases'], {
+    const search = createMultiWordSearchCondition(searchValue.trim(), ['name', 'description', 'aliases'], {
       arrayFields: ['aliases'],
     });
-  }, [searchValue]);
+    return where ? { _and: [where, search] } : search;
+  }, [searchValue, where]);
 
   // Query organizations with search filter
   const { data } = useRoleQuery(ORGANIZATION_LIST, {

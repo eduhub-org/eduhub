@@ -1,0 +1,12 @@
+table:
+  name: OrganizationReportAccess
+  schema: public
+select_permissions:
+  # For every organization, as Org Admins choose funding organizations from all of them. Not for
+  # other roles: who has an API key is nobody else's business.
+  - role: org_admin_access
+    permission:
+      columns:
+        - id
+        - hasReportAccess
+      filter: {}

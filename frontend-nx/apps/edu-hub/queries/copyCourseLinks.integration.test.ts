@@ -1,8 +1,8 @@
 /**
  * @jest-environment node
  *
- * Who may put a course into a Course Group or link it to a degree, when copying it and later, and
- * who may switch its certificates on, checked against a real local Hasura with real Keycloak tokens
+ * Who may put a course into a Course Group or link it to a degree, when copying it and later, who
+ * may set its funding organizations and switch its certificates on, checked against a real local Hasura with real Keycloak tokens
  * and the app's own mutations. Skipped unless the
  * variables of lib/mcp/hasura.integration.test.ts and MCP_IT_HASURA_ADMIN_SECRET are set, so CI
  * skips it.
@@ -18,6 +18,7 @@ import { COPY_COURSES_TO_PROGRAM } from './copyCourse';
 import { DELETE_COURSE_DEGREE_TAG, INSERT_COURSE_DEGREE_TAG } from './courseDegree';
 import { DELETE_COURSE_GROUP_TAG, INSERT_COURSE_GROUP_TAG } from './courseGroup';
 import { UPDATE_COURSE_PROPERTY } from './mutateCourse';
+import { DELETE_COURSE_FUNDING_ORGANIZATION, INSERT_COURSE_FUNDING_ORGANIZATION } from './mutateCourseFundingOrganization';
 
 const url = process.env.MCP_IT_HASURA_URL;
 const adminSecret = process.env.MCP_IT_HASURA_ADMIN_SECRET;
@@ -72,6 +73,9 @@ const INSERT_GROUP = `
 const CLEAN_UP = `
   mutation CleanUp($title: String!) {
     delete_CourseDegree(where: { Course: { title: { _like: $title } } }) {
+      affected_rows
+    }
+    delete_CourseFundingOrganization(where: { Course: { title: { _like: $title } } }) {
       affected_rows
     }
     delete_Course(where: { title: { _like: $title } }) {
@@ -338,6 +342,94 @@ const SETTINGS_ADMIN = { ...NO_CAPABILITY, canManageSettings: true };
 
     const { errors } = await send('instructor', UPDATE_COURSE_PROPERTY, { id: own.itemId, changes });
     expect(errors[0].extensions.code).toBe('validation-failed');
+  });
+
+  describe('funding organizations', () => {
+    const FUNDERS = `query Funders($courseId: Int!) {
+      CourseFundingOrganization(where: { courseId: { _eq: $courseId } }) { organizationId }
+    }`;
+    const SET_API_KEY_HASH = `mutation SetApiKeyHash($id: Int!, $hash: String) {
+      update_Organization_by_pk(pk_columns: { id: $id }, _set: { apiKeyHash: $hash }) { id }
+    }`;
+    const INSERT_FUNDER = `mutation InsertFunder($name: String!) {
+      insert_Organization_one(object: { name: $name, type: OTHER }) { id }
+    }`;
+    // No organization of the Org Admin: they may choose any without an API key.
+    let funder: number;
+
+    const setApiKeyHash = (hash: string | null) => asAdmin(SET_API_KEY_HASH, { id: funder, hash });
+    const fundersOf = async (courseId: number) =>
+      (await asAdmin(FUNDERS, { courseId })).CourseFundingOrganization.map(
+        ({ organizationId: id }: { organizationId: number }) => id
+      );
+    const add = (role: 'admin' | keyof typeof tokens, courseId: number) =>
+      send(role, INSERT_COURSE_FUNDING_ORGANIZATION, { courseId, organizationId: funder });
+    const remove = (role: 'admin' | keyof typeof tokens, courseId: number) =>
+      send(role, DELETE_COURSE_FUNDING_ORGANIZATION, { courseId, organizationId: funder });
+
+    beforeAll(async () => {
+      funder = (await asAdmin(INSERT_FUNDER, { name: `Links ${RUN} funder` })).insert_Organization_one.id;
+    });
+    beforeEach(() => setApiKeyHash(null));
+
+    it('an Org Admin adds and removes one without an API key', async () => {
+      const { itemId } = await existingCourse();
+      expect((await add('org_admin', itemId)).errors).toBeUndefined();
+      expect(await fundersOf(itemId)).toEqual([funder]);
+      await remove('org_admin', itemId);
+      expect(await fundersOf(itemId)).toEqual([]);
+    });
+
+    it('only an Admin adds or removes one with an API key', async () => {
+      const { itemId } = await existingCourse();
+      await setApiKeyHash(`hash ${RUN}`);
+      expect((await add('org_admin', itemId)).errors[0].extensions.code).toBe('permission-error');
+      expect((await add('admin', itemId)).errors).toBeUndefined();
+      await remove('org_admin', itemId);
+      expect(await fundersOf(itemId)).toEqual([funder]);
+      await remove('admin', itemId);
+      expect(await fundersOf(itemId)).toEqual([]);
+    });
+
+    it('one that gets an API key later stays, and the Org Admin can no longer remove it', async () => {
+      const { itemId } = await existingCourse();
+      await add('org_admin', itemId);
+      await setApiKeyHash(`hash ${RUN}`);
+      await remove('org_admin', itemId);
+      expect(await fundersOf(itemId)).toEqual([funder]);
+    });
+
+    it("an Org Admin needs the capability and can't change another organization's course", async () => {
+      const other = await existingCourse({}, OTHER_ORG_PROGRAM);
+      expect((await add('org_admin', other.itemId)).errors[0].extensions.code).toBe('permission-error');
+      const own = await existingCourse();
+      await setCapabilities({ ...NO_CAPABILITY, canManageEvents: true });
+      expect((await add('org_admin', own.itemId)).errors[0].extensions.code).toBe('permission-error');
+      for (const { itemId } of [other, own]) {
+        await add('admin', itemId);
+        await remove('org_admin', itemId);
+        expect(await fundersOf(itemId)).toEqual([funder]);
+      }
+    });
+
+    it("an instructor can't change them, nor see who has an API key", async () => {
+      const { itemId } = await existingCourse();
+      expect((await add('instructor', itemId)).errors[0].extensions.code).toBe('validation-failed');
+      expect((await remove('instructor', itemId)).errors[0].extensions.code).toBe('validation-failed');
+      const query = `query { OrganizationReportAccess(limit: 1) { hasReportAccess } }`;
+      expect((await send('instructor', query, {})).errors[0].extensions.code).toBe('validation-failed');
+    });
+
+    it('an Org Admin sees that there is an API key, but not its hash', async () => {
+      await setApiKeyHash(`hash ${RUN}`);
+      const query = (fields: string) => `query ($id: Int!) { Organization_by_pk(id: $id) { ${fields} } }`;
+      const seen = await send('org_admin', query('ReportAccess { hasReportAccess } Settings { apiKeyHash }'), {
+        id: funder,
+      });
+      expect(seen.data.Organization_by_pk).toEqual({ ReportAccess: { hasReportAccess: true }, Settings: null });
+      const hash = await send('org_admin', query('apiKeyHash'), { id: funder });
+      expect(hash.errors[0].extensions.code).toBe('validation-failed');
+    });
   });
 
   it("an instructor can't copy a course with links", async () => {

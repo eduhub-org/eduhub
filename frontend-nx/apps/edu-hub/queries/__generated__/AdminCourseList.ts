@@ -251,6 +251,12 @@ export interface AdminCourseList_Course_Ticket {
   TicketQuestions: AdminCourseList_Course_Ticket_TicketQuestions[];
 }
 
+export interface AdminCourseList_Course_CourseFundingOrganizations_Organization_ReportAccess {
+  __typename: "OrganizationReportAccess";
+  id: number | null;
+  hasReportAccess: boolean | null;
+}
+
 export interface AdminCourseList_Course_CourseFundingOrganizations_Organization {
   __typename: "Organization";
   id: number;
@@ -261,6 +267,10 @@ export interface AdminCourseList_Course_CourseFundingOrganizations_Organization 
    * Path to the organization logo image file
    */
   logo: string | null;
+  /**
+   * An object relationship
+   */
+  ReportAccess: AdminCourseList_Course_CourseFundingOrganizations_Organization_ReportAccess | null;
 }
 
 export interface AdminCourseList_Course_CourseFundingOrganizations {
