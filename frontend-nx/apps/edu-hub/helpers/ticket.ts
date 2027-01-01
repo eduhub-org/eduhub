@@ -97,6 +97,26 @@ export { DEFAULT_MAX_PER_ORDER } from '@opencampus/ticket-rules';
  */
 export const toRulesTicket = (ticket: TicketRow | null | undefined): Ticket => ticketFromRow(ticket);
 
+/**
+ * Whether the registration runs on another website. A link kept from an earlier external
+ * registration counts as well, except on a course with payment: it can only be published with a
+ * Ticket, so its Ticket tab has to stay reachable.
+ */
+export const registersElsewhere = (course: {
+  registrationType: string | null;
+  externalRegistrationLink: string | null;
+}): boolean => !!course.externalRegistrationLink && !requiresTicket(course.registrationType);
+
+/** Whether the manage page of the course has a Ticket tab. */
+export const hasTicketTab = (course: {
+  registrationType: string | null;
+  externalRegistrationLink: string | null;
+  Program: { type: string | null } | null;
+}): boolean =>
+  course.Program?.type !== ProgramType.DEGREES &&
+  !registersElsewhere(course) &&
+  sellsTickets(course.registrationType);
+
 /** The courses whose Ticket still has problems, so they may not be published (`coursePublishProblems`). */
 export const coursesWithTicketProblems = (
   courses: ReadonlyArray<{ id: number; registrationType: string | null; Program: { type: string | null } | null }>,

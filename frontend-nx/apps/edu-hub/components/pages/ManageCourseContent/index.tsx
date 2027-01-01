@@ -24,7 +24,7 @@ import { ApplicationsTab } from './ApplicationsTab';
 import { CourseParticipationsTab } from './CourseParticipationsTab';
 import { DegreeParticipationsTab } from './DegreeParticipationsTab';
 import { TicketTab } from './TicketTab';
-import { canOrderForOthers, requiresTicket, sellsTickets } from '../../../helpers/ticket';
+import { canOrderForOthers, hasTicketTab, registersElsewhere } from '../../../helpers/ticket';
 import { ParticipantPreviewButton } from './ParticipantPreviewButton';
 import { PublicEventNotice } from './PublicEventNotice';
 import { RausgegangenEventSection } from './RausgegangenEventSection';
@@ -191,10 +191,8 @@ const CourseManagement: FC<CourseManagementProps> = ({
   }, [courseId]);
 
   const isDegreeCourse = course?.Program.type === ProgramType.DEGREES;
-  // A link kept from an earlier external registration hides the tabs, except on a course with
-  // payment: it can only be published with a Ticket, so its Ticket tab has to stay reachable.
-  const isExternal = !!course?.externalRegistrationLink && !requiresTicket(course.registrationType);
-  const hasTicket = !isDegreeCourse && !isExternal && sellsTickets(course?.registrationType);
+  const isExternal = !!course && registersElsewhere(course);
+  const hasTicket = !!course && hasTicketTab(course);
   const visibleTabIndices = useMemo(() => {
     if (course == null) return [0];
     return [

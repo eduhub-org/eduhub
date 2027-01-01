@@ -31,7 +31,7 @@ import {
 import { isKnownCourseGroupOptionTitle } from '../../../helpers/courseGroupOptions';
 import { programTypeMessageKey } from '../../../helpers/programType';
 import { coursesWithoutInstructor } from '../../../helpers/courseInstructorRequirement';
-import { coursesWithTicketProblems } from '../../../helpers/ticket';
+import { coursesWithTicketProblems, hasTicketTab } from '../../../helpers/ticket';
 import { COURSES_TICKETS } from '../../../queries/ticket';
 import { CoursesTickets, CoursesTicketsVariables } from '../../../queries/__generated__/CoursesTickets';
 import { DEGREE_COURSES } from '../../../queries/courseDegree';
@@ -972,6 +972,7 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
         courseId={course.id}
         programType={course.Program?.type}
         points={setupPoints?.get(course.id) ?? []}
+        hasTicketTab={hasTicketTab(course)}
         onOpenSettings={() => setOpenRowRequest({ rowId: course.id })}
       />
     ),

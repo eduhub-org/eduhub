@@ -42,7 +42,7 @@ const course = (fields: Partial<SetupCourse> = {}): SetupCourse => ({
   ...fields,
 });
 
-const renderStatus = (setup: SetupCourse, locale: 'en' | 'de' = 'en') => {
+const renderStatus = (setup: SetupCourse, locale: 'en' | 'de' = 'en', hasTicketTab = true) => {
   mockLocale = locale;
   const onOpenSettings = jest.fn();
   render(
@@ -50,6 +50,7 @@ const renderStatus = (setup: SetupCourse, locale: 'en' | 'de' = 'en') => {
       courseId={7}
       programType={setup.Program?.type}
       points={setupPoints(setup)}
+      hasTicketTab={hasTicketTab}
       onOpenSettings={onOpenSettings}
     />
   );
@@ -90,6 +91,13 @@ describe('CourseSetupStatus', () => {
     const onOpenSettings = renderStatus(course());
     fireEvent.click(screen.getByRole('button', { name: /^Setup/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Cover image Missing' }));
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the row for the Ticket when the manage page has no Ticket tab', () => {
+    const onOpenSettings = renderStatus(course({ Program: { type: 'DEGREES' } }), 'en', false);
+    fireEvent.click(screen.getByRole('button', { name: /^Setup/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ticket with a clear checklist Missing' }));
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
   });
 

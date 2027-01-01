@@ -79,6 +79,8 @@ interface CourseSetupStatusProps {
   courseId: number;
   programType: string | null | undefined;
   points: SetupPoint[];
+  /** Without a Ticket tab, a Ticket problem is solved by changing the registration in the row. */
+  hasTicketTab: boolean;
   /** Opens the expandable row, which holds the organization settings until they have their own tab. */
   onOpenSettings: () => void;
 }
@@ -87,7 +89,13 @@ interface CourseSetupStatusProps {
  * The Setup Status of a course in the list: the pie with "x of y done". A click lists all Setup
  * Points, each of which leads to where it is filled in.
  */
-const CourseSetupStatus: FC<CourseSetupStatusProps> = ({ courseId, programType, points, onOpenSettings }) => {
+const CourseSetupStatus: FC<CourseSetupStatusProps> = ({
+  courseId,
+  programType,
+  points,
+  hasTicketTab,
+  onOpenSettings,
+}) => {
   const t = useTranslations('manageCourses.setup');
   const titleId = useId();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
@@ -154,7 +162,7 @@ const CourseSetupStatus: FC<CourseSetupStatusProps> = ({ courseId, programType, 
                 .filter((point) => point.tab === tab)
                 .map((point) => (
                   <li key={point.code}>
-                    {tab === 'organization' ? (
+                    {tab === 'organization' || (tab === 'ticket' && !hasTicketTab) ? (
                       <button
                         type="button"
                         className={pointClassName}
