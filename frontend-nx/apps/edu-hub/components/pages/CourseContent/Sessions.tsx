@@ -14,7 +14,9 @@ import { isLinkFormat } from '../../../helpers/util';
 import { labelledAddress } from '../../../helpers/sessionLocationResolution';
 import { isProgramSession, mergeSessions } from '../../../helpers/programSessions';
 import { useIsAdmin, useIsInstructor } from '../../../hooks/authentication';
+import { pagePart } from './coursePageParts';
 import {
+  AddressMap,
   ResolvedLocation,
   locationsSignature,
   resolveSessionLocations,
@@ -36,6 +38,13 @@ interface SessionsProps {
    * block, so the agenda would repeat it word for word.
    */
   hideSessionDescriptions?: boolean;
+}
+
+interface SessionsViewProps extends SessionsProps {
+  /** Online meeting links are only shown to people entitled to them. */
+  canSeeOnlineLink: boolean;
+  /** The addresses the sessions point at, see `useSessionAddressMap`. */
+  addressMap: AddressMap;
 }
 
 interface SessionLocationsProps {
@@ -193,7 +202,7 @@ const SessionRow: FC<SessionRowProps> = ({
           </span>
         )}
         {locations.length > 0 && (
-          <div className="break-words">
+          <div className="break-words" {...pagePart('location')}>
             <SessionLocations locations={locations} canSeeOnlineLink={canSeeOnlineLink} />
           </div>
         )}
@@ -217,7 +226,25 @@ const SessionRow: FC<SessionRowProps> = ({
   );
 };
 
-export const Sessions: FC<SessionsProps> = ({
+/** The sessions with who is viewing and the addresses looked up; what they look like is `SessionsView`. */
+export const Sessions: FC<SessionsProps> = (props) => {
+  const isAdmin = useIsAdmin();
+  const isInstructor = useIsInstructor();
+  const { sessions, programSessions, isLoggedInParticipant } = props;
+  const addressMap = useSessionAddressMap(
+    useMemo(() => mergeSessions(sessions, programSessions), [sessions, programSessions])
+  );
+  return (
+    <SessionsView
+      {...props}
+      canSeeOnlineLink={isLoggedInParticipant || isAdmin || isInstructor}
+      addressMap={addressMap}
+    />
+  );
+};
+
+/** The sessions as they look, loading nothing. Also shown in the manage page's live preview. */
+export const SessionsView: FC<SessionsViewProps> = ({
   sessions: courseSessions,
   programSessions,
   programTitle,
@@ -225,15 +252,13 @@ export const Sessions: FC<SessionsProps> = ({
   isLoggedInParticipant,
   isEvent = false,
   hideSessionDescriptions = false,
+  canSeeOnlineLink,
+  addressMap,
 }) => {
   const t = useTranslations('course');
   const locale = useLocale();
   const { timeZone } = useAppSettings();
-  const isAdmin = useIsAdmin();
-  const isInstructor = useIsInstructor();
   const [showAllSessions, setShowAllSessions] = useState(false);
-
-  const canSeeOnlineLink = isLoggedInParticipant || isAdmin || isInstructor;
 
   const initiallyShownSessions = 4;
 
@@ -244,8 +269,6 @@ export const Sessions: FC<SessionsProps> = ({
   const visibleSessions = useMemo(() => {
     return isEvent || showAllSessions ? sessions : sessions.slice(0, initiallyShownSessions);
   }, [isEvent, showAllSessions, sessions, initiallyShownSessions]);
-
-  const addressMap = useSessionAddressMap(sessions);
 
   /**
    * The places every single session shares, or null when they differ. Computed
@@ -298,7 +321,7 @@ export const Sessions: FC<SessionsProps> = ({
   const sectionHeader = (title: string) => <SectionTitle className="mb-8">{title}</SectionTitle>;
 
   const sharedLocationsLine = sharedLocations ? (
-    <div className="max-w-2xl mb-4 break-words">
+    <div className="max-w-2xl mb-4 break-words" {...pagePart('location')}>
       <SessionLocations locations={sharedLocations} canSeeOnlineLink={canSeeOnlineLink} />
     </div>
   ) : null;

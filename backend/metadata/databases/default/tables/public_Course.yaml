@@ -252,6 +252,7 @@ select_permissions:
         - sessionReminderLeadHours
         - registrationButtonLabelDe
         - registrationButtonLabelEn
+        - registrationType
         - programId
         - projectProposalsEnabled
         - guestRegistrationEnabled

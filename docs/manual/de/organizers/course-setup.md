@@ -34,6 +34,14 @@ Auf dem Reiter **Beschreibung** der Verwaltungsseite füllst Du aus:
 
 **Lernziele** werden nur bei Kursen mit Leistungsnachweis angezeigt.
 
+### Live-Vorschau
+
+Neben dem Formular siehst Du unter **So sehen andere die Seite** die öffentliche Seite des Kurses, Events oder Degrees, auch bevor sie veröffentlicht ist. Die Vorschau zeigt Deine Eingaben sofort, noch bevor sie gespeichert sind, und umrandet den Teil, den Du gerade bearbeitest. Gespeichert wird weiterhin jedes Feld automatisch.
+
+- Mit **Desktop** und **Handy** wechselst Du die Größe der Vorschau.
+- Auf dem Handy wechselst Du mit **Bearbeiten** und **Vorschau** zwischen Formular und Seite. Deine Eingaben bleiben dabei erhalten.
+- Die Vorschau zeigt, was Leute sehen, die nicht eingeloggt sind. Anmelden, Bewerben und Kaufen funktionieren dort nicht, und Links führen nirgendwohin.
+
 ## Einstellungen in der Kursliste
 
 Den Titel, das Titelbild mit Bildnachweis, die Lernziele und die folgenden Einstellungen verwaltet die Organisation: Nur Org-Admins und Admins können sie ändern, Kursleitungen nicht. Ausgenommen sind die Preise, die auch Kursleitungen im Ticket festlegen können. Den Titel findest Du direkt in der Liste, alles andere in der aufgeklappten Zeile des Kurses unter **Kurse verwalten**:

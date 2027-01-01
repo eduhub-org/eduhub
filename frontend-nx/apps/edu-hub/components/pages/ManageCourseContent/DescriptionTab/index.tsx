@@ -1,5 +1,5 @@
 import { QueryResult } from '@apollo/client';
-import { FC, useMemo } from 'react';
+import { FC, useCallback, useDeferredValue, useMemo, useState } from 'react';
 import Tooltip from '@mui/material/Tooltip';
 import { HelpOutline } from '@mui/icons-material';
 import { useRoleMutation } from '../../../../hooks/authedMutation';
@@ -50,6 +50,12 @@ import InputField from '../../../inputs/InputField';
 import { Button as ChatLinkButton } from '../../../common/Button';
 import MobileCollapsible from './MobileCollapsible';
 import { CourseTeamCard } from './CourseTeamCard';
+import { CoursePagePart } from '../../CourseContent/coursePageParts';
+import { CoursePagePreview } from '../LivePreview/CoursePagePreview';
+import { EditWithPreview } from '../LivePreview/EditWithPreview';
+import { FormCard } from '../LivePreview/FormCard';
+import { useCourseDraft } from './useCourseDraft';
+
 interface IProps {
   course: ManagedCourse_Course_by_pk;
   qResult: QueryResult<any, any>;
@@ -59,6 +65,13 @@ export const DescriptionTab: FC<IProps> = ({ course, qResult }) => {
   const { error, handleError, resetError } = useErrorHandler();
   const t = useTranslations('manageCourse');
   const tCourse = useTranslations('course');
+
+  const { draftCourse, onDraftChange } = useCourseDraft(course);
+  // Typing stays fluent with long texts: the preview catches up as soon as there is time.
+  const previewedCourse = useDeferredValue(draftCourse);
+  // Stays on the last field after leaving it, so switching to the preview on a phone still shows it.
+  const [activePart, setActivePart] = useState<CoursePagePart | null>(null);
+  const edits = useCallback((part: CoursePagePart) => ({ onFocus: () => setActivePart(part) }), []);
 
   const programInstructorRoomId = course.Program?.matrixInstructorRoomId?.trim();
   const elementBaseUrl = process.env.NEXT_PUBLIC_MATRIX_ELEMENT_CLIENT_URL?.replace(/\/+$/, '');
@@ -187,8 +200,8 @@ export const DescriptionTab: FC<IProps> = ({ course, qResult }) => {
   const courseLocations = [...course.CourseLocations];
   courseLocations.sort((a, b) => a.id - b.id);
 
-  return (
-    <div>
+  const form = (
+    <div className="space-y-4">
       <CourseTeamCard courseId={course.id} isEventCourse={isEventCourse} />
       {programOrganizerChatLink ? (
         <div className="mb-6 flex items-center justify-center gap-3 rounded-lg border border-border-primary bg-bg-secondary p-4">
@@ -203,22 +216,23 @@ export const DescriptionTab: FC<IProps> = ({ course, qResult }) => {
           </ChatLinkButton>
         </div>
       ) : null}
-      {/* Learning goals are printed on the achievement certificate, so without one there is
-          nothing to show next to the short description and it takes the full width. */}
-      <div className={`grid grid-cols-1 ${course.achievementCertificatePossible ? 'md:grid-cols-2' : ''}`}>
-        <InputField
-          variant="eduhub"
-          type="textarea"
-          value={course.tagline}
-          label={t('short_description.label')}
-          updateValueMutation={UPDATE_COURSE_SHORT_DESCRIPTION}
-          refetchQueries={['ManagedCourse']}
-          itemId={course.id}
-          placeholder={t('short_description.placeholder')}
-          helpText={t('short_description.help_text')}
-          className="h-64"
-          maxLength={500}
-        />
+      <FormCard title={t('description_cards.introduction')} hint={t('description_cards.introduction_hint')}>
+        <div {...edits('tagline')}>
+          <InputField
+            variant="eduhub"
+            type="textarea"
+            value={course.tagline}
+            label={t('short_description.label')}
+            updateValueMutation={UPDATE_COURSE_SHORT_DESCRIPTION}
+            refetchQueries={['ManagedCourse']}
+            itemId={course.id}
+            onDraftChange={onDraftChange.tagline}
+            placeholder={t('short_description.placeholder')}
+            helpText={t('short_description.help_text')}
+            className="h-64"
+            maxLength={500}
+          />
+        </div>
         {course.achievementCertificatePossible && (
           <div className="mx-4 mb-4">
             <div className="flex items-center mb-2">
@@ -262,75 +276,84 @@ export const DescriptionTab: FC<IProps> = ({ course, qResult }) => {
             </div>
           </div>
         )}
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2">
-        <MobileCollapsible
-          title={t('info_block_1_title.label')}
-          summary={infoBlockSummary(course.headingDescriptionField1, course.contentDescriptionField1)}
-        >
-          <div className="min-h-0">
-            <InputField
-              variant="eduhub"
-              type="input"
-              value={course.headingDescriptionField1 ?? ''}
-              itemId={course.id}
-              updateValueMutation={UPDATE_COURSE_HEADING_DESCRIPTION_1}
-              refetchQueries={['ManagedCourse']}
-              label={t('info_block_1_title.label')}
-              placeholder={t('info_block_1_title.placeholder')}
-              helpText={t('info_block_1_title.help_text')}
-              className="mb-0"
-            />
-            <InputField
-              variant="eduhub"
-              type="markdown"
-              value={course.contentDescriptionField1 ?? ''}
-              itemId={course.id}
-              updateValueMutation={UPDATE_COURSE_CONTENT_DESCRIPTION_FIELD_1}
-              refetchQueries={['ManagedCourse']}
-              placeholder={t('info_block_1_content.placeholder')}
-              maxLength={10000}
-              className="h-64"
-            />
-          </div>
-        </MobileCollapsible>
-        <MobileCollapsible
-          title={t('info_block_2_title.label')}
-          summary={infoBlockSummary(course.headingDescriptionField2, course.contentDescriptionField2)}
-        >
-          <div className="min-h-0">
-            <InputField
-              variant="eduhub"
-              type="input"
-              value={course.headingDescriptionField2 ?? ''}
-              itemId={course.id}
-              updateValueMutation={UPDATE_COURSE_HEADING_DESCRIPTION_2}
-              refetchQueries={['ManagedCourse']}
-              label={t('info_block_2_title.label')}
-              helpText={t('info_block_2_title.help_text')}
-              placeholder={t('info_block_2_title.placeholder')}
-              className="mb-0"
-            />
-            <InputField
-              variant="eduhub"
-              type="markdown"
-              value={course.contentDescriptionField2 ?? ''}
-              itemId={course.id}
-              updateValueMutation={UPDATE_COURSE_CONTENT_DESCRIPTION_FIELD_2}
-              refetchQueries={['ManagedCourse']}
-              placeholder={t('info_block_2_content.placeholder')}
-              maxLength={10000}
-              className="h-64"
-            />
-          </div>
-        </MobileCollapsible>
-      </div>
+      </FormCard>
 
-      <div className="grid grid-cols-1 md:grid-cols-2">
+      <FormCard title={t('description_cards.details')} hint={t('description_cards.details_hint')}>
+        <div {...edits('details1')}>
+          <MobileCollapsible
+            title={t('info_block_1_title.label')}
+            summary={infoBlockSummary(course.headingDescriptionField1, course.contentDescriptionField1)}
+          >
+            <div className="min-h-0">
+              <InputField
+                variant="eduhub"
+                type="input"
+                value={course.headingDescriptionField1 ?? ''}
+                itemId={course.id}
+                onDraftChange={onDraftChange.headingDescriptionField1}
+                updateValueMutation={UPDATE_COURSE_HEADING_DESCRIPTION_1}
+                refetchQueries={['ManagedCourse']}
+                label={t('info_block_1_title.label')}
+                placeholder={t('info_block_1_title.placeholder')}
+                helpText={t('info_block_1_title.help_text')}
+                className="mb-0"
+              />
+              <InputField
+                variant="eduhub"
+                type="markdown"
+                value={course.contentDescriptionField1 ?? ''}
+                itemId={course.id}
+                onDraftChange={onDraftChange.contentDescriptionField1}
+                updateValueMutation={UPDATE_COURSE_CONTENT_DESCRIPTION_FIELD_1}
+                refetchQueries={['ManagedCourse']}
+                placeholder={t('info_block_1_content.placeholder')}
+                maxLength={10000}
+                className="h-64"
+              />
+            </div>
+          </MobileCollapsible>
+        </div>
+        <div {...edits('details2')}>
+          <MobileCollapsible
+            title={t('info_block_2_title.label')}
+            summary={infoBlockSummary(course.headingDescriptionField2, course.contentDescriptionField2)}
+          >
+            <div className="min-h-0">
+              <InputField
+                variant="eduhub"
+                type="input"
+                value={course.headingDescriptionField2 ?? ''}
+                itemId={course.id}
+                onDraftChange={onDraftChange.headingDescriptionField2}
+                updateValueMutation={UPDATE_COURSE_HEADING_DESCRIPTION_2}
+                refetchQueries={['ManagedCourse']}
+                label={t('info_block_2_title.label')}
+                helpText={t('info_block_2_title.help_text')}
+                placeholder={t('info_block_2_title.placeholder')}
+                className="mb-0"
+              />
+              <InputField
+                variant="eduhub"
+                type="markdown"
+                value={course.contentDescriptionField2 ?? ''}
+                itemId={course.id}
+                onDraftChange={onDraftChange.contentDescriptionField2}
+                updateValueMutation={UPDATE_COURSE_CONTENT_DESCRIPTION_FIELD_2}
+                refetchQueries={['ManagedCourse']}
+                placeholder={t('info_block_2_content.placeholder')}
+                maxLength={10000}
+                className="h-64"
+              />
+            </div>
+          </MobileCollapsible>
+        </div>
+      </FormCard>
+
+      <FormCard title={t(isEventCourse ? 'description_cards.where' : 'description_cards.when_and_where')}>
         {/* An event does not recur weekly - its dates come from its sessions -
             so the whole weekday/time column is dropped rather than left empty. */}
         {isEventCourse ? null : (
-          <div className="grid grid-cols-2 sm:grid-cols-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3" {...edits('dates')}>
             <div className="col-span-2 sm:col-span-1">
               <DropDownSelector
                 variant="eduhub"
@@ -362,17 +385,36 @@ export const DescriptionTab: FC<IProps> = ({ course, qResult }) => {
             />
           </div>
         )}
-        <div className="grid grid-cols-2">
-          <DropDownSelector
-            variant="eduhub"
-            label={t('language')}
-            options={languageOptions}
-            value={course.language ?? ''}
-            updateValueMutation={UPDATE_COURSE_LANGUAGE}
-            identifierVariables={{ courseId: course.id }}
-            refetchQueries={['ManagedCourse']}
-          />
-          <div>
+        <div {...edits('location')}>
+          {/* Phones show each location as a card, so the column headings only exist from md up. */}
+          {courseLocations.length > 0 && (
+            <div className="hidden md:grid lg:hidden xl:grid grid-cols-12 text-label-primary px-2">
+              <div className="col-span-3">{t('location.label')}</div>
+              <div className="col-span-7">{t('address.label')}</div>
+            </div>
+          )}
+          {courseLocations.map((loc) => (
+            <Locations key={loc.id} location={loc} onDelete={handleDeleteCourseLocation} />
+          ))}
+          <div className="flex justify-start text-white">
+            <Button onClick={handleInsertCourseLocation} startIcon={<MdAddCircle />} color="inherit">
+              {t('add_new_location')}
+            </Button>
+          </div>
+        </div>
+        <div className="mt-4 grid sm:grid-cols-2">
+          <div {...edits('language')}>
+            <DropDownSelector
+              variant="eduhub"
+              label={t('language')}
+              options={languageOptions}
+              value={course.language ?? ''}
+              updateValueMutation={UPDATE_COURSE_LANGUAGE}
+              identifierVariables={{ courseId: course.id }}
+              refetchQueries={['ManagedCourse']}
+            />
+          </div>
+          <div {...edits('places')}>
             <InputField
               variant="eduhub"
               type="number"
@@ -380,6 +422,7 @@ export const DescriptionTab: FC<IProps> = ({ course, qResult }) => {
               // No value means no limit, so an unset limit is shown empty rather than as 0.
               value={course.maxParticipants?.toString() ?? ''}
               itemId={course.id}
+              onDraftChange={onDraftChange.maxParticipants}
               updateValueMutation={UPDATE_COURSE_MAX_PARTICIPANTS}
               refetchQueries={['ManagedCourse']}
               min={0}
@@ -389,26 +432,16 @@ export const DescriptionTab: FC<IProps> = ({ course, qResult }) => {
             />
           </div>
         </div>
-      </div>
-
-      <div>
-        {/* Phones show each location as a card, so the column headings only exist from md up. */}
-        {courseLocations.length > 0 && (
-          <div className="hidden md:grid grid-cols-12 text-label-primary px-2">
-            <div className="col-span-2">{t('location.label')}</div>
-            <div className="col-span-7">{t('address.label')}</div>
-          </div>
-        )}
-        {courseLocations.map((loc) => (
-          <Locations key={loc.id} location={loc} onDelete={handleDeleteCourseLocation} />
-        ))}
-      </div>
-      <div className="flex justify-start text-white">
-        <Button onClick={handleInsertCourseLocation} startIcon={<MdAddCircle />} color="inherit">
-          {t('add_new_location')}
-        </Button>
-      </div>
-      {error && <ErrorMessageDialog errorMessage={error} open={!!error} onClose={resetError} />}
+      </FormCard>
     </div>
+  );
+
+  return (
+    <>
+      <EditWithPreview activePart={activePart} preview={<CoursePagePreview course={previewedCourse} />}>
+        {form}
+      </EditWithPreview>
+      {error && <ErrorMessageDialog errorMessage={error} open={!!error} onClose={resetError} />}
+    </>
   );
 };

@@ -1683,6 +1683,24 @@
     }
   },
   "manageCourse": {
+    "live_preview": {
+      "heading": "So sehen andere die Seite",
+      "view": "Ansicht",
+      "edit": "Bearbeiten",
+      "preview": "Vorschau",
+      "device": "Größe der Vorschau",
+      "desktop": "Desktop",
+      "phone": "Handy",
+      "inactive_hint": "Knöpfe und Links sind in der Vorschau ohne Funktion."
+    },
+    "description_cards": {
+      "introduction": "Einleitung",
+      "introduction_hint": "Der erste Text auf der Seite.",
+      "details": "Details",
+      "details_hint": "Zwei Textblöcke weiter unten auf der Seite. Lass einen leer, um ihn auszublenden.",
+      "when_and_where": "Wann und wo",
+      "where": "Wo"
+    },
     "description": "Beschreibung",
     "sessions": "Termine",
     "programme": "Programm",
