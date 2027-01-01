@@ -80,9 +80,6 @@ type CreatableTagSelectorProps = {
   // onInvalidTag gets the text.
   normalizeTag?: (text: string) => string | null;
   onInvalidTag?: (text: string) => void;
-
-  // The mutation's `tags` value; the list itself by default (a jsonb column).
-  toTagsVariable?: (tags: string[]) => unknown;
 };
 
 interface TagOption {
@@ -108,7 +105,6 @@ const CreatableTagSelector: React.FC<CreatableTagSelectorProps> = ({
   mutationPreset = 'admin',
   normalizeTag,
   onInvalidTag,
-  toTagsVariable,
 }) => {
   const [tags, setTags] = useState<TagOption[]>(values.map((tag) => ({ value: tag } as TagOption)));
   const [inputValue, setInputValue] = useState('');
@@ -146,7 +142,7 @@ const CreatableTagSelector: React.FC<CreatableTagSelectorProps> = ({
       const result = await updateValues({
         variables: {
           id: itemId,
-          tags: toTagsVariable ? toTagsVariable(uniqueTags) : uniqueTags,
+          tags: uniqueTags,
         },
       });
       setTags(uniqueTags.map((tag) => ({ value: tag })));

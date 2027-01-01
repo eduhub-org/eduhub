@@ -3591,7 +3591,7 @@
     "bulk_action": {
       "delete": {
         "label": "Delete organizations",
-        "confirmation": "Deleting an organization is only possible if there are no users related to this organization.\nAre you sure you want to delete the {count} selected organizations?"
+        "description": "Deleting an organization is only possible if there are no users related to this organization.\nAre you sure you want to delete the {count} selected organizations?"
       },
       "merge": {
         "label": "Merge organizations",

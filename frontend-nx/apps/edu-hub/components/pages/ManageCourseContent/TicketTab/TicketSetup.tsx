@@ -65,7 +65,7 @@ export const TicketSetup: FC<TicketSetupProps> = (props) => {
   };
 
   return (
-    <div className="grid gap-8 text-label-primary lg:grid-cols-[1fr_24rem]">
+    <div className="grid gap-8 text-label-primary lg:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="space-y-10">
         {section('TIER', props.tiers)}
         {section('ADDON', addons)}

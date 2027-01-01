@@ -13,7 +13,7 @@ export interface UpdateProgramAllowedReturnOrigins_update_Program_by_pk {
   /**
    * Origins (e.g. https: // example.org) a buyer may be sent back to after a Ticket checkout.
    */
-  allowedReturnOrigins: any;
+  allowedReturnOrigins: string[];
 }
 
 export interface UpdateProgramAllowedReturnOrigins {
@@ -25,5 +25,5 @@ export interface UpdateProgramAllowedReturnOrigins {
 
 export interface UpdateProgramAllowedReturnOriginsVariables {
   id: number;
-  tags: any;
+  tags: string[];
 }

@@ -17,9 +17,6 @@ export const parseWebsiteUrl = (text: string): URL | null => {
 /** What a Program stores of a website: its origin, e.g. https://example.org. */
 export const websiteOrigin = (text: string): string | null => parseWebsiteUrl(text)?.origin ?? null;
 
-/** Origins as Hasura takes them for a text[] column: a Postgres array literal, not a JSON list. */
-export const originsLiteral = (origins: string[]): string => `{${origins.map((o) => JSON.stringify(o)).join(',')}}`;
-
 /** Inline, because the button stands on pages without EduHub's styles. */
 export const WEBSITE_BUTTON_STYLE =
   'display:inline-block;padding:12px 24px;border-radius:8px;background:#111111;color:#ffffff;font-weight:600;text-decoration:none';
