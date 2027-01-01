@@ -31,10 +31,10 @@ const Terms: FC = () => {
       </Head>
       <Page className="text-white">
         <div className="flex flex-row text-white">
-          <h1 className="text-4xl font-bold p-24 pl-12 pb-0">{title}</h1>
+          <h1 className="min-w-0 break-words text-2xl font-bold px-4 pt-24 sm:text-4xl md:p-24 md:pb-0 md:pl-12">{title}</h1>
         </div>
 
-        <div className="ml-12 mr-10">
+        <div className="mx-4 break-words md:ml-12 md:mr-10">
           {TERMS_SECTIONS.map((section, index) => (
             <Fragment key={section.title.de}>
               <h2 id={section.id} className="text-2xl mt-6 mb-2 scroll-mt-24">
