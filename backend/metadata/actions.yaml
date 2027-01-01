@@ -86,7 +86,8 @@ actions:
         - name: Function-Name
           value: createMatrixRoom
     permissions:
-      - role: instructor_access
+      # As for saveCourseImage: org admins, not instructors (#2402).
+      - role: org_admin
     comment: Creates Matrix program space and course room, then stores matrix ids in Hasura
   - name: createTestEnrollment
     definition:
