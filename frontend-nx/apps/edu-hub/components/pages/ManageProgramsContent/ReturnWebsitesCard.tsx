@@ -2,7 +2,7 @@ import { FC, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import CreatableTagSelector from '../../inputs/CreatableTagSelector';
-import { originsLiteral, websiteOrigin } from '../../../helpers/websiteButton';
+import { websiteOrigin } from '../../../helpers/websiteButton';
 import { UPDATE_PROGRAM_ALLOWED_RETURN_ORIGINS } from '../../../queries/updateProgram';
 
 const NONE: string[] = [];
@@ -35,7 +35,6 @@ export const ReturnWebsitesCard: FC<Props> = ({ programId, origins }) => {
         refetchQueries={['ProgramList']}
         mutationPreset="role"
         normalizeTag={websiteOrigin}
-        toTagsVariable={originsLiteral}
         onInvalidTag={(text) => setError(t('invalid', { text }))}
         onTagsUpdated={() => setError(null)}
         onError={() => setError(t('save_failed'))}

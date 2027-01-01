@@ -111,5 +111,5 @@ export interface AdminProgramFragment {
   /**
    * Origins (e.g. https: // example.org) a buyer may be sent back to after a Ticket checkout.
    */
-  allowedReturnOrigins: any;
+  allowedReturnOrigins: string[];
 }

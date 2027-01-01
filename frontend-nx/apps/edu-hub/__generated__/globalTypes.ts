@@ -1837,8 +1837,10 @@ export enum MailTemplateType_enum {
   DECLINE = "DECLINE",
   ENROLLMENT_ABORTED = "ENROLLMENT_ABORTED",
   ENROLLMENT_CANCELLED = "ENROLLMENT_CANCELLED",
+  EVENT_ANNOUNCEMENT_CORRECTED = "EVENT_ANNOUNCEMENT_CORRECTED",
   EVENT_ANNOUNCEMENT_DRAFTED = "EVENT_ANNOUNCEMENT_DRAFTED",
   EVENT_ANNOUNCEMENT_REMINDER = "EVENT_ANNOUNCEMENT_REMINDER",
+  EVENT_ANNOUNCEMENT_UNPUBLISHED = "EVENT_ANNOUNCEMENT_UNPUBLISHED",
   GUEST_ALREADY_HAS_ACCOUNT = "GUEST_ALREADY_HAS_ACCOUNT",
   GUEST_ENROLLED_BY_ORGANIZER = "GUEST_ENROLLED_BY_ORGANIZER",
   GUEST_REGISTRATION_CONFIRM = "GUEST_REGISTRATION_CONFIRM",
@@ -4726,7 +4728,7 @@ export interface Attendance_bool_exp {
   _and?: Attendance_bool_exp[] | null;
   _not?: Attendance_bool_exp | null;
   _or?: Attendance_bool_exp[] | null;
-  attendanceRecordIndexes?: _int4_comparison_exp | null;
+  attendanceRecordIndexes?: Int_array_comparison_exp | null;
   closestCandidates?: jsonb_comparison_exp | null;
   created_at?: timestamptz_comparison_exp | null;
   endDateTime?: timestamptz_comparison_exp | null;
@@ -4753,7 +4755,7 @@ export interface Attendance_insert_input {
   AttendanceStatus?: AttendanceStatus_obj_rel_insert_input | null;
   Session?: Session_obj_rel_insert_input | null;
   User?: User_obj_rel_insert_input | null;
-  attendanceRecordIndexes?: any | null;
+  attendanceRecordIndexes?: number[] | null;
   closestCandidates?: any | null;
   created_at?: any | null;
   endDateTime?: any | null;
@@ -4776,6 +4778,7 @@ export interface Attendance_insert_input {
  * order by max() on columns of table "Attendance"
  */
 export interface Attendance_max_order_by {
+  attendanceRecordIndexes?: order_by | null;
   created_at?: order_by | null;
   endDateTime?: order_by | null;
   id?: order_by | null;
@@ -4796,6 +4799,7 @@ export interface Attendance_max_order_by {
  * order by min() on columns of table "Attendance"
  */
 export interface Attendance_min_order_by {
+  attendanceRecordIndexes?: order_by | null;
   created_at?: order_by | null;
   endDateTime?: order_by | null;
   id?: order_by | null;
@@ -4825,7 +4829,7 @@ export interface Attendance_on_conflict {
  * input type for updating data in table "Attendance"
  */
 export interface Attendance_set_input {
-  attendanceRecordIndexes?: any | null;
+  attendanceRecordIndexes?: number[] | null;
   closestCandidates?: any | null;
   created_at?: any | null;
   endDateTime?: any | null;
@@ -7978,6 +7982,23 @@ export interface ExpertNote_var_samp_order_by {
 export interface ExpertNote_variance_order_by {
   id?: order_by | null;
   organizationId?: order_by | null;
+}
+
+/**
+ * Boolean expression to compare columns of type "Int". All fields are combined with logical 'AND'.
+ */
+export interface Int_array_comparison_exp {
+  _contained_in?: number[] | null;
+  _contains?: number[] | null;
+  _eq?: number[] | null;
+  _gt?: number[] | null;
+  _gte?: number[] | null;
+  _in?: number[][] | null;
+  _is_null?: boolean | null;
+  _lt?: number[] | null;
+  _lte?: number[] | null;
+  _neq?: number[] | null;
+  _nin?: number[][] | null;
 }
 
 /**
@@ -12141,7 +12162,7 @@ export interface Program_bool_exp {
   _or?: Program_bool_exp[] | null;
   achievementCertificateTemplateURL?: String_comparison_exp | null;
   achievementRecordUploadDeadline?: date_comparison_exp | null;
-  allowedReturnOrigins?: _text_comparison_exp | null;
+  allowedReturnOrigins?: String_array_comparison_exp | null;
   applicationStart?: date_comparison_exp | null;
   attendanceCertificateTemplateId?: Int_comparison_exp | null;
   attendanceCertificateTemplateURL?: String_comparison_exp | null;
@@ -12184,7 +12205,7 @@ export interface Program_insert_input {
   Sessions?: Session_arr_rel_insert_input | null;
   achievementCertificateTemplateURL?: string | null;
   achievementRecordUploadDeadline?: any | null;
-  allowedReturnOrigins?: any | null;
+  allowedReturnOrigins?: string[] | null;
   applicationStart?: any | null;
   attendanceCertificateTemplateId?: number | null;
   attendanceCertificateTemplateURL?: string | null;
@@ -12219,6 +12240,7 @@ export interface Program_insert_input {
 export interface Program_max_order_by {
   achievementCertificateTemplateURL?: order_by | null;
   achievementRecordUploadDeadline?: order_by | null;
+  allowedReturnOrigins?: order_by | null;
   applicationStart?: order_by | null;
   attendanceCertificateTemplateId?: order_by | null;
   attendanceCertificateTemplateURL?: order_by | null;
@@ -12249,6 +12271,7 @@ export interface Program_max_order_by {
 export interface Program_min_order_by {
   achievementCertificateTemplateURL?: order_by | null;
   achievementRecordUploadDeadline?: order_by | null;
+  allowedReturnOrigins?: order_by | null;
   applicationStart?: order_by | null;
   attendanceCertificateTemplateId?: order_by | null;
   attendanceCertificateTemplateURL?: order_by | null;
@@ -15275,6 +15298,23 @@ export interface Session_variance_order_by {
 /**
  * Boolean expression to compare columns of type "String". All fields are combined with logical 'AND'.
  */
+export interface String_array_comparison_exp {
+  _contained_in?: string[] | null;
+  _contains?: string[] | null;
+  _eq?: string[] | null;
+  _gt?: string[] | null;
+  _gte?: string[] | null;
+  _in?: string[][] | null;
+  _is_null?: boolean | null;
+  _lt?: string[] | null;
+  _lte?: string[] | null;
+  _neq?: string[] | null;
+  _nin?: string[][] | null;
+}
+
+/**
+ * Boolean expression to compare columns of type "String". All fields are combined with logical 'AND'.
+ */
 export interface String_comparison_exp {
   _eq?: string | null;
   _gt?: string | null;
@@ -16613,36 +16653,6 @@ export interface Weekday_on_conflict {
 export interface Weekday_order_by {
   comment?: order_by | null;
   value?: order_by | null;
-}
-
-/**
- * Boolean expression to compare columns of type "_int4". All fields are combined with logical 'AND'.
- */
-export interface _int4_comparison_exp {
-  _eq?: any | null;
-  _gt?: any | null;
-  _gte?: any | null;
-  _in?: any[] | null;
-  _is_null?: boolean | null;
-  _lt?: any | null;
-  _lte?: any | null;
-  _neq?: any | null;
-  _nin?: any[] | null;
-}
-
-/**
- * Boolean expression to compare columns of type "_text". All fields are combined with logical 'AND'.
- */
-export interface _text_comparison_exp {
-  _eq?: any | null;
-  _gt?: any | null;
-  _gte?: any | null;
-  _in?: any[] | null;
-  _is_null?: boolean | null;
-  _lt?: any | null;
-  _lte?: any | null;
-  _neq?: any | null;
-  _nin?: any[] | null;
 }
 
 /**
