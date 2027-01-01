@@ -10,7 +10,7 @@
  * The version someone accepted is recovered with `git log --until=<termsAcceptedAt> -- <this file>`,
  * so keep the whole text here. Change `TERMS_VERSION` with the text (docs/LEGAL_DOCUMENTS.md).
  *
- * DRAFT for the legal check (issue #2358): not for production before it.
+ * The Ticket changes of 2027-01-05 passed the legal check (issue #2358).
  */
 
 /** @typedef {{ de: string, en: string }} Localized */
