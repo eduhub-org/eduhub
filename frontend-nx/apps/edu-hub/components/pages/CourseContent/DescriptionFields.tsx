@@ -4,6 +4,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
 import { Course_Course_by_pk } from '../../../queries/__generated__/Course';
+import { pagePart } from './coursePageParts';
 
 interface IProps {
   course: Course_Course_by_pk;
@@ -32,6 +33,7 @@ export const DescriptionFields: FC<IProps> = ({ course }) => {
               className={`w-full md:w-1/2 p-6 min-w-0 ${
                 !course.headingDescriptionField2 && !course.contentDescriptionField2 ? 'md:w-full' : ''
               }`}
+              {...pagePart('details1')}
             >
               <h2 className="text-2xl font-semibold mb-4 text-label-primary break-words">{course.headingDescriptionField1}</h2>
               <ReactMarkdown className="prose prose-invert max-w-none break-words [&_*]:break-words" remarkPlugins={[remarkGfm]}>
@@ -44,6 +46,7 @@ export const DescriptionFields: FC<IProps> = ({ course }) => {
               className={`w-full md:w-1/2 p-6 min-w-0 ${
                 !course.headingDescriptionField1 && !course.contentDescriptionField1 ? 'md:w-full' : ''
               }`}
+              {...pagePart('details2')}
             >
               <h2 className="text-2xl font-semibold mb-4 text-label-primary break-words">{course.headingDescriptionField2}</h2>
               <ReactMarkdown className="prose prose-invert max-w-none break-words [&_*]:break-words" remarkPlugins={[remarkGfm]}>

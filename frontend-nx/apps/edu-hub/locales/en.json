@@ -1723,6 +1723,24 @@
     "registration_deadline": "Registration deadline"
   },
   "manageCourse": {
+    "live_preview": {
+      "heading": "What visitors see",
+      "view": "View",
+      "edit": "Edit",
+      "preview": "Preview",
+      "device": "Preview size",
+      "desktop": "Desktop",
+      "phone": "Phone",
+      "inactive_hint": "Buttons and links do nothing in the preview."
+    },
+    "description_cards": {
+      "introduction": "Introduction",
+      "introduction_hint": "The first text on the page.",
+      "details": "Details",
+      "details_hint": "Two text blocks further down the page. Leave one empty to hide it.",
+      "when_and_where": "When and where",
+      "where": "Where"
+    },
     "description": "Description",
     "sessions": "Dates",
     "programme": "Programme",

@@ -162,6 +162,12 @@ type InputFieldProps = {
   onValueUpdated?: (data: any) => void;
 
   /**
+   * Called with the text in the field whenever it changes, before it is validated or saved: on every
+   * keystroke, and when the field takes over a newer saved value. For a live preview beside the form.
+   */
+  onDraftChange?: (text: string) => void;
+
+  /**
    * List of GraphQL query names to refetch after mutation.
    * @default []
    */
@@ -244,6 +250,7 @@ const InputField: React.FC<InputFieldProps> = ({
   transformRejectedMessage,
   validateBeforeSave,
   onValueUpdated,
+  onDraftChange,
   refetchQueries = [],
   helpText,
   // isMandatory = false,
@@ -305,6 +312,10 @@ const InputField: React.FC<InputFieldProps> = ({
   useEffect(() => {
     localTextRef.current = localText;
   }, [localText]);
+
+  useEffect(() => {
+    onDraftChange?.(localText);
+  }, [localText, onDraftChange]);
 
   useEffect(() => {
     effectiveItemIdRef.current = effectiveItemId;

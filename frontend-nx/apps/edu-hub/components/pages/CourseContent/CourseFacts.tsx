@@ -8,6 +8,7 @@ import { useAppSettings } from '../../../contexts/AppSettingsContext';
 import { formatSessionDateSpan } from '../../../helpers/sessionSchedule';
 import { Course_Course_by_pk } from '../../../queries/__generated__/Course';
 import { getRegistrationTypeConfig, isRegistrationClosed, placesOpenForRegistration } from './Registration/types';
+import { CoursePagePart, pagePart } from './coursePageParts';
 import { requiresTicket, sellsTickets, tierPriceSummary } from '../../../helpers/ticket';
 
 interface IProps {
@@ -23,6 +24,7 @@ interface IProps {
 interface FactProps {
   icon: ReactNode;
   label: string;
+  part?: CoursePagePart;
   children: ReactNode;
 }
 
@@ -37,8 +39,8 @@ const PARTICIPANT_COUNT_THRESHOLD = 0.8;
  * empty. A labelled row reads at a glance, wraps predictably, and lets the card
  * be as tall as its contents.
  */
-const Fact: FC<FactProps> = ({ icon, label, children }) => (
-  <div className="flex gap-3">
+const Fact: FC<FactProps> = ({ icon, label, part, children }) => (
+  <div className="flex gap-3" {...(part && pagePart(part))}>
     <div className="flex-shrink-0 w-5 mt-0.5 text-label-secondary">{icon}</div>
     <div className="min-w-0">
       <dt className="text-[11px] font-bold uppercase tracking-wider text-label-secondary mb-0.5">{label}</dt>
@@ -204,13 +206,13 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
     // Event date span, weekday, or single session date
     if (hasEventDateSpan) {
       elements.push(
-        <Fact key="event-date" icon={<MdCalendarMonth size={20} />} label={tCourse('info.dates')}>
+        <Fact key="event-date" part="dates" icon={<MdCalendarMonth size={20} />} label={tCourse('info.dates')}>
           {eventDateSpan}
         </Fact>
       );
     } else if (hasWeekday) {
       elements.push(
-        <Fact key="weekday" icon={<MdCalendarMonth size={20} />} label={tCourse('info.dates')}>
+        <Fact key="weekday" part="dates" icon={<MdCalendarMonth size={20} />} label={tCourse('info.dates')}>
           {getWeekdayString(course, t, false, false)}
           <span className="block font-medium text-label-secondary mt-0.5">
             {getStartTimeString(course.startTime)}
@@ -220,7 +222,7 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
       );
     } else if (hasSessionDate) {
       elements.push(
-        <Fact key="session-date" icon={<MdCalendarMonth size={20} />} label={tCourse('info.dates')}>
+        <Fact key="session-date" part="dates" icon={<MdCalendarMonth size={20} />} label={tCourse('info.dates')}>
           {sessionDisplay}
         </Fact>
       );
@@ -240,6 +242,7 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
       elements.push(
         <Fact
           key="location"
+          part="location"
           icon={
             <Image
               src="/images/course/pin.svg"
@@ -263,6 +266,7 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
       elements.push(
         <Fact
           key="language"
+          part="language"
           icon={
             <Image
               src="/images/course/language.svg"
@@ -305,7 +309,7 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
     // Places left, or simply how many are taking part
     if (showsPlaces && placesLeft != null && maxParticipants != null) {
       elements.push(
-        <Fact key="places" icon={<MdPeopleOutline size={20} />} label={tCourse('info.places')}>
+        <Fact key="places" part="places" icon={<MdPeopleOutline size={20} />} label={tCourse('info.places')}>
           {tCourse('info.places_left', { count: placesLeft })}
           <span className="block font-medium text-label-secondary mt-0.5">
             {tCourse('info.places_total', { count: maxParticipants })}
@@ -314,7 +318,7 @@ export const CourseFacts: FC<IProps> = ({ course }) => {
       );
     } else if (showsParticipantCount) {
       elements.push(
-        <Fact key="participants" icon={<MdPeopleOutline size={20} />} label={tCourse('info.participants')}>
+        <Fact key="participants" part="places" icon={<MdPeopleOutline size={20} />} label={tCourse('info.participants')}>
           {tCourse('info.participant_count', { count: participantCount })}
         </Fact>
       );
