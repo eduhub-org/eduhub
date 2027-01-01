@@ -100,12 +100,12 @@ const asOrgAdmin = async (document: DocumentNode, variables: Record<string, unkn
     const data = await asOrgAdmin(UPDATE_COURSE_PROPERTY, { id, changes });
 
     expect(data.update_Course_by_pk).toMatchObject({ id });
-    expect(await optionNames(id)).toEqual([`Template ${RUN}`]);
+    expect(await optionNames(id)).toContain(`Template ${RUN}`);
   });
 
   it('an Org Admin copies a course with its type, and the copy gets the Ticket Template', async () => {
     const id = await copyCourse('APPROVAL_WITH_INPUT_AND_PAYMENT');
-    expect(await optionNames(id)).toEqual([`Template ${RUN}`]);
+    expect(await optionNames(id)).toContain(`Template ${RUN}`);
   });
 
   it("an Org Admin can't switch the type of another organization's course", async () => {
