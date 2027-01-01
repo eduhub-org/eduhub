@@ -34,6 +34,14 @@ On the **Description** tab of the course's manage page you fill in:
 
 **Learning Goals** are only shown for courses with an Achievement Certificate.
 
+### Live preview
+
+Next to the form, **What visitors see** shows the public page of the course, event or degree, even before it is published. The preview shows what you type right away, before it is saved, and outlines the part you are editing. Every field still saves automatically.
+
+- **Desktop** and **Phone** switch the size of the preview.
+- On a phone, **Edit** and **Preview** switch between the form and the page. What you typed is kept.
+- The preview shows what people see who are not logged in. Registering, applying and buying don't work there, and links lead nowhere.
+
 ## Settings in the course list
 
 Org Admins and Admins change further settings in the expanded row of the course under **Manage Courses**:

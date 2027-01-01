@@ -139,10 +139,7 @@ export const CoursePageView: FC<CoursePageViewProps> = ({
         {beforeBody}
         <PageBlock>
           <div className={BODY_GRID}>
-            <div
-              className="flex min-w-0 flex-col text-white lg:col-start-1 lg:row-start-1"
-              {...pagePart('tagline')}
-            >
+            <div className="flex min-w-0 flex-col text-white lg:col-start-1 lg:row-start-1" {...pagePart('tagline')}>
               <span className="text-xl sm:text-2xl leading-snug">{course.tagline}</span>
               {/* An event opened from a session of a course points back to that course. */}
               {course.SourceSession?.Course?.published && (
