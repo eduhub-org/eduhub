@@ -96,7 +96,7 @@ export const client = new ApolloClient({
         fields: {
           applicationEnd: {
             merge: (_, applicationEnd) => {
-              return new Date(applicationEnd);
+              return applicationEnd != null ? new Date(applicationEnd) : null;
             },
           },
           CourseInstructors: {
