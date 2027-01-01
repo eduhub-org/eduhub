@@ -270,6 +270,18 @@ describe('Live preview of the Description tab', () => {
     expect(frame.contentDocument!.body.innerHTML).not.toContain('meet.example.org');
   });
 
+  it('opens a tooltip inside the preview, not on the page around it', async () => {
+    const programSession = { ...course().Sessions[0], id: 2, title: 'Opening night', programId: 1 };
+    const { preview } = await open({
+      Program: { id: 1, title: 'Winter', type: 'COURSES', Sessions: [programSession] },
+    });
+    fireEvent.mouseOver(preview().getByText('Cross-course'));
+
+    const tooltip = await preview().findByRole('tooltip');
+    expect(tooltip).toHaveTextContent('Winter');
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
   const ticket = { id: 1, TicketOptions: [{ id: 1, name: 'Regular', price: 2000 }] };
   it.each([
     ['DIRECT_CONFIRMATION', {}],
