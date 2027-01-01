@@ -6,36 +6,17 @@ import {
   instructorCertificatesResultMessage,
   useCreateInstructorCertificates,
 } from './InstructorCertificatesButton';
-import { useLazyRoleQuery, useRoleQuery } from '../../../hooks/authedQuery';
+import { useLazyRoleQuery } from '../../../hooks/authedQuery';
 
 import { QUERY_LIMIT } from '../../../pages/manage/courses';
 import { AdminCourseListVariables, AdminCourseList_Course } from '../../../queries/__generated__/AdminCourseList';
 import { Programs_Program } from '../../../queries/__generated__/Programs';
-import {
-  UPDATE_COURSE_ACHIEVEMENT_CERTIFICATE_POSSIBLE,
-  UPDATE_COURSE_ATTENDANCE_CERTIFICATE_POSSIBLE,
-  UPDATE_COURSE_SHOW_AVAILABLE_PLACES,
-} from '../../../queries/course';
-import {
-  UpdateCourseShowAvailablePlaces,
-  UpdateCourseShowAvailablePlacesVariables,
-} from '../../../queries/__generated__/UpdateCourseShowAvailablePlaces';
-import {
-  UpdateCourseAttendanceCertificatePossible,
-  UpdateCourseAttendanceCertificatePossibleVariables,
-} from '../../../queries/__generated__/UpdateCourseAttendanceCertificatePossible';
-import {
-  UpdateCourseAchievementCertificatePossible,
-  UpdateCourseAchievementCertificatePossibleVariables,
-} from '../../../queries/__generated__/UpdateCourseAchievementCertificatePossible';
 import { isKnownCourseGroupOptionTitle } from '../../../helpers/courseGroupOptions';
 import { programTypeMessageKey } from '../../../helpers/programType';
 import { coursesWithoutInstructor } from '../../../helpers/courseInstructorRequirement';
 import { coursesWithTicketProblems, hasTicketTab } from '../../../helpers/ticket';
 import { COURSES_TICKETS } from '../../../queries/ticket';
 import { CoursesTickets, CoursesTicketsVariables } from '../../../queries/__generated__/CoursesTickets';
-import { DEGREE_COURSES } from '../../../queries/courseDegree';
-import { DegreeCourses } from '../../../queries/__generated__/DegreeCourses';
 import { DELETE_A_COURSE } from '../../../queries/mutateCourse';
 
 import TableGrid from '../../common/TableGrid';
@@ -51,6 +32,7 @@ import { setupPointsByCourse } from '../../../helpers/courseSetup';
 import { GET_COURSE_TEMPLATES_COUNT } from '../../../queries/emailTemplates';
 import CourseSetupStatus, { SetupLegend } from './CourseSetupStatus';
 import ExpandableCourseRow from './ExpandableCourseRow';
+import useCourseTitles from './useCourseTitles';
 import ProgramSettingsPanel from '../ManageProgramsContent/ProgramSettingsPanel';
 import { Tooltip } from '@mui/material';
 import { getRegistrationFeatures } from '../ManageCourseContent/ApplicationsTab/registrationConfig';
@@ -60,11 +42,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { LocationOption_enum } from '../../../__generated__/globalTypes';
 import InputField from '../../inputs/InputField';
 import { UPDATE_COURSE_PROPERTY, INSERT_COURSE, PUBLISH_COURSES } from '../../../queries/mutateCourse';
-import { COURSE_TITLES_IN_PROGRAMS, UPDATE_COURSE_TITLE } from '../../../queries/course';
-import {
-  CourseTitlesInPrograms,
-  CourseTitlesInProgramsVariables,
-} from '../../../queries/__generated__/CourseTitlesInPrograms';
+import { UPDATE_COURSE_TITLE } from '../../../queries/course';
 import { findTitleClash, nextFreeTitle, titlesMustBeUnique } from '../../../helpers/courseTitles';
 import { UpdateCourseByPk, UpdateCourseByPkVariables } from '../../../queries/__generated__/UpdateCourseByPk';
 import { PublishCourses, PublishCoursesVariables } from '../../../queries/__generated__/PublishCourses';
@@ -424,27 +402,6 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
   const [showErrorNotification, setShowErrorNotification] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const [updateShowAvailablePlaces] = useManageMutation<
-    UpdateCourseShowAvailablePlaces,
-    UpdateCourseShowAvailablePlacesVariables
-  >(UPDATE_COURSE_SHOW_AVAILABLE_PLACES, {
-    refetchQueries: ['AdminCourseList'],
-  });
-
-  const [updateAttendanceCertificatePossible] = useManageMutation<
-    UpdateCourseAttendanceCertificatePossible,
-    UpdateCourseAttendanceCertificatePossibleVariables
-  >(UPDATE_COURSE_ATTENDANCE_CERTIFICATE_POSSIBLE, {
-    refetchQueries: ['AdminCourseList'],
-  });
-
-  const [updateAchievementCertificatePossible] = useManageMutation<
-    UpdateCourseAchievementCertificatePossible,
-    UpdateCourseAchievementCertificatePossibleVariables
-  >(UPDATE_COURSE_ACHIEVEMENT_CERTIFICATE_POSSIBLE, {
-    refetchQueries: ['AdminCourseList'],
-  });
-
   const [updateCourse] = useManageMutation<UpdateCourseByPk, UpdateCourseByPkVariables>(UPDATE_COURSE_PROPERTY);
   const [publishCourses] = useManageMutation<PublishCourses, PublishCoursesVariables>(PUBLISH_COURSES);
   const { confirmUnpublish, dialog: rausgegangenUnpublishDialog } = useRausgegangenUnpublishPrompt();
@@ -455,10 +412,7 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
 
   // Course titles are unique within a course or degree program (not within event programs).
   const enforceUniqueTitles = titlesMustBeUnique(programType);
-  const [fetchCourseTitles] = useLazyRoleQuery<CourseTitlesInPrograms, CourseTitlesInProgramsVariables>(
-    COURSE_TITLES_IN_PROGRAMS,
-    { context: { role: manageRole }, fetchPolicy: 'network-only' }
-  );
+  const { courseTitlesIn, titleFreeCheck } = useCourseTitles();
   // Before a bulk publish: the selected courses' Tickets, which must pass the Ticket checks.
   const [fetchCoursesTickets] = useLazyRoleQuery<CoursesTickets, CoursesTicketsVariables>(COURSES_TICKETS, {
     context: { role: manageRole },
@@ -469,22 +423,6 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
     context: { role: manageRole },
     fetchPolicy: 'network-only',
   });
-  const courseTitlesIn = useCallback(
-    async (programId: number) => {
-      const { data, error } = await fetchCourseTitles({ variables: { programIds: [programId] } });
-      if (error || !data) throw error ?? new Error('Could not load the course titles');
-      return data.Course;
-    },
-    [fetchCourseTitles]
-  );
-  /** For a title field: an error message when another course in the program has the title. */
-  const titleFreeCheck = useCallback(
-    (courseId: number, programId: number) => async (title: string) => {
-      const clash = findTitleClash(await courseTitlesIn(programId), title, courseId);
-      return clash ? t('title_taken', { title: clash.title.trim() }) : null;
-    },
-    [courseTitlesIn, t]
-  );
   const [createInstructorCertificates] = useCreateInstructorCertificates();
 
   // A new offering needs a concrete program, hence a program tab (not "All") selected.
@@ -701,69 +639,6 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
       return [];
     }
   }, [data, loading, error]);
-
-  const degreeCoursesQuery = useRoleQuery<DegreeCourses>(DEGREE_COURSES);
-  const degreeCourses = useMemo(() => {
-    if (degreeCoursesQuery.data && !degreeCoursesQuery.loading && !degreeCoursesQuery.error) {
-      return degreeCoursesQuery.data.Course.map((course) => ({
-        id: course.id,
-        name: course.title,
-      }));
-    } else {
-      return [];
-    }
-  }, [degreeCoursesQuery.data, degreeCoursesQuery.loading, degreeCoursesQuery.error]);
-
-  const handleShowAvailablePlaces = useCallback(
-    async (c: AdminCourseList_Course, showAvailablePlaces: boolean) => {
-      try {
-        await updateShowAvailablePlaces({
-          variables: { courseId: c.id, showAvailablePlaces },
-        });
-      } catch (error) {
-        console.error('Error updating available places setting:', error);
-        setErrorMessage(t('notifications.show_available_places_update_failed'));
-        setShowErrorNotification(true);
-      }
-    },
-    [updateShowAvailablePlaces, t]
-  );
-
-  const handleAttendanceCertificatePossible = useCallback(
-    async (c: AdminCourseList_Course, isPossible: boolean) => {
-      try {
-        await updateAttendanceCertificatePossible({
-          variables: {
-            courseId: c.id,
-            isPossible,
-          },
-        });
-      } catch (error) {
-        console.error('Error updating attendance certificate setting:', error);
-        setErrorMessage(t('notifications.attendance_certificate_update_failed'));
-        setShowErrorNotification(true);
-      }
-    },
-    [updateAttendanceCertificatePossible, t]
-  );
-
-  const handleAchievementCertificatePossible = useCallback(
-    async (c: AdminCourseList_Course, isPossible: boolean) => {
-      try {
-        await updateAchievementCertificatePossible({
-          variables: {
-            courseId: c.id,
-            isPossible,
-          },
-        });
-      } catch (error) {
-        console.error('Error updating achievement certificate setting:', error);
-        setErrorMessage(t('notifications.achievement_certificate_update_failed'));
-        setShowErrorNotification(true);
-      }
-    },
-    [updateAchievementCertificatePossible, t]
-  );
 
   const handleApplicationEndChange = useCallback(
     (course: AdminCourseList_Course) => async (applicationEnd: Date | null) => {
@@ -1321,10 +1196,6 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
               course={props.row}
               courseGroupOptions={courseGroupOptions}
               sliderCourseGroupIds={sliderCourseGroupIds}
-              degreeCourses={degreeCourses}
-              onSetShowAvailablePlaces={handleShowAvailablePlaces}
-              onSetAttendanceCertificatePossible={handleAttendanceCertificatePossible}
-              onSetAchievementCertificatePossible={handleAchievementCertificatePossible}
             />
           )}
           deleteMutation={DELETE_A_COURSE}

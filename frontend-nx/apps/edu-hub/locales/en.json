@@ -1434,7 +1434,7 @@
     },
     "certificates": {
       "enable": "Award certificates",
-      "disabled_hint": "Turn this on if participants should receive an attendance or achievement certificate."
+      "help_text": "An attendance or achievement certificate for participants."
     },
     "possible_certificates": {
       "attendance_certificate": "Attendance Certificate",
@@ -1516,7 +1516,8 @@
         "lead_48": "48 hours before the first session",
         "lead_72": "72 hours before the first session",
         "lead_168": "1 week before the first session"
-      }
+      },
+      "discard_question": "Sets the session reminder back to 24 hours before the first session and deletes all customized email templates of this offering. The default templates are sent again afterwards."
     },
     "ects": {
       "label": "ECTS Credits",
@@ -1625,8 +1626,6 @@
         "events": "The bulk action on the selected events failed. Please try again.",
         "degrees": "The bulk action on the selected degrees failed. Please try again."
       },
-      "attendance_certificate_update_failed": "Failed to update attendance certificate setting",
-      "achievement_certificate_update_failed": "Failed to update achievement certificate setting",
       "application_end_update_failed": "Failed to update registration deadline",
       "copied_success_singular": {
         "courses": "Successfully copied {count} course to {programTitle}",
@@ -1698,7 +1697,30 @@
       "generated": "{count, plural, =0 {No certificates generated.} one {# instructor certificate generated.} other {# instructor certificates generated.}}",
       "skipped": "{count, plural, one {# course was skipped} other {# courses were skipped}} (no template in the program, missing background image or no permission).",
       "failed": "The instructor certificates could not be generated."
-    }
+    },
+    "title_and_image": "Title and image",
+    "how_people_join": "How people join",
+    "add_ons": {
+      "title": "Add-ons",
+      "help_text": "Only switch on what this offering needs.",
+      "switch_off": "Switch off",
+      "description": {
+        "degrees": "The offering counts towards them.",
+        "chat": "A chat for everyone taking part.",
+        "chat_exists": "This offering has a chat. It can't be switched off here.",
+        "groups": "Also shows the offering on the homepage or in widgets.",
+        "series": "Connects several runs of the same offering.",
+        "funding": "Who funds the offering."
+      },
+      "discard": {
+        "degrees": "The offering will no longer count towards: {names}.",
+        "degree_requirements": "The requirements and learning goals will be deleted.",
+        "groups": "The offering will be removed from: {names}.",
+        "series": "The offering will no longer belong to a series.",
+        "funding": "These funding organizations will be removed: {names}."
+      }
+    },
+    "registration_deadline": "Registration deadline"
   },
   "manageCourse": {
     "description": "Description",

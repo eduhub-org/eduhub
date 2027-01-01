@@ -1,0 +1,357 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import '@testing-library/jest-dom';
+
+import OrganizationSettings from '../OrganizationSettings';
+import { AdminCourseList_Course } from '../../../../queries/__generated__/AdminCourseList';
+import { CourseRegistrationType_enum } from '../../../../__generated__/globalTypes';
+import { ProgramType } from '../../../../types/enums';
+
+// The cards are rendered on their own here: no course list, no table row, no data from around them.
+
+const mockMutate = jest.fn();
+const mockRefetch = jest.fn();
+let mockCourseTemplates: unknown[] = [];
+
+jest.mock('next-intl', () => {
+  const translate = (namespace?: string) => {
+    const t = (key: string) => (namespace ? `${namespace}.${key}` : key);
+    t.has = () => true;
+    return t;
+  };
+  return { useTranslations: translate, useLocale: () => 'en' };
+});
+
+const mockOperationName = (document: { definitions: { name?: { value: string } }[] }) =>
+  document.definitions.find((definition) => definition.name)?.name?.value;
+
+jest.mock('../../../../hooks/authedMutation', () => {
+  const useMockMutation = (document: never) => [
+    (options?: { variables: unknown }) => mockMutate(mockOperationName(document), options?.variables),
+    { loading: false },
+  ];
+  return {
+    useManageMutation: useMockMutation,
+    useRoleMutation: useMockMutation,
+    useFlexibleMutation: useMockMutation,
+  };
+});
+jest.mock('../../../../hooks/authedQuery', () => ({
+  useRoleQuery: (document: never) => ({
+    data: mockOperationName(document) === 'EmailTemplatesList' ? { MailTemplate: mockCourseTemplates } : undefined,
+    loading: false,
+    refetch: mockRefetch,
+  }),
+  useLazyRoleQuery: () => [jest.fn(), {}],
+}));
+jest.mock('../../../../hooks/authentication', () => ({
+  useCurrentRole: () => 'org_admin',
+  useManageRole: () => 'org_admin',
+}));
+jest.mock('../../../common/dialogs/SelectUserDialog', () => ({ SelectUserDialog: () => null }));
+jest.mock('../../../common/dialogs/SelectOrganizationDialog', () => ({ SelectOrganizationDialog: () => null }));
+jest.mock('../../../common/dialogs/CreateUserDialog', () => ({ CreateUserDialog: () => null }));
+jest.mock('../../ManageEmailTemplateEditor', () => () => null);
+jest.mock('react-markdown', () => ({ __esModule: true, default: () => null }));
+jest.mock('remark-gfm', () => ({ __esModule: true, default: () => undefined }));
+
+const makeCourse = (type: ProgramType, changes: Record<string, unknown> = {}) =>
+  ({
+    id: 7,
+    title: 'Open Lab',
+    published: false,
+    programId: 3,
+    applicationEnd: '2027-03-01',
+    registrationType: CourseRegistrationType_enum.DIRECT_CONFIRMATION,
+    attendanceCertificatePossible: false,
+    achievementCertificatePossible: type === ProgramType.DEGREES,
+    maxMissedSessions: 2,
+    sessionReminderLeadHours: 24,
+    courseSeriesId: null,
+    requiredEcts: null,
+    requiredEventCount: null,
+    learningGoals: null,
+    chatLink: null,
+    matrixRoomId: null,
+    sourceSessionId: null,
+    guestRegistrationEnabled: false,
+    Program: { id: 3, type, organizationId: 5 },
+    CourseInstructors: [],
+    CourseGroups: [],
+    CourseDegrees: [],
+    CourseFundingOrganizations: [],
+    InstructorPayment: null,
+    InstructorPaymentShares: [],
+    ...changes,
+  } as unknown as AdminCourseList_Course);
+
+const renderSettings = (type: ProgramType, changes: Record<string, unknown> = {}) =>
+  render(
+    <OrganizationSettings
+      course={makeCourse(type, changes)}
+      courseGroupOptions={[{ id: 1, name: 'Tech' }]}
+      sliderCourseGroupIds={[]}
+    />
+  );
+
+const GUEST = 'manageCourse.guest_registration.label';
+const CERTIFICATES = 'manageCourses.certificates.enable';
+const DEGREES = 'manageCourses.course_degree_title.label';
+const REQUIREMENTS = 'manageCourses.degree_requirements.label';
+const CHAT = 'manageCourses.participant_chat.title';
+const MAILS = 'manageCourses.email_templates.label';
+const GROUPS = 'manageCourses.course_group.label';
+const SERIES = 'manageCourses.course_series.label';
+const FUNDING = 'manageCourses.funding_organizations.label';
+
+const addOns = () => within(screen.getByRole('region', { name: 'manageCourses.add_ons.title' }));
+const addOn = (name: string) => addOns().getByRole('switch', { name });
+const isOffered = (name: string) => addOns().queryByRole('switch', { name }) !== null;
+const confirmSwitchOff = () =>
+  act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'manageCourses.add_ons.switch_off' }));
+  });
+
+beforeEach(() => {
+  mockMutate.mockReset().mockResolvedValue({});
+  mockRefetch.mockReset();
+  mockCourseTemplates = [];
+});
+
+describe('the organization settings outside the course list', () => {
+  const everyType = [ProgramType.COURSES, ProgramType.EVENTS, ProgramType.DEGREES];
+
+  it.each(everyType)('shows the basic settings at once (%s)', (type) => {
+    renderSettings(type);
+    expect(screen.getByDisplayValue('Open Lab')).toBeInTheDocument();
+    expect(screen.getByText('manageCourses.cover_image.label')).toBeInTheDocument();
+    expect(screen.getByLabelText('manageCourses.cover_image.credits_label')).toBeInTheDocument();
+    expect(screen.getByText('manageCourses.registration_type.label')).toBeInTheDocument();
+    expect(screen.getByText('manageCourses.registration_deadline')).toBeInTheDocument();
+    expect(
+      screen.getByRole('switch', { name: 'manageCourses.participants.show_available_places' })
+    ).toBeInTheDocument();
+    const event = type === ProgramType.EVENTS ? '_event' : '';
+    expect(screen.getByText(`manageCourses.instructors.label${event}`)).toBeInTheDocument();
+    expect(screen.getByText(`manageCourses.instructors.add${event}`)).toBeInTheDocument();
+    expect(screen.getByLabelText(`manageCourses.instructor_payment.total_label${event}`)).toBeInTheDocument();
+    expect(screen.getByText('manageCourses.instructor_certificates.generate')).toBeInTheDocument();
+  });
+
+  it.each([
+    [ProgramType.COURSES, [CERTIFICATES, DEGREES], [GUEST, REQUIREMENTS]],
+    [ProgramType.EVENTS, [GUEST, CERTIFICATES, DEGREES], [REQUIREMENTS]],
+    [ProgramType.DEGREES, [REQUIREMENTS], [GUEST, CERTIFICATES, DEGREES]],
+  ])('offers the add-ons that fit (%s)', (type, offered, missing) => {
+    renderSettings(type);
+    [...offered, CHAT, MAILS, GROUPS, SERIES, FUNDING].forEach((name) => expect(addOn(name)).not.toBeChecked());
+    missing.forEach((name) => expect(isOffered(name)).toBe(false));
+  });
+
+  it('offers registration without an account only for a free, direct registration', () => {
+    renderSettings(ProgramType.EVENTS, { registrationType: CourseRegistrationType_enum.APPROVAL_WITH_INPUT });
+    expect(isOffered(GUEST)).toBe(false);
+  });
+
+  it('asks for the fields the registration type needs', () => {
+    const { unmount } = renderSettings(ProgramType.COURSES, {
+      registrationType: CourseRegistrationType_enum.EXTERNAL_REGISTRATION,
+    });
+    expect(screen.getByLabelText('manageCourses.external_registration_link.label')).toBeInTheDocument();
+    expect(screen.queryByText('manageCourse.formbricks.title')).not.toBeInTheDocument();
+    unmount();
+    renderSettings(ProgramType.COURSES, { registrationType: CourseRegistrationType_enum.APPROVAL_WITH_INPUT });
+    expect(screen.getByText('manageCourse.formbricks.title')).toBeInTheDocument();
+    expect(screen.queryByLabelText('manageCourses.external_registration_link.label')).not.toBeInTheDocument();
+  });
+
+  it('offers a label for the registration button on courses only', () => {
+    const { unmount } = renderSettings(ProgramType.COURSES);
+    expect(screen.getByText('manageCourses.registration_button_label.button')).toBeInTheDocument();
+    unmount();
+    renderSettings(ProgramType.EVENTS);
+    expect(screen.queryByText('manageCourses.registration_button_label.button')).not.toBeInTheDocument();
+  });
+});
+
+describe('an add-on', () => {
+  it.each([
+    [CERTIFICATES, ProgramType.COURSES, { attendanceCertificatePossible: true }],
+    [GUEST, ProgramType.EVENTS, { guestRegistrationEnabled: true }],
+    [DEGREES, ProgramType.COURSES, { CourseDegrees: [{ id: 1, degreeCourseId: 9, DegreeCourse: { title: 'ML' } }] }],
+    [REQUIREMENTS, ProgramType.DEGREES, { requiredEcts: 0 }],
+    [REQUIREMENTS, ProgramType.DEGREES, { learningGoals: 'Learn' }],
+    [CHAT, ProgramType.COURSES, { matrixRoomId: '!room' }],
+    [CHAT, ProgramType.COURSES, { chatLink: 'https://chat.example.org' }],
+    [MAILS, ProgramType.COURSES, { sessionReminderLeadHours: null }],
+    [GROUPS, ProgramType.COURSES, { CourseGroups: [{ id: 1, CourseGroupOption: { id: 1, title: 'Tech' } }] }],
+    [SERIES, ProgramType.COURSES, { courseSeriesId: 4 }],
+    [FUNDING, ProgramType.COURSES, { CourseFundingOrganizations: [{ id: 1, Organization: { id: 2, name: 'Fund' } }] }],
+  ])('is on when it differs from the default: %s (%s, %j)', (name, type, changes) => {
+    renderSettings(type, changes);
+    expect(addOn(name)).toBeChecked();
+  });
+
+  it('is on when the course has its own copy of a mail', () => {
+    mockCourseTemplates = [{ id: 11, type: 'DECLINE' }];
+    renderSettings(ProgramType.COURSES);
+    expect(addOn(MAILS)).toBeChecked();
+  });
+
+  it('keeps a changed limit of missed sessions visible without certificates', () => {
+    const { unmount } = renderSettings(ProgramType.COURSES);
+    expect(screen.queryByLabelText('manageCourses.max_missed_sessions.label')).not.toBeInTheDocument();
+    unmount();
+    renderSettings(ProgramType.COURSES, { maxMissedSessions: 3 });
+    expect(addOn(CERTIFICATES)).not.toBeChecked();
+    expect(screen.getByLabelText('manageCourses.max_missed_sessions.label')).toHaveValue('3');
+  });
+
+  it('only opens its fields when it is switched on, and closes them without asking while they are empty', async () => {
+    renderSettings(ProgramType.COURSES);
+    await act(async () => void fireEvent.click(addOn(FUNDING)));
+    expect(addOn(FUNDING)).toBeChecked();
+    expect(screen.getByText('manageCourses.funding_organizations.add')).toBeInTheDocument();
+    await act(async () => void fireEvent.click(addOn(FUNDING)));
+    expect(addOn(FUNDING)).not.toBeChecked();
+    expect(screen.queryByText('manageCourses.add_ons.switch_off')).not.toBeInTheDocument();
+    expect(mockMutate).not.toHaveBeenCalled();
+  });
+
+  it('keeps its value when the question is cancelled', async () => {
+    renderSettings(ProgramType.COURSES, { courseSeriesId: 4 });
+    fireEvent.click(addOn(SERIES));
+    fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
+    await waitFor(() => expect(screen.queryByText('manageCourses.add_ons.discard.series')).not.toBeInTheDocument());
+    expect(addOn(SERIES)).toBeChecked();
+    expect(mockMutate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      DEGREES,
+      ProgramType.COURSES,
+      { CourseDegrees: [{ id: 1, degreeCourseId: 9, DegreeCourse: { title: 'ML' } }] },
+      [['DeleteCourseDegreeTag', { itemId: 7, tagId: 9 }]],
+    ],
+    [
+      REQUIREMENTS,
+      ProgramType.DEGREES,
+      { requiredEcts: 12.5 },
+      [['UpdateCourseByPk', { id: 7, changes: { requiredEcts: null, requiredEventCount: null, learningGoals: null } }]],
+    ],
+    [
+      GROUPS,
+      ProgramType.COURSES,
+      { CourseGroups: [{ id: 1, CourseGroupOption: { id: 1, title: 'Tech' } }] },
+      [['DeleteCourseGroup', { itemId: 7, tagId: 1 }]],
+    ],
+    [
+      SERIES,
+      ProgramType.COURSES,
+      { courseSeriesId: 4 },
+      [['UpdateCourseByPk', { id: 7, changes: { courseSeriesId: null } }]],
+    ],
+    [
+      FUNDING,
+      ProgramType.COURSES,
+      { CourseFundingOrganizations: [{ id: 1, Organization: { id: 2, name: 'Fund' } }] },
+      [['DeleteCourseFundingOrganization', { courseId: 7, organizationId: 2 }]],
+    ],
+  ])('asks before it discards a value: %s', async (name, type, changes, expected) => {
+    renderSettings(type, changes);
+    fireEvent.click(addOn(name));
+    expect(mockMutate).not.toHaveBeenCalled();
+    await confirmSwitchOff();
+    expect(mockMutate.mock.calls).toEqual(expected);
+  });
+
+  it('goes back to the standard mails and reminder after asking', async () => {
+    mockCourseTemplates = [{ id: 11, type: 'DECLINE' }];
+    renderSettings(ProgramType.COURSES, { sessionReminderLeadHours: null });
+    fireEvent.click(addOn(MAILS));
+    expect(mockMutate).not.toHaveBeenCalled();
+    await confirmSwitchOff();
+    expect(mockMutate.mock.calls).toEqual([
+      ['UpdateCourseByPk', { id: 7, changes: { sessionReminderLeadHours: 24 } }],
+      ['DeleteEmailTemplate', { id: 11 }],
+    ]);
+  });
+
+  it('reloads the mails when deleting one of them fails', async () => {
+    mockCourseTemplates = [{ id: 11, type: 'DECLINE' }];
+    mockMutate.mockImplementation((name) =>
+      name === 'DeleteEmailTemplate' ? Promise.reject(new Error('not allowed')) : Promise.resolve({})
+    );
+    renderSettings(ProgramType.COURSES);
+    fireEvent.click(addOn(MAILS));
+    await confirmSwitchOff();
+    expect(screen.getByText('not allowed')).toBeInTheDocument();
+    expect(mockRefetch).toHaveBeenCalled();
+  });
+
+  it('goes off again and says why when switching it on fails', async () => {
+    mockMutate.mockRejectedValue(new Error('not allowed'));
+    renderSettings(ProgramType.EVENTS);
+    await act(async () => void fireEvent.click(addOn(CERTIFICATES)));
+    expect(screen.getByText('not allowed')).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: CERTIFICATES, hidden: true })).not.toBeChecked();
+  });
+
+  it('stays on and says why when switching it off fails', async () => {
+    mockMutate.mockRejectedValue(new Error('not allowed'));
+    renderSettings(ProgramType.COURSES, { courseSeriesId: 4 });
+    fireEvent.click(addOn(SERIES));
+    await confirmSwitchOff();
+    expect(screen.getByText('not allowed')).toBeInTheDocument();
+    // Hidden from assistive technology while the error dialog is open.
+    expect(screen.getByRole('switch', { name: SERIES, hidden: true })).toBeChecked();
+  });
+
+  it('switches registration without an account at once, as nothing gets lost', async () => {
+    renderSettings(ProgramType.EVENTS, { guestRegistrationEnabled: true });
+    await act(async () => void fireEvent.click(addOn(GUEST)));
+    expect(mockMutate.mock.calls).toEqual([
+      ['UpdateCourseByPk', { id: 7, changes: { guestRegistrationEnabled: false } }],
+    ]);
+  });
+
+  it('cannot switch off a chat that exists', () => {
+    renderSettings(ProgramType.COURSES, { matrixRoomId: '!room' });
+    expect(addOn(CHAT)).toBeDisabled();
+  });
+
+  it('has no own mails with an external registration', () => {
+    renderSettings(ProgramType.COURSES, {
+      registrationType: CourseRegistrationType_enum.EXTERNAL_REGISTRATION,
+      sessionReminderLeadHours: null,
+    });
+    expect(addOn(MAILS)).toBeDisabled();
+    expect(addOn(MAILS)).not.toBeChecked();
+    expect(screen.getByText('manageCourses.email_templates.external_registration_note')).toBeInTheDocument();
+  });
+
+  it('goes off when the course changes to an external registration', () => {
+    const settings = (changes: Record<string, unknown>) => (
+      <OrganizationSettings
+        course={makeCourse(ProgramType.COURSES, { sessionReminderLeadHours: null, ...changes })}
+        courseGroupOptions={[]}
+        sliderCourseGroupIds={[]}
+      />
+    );
+    const { rerender } = render(settings({}));
+    expect(addOn(MAILS)).toBeChecked();
+    rerender(settings({ registrationType: CourseRegistrationType_enum.EXTERNAL_REGISTRATION }));
+    expect(addOn(MAILS)).not.toBeChecked();
+  });
+
+  it('shows the funders an event has from its course, without a way to change them', () => {
+    renderSettings(ProgramType.EVENTS, {
+      sourceSessionId: 5,
+      SourceSession: { id: 5, Course: { id: 1, title: 'ML' } },
+      CourseFundingOrganizations: [{ id: 1, Organization: { id: 2, name: 'Fund' } }],
+    });
+    expect(addOn(FUNDING)).toBeDisabled();
+    expect(screen.getByText('Fund')).toBeInTheDocument();
+    expect(screen.queryByText('manageCourses.funding_organizations.add')).not.toBeInTheDocument();
+  });
+});

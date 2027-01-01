@@ -14,6 +14,8 @@ import {
 
 /** The lead times a course can pick, in hours. Null in the database means "off". */
 export const SESSION_REMINDER_LEAD_HOURS = [2, 24, 48, 72, 168] as const;
+/** What a new course starts with (the column default). */
+export const DEFAULT_SESSION_REMINDER_LEAD_HOURS = 24;
 const OFF = 'OFF';
 
 interface SessionReminderLeadTimeSelectProps {

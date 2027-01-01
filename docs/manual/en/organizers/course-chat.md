@@ -11,7 +11,7 @@ The **course chat** is a course's chat room. Confirmed participants and the cour
 
 ## Setting up a course chat
 
-Org Admins and admins decide whether a course has a course chat in the course's expanded row under **Manage Courses**, in the **Participant chat** section (see [Setting up a course](course-setup.md#settings-in-the-course-list)). Instructors get their rights in the room automatically, including those added later.
+Org Admins and admins decide whether a course has a course chat in the course's expanded row under **Manage Courses**, with the **Participant chat** add-on (see [Setting up a course](course-setup.md#settings-in-the-course-list)). Instructors get their rights in the room automatically, including those added later.
 
 ## Pinning and deleting messages
 

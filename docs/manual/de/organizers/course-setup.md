@@ -36,14 +36,22 @@ Auf dem Reiter **Beschreibung** der Verwaltungsseite füllst Du aus:
 
 ## Einstellungen in der Kursliste
 
-Den Titel, das Titelbild mit Bildnachweis, die Lernziele und die folgenden Einstellungen verwaltet die Organisation: Nur Org-Admins und Admins können sie ändern, Kursleitungen nicht. Ausgenommen sind die Preise, die auch Kursleitungen im Ticket festlegen können. Den Titel findest Du direkt in der Liste, alles andere in der aufgeklappten Zeile des Kurses unter **Kurse verwalten**:
+Den Titel, das Titelbild mit Bildnachweis, die Lernziele und die folgenden Einstellungen verwaltet die Organisation: Nur Org-Admins und Admins können sie ändern, Kursleitungen nicht. Ausgenommen sind die Preise, die auch Kursleitungen im Ticket festlegen können. Du findest sie in der aufgeklappten Zeile des Kurses unter **Kurse verwalten**, verteilt auf vier Karten. Titel und Anmeldeschluss kannst Du auch direkt in der Liste ändern.
+
+**Titel und Bild**: der Titel, das Titelbild und der Bildnachweis.
+
+**So melden sich Leute an**:
 
 - **Anmeldeart**: Schalte **Externe Anmeldung**, **Bewerbungsprozess**, **Fragebogen** oder **Zahlung** ein. Ein Bewerbungsprozess enthält immer einen Fragebogen. Kombinierst Du ihn mit Zahlung, bezahlen die Leute gleich bei der Bewerbung: siehe [Bewerbungen mit Zahlung](paid-applications.md). Die Zeile **Anmeldeart** fasst das Ergebnis zusammen, zum Beispiel „Direkte Zulassung mit kurzem Text“.
 - **Bewerbungsfragebogen**: der Formbricks-Fragebogen, mit dem sich Leute auf einen kostenfreien Kurs mit Bewerbungsprozess bewerben. Ist weder hier noch als Standard im Programm einer eingetragen, schreiben sie ein **Motivationsschreiben**. Bei direkter Anmeldung gibt es keinen Formbricks-Fragebogen; dort schreiben die Leute einen kurzen Text, wenn **Fragebogen** eingeschaltet ist.
 - **Preise** für kostenpflichtige Kurse legst Du nur im [Ticket](ticket.md) fest. Schaltest Du **Zahlung** ein, führt Dich **Zum Ticket** direkt dorthin. Degrees haben kein Ticket, deshalb lässt sich **Zahlung** bei ihnen nicht einschalten.
-- **Leitung** (bei Events: Organisator:innen): wer den Kurs leitet.
-- **Teilnehmenden-Chat**: ob der Kurs einen Kurs-Chat hat.
-- **Freie Plätze auf der Seite des Angebots anzeigen**.
+- **Anmeldeschluss** und **Freie Plätze auf der Seite des Angebots anzeigen**.
+
+**Leitung** (bei Events: **Organisator:innen**): wer den Kurs leitet, dazu Vergütung und Zertifikate für die Kursleitung.
+
+**Zusätze**: alles, was nicht jedes Angebot braucht, jeweils mit einem Schalter. Ein Zusatz ist eingeschaltet, sobald er benutzt wird. Gehen beim Ausschalten Angaben verloren, fragt EduHub vorher nach.
+
+- **Teilnehmenden-Chat**: ob der Kurs einen Kurs-Chat hat. Ein angelegter Chat lässt sich hier nicht mehr ausschalten.
 - **E-Mail-Vorlagen**, darunter, wann die Terminerinnerung verschickt wird: aus, oder 2 Stunden bis 1 Woche vor dem ersten Termin. Bei Kursen mit Bewerbung und Zahlung gibt es zwei E-Mails für eine eingegangene Bewerbung: **Bewerbung erhalten (kostenpflichtig)** mit dem Gesamtbetrag und **Bewerbung erhalten**, wenn es nichts zu bezahlen gab. Endet eine bezahlte Bewerbung, bevor sie angenommen ist, geht **Bezahlte Bewerbung abgelehnt** oder **Bezahlte Bewerbung zurückgezogen** raus, mit dem Betrag, der erstattet wird; **Bewerbung abgelehnt** gilt dort nur, wenn es nichts zu bezahlen gab. Kurse mit direkter Anmeldung, die Tickets verkaufen, nutzen entsprechend **Bezahlung bestätigt** mit dem Gesamtbetrag, auch bei einer Lastschrift, die noch eingezogen wird, und **Registrierung bestätigt**, wenn es nichts zu bezahlen gab. Wer nur Tickets für andere kauft, bekommt **Ticket-Bestellung bestätigt** mit allen Tickets der Bestellung.
 - **Bescheinigungen vergeben**: welche Zertifikate der Kurs vergeben kann (Teilnahmenachweis, Leistungszertifikat), die ECTS-Punkte und die **Maximal verpassten Sitzungen**.
 

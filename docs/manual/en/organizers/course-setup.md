@@ -36,14 +36,22 @@ On the **Description** tab of the course's manage page you fill in:
 
 ## Settings in the course list
 
-The title, the cover image with its credits, the learning goals and the settings below are managed by the organization: only Org Admins and Admins can change them, instructors can't. Prices are the exception: instructors can set them in the Ticket too. You find the title in the list itself and the rest in the expanded row of the course under **Manage Courses**:
+The title, the cover image with its credits, the learning goals and the settings below are managed by the organization: only Org Admins and Admins can change them, instructors can't. Prices are the exception: instructors can set them in the Ticket too. You find them in the expanded row of the course under **Manage Courses**, grouped into four cards. You can also change the title and the registration deadline in the list itself.
+
+**Title and image**: the title, the cover image and its credits.
+
+**How people join**:
 
 - **Registration type**: switch on **External registration**, **Application process**, **Questionnaire** or **Payment**. An application process always includes a questionnaire. Combined with payment, people pay when they apply: see [Applications with payment](paid-applications.md). The line **Registration type** sums up the result, for example "Direct Confirmation with Short Text".
 - **Application Questionnaire**: the Formbricks questionnaire people use to apply to a free course with an application process. If none is set here or as the program's default, they write a **Motivation Letter**. Direct registration has no Formbricks questionnaire; if **Questionnaire** is switched on, people write a short text there.
 - **Prices** of paid courses are only set in the [Ticket](ticket.md). When you switch **Payment** on, **Go to the Ticket** takes you straight there. Degrees have no Ticket, so **Payment** can't be switched on for them.
-- **Instructors** (for events: organizers): who runs the course.
-- **Participant chat**: whether the course has a course chat.
-- **Show available places on the offering's page**.
+- **Registration deadline** and **Show available places on the offering's page**.
+
+**Instructors** (for events: **Organizers**): who runs the course, plus the instructors' fee and certificates.
+
+**Add-ons**: everything not every offering needs, each with a switch. An add-on is on as soon as it is in use. If switching it off would delete something, EduHub asks first.
+
+- **Participant chat**: whether the course has a course chat. Once a chat exists, it can't be switched off here.
 - **Email Templates**, including when the Session reminder is sent: off, or 2 hours to 1 week before the first Session. On courses with application and payment there are two emails for a received application: **Application Received (Paid)** with the total, and **Application Received** when there was nothing to pay. When a paid application ends before it is accepted, **Paid Application Declined** or **Paid Application Withdrawn** is sent, with the amount that is refunded; **Application Declined** is only used there when there was nothing to pay. Courses with direct registration that sell Tickets likewise use **Payment Confirmed** with the total, also for a direct debit that is still to be collected, and **Registration Confirmed** when there was nothing to pay. Someone who only buys Tickets for others gets **Ticket order confirmed** with every Ticket of the order.
 - **Award certificates**: which certificates the course can award (Attendance Certificate, Achievement Certificate), the ECTS credits and the **Maximum Missed Sessions**.
 
