@@ -1,8 +1,9 @@
 /**
  * @jest-environment node
  *
- * Who may put a course into a Course Group or link it to a degree, checked against a real local
- * Hasura with real Keycloak tokens and the mutation "copy course" sends. Skipped unless the
+ * Who may put a course into a Course Group or link it to a degree, when copying it and later, and
+ * who may switch its certificates on, checked against a real local Hasura with real Keycloak tokens
+ * and the app's own mutations. Skipped unless the
  * variables of lib/mcp/hasura.integration.test.ts and MCP_IT_HASURA_ADMIN_SECRET are set, so CI
  * skips it.
  *
@@ -14,8 +15,9 @@
 import { DocumentNode, print } from 'graphql';
 
 import { COPY_COURSES_TO_PROGRAM } from './copyCourse';
-import { INSERT_COURSE_DEGREE_TAG } from './courseDegree';
-import { INSERT_COURSE_GROUP_TAG } from './courseGroup';
+import { DELETE_COURSE_DEGREE_TAG, INSERT_COURSE_DEGREE_TAG } from './courseDegree';
+import { DELETE_COURSE_GROUP_TAG, INSERT_COURSE_GROUP_TAG } from './courseGroup';
+import { UPDATE_COURSE_PROPERTY } from './mutateCourse';
 
 const url = process.env.MCP_IT_HASURA_URL;
 const adminSecret = process.env.MCP_IT_HASURA_ADMIN_SECRET;
@@ -134,7 +136,6 @@ const SETTINGS_ADMIN = { ...NO_CAPABILITY, canManageSettings: true };
   let organizationId: number;
   let ownProgram: number;
   let ownDegree: number;
-  let ownCourse: number;
   let ownGroup: number;
   let otherGroup: number;
   let copies = 0;
@@ -185,9 +186,9 @@ const SETTINGS_ADMIN = { ...NO_CAPABILITY, canManageSettings: true };
     const programs = await asAdmin(INSERT_PROGRAMS, { organizationId, title: `Links ${RUN}` });
     ownProgram = programs.courses.id;
     const { insert_Course } = await asAdmin(COPY_COURSES_TO_PROGRAM, {
-      courses: [newCourse(ownProgram), newCourse(programs.degrees.id)],
+      courses: [newCourse(programs.degrees.id)],
     });
-    [ownCourse, ownDegree] = insert_Course.returning.map(({ id }: { id: number }) => id);
+    ownDegree = insert_Course.returning[0].id;
 
     const insertGroup = async (owner: number) => {
       const group = { title: `Links ${RUN} ${owner}`, order: 99, sliderGroup: false, organizationId: owner };
@@ -233,16 +234,110 @@ const SETTINGS_ADMIN = { ...NO_CAPABILITY, canManageSettings: true };
     expect(await copy({ group: ownGroup })).toBe('permission-error');
   });
 
-  it.each(['org_admin', 'instructor'] as const)("%s can't change the links of an existing course", async (role) => {
+  const currentLinks = async (title: string) => {
+    const { Course } = await asAdmin(LINKS, { title });
+    return {
+      groups: Course[0].CourseGroups.map(({ groupOptionId }: { groupOptionId: number }) => groupOptionId),
+      degrees: Course[0].CourseDegrees.map(({ degreeCourseId }: { degreeCourseId: number }) => degreeCourseId),
+    };
+  };
+  const TAGS = {
+    group: [INSERT_COURSE_GROUP_TAG, DELETE_COURSE_GROUP_TAG],
+    degree: [INSERT_COURSE_DEGREE_TAG, DELETE_COURSE_DEGREE_TAG],
+  };
+
+  /** A new course, made by an Admin, with the links given. */
+  const existingCourse = async (links: { group?: number; degree?: number } = {}, programId = ownProgram) => {
+    const course = newCourse(programId);
+    const { insert_Course } = await asAdmin(COPY_COURSES_TO_PROGRAM, { courses: [course] });
+    const itemId: number = insert_Course.returning[0].id;
+    if (links.group) await asAdmin(INSERT_COURSE_GROUP_TAG, { itemId, tagId: links.group });
+    if (links.degree) await asAdmin(INSERT_COURSE_DEGREE_TAG, { itemId, tagId: links.degree });
+    return { itemId, title: course.title };
+  };
+
+  it('an Org Admin adds and removes their own Course Group and degree on an existing course', async () => {
+    const { itemId, title } = await existingCourse();
+    for (const [insert, , tagId] of [
+      [...TAGS.group, ownGroup],
+      [...TAGS.degree, ownDegree],
+    ] as [DocumentNode, DocumentNode, number][]) {
+      expect((await send('org_admin', insert, { itemId, tagId })).errors).toBeUndefined();
+    }
+    expect(await currentLinks(title)).toEqual({ groups: [ownGroup], degrees: [ownDegree] });
+    await send('org_admin', TAGS.group[1], { itemId, tagId: ownGroup });
+    await send('org_admin', TAGS.degree[1], { itemId, tagId: ownDegree });
+    expect(await currentLinks(title)).toEqual({ groups: [], degrees: [] });
+  });
+
+  it("an Org Admin can't add or remove a Course Group of no or another organization, or its degree", async () => {
+    for (const [[insert, remove], links] of [
+      [TAGS.group, { group: SHARED_GROUP }],
+      [TAGS.group, { group: otherGroup }],
+      [TAGS.degree, { degree: OTHER_ORG_DEGREE }],
+    ] as [DocumentNode[], { group?: number; degree?: number }][]) {
+      const tagId = links.group ?? links.degree;
+      const empty = await existingCourse();
+      const { errors } = await send('org_admin', insert, { itemId: empty.itemId, tagId });
+      expect(errors[0].extensions.code).toBe('permission-error');
+
+      const linked = await existingCourse(links);
+      const before = await currentLinks(linked.title);
+      await send('org_admin', remove, { itemId: linked.itemId, tagId });
+      expect(await currentLinks(linked.title)).toEqual(before);
+    }
+  });
+
+  it("an Org Admin can't change the links of another organization's course", async () => {
+    const links = { group: ownGroup, degree: ownDegree };
+    const empty = await existingCourse({}, OTHER_ORG_PROGRAM);
+    const linked = await existingCourse(links, OTHER_ORG_PROGRAM);
+    for (const kind of ['group', 'degree'] as const) {
+      const [insert, remove] = TAGS[kind];
+      const { errors } = await send('org_admin', insert, { itemId: empty.itemId, tagId: links[kind] });
+      expect(errors[0].extensions.code).toBe('permission-error');
+      await send('org_admin', remove, { itemId: linked.itemId, tagId: links[kind] });
+    }
+    expect(await currentLinks(linked.title)).toEqual({ groups: [ownGroup], degrees: [ownDegree] });
+  });
+
+  it('an Org Admin needs the capability to remove links too', async () => {
+    const { itemId, title } = await existingCourse({ group: ownGroup, degree: ownDegree });
+    await setCapabilities({ ...NO_CAPABILITY, canManageCourses: true });
+    await send('org_admin', TAGS.degree[1], { itemId, tagId: ownDegree });
+    await setCapabilities({ ...NO_CAPABILITY, canManageDegrees: true });
+    await send('org_admin', TAGS.degree[1], { itemId, tagId: ownDegree });
+    await send('org_admin', TAGS.group[1], { itemId, tagId: ownGroup });
+    expect(await currentLinks(title)).toEqual({ groups: [ownGroup], degrees: [ownDegree] });
+  });
+
+  it("an instructor can't change the links of a course", async () => {
+    const { itemId } = await existingCourse({ group: ownGroup, degree: ownDegree });
     for (const [document, tagId] of [
-      [INSERT_COURSE_GROUP_TAG, ownGroup],
-      [INSERT_COURSE_GROUP_TAG, SHARED_GROUP],
-      [INSERT_COURSE_DEGREE_TAG, ownDegree],
-      [INSERT_COURSE_DEGREE_TAG, OTHER_ORG_DEGREE],
+      [TAGS.group[0], ownGroup],
+      [TAGS.group[1], ownGroup],
+      [TAGS.degree[0], ownDegree],
+      [TAGS.degree[1], ownDegree],
     ] as [DocumentNode, number][]) {
-      const { errors } = await send(role, document, { itemId: ownCourse, tagId });
+      const { errors } = await send('instructor', document, { itemId, tagId });
       expect(errors[0].extensions.code).toBe('validation-failed');
     }
+  });
+
+  it('only an Org Admin of the organization switches certificates on', async () => {
+    const changes = { achievementCertificatePossible: true, attendanceCertificatePossible: true };
+    const own = await existingCourse();
+    const other = await existingCourse({}, OTHER_ORG_PROGRAM);
+
+    const saved = await send('org_admin', UPDATE_COURSE_PROPERTY, { id: own.itemId, changes });
+    expect(saved.errors).toBeUndefined();
+    expect(saved.data.update_Course_by_pk.id).toBe(own.itemId);
+
+    const refused = await send('org_admin', UPDATE_COURSE_PROPERTY, { id: other.itemId, changes });
+    expect(refused.data.update_Course_by_pk).toBeNull();
+
+    const { errors } = await send('instructor', UPDATE_COURSE_PROPERTY, { id: own.itemId, changes });
+    expect(errors[0].extensions.code).toBe('validation-failed');
   });
 
   it("an instructor can't copy a course with links", async () => {

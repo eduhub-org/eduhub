@@ -1692,6 +1692,7 @@
       "title": "Zusätze",
       "help_text": "Schalte nur ein, was dieses Angebot braucht.",
       "switch_off": "Ausschalten",
+      "locked": "Diese Zuordnungen können nur Admins ändern: {names}",
       "description": {
         "degrees": "Das Angebot wird dort angerechnet.",
         "chat": "Ein Chat für alle, die teilnehmen.",

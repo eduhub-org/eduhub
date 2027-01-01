@@ -11,10 +11,21 @@ import { ProgramType } from '../../../../types/enums';
 const mockMutate = jest.fn();
 const mockRefetch = jest.fn();
 let mockCourseTemplates: unknown[] = [];
+let mockRole = 'org_admin';
+const SETTINGS_ADMIN = {
+  organizationId: 5,
+  canManageCourses: false,
+  canManageEvents: false,
+  canManageDegrees: false,
+  canManageSettings: true,
+};
+let mockGrants: unknown[] | undefined;
+let mockDegrees: unknown[] = [];
 
 jest.mock('next-intl', () => {
   const translate = (namespace?: string) => {
-    const t = (key: string) => (namespace ? `${namespace}.${key}` : key);
+    const t = (key: string, values?: { names?: string }) =>
+      (namespace ? `${namespace}.${key}` : key) + (key === 'add_ons.locked' ? `: ${values?.names}` : '');
     t.has = () => true;
     return t;
   };
@@ -36,17 +47,21 @@ jest.mock('../../../../hooks/authedMutation', () => {
   };
 });
 jest.mock('../../../../hooks/authedQuery', () => ({
-  useRoleQuery: (document: never) => ({
-    data: mockOperationName(document) === 'EmailTemplatesList' ? { MailTemplate: mockCourseTemplates } : undefined,
-    loading: false,
-    refetch: mockRefetch,
-  }),
+  useRoleQuery: (document: never) => {
+    const data: Record<string, unknown> = {
+      EmailTemplatesList: { MailTemplate: mockCourseTemplates },
+      MyOrgAdminCapabilities: mockGrants && { OrganizationAdmin: mockGrants },
+      DegreeCourses: { Course: mockDegrees },
+    };
+    return { data: data[mockOperationName(document) ?? ''], loading: false, refetch: mockRefetch };
+  },
   useLazyRoleQuery: () => [jest.fn(), {}],
 }));
 jest.mock('../../../../hooks/authentication', () => ({
-  useCurrentRole: () => 'org_admin',
-  useManageRole: () => 'org_admin',
+  useCurrentRole: () => mockRole,
+  useManageRole: () => mockRole,
 }));
+jest.mock('../../../../hooks/user', () => ({ useUserId: () => 'user-1' }));
 jest.mock('../../../common/dialogs/SelectUserDialog', () => ({ SelectUserDialog: () => null }));
 jest.mock('../../../common/dialogs/SelectOrganizationDialog', () => ({ SelectOrganizationDialog: () => null }));
 jest.mock('../../../common/dialogs/CreateUserDialog', () => ({ CreateUserDialog: () => null }));
@@ -88,7 +103,7 @@ const renderSettings = (type: ProgramType, changes: Record<string, unknown> = {}
   render(
     <OrganizationSettings
       course={makeCourse(type, changes)}
-      courseGroupOptions={[{ id: 1, name: 'Tech' }]}
+      courseGroupOptions={[{ id: 1, name: 'Tech', organizationId: 5 }]}
       sliderCourseGroupIds={[]}
     />
   );
@@ -115,6 +130,9 @@ beforeEach(() => {
   mockMutate.mockReset().mockResolvedValue({});
   mockRefetch.mockReset();
   mockCourseTemplates = [];
+  mockRole = 'org_admin';
+  mockGrants = [SETTINGS_ADMIN];
+  mockDegrees = [{ id: 9, title: 'ML', Program: { id: 4, organizationId: 5 } }];
 });
 
 describe('the organization settings outside the course list', () => {
@@ -177,13 +195,13 @@ describe('an add-on', () => {
   it.each([
     [CERTIFICATES, ProgramType.COURSES, { attendanceCertificatePossible: true }],
     [GUEST, ProgramType.EVENTS, { guestRegistrationEnabled: true }],
-    [DEGREES, ProgramType.COURSES, { CourseDegrees: [{ id: 1, degreeCourseId: 9, DegreeCourse: { title: 'ML' } }] }],
+    [DEGREES, ProgramType.COURSES, { CourseDegrees: [{ id: 1, degreeCourseId: 9, DegreeCourse: { title: 'ML', Program: { id: 4, organizationId: 5 } } }] }],
     [REQUIREMENTS, ProgramType.DEGREES, { requiredEcts: 0 }],
     [REQUIREMENTS, ProgramType.DEGREES, { learningGoals: 'Learn' }],
     [CHAT, ProgramType.COURSES, { matrixRoomId: '!room' }],
     [CHAT, ProgramType.COURSES, { chatLink: 'https://chat.example.org' }],
     [MAILS, ProgramType.COURSES, { sessionReminderLeadHours: null }],
-    [GROUPS, ProgramType.COURSES, { CourseGroups: [{ id: 1, CourseGroupOption: { id: 1, title: 'Tech' } }] }],
+    [GROUPS, ProgramType.COURSES, { CourseGroups: [{ id: 1, CourseGroupOption: { id: 1, title: 'Tech', organizationId: 5 } }] }],
     [SERIES, ProgramType.COURSES, { courseSeriesId: 4 }],
     [FUNDING, ProgramType.COURSES, { CourseFundingOrganizations: [{ id: 1, Organization: { id: 2, name: 'Fund' } }] }],
   ])('is on when it differs from the default: %s (%s, %j)', (name, type, changes) => {
@@ -230,7 +248,7 @@ describe('an add-on', () => {
     [
       DEGREES,
       ProgramType.COURSES,
-      { CourseDegrees: [{ id: 1, degreeCourseId: 9, DegreeCourse: { title: 'ML' } }] },
+      { CourseDegrees: [{ id: 1, degreeCourseId: 9, DegreeCourse: { title: 'ML', Program: { id: 4, organizationId: 5 } } }] },
       [['DeleteCourseDegreeTag', { itemId: 7, tagId: 9 }]],
     ],
     [
@@ -242,7 +260,7 @@ describe('an add-on', () => {
     [
       GROUPS,
       ProgramType.COURSES,
-      { CourseGroups: [{ id: 1, CourseGroupOption: { id: 1, title: 'Tech' } }] },
+      { CourseGroups: [{ id: 1, CourseGroupOption: { id: 1, title: 'Tech', organizationId: 5 } }] },
       [['DeleteCourseGroup', { itemId: 7, tagId: 1 }]],
     ],
     [
@@ -309,13 +327,13 @@ describe('an add-on', () => {
   });
 
   it('shows the tags that are left when only some could be removed', async () => {
-    const group = (id: number, title: string) => ({ id, CourseGroupOption: { id, title } });
+    const group = (id: number, title: string) => ({ id, CourseGroupOption: { id, title, organizationId: 5 } });
     const settings = (groups: unknown[]) => (
       <OrganizationSettings
         course={makeCourse(ProgramType.COURSES, { CourseGroups: groups })}
         courseGroupOptions={[
-          { id: 1, name: 'Tech' },
-          { id: 2, name: 'Art' },
+          { id: 1, name: 'Tech', organizationId: 5 },
+          { id: 2, name: 'Art', organizationId: 5 },
         ]}
         sliderCourseGroupIds={[]}
       />
@@ -397,5 +415,81 @@ describe('an add-on', () => {
     expect(addOn(FUNDING)).toBeDisabled();
     expect(screen.getByText('Fund')).toBeInTheDocument();
     expect(screen.queryByText('manageCourses.funding_organizations.add')).not.toBeInTheDocument();
+  });
+});
+
+describe('links to groups and degrees', () => {
+  const settings = (changes: Record<string, unknown> = {}) => (
+    <OrganizationSettings
+      course={makeCourse(ProgramType.COURSES, changes)}
+      courseGroupOptions={[
+        { id: 1, name: 'Tech', organizationId: 5 },
+        { id: 2, name: 'Shared', organizationId: null },
+        { id: 3, name: 'Foreign', organizationId: 6 },
+      ]}
+      sliderCourseGroupIds={[]}
+    />
+  );
+  const group = (id: number, title: string, organizationId: number | null) => ({
+    id,
+    CourseGroupOption: { id, title, organizationId },
+  });
+  const openOptions = async (name: string) => {
+    await act(async () => void fireEvent.click(addOn(name)));
+    fireEvent.mouseDown(screen.getByRole('combobox', { name }));
+    return screen.getAllByRole('option').map((option) => option.textContent);
+  };
+
+  it('offers an Org Admin only the groups and degrees they may link', async () => {
+    mockDegrees = [
+      { id: 9, title: 'ML', Program: { id: 4, organizationId: 5 } },
+      { id: 10, title: 'Other', Program: { id: 8, organizationId: 6 } },
+    ];
+    const { unmount } = render(settings());
+    expect(await openOptions(GROUPS)).toEqual(['Tech']);
+    unmount();
+    render(settings());
+    expect(await openOptions(DEGREES)).toEqual(['ML']);
+  });
+
+  it('offers an Admin all of them', async () => {
+    mockRole = 'admin';
+    mockGrants = undefined;
+    render(settings());
+    expect(await openOptions(GROUPS)).toEqual(['Tech', 'Shared', 'Foreign']);
+  });
+
+  it('leaves out an add-on without anything to choose', () => {
+    mockGrants = [{ ...SETTINGS_ADMIN, canManageSettings: false, canManageCourses: true }];
+    render(settings());
+    expect(isOffered(GROUPS)).toBe(true);
+    expect(isOffered(DEGREES)).toBe(false);
+  });
+
+  it('shows links the Org Admin may not change, without a way to remove them or switch off', () => {
+    render(settings({ CourseGroups: [group(1, 'Tech', 5), group(2, 'Shared', null)] }));
+    expect(addOn(GROUPS)).toBeChecked();
+    expect(addOn(GROUPS)).toBeDisabled();
+    expect(screen.getByText('manageCourses.add_ons.locked: Shared')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tech' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Shared' })).not.toBeInTheDocument();
+  });
+
+  it('shows a linked degree the Org Admin may not even see', () => {
+    render(settings({ CourseDegrees: [{ id: 1, degreeCourseId: 12, DegreeCourse: null }] }));
+    expect(addOn(DEGREES)).toBeDisabled();
+    expect(
+      screen.getByText('manageCourses.add_ons.locked: manageCourses.copy_left_out_dialog.hidden')
+    ).toBeInTheDocument();
+  });
+
+  it('waits for the grants, so that the saved links are all there', async () => {
+    mockGrants = undefined;
+    const course = { CourseGroups: [group(1, 'Tech', 5)] };
+    const { rerender } = render(settings(course));
+    expect(isOffered(GROUPS)).toBe(false);
+    mockGrants = [SETTINGS_ADMIN];
+    rerender(settings(course));
+    expect(screen.getByRole('button', { name: 'Tech' })).toBeInTheDocument();
   });
 });

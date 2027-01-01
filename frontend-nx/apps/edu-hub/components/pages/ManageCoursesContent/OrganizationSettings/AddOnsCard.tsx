@@ -18,7 +18,11 @@ import CourseSeriesAddOn from './CourseSeriesAddOn';
 import DegreeRequirementsAddOn from './DegreeRequirementsAddOn';
 import FundingAddOn from './FundingAddOn';
 import TagsAddOn from './TagsAddOn';
+import { managesLinksOf } from '../copyableLinks';
+import useOrgAdminGrants from '../useOrgAdminGrants';
 import type { OrganizationSettingsProps } from '.';
+
+type LinkTag = OrganizationSettingsProps['courseGroupOptions'][number];
 
 /** The advanced settings, each behind a switch. Which ones there are depends on the kind of course. */
 const AddOnsCard: FC<OrganizationSettingsProps> = ({ course, courseGroupOptions, sliderCourseGroupIds }) => {
@@ -39,15 +43,41 @@ const AddOnsCard: FC<OrganizationSettingsProps> = ({ course, courseGroupOptions,
     (course.registrationType === CourseRegistrationType_enum.DIRECT_CONFIRMATION ||
       course.registrationType === CourseRegistrationType_enum.DIRECT_WITH_INPUT);
 
-  const courseDegrees = course.CourseDegrees.map((degree) => ({
-    id: degree.degreeCourseId,
-    name: degree.DegreeCourse.title,
+  // Org Admins only get the degrees and groups they may link, in the lists and for removing.
+  const grants = useOrgAdminGrants();
+  const maySetDegree = ({ organizationId }: LinkTag) =>
+    grants !== undefined && managesLinksOf(organizationId, grants, ProgramType.DEGREES);
+  const maySetGroup = ({ organizationId }: LinkTag) =>
+    grants !== undefined && managesLinksOf(organizationId, grants, course.Program?.type as ProgramType);
+
+  const courseDegrees: LinkTag[] = course.CourseDegrees.map(({ degreeCourseId, DegreeCourse }) => ({
+    id: degreeCourseId,
+    // Null when the Org Admin can't see the degree, e.g. another organization's draft.
+    name: DegreeCourse?.title ?? t('manageCourses.copy_left_out_dialog.hidden'),
+    organizationId: DegreeCourse?.Program?.organizationId ?? null,
   }));
-  const courseGroups = course.CourseGroups.map(({ CourseGroupOption: { id, title } }) => ({
+  const degreeOptions: LinkTag[] = (degreeCoursesData?.Course ?? []).map(({ id, title, Program }) => ({
     id,
-    name: isKnownCourseGroupOptionTitle(title) ? t(`common.course_group_options.${title}`) : title ?? '—',
+    name: title,
+    organizationId: Program?.organizationId ?? null,
   }));
+  const courseGroups: LinkTag[] = course.CourseGroups.map(
+    ({ CourseGroupOption: { id, title, organizationId } }) => ({
+      id,
+      name: isKnownCourseGroupOptionTitle(title) ? t(`common.course_group_options.${title}`) : title ?? '—',
+      organizationId,
+    })
+  );
   const namesOf = (tags: { name: string }[]) => ({ names: tags.map((tag) => tag.name).join(', ') });
+  const linkProps = (links: LinkTag[], options: LinkTag[], maySet: (tag: LinkTag) => boolean) => ({
+    values: links.filter(maySet),
+    options: options.filter(maySet),
+    lockedNames: links.filter((link) => !maySet(link)).map(({ name }) => name),
+  });
+  // Waits for the grants, as the tag selector keeps the tags it starts with. Left out when an Org
+  // Admin has nothing to choose and nothing is chosen.
+  const isOffered = (links: LinkTag[], options: LinkTag[], maySet: (tag: LinkTag) => boolean) =>
+    grants !== undefined && (grants === null || links.length > 0 || options.some(maySet));
 
   return (
     <section aria-label={t('manageCourses.add_ons.title')}>
@@ -76,17 +106,18 @@ const AddOnsCard: FC<OrganizationSettingsProps> = ({ course, courseGroupOptions,
                 saveCourse({ achievementCertificatePossible: isPossible })
               }
             />
-            <TagsAddOn
-              label={t('manageCourses.course_degree_title.label')}
-              description={t('manageCourses.add_ons.description.degrees')}
-              placeholder={t('manageCourses.course_degree_title.placeholder')}
-              discardQuestion={t('manageCourses.add_ons.discard.degrees', namesOf(courseDegrees))}
-              itemId={course.id}
-              values={courseDegrees}
-              options={degreeCoursesData?.Course.map(({ id, title }) => ({ id, name: title })) ?? []}
-              insertValueMutation={INSERT_COURSE_DEGREE_TAG}
-              deleteValueMutation={DELETE_COURSE_DEGREE_TAG}
-            />
+            {isOffered(courseDegrees, degreeOptions, maySetDegree) && (
+              <TagsAddOn
+                label={t('manageCourses.course_degree_title.label')}
+                description={t('manageCourses.add_ons.description.degrees')}
+                placeholder={t('manageCourses.course_degree_title.placeholder')}
+                discardQuestion={t('manageCourses.add_ons.discard.degrees', namesOf(courseDegrees))}
+                itemId={course.id}
+                {...linkProps(courseDegrees, degreeOptions, maySetDegree)}
+                insertValueMutation={INSERT_COURSE_DEGREE_TAG}
+                deleteValueMutation={DELETE_COURSE_DEGREE_TAG}
+              />
+            )}
           </>
         )}
         {isDegreeCourse && <DegreeRequirementsAddOn course={course} />}
@@ -94,20 +125,21 @@ const AddOnsCard: FC<OrganizationSettingsProps> = ({ course, courseGroupOptions,
         <ChatAddOn course={course} />
         <CourseEmailTemplatesSection course={course} />
 
-        <TagsAddOn
-          label={t('manageCourses.course_group.label')}
-          description={t('manageCourses.add_ons.description.groups')}
-          hint={t('manageCourses.course_group.help_text')}
-          placeholder={t('manageCourses.course_group.placeholder')}
-          discardQuestion={t('manageCourses.add_ons.discard.groups', namesOf(courseGroups))}
-          itemId={course.id}
-          values={courseGroups}
-          options={courseGroupOptions}
-          markedOptionIds={sliderCourseGroupIds}
-          markLabel={t('manageCourses.course_group.slider_badge')}
-          insertValueMutation={INSERT_COURSE_GROUP_TAG}
-          deleteValueMutation={DELETE_COURSE_GROUP_TAG}
-        />
+        {isOffered(courseGroups, courseGroupOptions, maySetGroup) && (
+          <TagsAddOn
+            label={t('manageCourses.course_group.label')}
+            description={t('manageCourses.add_ons.description.groups')}
+            hint={t('manageCourses.course_group.help_text')}
+            placeholder={t('manageCourses.course_group.placeholder')}
+            discardQuestion={t('manageCourses.add_ons.discard.groups', namesOf(courseGroups))}
+            itemId={course.id}
+            {...linkProps(courseGroups, courseGroupOptions, maySetGroup)}
+            markedOptionIds={sliderCourseGroupIds}
+            markLabel={t('manageCourses.course_group.slider_badge')}
+            insertValueMutation={INSERT_COURSE_GROUP_TAG}
+            deleteValueMutation={DELETE_COURSE_GROUP_TAG}
+          />
+        )}
         <CourseSeriesAddOn course={course} />
         <FundingAddOn course={course} />
       </Card>

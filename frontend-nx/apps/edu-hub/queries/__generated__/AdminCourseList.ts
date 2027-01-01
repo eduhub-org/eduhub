@@ -670,6 +670,10 @@ export interface AdminCourseList_CourseGroupOption {
    */
   programType: string | null;
   /**
+   * When set, this group is owned by the given organization. Organization-owned groups are not shown on the public homepage but can be selected in that organization's course widget.
+   */
+  organizationId: number | null;
+  /**
    * Whether this slider row renders courses (COURSE, default), projects (PROJECT) or jobs (JOB). PROJECT rows compose their membership from the ProjectSliderCourseGroup / ProjectSliderProjectGroup selections. JOB rows compose their membership from the JobSliderJobType selections.
    */
   contentType: string;

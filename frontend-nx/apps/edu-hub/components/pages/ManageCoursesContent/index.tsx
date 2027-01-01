@@ -639,9 +639,10 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
             (option: { programType: string | null; contentType: string }) =>
               option.programType == null && option.contentType === 'COURSE'
           )
-          .map((option: { id: number; title: string | null }) => ({
+          .map((option: { id: number; title: string | null; organizationId: number | null }) => ({
             id: option.id,
             name: courseGroupName(option.title),
+            organizationId: option.organizationId,
           })) || []
       );
     } else {

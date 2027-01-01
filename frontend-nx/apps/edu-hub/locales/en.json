@@ -1710,6 +1710,7 @@
       "title": "Add-ons",
       "help_text": "Only switch on what this offering needs.",
       "switch_off": "Switch off",
+      "locked": "Only admins can change these links: {names}",
       "description": {
         "degrees": "The offering counts towards them.",
         "chat": "A chat for everyone taking part.",
