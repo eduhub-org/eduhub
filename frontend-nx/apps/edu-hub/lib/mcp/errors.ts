@@ -6,6 +6,7 @@ export type OperationErrorCode =
   | 'UNAUTHENTICATED'
   | 'NOT_FOUND'
   | 'FORBIDDEN'
+  | 'MANAGED_BY_ORGANIZATION'
   | 'INVALID'
   | 'NO_CHANGE'
   | 'REGISTRATIONS_EXIST'

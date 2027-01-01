@@ -15,7 +15,7 @@ A person's enrollment in a course, whatever its state. Direct registration needs
 _Avoid_: Sign-up (in code and copy)
 
 **Registration Type**:
-How people get into a course: by direct registration or by application, each free or paid, or by registering on an external site. It says whether the course sells a **Ticket**. Admins, and **Org Admins** once #2384 is done, can change it by hand at any time; a **Proposed Change** can change it only while nobody has registered yet (planned, #2385).
+How people get into a course: by direct registration or by application, each free or paid, or by registering on an external site. It says whether the course sells a **Ticket**. **Admins** and **Org Admins** can change it by hand at any time; a **Proposed Change** can change it only while nobody has registered yet (planned, #2385).
 _Avoid_: registration mode, enrollment type
 
 **Place**:
@@ -50,11 +50,11 @@ A Course whose Program has type `EVENTS`. It follows every Course rule; it is no
 _Avoid_: treating externally synced listings (e.g. Rausgegangen) as Events
 
 **Setup Point**:
-One thing a Course should have before people see it, such as a cover image or a first Session. It is either **needed to publish** or **recommended**, and which ones apply depends on the kind of Course (course, **Event** or degree) and its **Registration Type**. Always worked out from the Course itself, never stored. (Planned.)
+One thing a Course should have before people see it, such as a cover image or a first Session. It is either **needed to publish** or **recommended**, and which ones apply depends on the kind of Course (course, **Event** or degree) and its **Registration Type**. Always worked out from the Course itself, never stored.
 _Avoid_: Requirement, task, todo
 
 **Setup Status**:
-How many of a Course's **Setup Points** are done, per tab of its manage page. A Course can only be published when every point needed to publish is done; a Course published before stays published and shows what is missing. (Planned.)
+How many of a Course's **Setup Points** are done, per tab of its manage page. Shown as a pie in the course list. (Planned, see #2405: a Course can only be published when every point needed to publish is done; a Course published before stays published and shows what is missing.)
 _Avoid_: Course status (the old `Course.status`, which nothing updates), progress
 
 **Course Phase**:

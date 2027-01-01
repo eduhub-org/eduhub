@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {
   buyerOnlyOrder,
   capacityExceededBy,
+  coursePublishProblems,
   isPaid,
   lineItems,
   orderProblems,
@@ -535,4 +536,43 @@ describe('capacityExceededBy', () => {
   for (const [name, offered, people, expected] of cases) {
     it(name, () => assert.deepEqual(capacityExceededBy(offered, people), expected));
   }
+});
+
+describe('coursePublishProblems', () => {
+  const row = (TicketOptions) => ({ maxPerOrder: 10, TicketOptions, TicketQuestions: [] });
+  const tierRow = (changes = {}) => ({
+    id: 1,
+    kind: 'TIER',
+    name: 'Regular',
+    description: '',
+    price: 0,
+    capacity: null,
+    vat: 'org',
+    hidden: false,
+    onlyWith: [],
+    sortOrder: 0,
+    ...changes,
+  });
+  const problems = (registrationType, ticket, programType = 'COURSES') =>
+    coursePublishProblems({ registrationType, programType, ticket })?.map((p) => p.code) ?? null;
+
+  it('null for a course that sells no Ticket, also when one is left over', () => {
+    assert.equal(problems('APPROVAL_WITH_INPUT', row([])), null);
+    assert.equal(problems('EXTERNAL_REGISTRATION', row([])), null);
+    assert.equal(problems(null, row([])), null);
+  });
+  it('free direct registration works without a Ticket, but one that exists is checked', () => {
+    assert.equal(problems('DIRECT_WITH_INPUT', null), null);
+    assert.deepEqual(problems('DIRECT_WITH_INPUT', row([])), ['noTier']);
+    assert.deepEqual(problems('DIRECT_WITH_INPUT', row([tierRow()])), []);
+  });
+  it('with payment a missing Ticket is a problem', () => {
+    assert.deepEqual(problems('DIRECT_CONFIRMATION_AND_PAYMENT', null), ['noTier']);
+    assert.deepEqual(problems('APPROVAL_WITH_INPUT_AND_PAYMENT', undefined), ['noTier']);
+  });
+  it('only events have to choose about withdrawal', () => {
+    const paid = row([tierRow({ price: 1000 })]);
+    assert.deepEqual(problems('DIRECT_CONFIRMATION_AND_PAYMENT', paid), []);
+    assert.deepEqual(problems('DIRECT_CONFIRMATION_AND_PAYMENT', paid, 'EVENTS'), ['withdrawalUndecided']);
+  });
 });

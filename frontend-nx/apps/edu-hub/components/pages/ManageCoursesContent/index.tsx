@@ -31,7 +31,7 @@ import {
 import { isKnownCourseGroupOptionTitle } from '../../../helpers/courseGroupOptions';
 import { programTypeMessageKey } from '../../../helpers/programType';
 import { coursesWithoutInstructor } from '../../../helpers/courseInstructorRequirement';
-import { coursesWithTicketProblems } from '../../../helpers/ticket';
+import { coursesWithTicketProblems, hasTicketTab } from '../../../helpers/ticket';
 import { COURSES_TICKETS } from '../../../queries/ticket';
 import { CoursesTickets, CoursesTicketsVariables } from '../../../queries/__generated__/CoursesTickets';
 import { DEGREE_COURSES } from '../../../queries/courseDegree';
@@ -45,8 +45,11 @@ import { createMultiWordSearchCondition, NULLS_LAST } from '../../common/TableGr
 import { useManageQuery } from '../../../hooks/authedQuery';
 import { useManageRole } from '../../../hooks/authentication';
 import { useManageCourseWhere } from '../../../hooks/manageScope';
-import { ADMIN_COURSE_LIST } from '../../../queries/courseList';
+import { ADMIN_COURSE_LIST, COURSE_TEXTS } from '../../../queries/courseList';
+import { CourseTexts, CourseTextsVariables } from '../../../queries/__generated__/CourseTexts';
+import { setupPointsByCourse } from '../../../helpers/courseSetup';
 import { GET_COURSE_TEMPLATES_COUNT } from '../../../queries/emailTemplates';
+import CourseSetupStatus, { SetupLegend } from './CourseSetupStatus';
 import ExpandableCourseRow from './ExpandableCourseRow';
 import ProgramSettingsPanel from '../ManageProgramsContent/ProgramSettingsPanel';
 import { Tooltip } from '@mui/material';
@@ -54,7 +57,7 @@ import { getRegistrationFeatures } from '../ManageCourseContent/ApplicationsTab/
 import { useParallelQueries } from '../../../hooks/useParallelQueries';
 import { CourseEnrollmentStatus_enum, order_by } from '../../../__generated__/globalTypes';
 import { useTranslations, useLocale } from 'next-intl';
-import { CourseStatus_enum, LocationOption_enum } from '../../../__generated__/globalTypes';
+import { LocationOption_enum } from '../../../__generated__/globalTypes';
 import InputField from '../../inputs/InputField';
 import { UPDATE_COURSE_PROPERTY, INSERT_COURSE, PUBLISH_COURSES } from '../../../queries/mutateCourse';
 import { COURSE_TITLES_IN_PROGRAMS, UPDATE_COURSE_TITLE } from '../../../queries/course';
@@ -133,6 +136,13 @@ const getParticipantIds = (course: AdminCourseList_Course) =>
 // Courses without an application process only report confirmed participants.
 const hasApplicationProcess = (course: AdminCourseList_Course) =>
   getRegistrationFeatures(course.registrationType).hasApplicationProcess;
+
+/**
+ * The list is loaded again each time it is opened, as the setup may have changed on a course's
+ * manage page in the meantime. What is known already shows while it loads.
+ */
+const useCourseListQuery: typeof useManageQuery = (query, options) =>
+  useManageQuery(query, { ...options, fetchPolicy: 'cache-and-network', nextFetchPolicy: 'cache-first' });
 
 interface IProps {
   programs: Programs_Program[];
@@ -260,8 +270,22 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
   }, []);
 
   // Use TableGrid hook with proper refetchFilter for search debouncing
-  const { data, loading, initialLoading, error, refetch, searchFilter, pageIndex, sorting, setSearchFilter, setPageIndex, setSorting, fetchAllRows } = useTableGrid({
-    queryHook: useManageQuery,
+  const {
+    queryResult,
+    data,
+    loading: requestLoading,
+    initialLoading,
+    error,
+    refetch,
+    searchFilter,
+    pageIndex,
+    sorting,
+    setSearchFilter,
+    setPageIndex,
+    setSorting,
+    fetchAllRows,
+  } = useTableGrid({
+    queryHook: useCourseListQuery,
     query: ADMIN_COURSE_LIST,
     queryVariables: filter,
     pageSize: filter.limit || QUERY_LIMIT, // Use actual page size for offset calculations
@@ -302,7 +326,12 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
     ),
   });
 
+  const loading = requestLoading && !queryResult.data;
+
   const courses: AdminCourseList_Course[] = useMemo(() => data?.Course || [], [data?.Course]);
+  const setupPoints = useMemo(() => (data ? setupPointsByCourse(data.Course, data) : null), [data]);
+  // Setup Points of the organization settings open the course's expandable row.
+  const [openRowRequest, setOpenRowRequest] = useState<{ rowId: number } | null>(null);
   const totalCount = data?.Course_aggregate?.aggregate?.count || 0;
 
   const loadAllCourses = useCallback(async (): Promise<AdminCourseList_Course[]> => {
@@ -432,6 +461,11 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
   );
   // Before a bulk publish: the selected courses' Tickets, which must pass the Ticket checks.
   const [fetchCoursesTickets] = useLazyRoleQuery<CoursesTickets, CoursesTicketsVariables>(COURSES_TICKETS, {
+    context: { role: manageRole },
+    fetchPolicy: 'network-only',
+  });
+  // The list leaves out the long texts, so copying loads them.
+  const [fetchCourseTexts] = useLazyRoleQuery<CourseTexts, CourseTextsVariables>(COURSE_TEXTS, {
     context: { role: manageRole },
     fetchPolicy: 'network-only',
   });
@@ -763,7 +797,8 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
           let copyable = coursesToCopy;
           const skippedTitles: string[] = [];
           if (enforceUniqueTitles) {
-            const taken: { id: number; title: string | null }[] = await courseTitlesIn(targetProgram.id);
+            // A copy, because Apollo freezes its results in development and the titles are added to below.
+            const taken: { id: number; title: string | null }[] = [...(await courseTitlesIn(targetProgram.id))];
             copyable = coursesToCopy.filter((course) => {
               if (findTitleClash(taken, course.title)) {
                 skippedTitles.push(course.title.trim());
@@ -786,8 +821,15 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
             return;
           }
 
+          const { data: textData, error: textError } = await fetchCourseTexts({
+            variables: { courseIds: copyable.map((course) => course.id) },
+          });
+          if (textError || !textData) throw textError ?? new Error('Could not load the course texts');
+
           // Prepare course data for copying
           const coursesToInsert = copyable.map((course) => {
+            const texts = textData.Course.find(({ id }) => id === course.id);
+            if (!texts) throw new Error(`Could not load the texts of course ${course.id}`);
             // Use target program's default application deadline if available, otherwise use current date
             const defaultApplicationEnd = targetProgram.defaultApplicationEnd
               ? targetProgram.defaultApplicationEnd
@@ -807,7 +849,7 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
 
             return {
               title: course.title,
-              tagline: course.tagline || '',
+              tagline: texts.tagline || '',
               language: course.language || 'DE',
               applicationEnd: defaultApplicationEnd,
               ects: course.ects,
@@ -815,9 +857,9 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
               maxParticipants: course.maxParticipants,
               learningGoals: course.learningGoals,
               headingDescriptionField1: course.headingDescriptionField1,
-              contentDescriptionField1: course.contentDescriptionField1,
+              contentDescriptionField1: texts.contentDescriptionField1,
               headingDescriptionField2: course.headingDescriptionField2,
-              contentDescriptionField2: course.contentDescriptionField2,
+              contentDescriptionField2: texts.contentDescriptionField2,
               achievementCertificatePossible: course.achievementCertificatePossible,
               attendanceCertificatePossible: course.attendanceCertificatePossible,
               weekDay: course.weekDay || 'NONE',
@@ -882,49 +924,8 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
 
       setCoursesToCopy([]);
     },
-    [copyBulkAction, coursesToCopy, copyCourses, t, messageKey, enforceUniqueTitles, courseTitlesIn]
+    [copyBulkAction, coursesToCopy, copyCourses, fetchCourseTexts, t, messageKey, enforceUniqueTitles, courseTitlesIn]
   );
-
-  const courseStatus = (status: string) => {
-    switch (status) {
-      case CourseStatus_enum.DRAFT:
-        return (
-          <span title="draft">
-            <img src="/images/course/status/draft.svg" alt="draft" />
-          </span>
-        );
-      case CourseStatus_enum.READY_FOR_PUBLICATION:
-        return (
-          <span title="ready for publication">
-            <img src="/images/course/status/ready-for-publication.svg" alt="ready for publication" />
-          </span>
-        );
-      case CourseStatus_enum.READY_FOR_APPLICATION:
-        return (
-          <span title="ready for application">
-            <img src="/images/course/status/ready-for-application.svg" alt="ready for application" />
-          </span>
-        );
-      case CourseStatus_enum.APPLICANTS_INVITED:
-        return (
-          <span title="applicants invited">
-            <img src="/images/course/status/applicants-invited.svg" alt="applicants invited" />
-          </span>
-        );
-      case CourseStatus_enum.PARTICIPANTS_RATED:
-        return (
-          <span title="participants rated">
-            <img src="/images/course/status/participants-rated.svg" alt="participants rated" />
-          </span>
-        );
-      default:
-        return (
-          <span title="default">
-            <img src="/images/course/status/draft.svg" alt="default" />
-          </span>
-        );
-    }
-  };
 
   const getStatusCounts = useCallback((course: AdminCourseList_Course) => {
     const statusRecordsWithSum: { [key: string]: number } = {};
@@ -964,6 +965,19 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
       return `${unrated} / ${ratedButNotInformed}`;
     },
     [getStatusCounts]
+  );
+
+  const renderSetupStatus = useCallback(
+    (course: AdminCourseList_Course) => (
+      <CourseSetupStatus
+        courseId={course.id}
+        programType={course.Program?.type}
+        points={setupPoints?.get(course.id) ?? []}
+        hasTicketTab={hasTicketTab(course)}
+        onOpenSettings={() => setOpenRowRequest({ rowId: course.id })}
+      />
+    ),
+    [setupPoints]
   );
 
   const columns = useMemo<ColumnDef<AdminCourseList_Course>[]>(
@@ -1104,9 +1118,9 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
         },
       },
       {
-        header: t('table_header.status'),
-        accessorKey: 'status',
-        size: 80,
+        header: t('table_header.setup'),
+        id: 'setup',
+        size: 170,
         meta: { align: 'center' },
         cell: ({ row }) => {
           const templateCount = courseTemplateCounts.get(row.original.id) || 0;
@@ -1114,7 +1128,7 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
 
           return (
             <div className="flex items-center justify-center gap-1 w-full">
-              <div className="text-center">{courseStatus(row.original.status)}</div>
+              {renderSetupStatus(row.original)}
               {hasCustomTemplates && (
                 <MdMarkEmailRead
                   className="w-4 h-4 text-blue-600 ml-1"
@@ -1135,6 +1149,7 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
       getConfirmedCount,
       getUnratedAndRatedButNotInformed,
       courseTemplateCounts,
+      renderSetupStatus,
       enforceUniqueTitles,
       titleFreeCheck,
     ]
@@ -1176,7 +1191,6 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
           </div>
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-label-secondary">
             {course.Program?.shortTitle && <span>{course.Program.shortTitle}</span>}
-            <span>{courseStatus(course.status)}</span>
             {applications !== '' && (
               <span>
                 {t('table_header.applications')}: {applications}
@@ -1198,10 +1212,20 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
               </span>
             )}
           </div>
+          <div>{renderSetupStatus(course)}</div>
         </div>
       );
     },
-    [t, tAttendance, messageKey, getApplicationsCount, getConfirmedCount, enforceUniqueTitles, titleFreeCheck]
+    [
+      t,
+      tAttendance,
+      messageKey,
+      getApplicationsCount,
+      getConfirmedCount,
+      renderSetupStatus,
+      enforceUniqueTitles,
+      titleFreeCheck,
+    ]
   );
 
   const handlePageSizeChange = useCallback(
@@ -1262,6 +1286,7 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
         <ProgramSettingsPanel programId={settingsProgramId} onClose={() => setShowProgramSettings(false)} />
       )}
 
+      {!initialLoading && <SetupLegend />}
       {initialLoading ? (
         <div className="pb-12 pt-16">
           <Loading />
@@ -1290,6 +1315,7 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
           addButtonDisabledHint={addDisabledHint}
           addButtonText={addButtonText}
           renderMobileRow={renderMobileRow}
+          openRowRequest={openRowRequest}
           expandableRowComponent={(props) => (
             <ExpandableCourseRow
               course={props.row}

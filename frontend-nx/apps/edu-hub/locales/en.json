@@ -1301,12 +1301,47 @@
       "unrated_rated_not_informed": "Unrated / Rated but not informed",
       "application_end": "Registration Deadline",
       "program": "Program",
-      "status": "Status",
+      "setup": "Setup",
       "email_templates": "Templates",
       "has_custom_templates": {
         "courses": "This course has custom email templates",
         "events": "This event has custom email templates",
         "degrees": "This degree has custom email templates"
+      }
+    },
+    "setup": {
+      "title": "Setup",
+      "progress": "{done} of {total} done",
+      "missing_count": "{count, plural, one {# point missing} other {# points missing}}",
+      "legend_hint": "One slice per tab. Click the chart to see all points.",
+      "state": {
+        "done": "Done",
+        "missing": "Missing",
+        "open": "Recommended"
+      },
+      "tabs": {
+        "organization": "Organization settings",
+        "description": "Description",
+        "sessions": "Dates",
+        "sessions_event": "Programme",
+        "ticket": "Ticket"
+      },
+      "points": {
+        "title": "Title",
+        "coverImage": "Cover image",
+        "instructor": "Instructor",
+        "instructor_event": "Organizer",
+        "registrationLink": "External registration link",
+        "imageCredits": "Image credits",
+        "learningGoals": "Learning goals",
+        "shortDescription": "Short description",
+        "details": "Info block with heading and text",
+        "address": "Address",
+        "onlineLink": "Online meeting link",
+        "maxParticipants": "Maximum number of participants",
+        "firstSession": "First session",
+        "sessionTitles": "Titles of all sessions",
+        "ticket": "Ticket with a clear checklist"
       }
     },
     "organization_scope_label": "Organization",
@@ -2240,6 +2275,7 @@
       "errors": {
         "FORMBRICKS_NOT_CONFIGURED": "Formbricks integration is not configured correctly.",
         "INVALID_SURVEY_URL": "Please enter a valid Formbricks Link Survey URL from a trusted origin.",
+        "FORMBRICKS_UNAUTHORIZED": "You can't change the questionnaire of this offering.",
         "FORMBRICKS_AUTH_ERROR": "The configured Formbricks API token cannot access this survey.",
         "FORMBRICKS_SURVEY_NOT_FOUND": "The Formbricks survey could not be found or is not accessible with the configured API token.",
         "FORMBRICKS_TIMEOUT": "Validation request to Formbricks timed out. Please try again.",
@@ -2463,9 +2499,6 @@
     "add_new_location": "Add location",
     "no_enrollments_present": "There are no enrollments yet.",
     "not_submitted": "not submitted",
-    "confirmation_push_course_to_next_status": "Do you want to move this offering to its next state?",
-    "set_status_high": "increase status",
-    "please_fill_all_fields": "Please fill out all fields to proceed!",
     "errors": {
       "failed_to_load_location_addresses": "Failed to load location addresses.",
       "certificates": {
@@ -2873,7 +2906,7 @@
         },
         "page_label": "Address of the page with the button (optional)",
         "page_hint": "Lets EduHub show a link back to your page after the purchase.",
-        "page_invalid": "Enter a web address, e.g. https://example.org/event.",
+        "page_invalid": "Enter a web address, e.g. https://example.org/tickets.",
         "page_allowed": "After the purchase, EduHub shows a link back to {site}.",
         "page_not_allowed": "{site} is not allowed for this program yet. The button works, but the link back is missing. Admins and Org Admins allow websites under Programs.",
         "preview": "Preview",
@@ -3609,7 +3642,7 @@
     "bulk_action": {
       "delete": {
         "label": "Delete organizations",
-        "confirmation": "Deleting an organization is only possible if there are no users related to this organization.\nAre you sure you want to delete the {count} selected organizations?"
+        "description": "Deleting an organization is only possible if there are no users related to this organization.\nAre you sure you want to delete the {count} selected organizations?"
       },
       "merge": {
         "label": "Merge organizations",
@@ -4530,6 +4563,7 @@
       "FEEDBACK_CONSENT_REQUIRED": "Without your consent we don't store the conversation.",
       "PROPOSAL_UNAUTHENTICATED": "Your login has expired. Please log in again and then apply the change.",
       "PROPOSAL_FORBIDDEN": "You can't change this course with your current role.",
+      "PROPOSAL_MANAGED_BY_ORGANIZATION": "Your organization manages this. Ask an Org Admin to change it.",
       "PROPOSAL_NOT_FOUND": "The course or entry for this change no longer exists.",
       "PROPOSAL_INVALID": "This change can't be applied. Please ask the Assistant for a new proposal.",
       "PROPOSAL_NO_CHANGE": "This change contains nothing new for the course.",

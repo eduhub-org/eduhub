@@ -34,6 +34,11 @@ const bodyTextFields = {
 };
 const textFields = { title: z.string().min(1).optional(), ...bodyTextFields };
 
+/** Read by the model before it drafts; Hasura's permissions decide. */
+const ORGANIZATION_MANAGES =
+  'The organization manages some fields: for instructors they are refused with MANAGED_BY_ORGANIZATION. Then say that ' +
+  'an Org Admin can change them, and draft the rest without them.';
+
 /** Course settings other than the language. */
 const otherSettingsFields = {
   maxParticipants: z.number().int().min(0).optional(),
@@ -106,7 +111,7 @@ export const createMcpServer = (setup: CourseSetup) => {
     {
       description:
         'Draft new texts for a course. A course has one set of texts in its own language, so write them in that ' +
-        `language (get_course shows it). ${PROPOSES}`,
+        `language (get_course shows it). ${ORGANIZATION_MANAGES} ${PROPOSES}`,
       inputSchema: {
         courseId,
         language: language.optional().describe('Language the texts are written in; must be the course language'),
@@ -120,7 +125,7 @@ export const createMcpServer = (setup: CourseSetup) => {
   server.registerTool(
     'propose_course_settings',
     {
-      description: `Draft changes to course settings. ${PROPOSES}`,
+      description: `Draft changes to course settings. ${ORGANIZATION_MANAGES} ${PROPOSES}`,
       inputSchema: {
         courseId,
         settings: settingsSchema,

@@ -3,197 +3,11 @@
 // @generated
 // This file was automatically generated and should not be edited.
 
-import { Course_bool_exp, Course_order_by, Weekday_enum, CourseRegistrationType_enum, LocationOption_enum, OrganizationType_enum, CourseStatus_enum, AttendanceStatus_enum } from "./../../__generated__/globalTypes";
+import { Course_bool_exp, Course_order_by, Weekday_enum, CourseRegistrationType_enum, LocationOption_enum, TicketOptionKind_enum, TicketQuestionType_enum, OrganizationType_enum, AttendanceStatus_enum } from "./../../__generated__/globalTypes";
 
 // ====================================================
 // GraphQL query operation: AdminCourseList
 // ====================================================
-
-export interface AdminCourseList_Course_SourceSession_Course {
-  __typename: "Course";
-  id: number;
-  /**
-   * The title of the course (only editable by an admin user)
-   */
-  title: string;
-  /**
-   * Decides whether the course is published for all users or not.
-   */
-  published: boolean;
-}
-
-export interface AdminCourseList_Course_SourceSession {
-  __typename: "Session";
-  id: number;
-  /**
-   * The title of the session
-   */
-  title: string;
-  /**
-   * The day and time of the start of the session
-   */
-  startDateTime: any;
-  /**
-   * An object relationship
-   */
-  Course: AdminCourseList_Course_SourceSession_Course | null;
-}
-
-export interface AdminCourseList_Course_Sessions_SessionAddresses_CourseLocation {
-  __typename: "CourseLocation";
-  id: number;
-  /**
-   * Either 'ONLINE' or one of the possible given offline locations
-   */
-  locationOption: LocationOption_enum | null;
-  /**
-   * Will be used as default for any new session address.
-   */
-  defaultSessionAddress: string | null;
-  /**
-   * References a LocationAddress that serves as the default for sessions in this course location. Replaces the legacy text-based defaultSessionAddress field.
-   */
-  defaultSessionAddressId: number | null;
-}
-
-export interface AdminCourseList_Course_Sessions_SessionAddresses {
-  __typename: "SessionAddress";
-  id: number;
-  /**
-   * Where the session will take place; might be an offline or online location which is provided according to the provided type
-   */
-  address: string;
-  /**
-   * Foreign key to LocationAddress. Replaces the free-text address field with a structured address reference. Nullable during migration period.
-   */
-  locationAddressId: number | null;
-  /**
-   * Location option of a program session address (course session addresses use courseLocationId instead)
-   */
-  locationOption: LocationOption_enum | null;
-  /**
-   * An object relationship
-   */
-  CourseLocation: AdminCourseList_Course_Sessions_SessionAddresses_CourseLocation | null;
-}
-
-export interface AdminCourseList_Course_Sessions_SessionSpeakers_User {
-  __typename: "User";
-  id: any;
-  /**
-   * The user's first name
-   */
-  firstName: string;
-  /**
-   * The user's last name
-   */
-  lastName: string;
-  /**
-   * The user's profile picture
-   */
-  picture: string | null;
-  /**
-   * A link to an external profile, for example in LinkedIn or Xing
-   */
-  externalProfile: string | null;
-}
-
-export interface AdminCourseList_Course_Sessions_SessionSpeakers {
-  __typename: "SessionSpeaker";
-  id: number;
-  /**
-   * An object relationship
-   */
-  User: AdminCourseList_Course_Sessions_SessionSpeakers_User;
-}
-
-export interface AdminCourseList_Course_Sessions {
-  __typename: "Session";
-  id: number;
-  /**
-   * The day and time of the end of the session
-   */
-  endDateTime: any;
-  /**
-   * The ID of the course the session belongs to
-   */
-  courseId: number | null;
-  /**
-   * A description of the session
-   */
-  description: string;
-  /**
-   * The day and time of the start of the session
-   */
-  startDateTime: any;
-  /**
-   * The title of the session
-   */
-  title: string;
-  /**
-   * If false, attendance is tracked but does not count toward passing (maxMissedSessions) or certificates
-   */
-  isMandatory: boolean;
-  /**
-   * Set for program-wide sessions (courseId is then NULL); shown in every course of the program
-   */
-  programId: number | null;
-  /**
-   * An array relationship
-   */
-  SessionAddresses: AdminCourseList_Course_Sessions_SessionAddresses[];
-  /**
-   * An array relationship
-   */
-  SessionSpeakers: AdminCourseList_Course_Sessions_SessionSpeakers[];
-}
-
-export interface AdminCourseList_Course_CourseInstructors_User {
-  __typename: "User";
-  id: any;
-  /**
-   * The user's first name
-   */
-  firstName: string;
-  /**
-   * The user's last name
-   */
-  lastName: string;
-  /**
-   * The user's profile picture
-   */
-  picture: string | null;
-  /**
-   * A link to an external profile, for example in LinkedIn or Xing
-   */
-  externalProfile: string | null;
-  /**
-   * The user's email address
-   */
-  email: string;
-}
-
-export interface AdminCourseList_Course_CourseInstructors {
-  __typename: "CourseInstructor";
-  id: number;
-  /**
-   * An object relationship
-   */
-  User: AdminCourseList_Course_CourseInstructors_User;
-}
-
-export interface AdminCourseList_Course_CourseLocations {
-  __typename: "CourseLocation";
-  id: number;
-  /**
-   * Will be used as default for any new session address.
-   */
-  defaultSessionAddress: string | null;
-  /**
-   * Either 'ONLINE' or one of the possible given offline locations
-   */
-  locationOption: LocationOption_enum | null;
-}
 
 export interface AdminCourseList_Course_Program {
   __typename: "Program";
@@ -247,75 +61,194 @@ export interface AdminCourseList_Course_Program {
    * Default Formbricks survey URL for course enrollments/applications. Courses can override this with their own formbricksEnrollmentSurveyUrl.
    */
   defaultFormbricksEnrollmentSurveyUrl: string | null;
+  /**
+   * Organization that owns the program. References Organization.id (0 = platform default)
+   */
+  organizationId: number;
   matrixSpaceId: string | null;
   /**
    * Matrix room id for the program-wide instructor Element chat (!room:server); invites are sent via admin API.
    */
   matrixInstructorRoomId: string | null;
-  /**
-   * Organization that owns the program. References Organization.id (0 = platform default)
-   */
-  organizationId: number;
 }
 
-export interface AdminCourseList_Course_CourseGroups_CourseGroupOption {
-  __typename: "CourseGroupOption";
-  id: number;
-  title: string;
-  order: number;
-}
-
-export interface AdminCourseList_Course_CourseGroups {
-  __typename: "CourseGroup";
-  id: number;
-  /**
-   * An object relationship
-   */
-  CourseGroupOption: AdminCourseList_Course_CourseGroups_CourseGroupOption;
-  groupOptionId: number;
-}
-
-export interface AdminCourseList_Course_DegreeCourses_Course_Program {
-  __typename: "Program";
-  id: number;
-  /**
-   * Decides whether the courses of this program can be published or not. (Courses are ony published if the filed publised in the Course table is also set to true.)
-   */
-  published: boolean;
-}
-
-export interface AdminCourseList_Course_DegreeCourses_Course {
+export interface AdminCourseList_Course_SourceSession_Course {
   __typename: "Course";
   id: number;
   /**
    * The title of the course (only editable by an admin user)
    */
   title: string;
-  /**
-   * Decides whether the course is published for all users or not.
-   */
-  published: boolean;
-  /**
-   * The number of ECTS of the course (only editable by an admin user))
-   */
-  ects: string;
-  /**
-   * An object relationship
-   */
-  Program: AdminCourseList_Course_DegreeCourses_Course_Program;
 }
 
-export interface AdminCourseList_Course_DegreeCourses {
-  __typename: "CourseDegree";
+export interface AdminCourseList_Course_SourceSession {
+  __typename: "Session";
   id: number;
-  /**
-   * ID of the course which is assigned to a degree
-   */
-  courseId: number;
   /**
    * An object relationship
    */
-  Course: AdminCourseList_Course_DegreeCourses_Course;
+  Course: AdminCourseList_Course_SourceSession_Course | null;
+}
+
+export interface AdminCourseList_Course_CourseInstructors_User {
+  __typename: "User";
+  id: any;
+  /**
+   * The user's first name
+   */
+  firstName: string;
+  /**
+   * The user's last name
+   */
+  lastName: string;
+  /**
+   * The user's profile picture
+   */
+  picture: string | null;
+  /**
+   * A link to an external profile, for example in LinkedIn or Xing
+   */
+  externalProfile: string | null;
+  /**
+   * The user's email address
+   */
+  email: string;
+}
+
+export interface AdminCourseList_Course_CourseInstructors {
+  __typename: "CourseInstructor";
+  id: number;
+  /**
+   * An object relationship
+   */
+  User: AdminCourseList_Course_CourseInstructors_User;
+}
+
+export interface AdminCourseList_Course_CourseLocations_OnlineMeetingLink {
+  __typename: "OnlineMeetingLink";
+  id: number;
+  url: string;
+}
+
+export interface AdminCourseList_Course_CourseLocations {
+  __typename: "CourseLocation";
+  id: number;
+  /**
+   * Either 'ONLINE' or one of the possible given offline locations
+   */
+  locationOption: LocationOption_enum | null;
+  /**
+   * Will be used as default for any new session address.
+   */
+  defaultSessionAddress: string | null;
+  /**
+   * References a LocationAddress that serves as the default for sessions in this course location. Replaces the legacy text-based defaultSessionAddress field.
+   */
+  defaultSessionAddressId: number | null;
+  /**
+   * An object relationship
+   */
+  OnlineMeetingLink: AdminCourseList_Course_CourseLocations_OnlineMeetingLink | null;
+}
+
+export interface AdminCourseList_Course_Sessions_SessionAddresses_OnlineMeetingLink {
+  __typename: "OnlineMeetingLink";
+  id: number;
+  url: string;
+}
+
+export interface AdminCourseList_Course_Sessions_SessionAddresses {
+  __typename: "SessionAddress";
+  id: number;
+  /**
+   * Where the session will take place; might be an offline or online location which is provided according to the provided type
+   */
+  address: string;
+  /**
+   * Provide the id of the course location the address is referring to If the address is part of a course itThe id of a course.
+   */
+  courseLocationId: number | null;
+  /**
+   * Foreign key to LocationAddress. Replaces the free-text address field with a structured address reference. Nullable during migration period.
+   */
+  locationAddressId: number | null;
+  /**
+   * An object relationship
+   */
+  OnlineMeetingLink: AdminCourseList_Course_Sessions_SessionAddresses_OnlineMeetingLink | null;
+}
+
+export interface AdminCourseList_Course_Sessions {
+  __typename: "Session";
+  id: number;
+  /**
+   * The title of the session
+   */
+  title: string;
+  /**
+   * The day and time of the start of the session
+   */
+  startDateTime: any;
+  /**
+   * The day and time of the end of the session
+   */
+  endDateTime: any;
+  /**
+   * An array relationship
+   */
+  SessionAddresses: AdminCourseList_Course_Sessions_SessionAddresses[];
+}
+
+export interface AdminCourseList_Course_Ticket_TicketOptions {
+  __typename: "TicketOption";
+  id: number;
+  kind: TicketOptionKind_enum;
+  name: string;
+  description: string;
+  price: number;
+  capacity: number | null;
+  vat: string;
+  hidden: boolean;
+  freeConfirmed: boolean;
+  onlyWith: any;
+  sortOrder: number;
+  /**
+   * Tickets of this option in completed Orders that still hold their place (not of undecided applications)
+   */
+  soldCount: number | null;
+  /**
+   * Tickets of this option in Orders whose checkout is still open (none for applications)
+   */
+  inCheckoutCount: number | null;
+}
+
+export interface AdminCourseList_Course_Ticket_TicketQuestions {
+  __typename: "TicketQuestion";
+  id: number;
+  label: string;
+  type: TicketQuestionType_enum;
+  choices: any;
+  required: boolean;
+  onlyWith: any;
+  sortOrder: number;
+}
+
+export interface AdminCourseList_Course_Ticket {
+  __typename: "Ticket";
+  id: number;
+  maxPerOrder: number;
+  /**
+   * Whether consumers who buy this Ticket can withdraw within 14 days. NULL = not chosen: the right applies to courses and degrees, and a paid event cannot be published or sold before it is chosen.
+   */
+  rightOfWithdrawal: boolean | null;
+  /**
+   * An array relationship
+   */
+  TicketOptions: AdminCourseList_Course_Ticket_TicketOptions[];
+  /**
+   * An array relationship
+   */
+  TicketQuestions: AdminCourseList_Course_Ticket_TicketQuestions[];
 }
 
 export interface AdminCourseList_Course_CourseFundingOrganizations_Organization {
@@ -337,22 +270,6 @@ export interface AdminCourseList_Course_CourseFundingOrganizations {
    * An object relationship
    */
   Organization: AdminCourseList_Course_CourseFundingOrganizations_Organization;
-}
-
-export interface AdminCourseList_Course_Ticket_TicketOptions {
-  __typename: "TicketOption";
-  id: number;
-  name: string;
-  price: number;
-}
-
-export interface AdminCourseList_Course_Ticket {
-  __typename: "Ticket";
-  id: number;
-  /**
-   * An array relationship
-   */
-  TicketOptions: AdminCourseList_Course_Ticket_TicketOptions[];
 }
 
 export interface AdminCourseList_Course_InstructorPayment {
@@ -402,6 +319,22 @@ export interface AdminCourseList_Course_CourseEnrollments {
    * An object relationship
    */
   CourseEnrollmentStatus: AdminCourseList_Course_CourseEnrollments_CourseEnrollmentStatus;
+}
+
+export interface AdminCourseList_Course_CourseGroups_CourseGroupOption {
+  __typename: "CourseGroupOption";
+  id: number;
+  title: string;
+}
+
+export interface AdminCourseList_Course_CourseGroups {
+  __typename: "CourseGroup";
+  id: number;
+  groupOptionId: number;
+  /**
+   * An object relationship
+   */
+  CourseGroupOption: AdminCourseList_Course_CourseGroups_CourseGroupOption;
 }
 
 export interface AdminCourseList_Course_CourseDegrees_Course {
@@ -489,6 +422,18 @@ export interface AdminCourseList_Course {
   __typename: "Course";
   id: number;
   /**
+   * The title of the course (only editable by an admin user)
+   */
+  title: string;
+  /**
+   * Decides whether the course is published for all users or not.
+   */
+  published: boolean;
+  /**
+   * The language the course is given in.
+   */
+  language: string | null;
+  /**
    * The number of ECTS of the course (only editable by an admin user))
    */
   ects: string;
@@ -497,17 +442,21 @@ export interface AdminCourseList_Course {
    */
   requiredEcts: any | null;
   /**
-   * Shown below the title on the course page
+   * Minimum number of this degree's member courses in an EVENTS program the participant must be enrolled in before a degree certificate can be generated. Enrollment alone counts, no certificate required, matching the DegreeParticipationStats view. Only meaningful for a course whose Program.type = 'DEGREES'. NULL = requirement not checked.
    */
-  tagline: string;
+  requiredEventCount: number | null;
   /**
    * The day of the week the course takes place.
    */
   weekDay: Weekday_enum;
   /**
-   * Decides whether the course is published for all users or not.
+   * The time the course starts each week.
    */
-  published: boolean;
+  startTime: any | null;
+  /**
+   * The time the course ends each week.
+   */
+  endTime: any | null;
   /**
    * Last day before applications are closed. (Set to the program's default value when the course is created.)
    */
@@ -518,21 +467,29 @@ export interface AdminCourseList_Course {
   coverImage: string | null;
   coverImageCredits: string | null;
   /**
-   * The language the course is given in.
-   */
-  language: string | null;
-  /**
    * The maximum number of sessions a participant can miss while still receiving a certificate
    */
   maxMissedSessions: number;
   /**
-   * The link to the chat of the course (e.g. a mattermost channel)
+   * Participant limit; NULL means no limit (0 or less is stored as NULL)
    */
-  chatLink: string | null;
+  maxParticipants: number | null;
   /**
-   * The title of the course (only editable by an admin user)
+   * When true the course page states how many of the maxParticipants places are still free. Off by default: the page otherwise shows only how many people are taking part, which says the course is alive without advertising how empty it is.
    */
-  title: string;
+  showAvailablePlaces: boolean;
+  /**
+   * An array of texts including the learning goals for the course
+   */
+  learningGoals: string | null;
+  /**
+   * Heading of the the first course description field
+   */
+  headingDescriptionField1: string | null;
+  /**
+   * Heading of the the second course description field
+   */
+  headingDescriptionField2: string | null;
   /**
    * Indicates whether participants can get an achievement certificate. If the course is offering ECTS, it must be possible to obtain this certificate for the course
    */
@@ -549,50 +506,6 @@ export interface AdminCourseList_Course {
    * Per-course override for the project submission deadline. When NULL, Program.defaultProjectSubmissionDeadline applies.
    */
   projectSubmissionDeadline: any | null;
-  /**
-   * Id of the program to which the course belongs.
-   */
-  programId: number;
-  /**
-   * Participant limit; NULL means no limit (0 or less is stored as NULL)
-   */
-  maxParticipants: number | null;
-  /**
-   * When true the course page states how many of the maxParticipants places are still free. Off by default: the page otherwise shows only how many people are taking part, which says the course is alive without advertising how empty it is.
-   */
-  showAvailablePlaces: boolean;
-  /**
-   * A computed field, executes function "course_active_participant_count"
-   */
-  activeParticipantCount: any | null;
-  /**
-   * A computed field, executes function "course_public_participant_count"
-   */
-  publicParticipantCount: any | null;
-  /**
-   * People on the waitlist of a course (preview enrollments excluded). Free places are reserved for them: new registrations need maxParticipants > active participants + this count.
-   */
-  waitlistCount: any | null;
-  /**
-   * An array of texts including the learning goals for the course
-   */
-  learningGoals: string | null;
-  /**
-   * Heading of the the first course description field
-   */
-  headingDescriptionField1: string | null;
-  /**
-   * Content of the first course description field
-   */
-  contentDescriptionField1: string | null;
-  /**
-   * Heading of the the second course description field
-   */
-  headingDescriptionField2: string | null;
-  /**
-   * Content of the second course description field
-   */
-  contentDescriptionField2: string | null;
   /**
    * URL to direct users to an appropriate registration page outside of the application. The internal registration is only used if this field is null.
    */
@@ -611,6 +524,27 @@ export interface AdminCourseList_Course {
    */
   guestRegistrationEnabled: boolean;
   /**
+   * Full URL to the Formbricks survey for course enrollment/application (for iframe embedding). Overrides program default if set.
+   */
+  formbricksEnrollmentSurveyUrl: string | null;
+  /**
+   * How many hours before the first session participants get the session reminder email. Null sends none.
+   */
+  sessionReminderLeadHours: number | null;
+  /**
+   * The link to the chat of the course (e.g. a mattermost channel)
+   */
+  chatLink: string | null;
+  matrixRoomId: string | null;
+  /**
+   * Id of the program to which the course belongs.
+   */
+  programId: number;
+  /**
+   * An object relationship
+   */
+  Program: AdminCourseList_Course_Program;
+  /**
    * Set on an event created from a course session; its session, locations and addresses are kept in sync with that session
    */
   sourceSessionId: number | null;
@@ -618,22 +552,6 @@ export interface AdminCourseList_Course {
    * An object relationship
    */
   SourceSession: AdminCourseList_Course_SourceSession | null;
-  /**
-   * Full URL to the Formbricks survey for course enrollment/application (for iframe embedding). Overrides program default if set.
-   */
-  formbricksEnrollmentSurveyUrl: string | null;
-  /**
-   * The time the course starts each week.
-   */
-  startTime: any | null;
-  /**
-   * The time the course ends each week.
-   */
-  endTime: any | null;
-  /**
-   * An array relationship
-   */
-  Sessions: AdminCourseList_Course_Sessions[];
   /**
    * An array relationship
    */
@@ -643,38 +561,17 @@ export interface AdminCourseList_Course {
    */
   CourseLocations: AdminCourseList_Course_CourseLocations[];
   /**
-   * An object relationship
-   */
-  Program: AdminCourseList_Course_Program;
-  /**
    * An array relationship
    */
-  CourseGroups: AdminCourseList_Course_CourseGroups[];
-  /**
-   * An array relationship
-   */
-  DegreeCourses: AdminCourseList_Course_DegreeCourses[];
-  /**
-   * An array relationship
-   */
-  CourseFundingOrganizations: AdminCourseList_Course_CourseFundingOrganizations[];
+  Sessions: AdminCourseList_Course_Sessions[];
   /**
    * An object relationship
    */
   Ticket: AdminCourseList_Course_Ticket | null;
   /**
-   * Shows whether the current status is DRAFT, READY_FOR_PUBLICATION, READY_FOR_APPLICATION, APPLICANTS_INVITED, or PARTICIPANTS_RATED, which is set in correspondance to the tabs completed on the course administration page
+   * An array relationship
    */
-  status: CourseStatus_enum;
-  /**
-   * Minimum number of this degree's member courses in an EVENTS program the participant must be enrolled in before a degree certificate can be generated. Enrollment alone counts, no certificate required, matching the DegreeParticipationStats view. Only meaningful for a course whose Program.type = 'DEGREES'. NULL = requirement not checked.
-   */
-  requiredEventCount: number | null;
-  matrixRoomId: string | null;
-  /**
-   * How many hours before the first session participants get the session reminder email. Null sends none.
-   */
-  sessionReminderLeadHours: number | null;
+  CourseFundingOrganizations: AdminCourseList_Course_CourseFundingOrganizations[];
   /**
    * An object relationship
    */
@@ -691,6 +588,10 @@ export interface AdminCourseList_Course {
    * An array relationship
    */
   CourseEnrollments: AdminCourseList_Course_CourseEnrollments[];
+  /**
+   * An array relationship
+   */
+  CourseGroups: AdminCourseList_Course_CourseGroups[];
   /**
    * An array relationship
    */
@@ -717,6 +618,21 @@ export interface AdminCourseList_Course_aggregate_aggregate {
 export interface AdminCourseList_Course_aggregate {
   __typename: "Course_aggregate";
   aggregate: AdminCourseList_Course_aggregate_aggregate | null;
+}
+
+export interface AdminCourseList_CoursesWithTagline {
+  __typename: "Course";
+  id: number;
+}
+
+export interface AdminCourseList_CoursesWithContent1 {
+  __typename: "Course";
+  id: number;
+}
+
+export interface AdminCourseList_CoursesWithContent2 {
+  __typename: "Course";
+  id: number;
 }
 
 export interface AdminCourseList_CourseGroupOption {
@@ -747,6 +663,18 @@ export interface AdminCourseList {
    * fetch aggregated fields from the table: "Course"
    */
   Course_aggregate: AdminCourseList_Course_aggregate;
+  /**
+   * fetch data from the table: "Course"
+   */
+  CoursesWithTagline: AdminCourseList_CoursesWithTagline[];
+  /**
+   * fetch data from the table: "Course"
+   */
+  CoursesWithContent1: AdminCourseList_CoursesWithContent1[];
+  /**
+   * fetch data from the table: "Course"
+   */
+  CoursesWithContent2: AdminCourseList_CoursesWithContent2[];
   /**
    * fetch data from the table: "CourseGroupOption"
    */

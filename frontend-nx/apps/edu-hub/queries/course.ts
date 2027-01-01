@@ -798,17 +798,6 @@ export const UPDATE_COURSE_MAX_PARTICIPANTS = gql`
   }
 `;
 
-export const UPDATE_COURSE_STATUS = gql`
-  mutation UpdateCourseStatus($courseId: Int!, $status: CourseStatus_enum!) {
-    update_Course_by_pk(
-      pk_columns: { id: $courseId }
-      _set: { status: $status }
-    ) {
-      id
-    }
-  }
-`;
-
 export const UPDATE_COURSE_ATTENDANCE_CERTIFICATE_POSSIBLE = gql`
   mutation UpdateCourseAttendanceCertificatePossible(
     $courseId: Int!

@@ -44,15 +44,44 @@ Neben dem Formular siehst Du unter **So sehen andere die Seite** die öffentlich
 
 ## Einstellungen in der Kursliste
 
-Weitere Einstellungen ändern Org-Admins und Admins in der aufgeklappten Zeile des Kurses unter **Kurse verwalten**:
+Den Titel, das Titelbild mit Bildnachweis, die Lernziele und die folgenden Einstellungen verwaltet die Organisation: Nur Org-Admins und Admins können sie ändern, Kursleitungen nicht. Ausgenommen sind die Preise, die auch Kursleitungen im Ticket festlegen können. Den Titel findest Du direkt in der Liste, alles andere in der aufgeklappten Zeile des Kurses unter **Kurse verwalten**:
 
 - **Anmeldeart**: Schalte **Externe Anmeldung**, **Bewerbungsprozess**, **Fragebogen** oder **Zahlung** ein. Ein Bewerbungsprozess enthält immer einen Fragebogen. Kombinierst Du ihn mit Zahlung, bezahlen die Leute gleich bei der Bewerbung: siehe [Bewerbungen mit Zahlung](paid-applications.md). Die Zeile **Anmeldeart** fasst das Ergebnis zusammen, zum Beispiel „Direkte Zulassung mit kurzem Text“.
 - **Bewerbungsfragebogen**: der Formbricks-Fragebogen, mit dem sich Leute auf einen kostenfreien Kurs mit Bewerbungsprozess bewerben. Ist weder hier noch als Standard im Programm einer eingetragen, schreiben sie ein **Motivationsschreiben**. Bei direkter Anmeldung gibt es keinen Formbricks-Fragebogen; dort schreiben die Leute einen kurzen Text, wenn **Fragebogen** eingeschaltet ist.
 - **Preise** für kostenpflichtige Kurse legst Du nur im [Ticket](ticket.md) fest. Schaltest Du **Zahlung** ein, führt Dich **Zum Ticket** direkt dorthin. Degrees haben kein Ticket, deshalb lässt sich **Zahlung** bei ihnen nicht einschalten.
+- **Leitung** (bei Events: Organisator:innen): wer den Kurs leitet.
 - **Teilnehmenden-Chat**: ob der Kurs einen Kurs-Chat hat.
 - **Freie Plätze auf der Seite des Angebots anzeigen**.
 - **E-Mail-Vorlagen**, darunter, wann die Terminerinnerung verschickt wird: aus, oder 2 Stunden bis 1 Woche vor dem ersten Termin. Bei Kursen mit Bewerbung und Zahlung gibt es zwei E-Mails für eine eingegangene Bewerbung: **Bewerbung erhalten (kostenpflichtig)** mit dem Gesamtbetrag und **Bewerbung erhalten**, wenn es nichts zu bezahlen gab. Endet eine bezahlte Bewerbung, bevor sie angenommen ist, geht **Bezahlte Bewerbung abgelehnt** oder **Bezahlte Bewerbung zurückgezogen** raus, mit dem Betrag, der erstattet wird; **Bewerbung abgelehnt** gilt dort nur, wenn es nichts zu bezahlen gab. Kurse mit direkter Anmeldung, die Tickets verkaufen, nutzen entsprechend **Bezahlung bestätigt** mit dem Gesamtbetrag, auch bei einer Lastschrift, die noch eingezogen wird, und **Registrierung bestätigt**, wenn es nichts zu bezahlen gab. Wer nur Tickets für andere kauft, bekommt **Ticket-Bestellung bestätigt** mit allen Tickets der Bestellung.
 - **Bescheinigungen vergeben**: welche Zertifikate der Kurs vergeben kann (Teilnahmenachweis, Leistungszertifikat), die ECTS-Punkte und die **Maximal verpassten Sitzungen**.
+
+## Was noch fehlt: das Diagramm in der Kursliste
+
+Die Spalte **Einrichtung** unter **Kurse verwalten** zeigt für jeden Kurs, jedes Event und jeden Degree ein Kreisdiagramm und daneben, wie viel geschafft ist, zum Beispiel „7 von 9 erledigt“. Der Kreis hat ein Stück pro Reiter: **Einstellungen der Organisation**, **Beschreibung**, **Termine** (bei Events **Programm**) und **Ticket**, soweit es dort etwas auszufüllen gibt. Die Farben bedeuten:
+
+- **Erledigt** (grün): ist ausgefüllt.
+- **Fehlt** (orange): sollte da sein, bevor Leute das Angebot sehen.
+- **Empfohlen** (grau): ist noch offen, aber nicht unbedingt nötig.
+
+Klicke auf das Diagramm, um alle Punkte zu sehen. Ein Klick auf einen Punkt bringt Dich zum passenden Reiter der Verwaltungsseite; die Punkte unter **Einstellungen der Organisation** öffnen die aufgeklappte Zeile des Kurses. Das Diagramm wird immer aus dem aktuellen Inhalt berechnet, auch bei schon veröffentlichten Kursen. Texte, die nur aus Leerzeichen bestehen, zählen als leer.
+
+| Punkt | Wann er zählt | Ohne ihn |
+|---|---|---|
+| **Titel**, **Titelbild** | immer | Fehlt |
+| **Leitung** (bei Events **Organisator:in**) | Kurse und Events | Fehlt |
+| **Link zur externen Anmeldung** | bei externer Anmeldung | Fehlt |
+| **Bildnachweis** | sobald es ein Titelbild gibt | Empfohlen |
+| **Lernziele** | Kurse mit Leistungszertifikat | Empfohlen |
+| **Kurzbeschreibung** | immer | Fehlt |
+| **Info-Block mit Überschrift und Text** | immer; einer der beiden genügt | Fehlt |
+| **Adresse** | Kurse und Events mit einem Ort vor Ort; eine Adresse für den Ort oder für jeden Termin dort | bei Events Fehlt, bei Kursen Empfohlen |
+| **Link zum Online-Meeting** | Kurse und Events, die online stattfinden | Empfohlen |
+| **Max. Teilnehmendenanzahl** | immer | Empfohlen |
+| **Erster Termin** | Kurse und Events; mit Beginn und Ende | Fehlt |
+| **Titel aller Termine** | Kurse und Events | Empfohlen |
+| **Ticket ohne offene Punkte** | wenn es ein Ticket gibt oder die Anmeldeart **Zahlung** eines verlangt | Fehlt |
+
+Das Diagramm ist ein Hinweis: Was Du zum Veröffentlichen brauchst, steht unter [Veröffentlichen](#veroeffentlichen).
 
 ## Veröffentlichen
 

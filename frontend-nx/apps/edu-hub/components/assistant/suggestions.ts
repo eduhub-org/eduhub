@@ -16,7 +16,8 @@ export const suggestionsFor = (route: string, role: string): Suggestions => {
   if (route === '/manage/course/[courseId]' && COURSE_MANAGERS.includes(role)) {
     return {
       questions: ['what_can_you_change'],
-      tasks: ['shorten_tagline', 'improve_goals', 'extend_application_end'],
+      // The organization manages learning goals and deadline, so instructors can't change them.
+      tasks: role === AuthRoles.instructor ? ['shorten_tagline'] : ['shorten_tagline', 'improve_goals', 'extend_application_end'],
     };
   }
   if (route.startsWith('/course/[courseId]')) {

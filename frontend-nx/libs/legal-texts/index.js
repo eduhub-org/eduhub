@@ -10,7 +10,7 @@
  * The version someone accepted is recovered with `git log --until=<termsAcceptedAt> -- <this file>`,
  * so keep the whole text here. Change `TERMS_VERSION` with the text (docs/LEGAL_DOCUMENTS.md).
  *
- * DRAFT for the legal check (issue #2358): not for production before it.
+ * The Ticket changes of 2027-01-05 passed the legal check (issue #2358).
  */
 
 /** @typedef {{ de: string, en: string }} Localized */
@@ -18,7 +18,7 @@
 /** @typedef {{ id?: string, title: Localized, paragraphs: Paragraph[] }} Section `id` is the anchor on the terms page. */
 
 /** The "Stand" of the terms, as an ISO date. */
-export const TERMS_VERSION = '2026-12-29';
+export const TERMS_VERSION = '2027-01-05';
 
 /** @param {string} de @param {string} en @returns {Paragraph} */
 const p = (de, en) => ({ text: { de, en } });
