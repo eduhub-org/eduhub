@@ -289,6 +289,50 @@ describe('an add-on', () => {
     expect(mockRefetch).toHaveBeenCalled();
   });
 
+  it('waits for the other mails before reloading when deleting one fails', async () => {
+    mockCourseTemplates = [
+      { id: 11, type: 'DECLINE' },
+      { id: 12, type: 'INVITE' },
+    ];
+    let finishSecond: (value: unknown) => void = () => undefined;
+    mockMutate.mockImplementation((name, variables) => {
+      if (name !== 'DeleteEmailTemplate') return Promise.resolve({});
+      if (variables.id === 11) return Promise.reject(new Error('not allowed'));
+      return new Promise((resolve) => (finishSecond = resolve));
+    });
+    renderSettings(ProgramType.COURSES);
+    fireEvent.click(addOn(MAILS));
+    await confirmSwitchOff();
+    expect(mockRefetch).not.toHaveBeenCalled();
+    await act(async () => finishSecond({}));
+    expect(mockRefetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the tags that are left when only some could be removed', async () => {
+    const group = (id: number, title: string) => ({ id, CourseGroupOption: { id, title } });
+    const settings = (groups: unknown[]) => (
+      <OrganizationSettings
+        course={makeCourse(ProgramType.COURSES, { CourseGroups: groups })}
+        courseGroupOptions={[
+          { id: 1, name: 'Tech' },
+          { id: 2, name: 'Art' },
+        ]}
+        sliderCourseGroupIds={[]}
+      />
+    );
+    const { rerender } = render(settings([group(1, 'Tech'), group(2, 'Art')]));
+    expect(screen.getByText(/Tech/)).toBeInTheDocument();
+    mockMutate.mockImplementation((_name, variables) => {
+      if (variables.tagId === 2) return Promise.reject(new Error('not allowed'));
+      rerender(settings([group(2, 'Art')]));
+      return Promise.resolve({});
+    });
+    fireEvent.click(addOn(GROUPS));
+    await confirmSwitchOff();
+    expect(screen.getByText(/Art/)).toBeInTheDocument();
+    expect(screen.queryByText(/Tech/)).not.toBeInTheDocument();
+  });
+
   it('goes off again and says why when switching it on fails', async () => {
     mockMutate.mockRejectedValue(new Error('not allowed'));
     renderSettings(ProgramType.EVENTS);

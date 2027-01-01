@@ -17,6 +17,7 @@ import { DeleteEmailTemplate, DeleteEmailTemplateVariables } from '../../../quer
 import { CourseRegistrationType_enum } from '../../../__generated__/globalTypes';
 import { getEditableEmailTemplateTypes } from '../../../utils/getEditableEmailTemplateTypes';
 import AddOn from './AddOn';
+import settleAll from './settleAll';
 import useSaveCourse from './useSaveCourse';
 import { DialogShell } from '../../common/dialogs/DialogShell';
 import { QuestionConfirmationDialog } from '../../common/dialogs/QuestionConfirmationDialog';
@@ -164,7 +165,7 @@ const CourseEmailTemplatesSection: FC<CourseEmailTemplatesSectionProps> = ({ cou
   const handleSwitchOff = async () => {
     await saveCourse({ sessionReminderLeadHours: DEFAULT_SESSION_REMINDER_LEAD_HOURS });
     try {
-      await Promise.all(courseTemplates.map(({ id }) => deleteEmailTemplate({ variables: { id } })));
+      await settleAll(courseTemplates.map(({ id }) => deleteEmailTemplate({ variables: { id } })));
     } finally {
       // Also when one fails, so that the others are not offered for editing any more.
       await refetchCourseTemplates();
