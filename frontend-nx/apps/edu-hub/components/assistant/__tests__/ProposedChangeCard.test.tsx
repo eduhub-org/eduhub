@@ -53,6 +53,33 @@ describe('ProposedChangeCard', () => {
     expect(screen.getByLabelText('Changes to Text')).toHaveTextContent('bring a laptop');
   });
 
+  it('stops offering Apply once the organization turned out to manage the change', () => {
+    render(
+      <ProposedChangeCard
+        state={{
+          key: 'p3',
+          busy: false,
+          status: 'PROPOSED',
+          error: { code: 'MANAGED_BY_ORGANIZATION', message: 'Ask an Org Admin.' },
+          proposal: {
+            status: 'PROPOSED',
+            proposedChangeId: 'signed',
+            kind: 'course_texts',
+            courseId: 7,
+            before: { title: 'Old' },
+            after: { title: 'New' },
+            expiresAt: '2026-11-26T10:00:00Z',
+            message: '',
+          },
+        }}
+        onApply={jest.fn()}
+        onDiscard={jest.fn()}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  });
+
   it('warns when a mail draft drops placeholders', () => {
     render(
       <ProposedChangeCard

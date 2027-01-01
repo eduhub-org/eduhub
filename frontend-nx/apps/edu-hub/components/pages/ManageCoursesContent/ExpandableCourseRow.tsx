@@ -561,6 +561,7 @@ const ExpandableCourseRow: FC<ExpandableCourseRowProps> = ({
               <FileUploadField
                 variant="material"
                 currentFileUrl={course?.coverImage}
+                mutationPreset="role"
                 uploadMutation={SAVE_COURSE_IMAGE}
                 updateMutation={UPDATE_COURSE_PROPERTY}
                 identifierVariables={{ id: course.id }}

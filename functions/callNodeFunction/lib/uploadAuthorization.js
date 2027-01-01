@@ -18,14 +18,6 @@ import { createHasuraClient } from './hasura.js';
 
 const ADMIN_ROLE = 'admin';
 
-const GET_COURSE_INSTRUCTOR = `
-  query UploadCourseInstructor($id: Int!, $userId: uuid!) {
-    CourseInstructor(where: { courseId: { _eq: $id }, userId: { _eq: $userId } }, limit: 1) {
-      id
-    }
-  }
-`;
-
 const GET_PROJECT_ACCESS = `
   query UploadProjectAccess($id: Int!, $userId: uuid!) {
     Project_by_pk(id: $id) {
@@ -89,11 +81,9 @@ const RULES = {
   // public_User: a user updates their own row only.
   userid: async ({ id, userId }) => String(id) === userId,
 
-  // public_Course: course instructors, and org admins whose grant covers the course.
-  courseid: async ({ client, id, userId }) => {
-    const result = await client.request(GET_COURSE_INSTRUCTOR, { id, userId });
-    return result.CourseInstructor.length > 0 || isOrgAdminOfCourse(client, userId, id);
-  },
+  // public_Course: org admins whose grant covers the course. Not its instructors: the
+  // organization manages the cover image.
+  courseid: async ({ client, id, userId }) => isOrgAdminOfCourse(client, userId, id),
 
   // public_Project: instructors of a linked course, mentors, accepted authors
   // of an open project, and org admins of a linked course.

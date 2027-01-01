@@ -116,12 +116,58 @@ describe('who may use each operation', () => {
     expect(world.courses[0].fields.tagline).toBe('Kurz');
   });
 
+  describe('what the organization manages', () => {
+    const changes = (setup: ReturnType<typeof setupFor>) => ({
+      title: () => setup.proposeCourseTexts({ courseId: 1, texts: { title: 'Neuer Titel' } }),
+      learningGoals: () => setup.proposeCourseTexts({ courseId: 1, texts: { learningGoals: 'Neue Ziele' } }),
+      maxMissedSessions: () => setup.proposeCourseSettings({ courseId: 1, settings: { maxMissedSessions: 5 } }),
+      showAvailablePlaces: () => setup.proposeCourseSettings({ courseId: 1, settings: { showAvailablePlaces: false } }),
+      sessionReminderLeadHours: () =>
+        setup.proposeCourseSettings({ courseId: 1, settings: { sessionReminderLeadHours: 48 } }),
+    });
+    const fields = ['title', 'learningGoals', 'maxMissedSessions', 'showAvailablePlaces', 'sessionReminderLeadHours'] as const;
+
+    it.each(fields)('an instructor is told that the organization manages %s', async (field) => {
+      await expect(changes(setupFor(world, 'ins-1', 'instructor'))[field]()).rejects.toMatchObject({
+        code: 'MANAGED_BY_ORGANIZATION',
+        message: expect.stringMatching(new RegExp(`organization manages.*${field}.*Org Admin`)),
+      });
+    });
+
+    it.each(fields)('apply refuses a change of %s for an instructor, even with a valid signature', async (field) => {
+      const before = world.courses[0].fields[field];
+      const proposal = await changes(setupFor(world, 'oa-1', 'org_admin'))[field]();
+      // The same change signed for the instructor, like one proposed before the permission was removed.
+      const payload = verifyProposal(proposal.proposedChangeId, SECRET);
+      const proposedChangeId = signProposal({ ...payload, userId: 'ins-1', role: 'instructor' }, SECRET);
+      await expect(setupFor(world, 'ins-1', 'instructor').applyProposedChange({ proposedChangeId })).rejects.toMatchObject({
+        code: 'MANAGED_BY_ORGANIZATION',
+        message: expect.stringContaining('organization manages'),
+      });
+      expect(world.courses[0].fields[field]).toBe(before);
+    });
+
+    it.each(fields)('an Org Admin and an admin change %s', async (field) => {
+      for (const [userId, role] of [
+        ['oa-1', 'org_admin'],
+        ['admin', 'admin'],
+      ]) {
+        const fresh = createWorld();
+        const setup = setupFor(fresh, userId, role);
+        const before = fresh.courses[0].fields[field];
+        const proposal = await changes(setup)[field]();
+        await expect(setup.applyProposedChange(proposal)).resolves.toMatchObject({ status: 'APPLIED' });
+        expect(fresh.courses[0].fields[field]).not.toBe(before);
+      }
+    });
+  });
+
   it('refuses settings the role may not change in Hasura', async () => {
     const result = setupFor(world, 'ins-1', 'instructor').proposeCourseSettings({
       courseId: 1,
       settings: { applicationEnd: '2027-02-01' },
     });
-    expect(await errorCode(result)).toBe('FORBIDDEN');
+    expect(await errorCode(result)).toBe('MANAGED_BY_ORGANIZATION');
     await expect(
       setupFor(world, 'oa-1', 'org_admin').proposeCourseSettings({ courseId: 1, settings: { applicationEnd: '2027-02-01' } })
     ).resolves.toMatchObject({ status: 'PROPOSED' });

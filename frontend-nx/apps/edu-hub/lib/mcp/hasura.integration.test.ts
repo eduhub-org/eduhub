@@ -92,12 +92,23 @@ const RUN = Date.now();
     await expect(result).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
-  it("an instructor can't change settings their role can't update in Hasura", async () => {
-    const result = setupFor(tokens.instructor, 'instructor').proposeCourseSettings({
-      courseId: SEEDED_WITH_REGISTRATIONS,
-      settings: { applicationEnd: '2030-01-01' },
+  it("an instructor can't change what the organization manages; an Org Admin can", async () => {
+    const instructor = setupFor(tokens.instructor, 'instructor');
+    const courseId = SEEDED_WITH_REGISTRATIONS;
+    for (const settings of [{ applicationEnd: '2030-01-01' }, { maxMissedSessions: 9 }]) {
+      await expect(instructor.proposeCourseSettings({ courseId, settings })).rejects.toMatchObject({
+        code: 'MANAGED_BY_ORGANIZATION',
+      });
+    }
+    await expect(instructor.proposeCourseTexts({ courseId, texts: { title: `MCP test ${RUN}` } })).rejects.toMatchObject({
+      code: 'MANAGED_BY_ORGANIZATION',
     });
-    await expect(result).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(
+      setupFor(tokens.orgadmin, 'org_admin').proposeCourseTexts({
+        courseId: ORG_9100_COURSE,
+        texts: { title: `MCP test ${RUN}` },
+      })
+    ).resolves.toMatchObject({ status: 'PROPOSED' });
   });
 
   it("an Org Admin can't touch another organization's course", async () => {

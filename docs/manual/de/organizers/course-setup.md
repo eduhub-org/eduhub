@@ -36,11 +36,12 @@ Auf dem Reiter **Beschreibung** der Verwaltungsseite füllst Du aus:
 
 ## Einstellungen in der Kursliste
 
-Weitere Einstellungen ändern Org-Admins und Admins in der aufgeklappten Zeile des Kurses unter **Kurse verwalten**:
+Den Titel, das Titelbild mit Bildnachweis, die Lernziele und die folgenden Einstellungen verwaltet die Organisation: Nur Org-Admins und Admins können sie ändern, Kursleitungen nicht. Ausgenommen sind die Preise, die auch Kursleitungen im Ticket festlegen können. Den Titel findest Du direkt in der Liste, alles andere in der aufgeklappten Zeile des Kurses unter **Kurse verwalten**:
 
 - **Anmeldeart**: Schalte **Externe Anmeldung**, **Bewerbungsprozess**, **Fragebogen** oder **Zahlung** ein. Ein Bewerbungsprozess enthält immer einen Fragebogen. Kombinierst Du ihn mit Zahlung, bezahlen die Leute gleich bei der Bewerbung: siehe [Bewerbungen mit Zahlung](paid-applications.md). Die Zeile **Anmeldeart** fasst das Ergebnis zusammen, zum Beispiel „Direkte Zulassung mit kurzem Text“.
 - **Bewerbungsfragebogen**: der Formbricks-Fragebogen, mit dem sich Leute auf einen kostenfreien Kurs mit Bewerbungsprozess bewerben. Ist weder hier noch als Standard im Programm einer eingetragen, schreiben sie ein **Motivationsschreiben**. Bei direkter Anmeldung gibt es keinen Formbricks-Fragebogen; dort schreiben die Leute einen kurzen Text, wenn **Fragebogen** eingeschaltet ist.
 - **Preise** für kostenpflichtige Kurse legst Du nur im [Ticket](ticket.md) fest. Schaltest Du **Zahlung** ein, führt Dich **Zum Ticket** direkt dorthin. Degrees haben kein Ticket, deshalb lässt sich **Zahlung** bei ihnen nicht einschalten.
+- **Leitung** (bei Events: Organisator:innen): wer den Kurs leitet.
 - **Teilnehmenden-Chat**: ob der Kurs einen Kurs-Chat hat.
 - **Freie Plätze auf der Seite des Angebots anzeigen**.
 - **E-Mail-Vorlagen**, darunter, wann die Terminerinnerung verschickt wird: aus, oder 2 Stunden bis 1 Woche vor dem ersten Termin. Bei Kursen mit Bewerbung und Zahlung gibt es zwei E-Mails für eine eingegangene Bewerbung: **Bewerbung erhalten (kostenpflichtig)** mit dem Gesamtbetrag und **Bewerbung erhalten**, wenn es nichts zu bezahlen gab. Endet eine bezahlte Bewerbung, bevor sie angenommen ist, geht **Bezahlte Bewerbung abgelehnt** oder **Bezahlte Bewerbung zurückgezogen** raus, mit dem Betrag, der erstattet wird; **Bewerbung abgelehnt** gilt dort nur, wenn es nichts zu bezahlen gab. Kurse mit direkter Anmeldung, die Tickets verkaufen, nutzen entsprechend **Bezahlung bestätigt** mit dem Gesamtbetrag, auch bei einer Lastschrift, die noch eingezogen wird, und **Registrierung bestätigt**, wenn es nichts zu bezahlen gab. Wer nur Tickets für andere kauft, bekommt **Ticket-Bestellung bestätigt** mit allen Tickets der Bestellung.

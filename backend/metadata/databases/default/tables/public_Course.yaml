@@ -387,39 +387,22 @@ select_permissions:
       # The manage-courses list reads Course_aggregate { count }, so org admins need aggregations.
       allow_aggregations: true
 update_permissions:
+  # The columns with an input on the manage page's tabs (and the unused status, #385); the
+  # organization manages the rest (#2402).
   - role: instructor_access
     permission:
       columns:
-        - achievementCertificateTemplateId
-        - attendanceCertificateTemplateId
-        - chatLink
         - contentDescriptionField1
         - contentDescriptionField2
-        - coverImage
-        - coverImageCredits
-        - ects
-        - requiredEcts
-        - requiredEventCount
         - endTime
         - headingDescriptionField1
         - headingDescriptionField2
         - language
-        - learningGoals
-        - maxMissedSessions
         - maxParticipants
-        - showAvailablePlaces
-        - sessionReminderLeadHours
-        - registrationButtonLabelDe
-        - registrationButtonLabelEn
-        - projectProposalsEnabled
-        - guestRegistrationEnabled
-        - projectSubmissionDeadline
         - startTime
         - status
         - tagline
-        - title
         - weekDay
-        - formbricksEnrollmentSurveyUrl
       filter:
         CourseInstructors:
           User:

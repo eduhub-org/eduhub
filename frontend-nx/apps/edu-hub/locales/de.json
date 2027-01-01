@@ -2199,6 +2199,7 @@
       "errors": {
         "FORMBRICKS_NOT_CONFIGURED": "Formbricks ist nicht konfiguriert. Bitte wende dich an die Administration.",
         "INVALID_SURVEY_URL": "Bitte gib eine gültige Formbricks Link-Survey-URL aus einer vertrauenswürdigen Formbricks-Domain ein.",
+        "FORMBRICKS_UNAUTHORIZED": "Du darfst den Fragebogen dieses Angebots nicht ändern.",
         "FORMBRICKS_AUTH_ERROR": "Der konfigurierte Formbricks API-Token hat keinen Zugriff auf diesen Survey.",
         "FORMBRICKS_SURVEY_NOT_FOUND": "Der Formbricks Survey wurde nicht gefunden oder ist mit dem API-Token nicht erreichbar.",
         "FORMBRICKS_FETCH_ERROR": "Der Formbricks Survey konnte nicht geprüft werden. Bitte versuche es erneut.",
@@ -4497,6 +4498,7 @@
       "FEEDBACK_CONSENT_REQUIRED": "Ohne Deine Einwilligung speichern wir das Gespräch nicht.",
       "PROPOSAL_UNAUTHENTICATED": "Deine Anmeldung ist abgelaufen. Bitte melde Dich neu an und übernimm die Änderung dann noch einmal.",
       "PROPOSAL_FORBIDDEN": "Mit Deiner aktuellen Rolle kannst Du diesen Kurs nicht ändern.",
+      "PROPOSAL_MANAGED_BY_ORGANIZATION": "Das verwaltet Deine Organisation. Bitte einen Org-Admin, es zu ändern.",
       "PROPOSAL_NOT_FOUND": "Den Kurs oder Eintrag zu dieser Änderung gibt es nicht mehr.",
       "PROPOSAL_INVALID": "Diese Änderung kann nicht übernommen werden. Bitte den Assistant um einen neuen Vorschlag.",
       "PROPOSAL_NO_CHANGE": "Diese Änderung enthält nichts Neues für den Kurs.",

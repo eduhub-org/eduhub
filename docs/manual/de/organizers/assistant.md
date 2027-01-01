@@ -29,13 +29,13 @@ Willst Du nicht antworten, sag ihm, er soll loslegen. Er nimmt dann die übliche
 
 ## Was er kann
 
-- **Kurstexte** auf Deutsch und Englisch: Titel, Kurzbeschreibung, Lernziele und die beiden Info-Blöcke. Du kannst Deine Notizen einfügen und ihn die Texte daraus entwerfen lassen.
-- **Kurseinstellungen**: maximale Teilnehmendenzahl, Anmeldeschluss, maximal verpasste Termine, Sprache, Wochentag und Uhrzeiten, die Terminerinnerung, ob freie Plätze angezeigt werden und welche Zertifikate der Kurs vergeben kann.
+- **Kurstexte** auf Deutsch und Englisch: Kurzbeschreibung und die beiden Info-Blöcke, für Org-Admins und Admins auch Titel und Lernziele. Du kannst Deine Notizen einfügen und ihn die Texte daraus entwerfen lassen.
+- **Kurseinstellungen**: maximale Teilnehmendenzahl, Sprache, Wochentag und Uhrzeiten, für Org-Admins und Admins auch Anmeldeschluss, maximal verpasste Termine, die Terminerinnerung, ob freie Plätze angezeigt werden und welche Zertifikate der Kurs vergeben kann.
 - **Termine**: Termine und ihre Orte anlegen, ändern und löschen, aber nur, solange sich noch niemand für den Kurs angemeldet hat, egal in welchem Stand (beworben, eingeladen, auf der Warteliste oder bestätigt). Danach änderst Du Termine von Hand auf dem Reiter **Termine** und verschickst die Terminänderungsmitteilung.
 - **Einen Kurs anlegen**: nur für Org-Admins und Admins, wie in der Kursliste. [Kurstitel müssen eindeutig sein](course-setup.md#kurstitel-muessen-eindeutig-sein), auch hier.
 - **E-Mail-Vorlagen**: Er zeigt Dir, was in den E-Mails des Kurses steht, zum Beispiel in der Bestätigung der Registrierung, und entwirft Änderungen an Betreff und Text. Übernommen gilt die Änderung nur für diesen Kurs: Er bekommt seine eigene Vorlage, die Standardvorlage bleibt, wie sie ist. Ändern können das nur Org-Admins und Admins; Kursleitende können sich die E-Mails zeigen lassen. Datum, Ort und Kalenderdatei setzt EduHub beim Versand selbst aus den Terminen ein.
 
-Einstellungen, die Deine Rolle nicht von Hand ändern kann, kann auch er nicht ändern.
+Was Deine Rolle nicht von Hand ändern kann, kann auch er nicht ändern. Bittest Du ihn als Kursleitung um etwas, das Deine Organisation verwaltet, zum Beispiel einen neuen Titel, sagt er Dir das; bitte dann einen Org-Admin, es zu ändern.
 
 ## Was er nicht kann
 

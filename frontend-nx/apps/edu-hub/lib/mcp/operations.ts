@@ -169,6 +169,13 @@ export const createCourseSetup = ({ store, secret, now = Date.now }: Options) =>
   const assertSettable = async (who: Caller, columns: string[]) => {
     const settable = await store.settableCourseColumns();
     const denied = columns.filter((c) => !settable.has(c));
+    if (denied.length && who.role === 'instructor') {
+      throw new OperationError(
+        'MANAGED_BY_ORGANIZATION',
+        `The organization manages these fields of the course: ${denied.join(', ')}. Instructors can't change them; ` +
+          'an Org Admin of the organization can.'
+      );
+    }
     if (denied.length) {
       throw new OperationError('FORBIDDEN', `Your role (${who.role}) can't change: ${denied.join(', ')}.`);
     }

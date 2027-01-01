@@ -1,5 +1,6 @@
 import { createHasuraClient } from "../lib/hasura.js";
 import * as config from "../lib/config.js";
+import { isOrgAdminOfCourse, ORG_ADMIN_ROLES } from "../lib/orgAdminScope.js";
 import { creatorsHaveImplicitPower, parseMatrixResponse } from "../lib/matrixRoomUtils.js";
 
 const GET_COURSE_CONTEXT = `
@@ -75,7 +76,8 @@ const SET_COURSE_ROOM_IF_EMPTY = `
   }
 `;
 
-const ALLOWED_ROLES = new Set(["admin", "instructor_access", "instructor"]);
+const ADMIN_ROLES = new Set(["admin"]);
+const ALLOWED_ROLES = new Set([...ADMIN_ROLES, ...ORG_ADMIN_ROLES]);
 
 /**
  * Room settings in course rooms that only the bot may change. Everything else
@@ -295,16 +297,6 @@ const buildInstructorUsersMap = async ({ hasuraClient, courseId, serverName, log
 
 const MATRIX_FETCH_TIMEOUT_MS = 30_000;
 
-const ADMIN_ROLES = new Set(["admin"]);
-
-const CHECK_INSTRUCTOR_ASSIGNMENT = `
-  query CheckInstructorAssignment($courseId: Int!, $userId: uuid!) {
-    CourseInstructor(where: { courseId: { _eq: $courseId }, userId: { _eq: $userId } }) {
-      courseId
-    }
-  }
-`;
-
 export default async function createMatrixRoom(req, logger) {
   logger.info("########## Create Matrix Room ##########");
 
@@ -386,16 +378,11 @@ export default async function createMatrixRoom(req, logger) {
           error: "User ID missing from session",
         };
       }
-      const assignment = await hasuraClient.request({
-        document: CHECK_INSTRUCTOR_ASSIGNMENT,
-        variables: { courseId, userId },
-        signal: controller.signal,
-      });
-      if (!assignment?.CourseInstructor?.length) {
+      if (!(await isOrgAdminOfCourse(hasuraClient, userId, courseId))) {
         return {
           success: false,
           messageKey: "MATRIX_UNAUTHORIZED",
-          error: "You are not an instructor for this course",
+          error: "You do not manage this course",
         };
       }
     }
