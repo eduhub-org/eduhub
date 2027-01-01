@@ -78,7 +78,8 @@ const CertificatesSection: FC<CertificatesSectionProps> = ({
     try {
       await save();
     } catch (err) {
-      handleError(err instanceof Error ? err.message : String(err));
+      console.error('Error saving a certificate setting:', err);
+      handleError(t('save_failed'));
     }
   };
   // ECTS, learning goals and the project settings are kept for switching it on again.

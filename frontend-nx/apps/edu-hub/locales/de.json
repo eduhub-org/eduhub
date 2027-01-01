@@ -1273,6 +1273,7 @@
     "course-end": "Kursende"
   },
   "manageCourses": {
+    "save_failed": "Die Änderung konnte nicht gespeichert werden. Bitte versuche es noch einmal.",
     "table_header": {
       "published": "Veröffent- licht",
       "title": "Titel",

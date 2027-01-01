@@ -1289,6 +1289,7 @@
     "course-end": "Course end"
   },
   "manageCourses": {
+    "save_failed": "The change could not be saved. Please try again.",
     "table_header": {
       "published": "Published",
       "title": "Title",

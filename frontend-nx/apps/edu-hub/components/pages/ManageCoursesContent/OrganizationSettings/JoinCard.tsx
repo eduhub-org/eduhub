@@ -44,7 +44,8 @@ const JoinCard: FC<{ course: AdminCourseList_Course }> = ({ course }) => {
     try {
       await saveCourse({ showAvailablePlaces });
     } catch (err) {
-      handleError(err instanceof Error ? err.message : String(err));
+      console.error('Error saving the display of available places:', err);
+      handleError(t('manageCourses.save_failed'));
     }
   };
 

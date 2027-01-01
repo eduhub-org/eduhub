@@ -39,7 +39,7 @@ const AddOn: FC<AddOnProps> = ({
   children,
   offContent,
 }) => {
-  const t = useTranslations('manageCourses.add_ons');
+  const t = useTranslations('manageCourses');
   const { error, handleError, resetError } = useErrorHandler();
   const [opened, setOpened] = useState(inUse);
   const [asking, setAsking] = useState(false);
@@ -64,8 +64,9 @@ const AddOn: FC<AddOnProps> = ({
         setOpened(false);
       }
     } catch (err) {
+      console.error('Error switching an add-on:', err);
       setOpened(inUse);
-      handleError(err instanceof Error ? err.message : String(err));
+      handleError(t('save_failed'));
     } finally {
       setSaving(false);
     }
@@ -90,7 +91,7 @@ const AddOn: FC<AddOnProps> = ({
         open={asking}
         title={label}
         question={discardQuestion ?? ''}
-        confirmationText={t('switch_off')}
+        confirmationText={t('add_ons.switch_off')}
         onClose={() => setAsking(false)}
         onConfirm={() => switchTo(false)}
       />

@@ -285,7 +285,7 @@ describe('an add-on', () => {
     renderSettings(ProgramType.COURSES);
     fireEvent.click(addOn(MAILS));
     await confirmSwitchOff();
-    expect(screen.getByText('not allowed')).toBeInTheDocument();
+    expect(screen.getByText('manageCourses.save_failed')).toBeInTheDocument();
     expect(mockRefetch).toHaveBeenCalled();
   });
 
@@ -293,7 +293,7 @@ describe('an add-on', () => {
     mockMutate.mockRejectedValue(new Error('not allowed'));
     renderSettings(ProgramType.EVENTS);
     await act(async () => void fireEvent.click(addOn(CERTIFICATES)));
-    expect(screen.getByText('not allowed')).toBeInTheDocument();
+    expect(screen.getByText('manageCourses.save_failed')).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: CERTIFICATES, hidden: true })).not.toBeChecked();
   });
 
@@ -302,7 +302,7 @@ describe('an add-on', () => {
     renderSettings(ProgramType.COURSES, { courseSeriesId: 4 });
     fireEvent.click(addOn(SERIES));
     await confirmSwitchOff();
-    expect(screen.getByText('not allowed')).toBeInTheDocument();
+    expect(screen.getByText('manageCourses.save_failed')).toBeInTheDocument();
     // Hidden from assistive technology while the error dialog is open.
     expect(screen.getByRole('switch', { name: SERIES, hidden: true })).toBeChecked();
   });

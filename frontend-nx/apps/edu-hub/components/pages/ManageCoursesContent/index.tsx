@@ -50,6 +50,7 @@ import {
   InsertCourseWithLocation,
   InsertCourseWithLocationVariables,
 } from '../../../queries/__generated__/InsertCourseWithLocation';
+import { format } from 'date-fns';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import { SelectProgramDialog } from './SelectProgramDialog';
@@ -647,7 +648,7 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
           variables: {
             id: course.id,
             changes: {
-              applicationEnd: applicationEnd ? applicationEnd.toISOString().split('T')[0] : null,
+              applicationEnd: applicationEnd ? format(applicationEnd, 'yyyy-MM-dd') : null,
             },
           },
           refetchQueries: ['AdminCourseList'],
