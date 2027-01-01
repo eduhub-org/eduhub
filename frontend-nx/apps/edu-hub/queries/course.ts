@@ -798,51 +798,11 @@ export const UPDATE_COURSE_MAX_PARTICIPANTS = gql`
   }
 `;
 
-export const UPDATE_COURSE_ATTENDANCE_CERTIFICATE_POSSIBLE = gql`
-  mutation UpdateCourseAttendanceCertificatePossible(
-    $courseId: Int!
-    $isPossible: Boolean!
-  ) {
-    update_Course_by_pk(
-      pk_columns: { id: $courseId }
-      _set: { attendanceCertificatePossible: $isPossible }
-    ) {
-      id
-    }
-  }
-`;
-
-export const UPDATE_COURSE_SHOW_AVAILABLE_PLACES = gql`
-  mutation UpdateCourseShowAvailablePlaces($courseId: Int!, $showAvailablePlaces: Boolean!) {
-    update_Course_by_pk(
-      pk_columns: { id: $courseId }
-      _set: { showAvailablePlaces: $showAvailablePlaces }
-    ) {
-      id
-      showAvailablePlaces
-    }
-  }
-`;
-
 export const UPDATE_COURSE_SESSION_REMINDER_LEAD_HOURS = gql`
   mutation UpdateCourseSessionReminderLeadHours($courseId: Int!, $leadHours: Int) {
     update_Course_by_pk(pk_columns: { id: $courseId }, _set: { sessionReminderLeadHours: $leadHours }) {
       id
       sessionReminderLeadHours
-    }
-  }
-`;
-
-export const UPDATE_COURSE_ACHIEVEMENT_CERTIFICATE_POSSIBLE = gql`
-  mutation UpdateCourseAchievementCertificatePossible(
-    $courseId: Int!
-    $isPossible: Boolean!
-  ) {
-    update_Course_by_pk(
-      pk_columns: { id: $courseId }
-      _set: { achievementCertificatePossible: $isPossible }
-    ) {
-      id
     }
   }
 `;
@@ -922,6 +882,15 @@ export const UPDATE_COURSE_PROJECT_SUBMISSION_DEADLINE = gql`
   }
 `;
 
+export const UPDATE_COURSE_APPLICATION_END = gql`
+  mutation UpdateCourseApplicationEnd($itemId: Int!, $value: date) {
+    update_Course_by_pk(pk_columns: { id: $itemId }, _set: { applicationEnd: $value }) {
+      id
+      applicationEnd
+    }
+  }
+`;
+
 export const UPDATE_COURSE_EXTERNAL_REGISTRATION_LINK = gql`
   mutation UpdateCourseExternalRegistrationLink($itemId: Int!, $text: String!) {
     update_Course_by_pk(pk_columns: { id: $itemId }, _set: { externalRegistrationLink: $text }) {
@@ -957,20 +926,6 @@ export const SAVE_COURSE_FORMBRICKS_ENROLLMENT_SURVEY = gql`
       courseId
       surveyId
       formbricksEnrollmentSurveyUrl
-    }
-  }
-`;
-
-/**
- * Guest registration is opt-in per event because it opens the only
- * unauthenticated write path in the application. The backend applies the same
- * check plus the program-type and registration-type restrictions.
- */
-export const UPDATE_COURSE_GUEST_REGISTRATION_ENABLED = gql`
-  mutation UpdateCourseGuestRegistrationEnabled($courseId: Int!, $value: Boolean!) {
-    update_Course_by_pk(pk_columns: { id: $courseId }, _set: { guestRegistrationEnabled: $value }) {
-      id
-      guestRegistrationEnabled
     }
   }
 `;

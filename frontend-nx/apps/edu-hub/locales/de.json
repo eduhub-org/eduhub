@@ -1273,6 +1273,7 @@
     "course-end": "Kursende"
   },
   "manageCourses": {
+    "save_failed": "Die Änderung konnte nicht gespeichert werden. Bitte versuche es noch einmal.",
     "table_header": {
       "published": "Veröffent- licht",
       "title": "Titel",
@@ -1418,7 +1419,7 @@
     },
     "certificates": {
       "enable": "Bescheinigungen vergeben",
-      "disabled_hint": "Aktiviere dies, wenn Teilnehmende einen Teilnahmenachweis oder ein Leistungszertifikat erhalten sollen."
+      "help_text": "Teilnahmenachweis oder Leistungszertifikat für die Teilnehmenden."
     },
     "possible_certificates": {
       "attendance_certificate": "Teilnahmenachweis",
@@ -1498,7 +1499,8 @@
         "lead_48": "48 Stunden vor der ersten Sitzung",
         "lead_72": "72 Stunden vor der ersten Sitzung",
         "lead_168": "1 Woche vor der ersten Sitzung"
-      }
+      },
+      "discard_question": "Setzt den Zeitpunkt der Terminerinnerung auf 24 Stunden vor der ersten Sitzung zurück und löscht alle angepassten E-Mail-Vorlagen dieses Angebots. Danach werden wieder die Standardvorlagen verschickt."
     },
     "ects": {
       "label": "ECTS-Punkte",
@@ -1607,8 +1609,6 @@
         "events": "Die Massenaktion für die ausgewählten Events ist fehlgeschlagen. Bitte versuche es erneut.",
         "degrees": "Die Massenaktion für die ausgewählten Degrees ist fehlgeschlagen. Bitte versuche es erneut."
       },
-      "attendance_certificate_update_failed": "Fehler beim Aktualisieren der Teilnahmebescheinigung-Einstellung",
-      "achievement_certificate_update_failed": "Fehler beim Aktualisieren der Leistungsbescheinigung-Einstellung",
       "application_end_update_failed": "Fehler beim Aktualisieren des Anmeldeschlusses",
       "copied_success_singular": {
         "courses": "{count} Kurs erfolgreich in {programTitle} kopiert",
@@ -1680,7 +1680,30 @@
       "generated": "{count, plural, =0 {Keine Zertifikate erstellt.} one {# Zertifikat für die Kursleitung erstellt.} other {# Zertifikate für die Kursleitung erstellt.}}",
       "skipped": "{count, plural, one {# Kurs wurde übersprungen} other {# Kurse wurden übersprungen}} (keine Vorlage im Programm, fehlendes Hintergrundbild oder keine Berechtigung).",
       "failed": "Die Zertifikate für die Kursleitung konnten nicht erstellt werden."
-    }
+    },
+    "title_and_image": "Titel und Bild",
+    "how_people_join": "So melden sich Leute an",
+    "add_ons": {
+      "title": "Zusätze",
+      "help_text": "Schalte nur ein, was dieses Angebot braucht.",
+      "switch_off": "Ausschalten",
+      "description": {
+        "degrees": "Das Angebot wird dort angerechnet.",
+        "chat": "Ein Chat für alle, die teilnehmen.",
+        "chat_exists": "Dieses Angebot hat einen Chat. Er lässt sich hier nicht ausschalten.",
+        "groups": "Zeigt das Angebot zusätzlich auf der Startseite oder in Widgets.",
+        "series": "Verbindet mehrere Durchläufe desselben Angebots.",
+        "funding": "Wer das Angebot finanziert."
+      },
+      "discard": {
+        "degrees": "Das Angebot zählt dann nicht mehr zu: {names}.",
+        "degree_requirements": "Die Anforderungen und Lernziele werden gelöscht.",
+        "groups": "Das Angebot wird entfernt aus: {names}.",
+        "series": "Das Angebot gehört dann zu keiner Reihe mehr.",
+        "funding": "Diese Förderorganisationen werden entfernt: {names}."
+      }
+    },
+    "registration_deadline": "Anmeldeschluss"
   },
   "manageCourse": {
     "live_preview": {

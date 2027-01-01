@@ -11,7 +11,7 @@ Der **Kurs-Chat** ist der Chat-Raum eines Kurses. Bestätigte Teilnehmende und d
 
 ## Einen Kurs-Chat anlegen
 
-Ob ein Kurs einen Kurs-Chat hat, legen Org-Admins und Admins in der aufgeklappten Zeile des Kurses unter **Kurse verwalten** fest, im Bereich **Teilnehmenden-Chat** (siehe [Einen Kurs einrichten](course-setup.md#einstellungen-in-der-kursliste)). Die Kursleitungen bekommen im Raum automatisch ihre Rechte; wer später zur Kursleitung hinzukommt, auch.
+Ob ein Kurs einen Kurs-Chat hat, legen Org-Admins und Admins in der aufgeklappten Zeile des Kurses unter **Kurse verwalten** fest, unter **Zusätze** bei **Teilnehmenden-Chat** (siehe [Einen Kurs einrichten](course-setup.md#einstellungen-in-der-kursliste)). Die Kursleitungen bekommen im Raum automatisch ihre Rechte; wer später zur Kursleitung hinzukommt, auch.
 
 ## Nachrichten anheften und löschen
 

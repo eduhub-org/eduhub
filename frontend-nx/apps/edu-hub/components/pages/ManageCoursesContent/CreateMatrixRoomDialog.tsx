@@ -30,7 +30,7 @@ const buildElementLink = (roomId: string | null | undefined) => {
 };
 
 /**
- * Create flow only: parent (`ExpandableCourseRow`) opens this when the course has no Matrix room
+ * Create flow only: parent (`ChatAddOn`) opens this when the course has no Matrix room
  * and no legacy chat link. There is no “room already exists” state in this dialog.
  */
 const CreateMatrixRoomDialog: FC<CreateMatrixRoomDialogProps> = ({ open, course, onClose }) => {
