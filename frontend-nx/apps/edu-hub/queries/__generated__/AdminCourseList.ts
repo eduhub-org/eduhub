@@ -325,6 +325,14 @@ export interface AdminCourseList_Course_CourseGroups_CourseGroupOption {
   __typename: "CourseGroupOption";
   id: number;
   title: string;
+  /**
+   * When set, this group is owned by the given organization. Organization-owned groups are not shown on the public homepage but can be selected in that organization's course widget.
+   */
+  organizationId: number | null;
+  /**
+   * When set, this group automatically includes all published courses of the given program type (e.g. COURSES, EVENTS, DEGREES) instead of relying on manual CourseGroup assignments.
+   */
+  programType: string | null;
 }
 
 export interface AdminCourseList_Course_CourseGroups {
@@ -345,12 +353,25 @@ export interface AdminCourseList_Course_CourseDegrees_Course {
   title: string;
 }
 
+export interface AdminCourseList_Course_CourseDegrees_DegreeCourse_Program {
+  __typename: "Program";
+  id: number;
+  /**
+   * Organization that owns the program. References Organization.id (0 = platform default)
+   */
+  organizationId: number;
+}
+
 export interface AdminCourseList_Course_CourseDegrees_DegreeCourse {
   __typename: "Course";
   /**
    * The title of the course (only editable by an admin user)
    */
   title: string;
+  /**
+   * An object relationship
+   */
+  Program: AdminCourseList_Course_CourseDegrees_DegreeCourse_Program;
 }
 
 export interface AdminCourseList_Course_CourseDegrees {

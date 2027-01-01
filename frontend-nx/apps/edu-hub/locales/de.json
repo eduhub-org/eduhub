@@ -1544,6 +1544,11 @@
       "copy": "In Programm kopieren",
       "generate_instructor_certificates": "Zertifikate für Kursleitung erstellen"
     },
+    "copy_left_out_dialog": {
+      "title": "Nicht alle Zuordnungen kopiert",
+      "text": "Die Kopien sind angelegt. Diese Zuordnungen fehlen darin, weil Du sie nicht setzen darfst. Bitte bei Bedarf eine:n Admin, sie zu ergänzen.",
+      "hidden": "(für Dich nicht sichtbar)"
+    },
     "copy_to_program_dialog": {
       "title": {
         "courses": "Kurse in Programm kopieren",

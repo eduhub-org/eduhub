@@ -1562,6 +1562,11 @@
       "copy": "Copy to Program",
       "generate_instructor_certificates": "Generate instructor certificates"
     },
+    "copy_left_out_dialog": {
+      "title": "Not all links copied",
+      "text": "The copies have been created. They are missing these links, because you are not allowed to set them. If you need them, ask an admin to add them.",
+      "hidden": "(not visible to you)"
+    },
     "copy_to_program_dialog": {
       "title": {
         "courses": "Copy Courses to Program",

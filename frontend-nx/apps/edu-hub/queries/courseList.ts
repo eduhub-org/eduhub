@@ -174,6 +174,8 @@ export const ADMIN_COURSE_LIST = gql`
         CourseGroupOption {
           id
           title
+          organizationId
+          programType
         }
       }
       CourseDegrees {
@@ -184,6 +186,10 @@ export const ADMIN_COURSE_LIST = gql`
         }
         DegreeCourse {
           title
+          Program {
+            id
+            organizationId
+          }
         }
       }
       # Latest session whose attendance has been checked, for the attendance column.
