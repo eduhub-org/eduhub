@@ -2,9 +2,8 @@ import { useTranslations } from 'next-intl';
 import { FC, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useImpersonation } from '../../../contexts/ImpersonationContext';
-import { useRoleMutation } from '../../../hooks/authedMutation';
 import { useOrgAdminQuery, useRoleQuery } from '../../../hooks/authedQuery';
-import { MANAGED_COURSE, ORG_ADMIN_MANAGEABLE_COURSE, UPDATE_COURSE_STATUS } from '../../../queries/course';
+import { MANAGED_COURSE, ORG_ADMIN_MANAGEABLE_COURSE } from '../../../queries/course';
 import {
   OrgAdminManageableCourse,
   OrgAdminManageableCourseVariables,
@@ -18,9 +17,6 @@ import {
   ManagedCourseVariables,
   ManagedCourse_Course_by_pk,
 } from '../../../queries/__generated__/ManagedCourse';
-import { UpdateCourseStatus, UpdateCourseStatusVariables } from '../../../queries/__generated__/UpdateCourseStatus';
-import { AlertMessageDialog } from '../../common/dialogs/AlertMessageDialog';
-import { QuestionConfirmationDialog } from '../../common/dialogs/QuestionConfirmationDialog';
 import { PageBlock } from '../../common/PageBlock';
 import { DescriptionTab } from './DescriptionTab';
 import { SessionsTab } from './SessionsTab';
@@ -66,41 +62,18 @@ const PARTICIPATIONS_TAB_INDEX = 3;
 // between the sessions and the registrations.
 const TICKET_TAB_INDEX = 5;
 // Hashes that links use to open a certain tab.
-const TAB_OF_HASH: Record<string, number> = { '#projects': PARTICIPATIONS_TAB_INDEX, '#ticket': TICKET_TAB_INDEX };
+const TAB_OF_HASH: Record<string, number> = {
+  '#description': 0,
+  '#sessions': 1,
+  '#projects': PARTICIPATIONS_TAB_INDEX,
+  '#ticket': TICKET_TAB_INDEX,
+};
 
 const determineTabClasses = (tabIndex: number, selectedTabIndex: number) =>
   tabIndex === selectedTabIndex
     ? 'bg-bg-card text-label-primary'
     : 'light bg-status-confirmed text-label-primary cursor-pointer hover:bg-status-confirmed hover:opacity-90';
 
-const getNextCourseStatus = (course: ManagedCourse_Course_by_pk) => {
-  switch (course.status) {
-    case 'DRAFT':
-      return 'READY_FOR_PUBLICATION';
-    case 'READY_FOR_PUBLICATION':
-      return 'READY_FOR_APPLICATION';
-    case 'READY_FOR_APPLICATION':
-      return 'APPLICANTS_INVITED';
-    default:
-      return course.status;
-  }
-};
-
-
-/**
- *
- *  Course status behavior:
- * DRAFT -> Only enable Kurzbeschreibung
- * READY_FOR_PUBLICATION -> allow to add Termine
- * READY_FOR_APPLICATION -> allow to view applications
- * APPLICANTS_INVITED/PARTICIPANTS_RATED -> allow to view everything
- *
- * the highest option available is selected by default!
- *
- * PARTICIPANTS_RATED is reached by clicking "zertifikate generieren", which is only shown in status APPLICANTS_INVITED
- *
- * @returns {any} the component
- */
 const RedirectToCoursePage: FC<{ path: string }> = ({ path }) => {
   const router = useRouter();
   useEffect(() => {
@@ -211,7 +184,7 @@ const CourseManagement: FC<CourseManagementProps> = ({
 
   // Read on mount, while the course is still loading, so the page opens on the right tab directly.
   // Project emails to instructors and mentors link to `#projects`, which lives on the participations
-  // tab, and Manage Courses links to `#ticket`.
+  // tab, and Manage Courses links to the tab of a Setup Point.
   useEffect(() => {
     setChosenTabIndex(TAB_OF_HASH[window.location.hash] ?? null);
     setRememberedTabIndex(readLastOpenedTab(courseId));
@@ -252,34 +225,6 @@ const CourseManagement: FC<CourseManagementProps> = ({
       storeLastOpenedTab(courseId, tabIndex);
     },
     [courseId]
-  );
-
-  const [isCantUpgradeOpen, setCantUpgradeOpen] = useState(false);
-  const handleCloseCantUpgrade = useCallback(() => {
-    setCantUpgradeOpen(false);
-  }, [setCantUpgradeOpen]);
-  const [isConfirmUpgradeStatusOpen, setConfirmUpgradeStatusOpen] = useState(false);
-  const [updateCourseStatusMutation] = useRoleMutation<UpdateCourseStatus, UpdateCourseStatusVariables>(
-    UPDATE_COURSE_STATUS
-  );
-  const handleUpgradeStatus = useCallback(
-    async (confirmAnswer: boolean) => {
-      setConfirmUpgradeStatusOpen(false);
-      if (course != null && confirmAnswer) {
-        const nextStatus = getNextCourseStatus(course);
-        if (nextStatus !== course.status) {
-          setChosenTabIndex(openTabIndex + 1);
-        }
-        await updateCourseStatusMutation({
-          variables: {
-            courseId: course.id,
-            status: nextStatus as any,
-          },
-        });
-        qResult.refetch();
-      }
-    },
-    [setConfirmUpgradeStatusOpen, course, updateCourseStatusMutation, qResult, openTabIndex]
   );
 
   // useMemo must be called before any early returns to comply with Rules of Hooks
@@ -379,32 +324,17 @@ const CourseManagement: FC<CourseManagementProps> = ({
   );
 
   return (
-    <>
-      <PageBlock>
-        {/* PageBlock drops its side margin from xl up, where a 1280px wide window would otherwise let
-            the content touch the edges; from 2xl on the centred column has room of its own. */}
-        <div className="max-w-screen-xl mx-auto mt-20 xl:px-12 2xl:px-0">
-          {/* Instructors commit once; admins (opencampus.sh staff) and org admins skip this. */}
-          {isAdmin || manageAsOrgAdmin ? (
-            pageBody
-          ) : (
-            <InstructorConfidentialityGate>{pageBody}</InstructorConfidentialityGate>
-          )}
-        </div>
-      </PageBlock>
-      <QuestionConfirmationDialog
-        question={t('confirmation_push_course_to_next_status')}
-        confirmationText={t('set_status_high')}
-        onClose={() => handleUpgradeStatus(false)}
-        onConfirm={() => handleUpgradeStatus(true)}
-        open={isConfirmUpgradeStatusOpen}
-      />
-      <AlertMessageDialog
-        alert={t('please_fill_all_fields')}
-        confirmationText={'OK'}
-        onClose={handleCloseCantUpgrade}
-        open={isCantUpgradeOpen}
-      />
-    </>
+    <PageBlock>
+      {/* PageBlock drops its side margin from xl up, where a 1280px wide window would otherwise let
+          the content touch the edges; from 2xl on the centred column has room of its own. */}
+      <div className="max-w-screen-xl mx-auto mt-20 xl:px-12 2xl:px-0">
+        {/* Instructors commit once; admins (opencampus.sh staff) and org admins skip this. */}
+        {isAdmin || manageAsOrgAdmin ? (
+          pageBody
+        ) : (
+          <InstructorConfidentialityGate>{pageBody}</InstructorConfidentialityGate>
+        )}
+      </div>
+    </PageBlock>
   );
 };

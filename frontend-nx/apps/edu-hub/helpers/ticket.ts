@@ -1,6 +1,13 @@
 import { CourseRegistrationType_enum } from '../__generated__/globalTypes';
 import { ProgramType } from '../types/enums';
-import { publishProblems, ticketFromRow, type Problem, type Ticket } from '@opencampus/ticket-rules';
+import {
+  coursePublishProblems,
+  requiresTicket,
+  sellsTickets,
+  ticketFromRow,
+  type Problem,
+  type Ticket,
+} from '@opencampus/ticket-rules';
 
 /**
  * Glue between a course's Ticket as stored (tables `Ticket`, `TicketOption`, `TicketQuestion`) and the shared
@@ -57,20 +64,7 @@ export interface TicketRow {
 export const isApplicationWithPayment = (registrationType: string | null | undefined): boolean =>
   registrationType === CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT;
 
-/**
- * Whether a course sells Tickets, and so has a Ticket tab, publish checks and tier prices: every
- * course with direct registration (ADR 0015) and applications with payment (#2339). Free
- * applications have no Ticket; external registrations sell elsewhere.
- */
-export const sellsTickets = (registrationType: string | null | undefined): boolean =>
-  !!registrationType?.startsWith('DIRECT') || isApplicationWithPayment(registrationType);
-
-/**
- * Whether a course needs a Ticket: with payment there is no other price and no other way in. Free
- * direct registration works without one.
- */
-export const requiresTicket = (registrationType: string | null | undefined): boolean =>
-  !!registrationType?.endsWith('_AND_PAYMENT');
+export { requiresTicket, sellsTickets };
 
 /** Events choose themselves whether their Tickets can be withdrawn from (`rightOfWithdrawalOf`). */
 export const isEventProgram = (programType: string | null | undefined): boolean => programType === ProgramType.EVENTS;
@@ -103,22 +97,15 @@ export { DEFAULT_MAX_PER_ORDER } from '@opencampus/ticket-rules';
  */
 export const toRulesTicket = (ticket: TicketRow | null | undefined): Ticket => ticketFromRow(ticket);
 
-/**
- * The courses whose Ticket still has problems, so they may not be published. Only courses that
- * sell Tickets are checked; one left over from an earlier registration type does not matter.
- * Free direct registration without a Ticket is not checked either: it registers as before. With
- * payment a missing Ticket is a problem (`requiresTicket`).
- */
+/** The courses whose Ticket still has problems, so they may not be published (`coursePublishProblems`). */
 export const coursesWithTicketProblems = (
   courses: ReadonlyArray<{ id: number; registrationType: string | null; Program: { type: string | null } | null }>,
   tickets: ReadonlyArray<TicketRow & { courseId: number | null }>
 ): number[] =>
   courses
     .filter(({ id, registrationType, Program: program }) => {
-      if (!sellsTickets(registrationType)) return false;
       const ticket = tickets.find(({ courseId }) => courseId === id);
-      if (!ticket && !requiresTicket(registrationType)) return false;
-      return publishProblems(toRulesTicket(ticket), { isEvent: isEventProgram(program?.type) }).length > 0;
+      return !!coursePublishProblems({ registrationType, programType: program?.type, ticket })?.length;
     })
     .map(({ id }) => id);
 

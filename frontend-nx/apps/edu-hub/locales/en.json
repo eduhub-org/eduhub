@@ -1301,12 +1301,47 @@
       "unrated_rated_not_informed": "Unrated / Rated but not informed",
       "application_end": "Registration Deadline",
       "program": "Program",
-      "status": "Status",
+      "setup": "Setup",
       "email_templates": "Templates",
       "has_custom_templates": {
         "courses": "This course has custom email templates",
         "events": "This event has custom email templates",
         "degrees": "This degree has custom email templates"
+      }
+    },
+    "setup": {
+      "title": "Setup",
+      "progress": "{done} of {total} done",
+      "missing_count": "{count, plural, one {# point missing} other {# points missing}}",
+      "legend_hint": "One slice per tab. Click the chart to see all points.",
+      "state": {
+        "done": "Done",
+        "missing": "Missing",
+        "open": "Recommended"
+      },
+      "tabs": {
+        "organization": "Organization settings",
+        "description": "Description",
+        "sessions": "Dates",
+        "sessions_event": "Programme",
+        "ticket": "Ticket"
+      },
+      "points": {
+        "title": "Title",
+        "coverImage": "Cover image",
+        "instructor": "Instructor",
+        "instructor_event": "Organizer",
+        "registrationLink": "External registration link",
+        "imageCredits": "Image credits",
+        "learningGoals": "Learning goals",
+        "shortDescription": "Short description",
+        "details": "Info block with heading and text",
+        "address": "Address",
+        "onlineLink": "Online meeting link",
+        "maxParticipants": "Maximum number of participants",
+        "firstSession": "First session",
+        "sessionTitles": "Titles of all sessions",
+        "ticket": "Ticket with a clear checklist"
       }
     },
     "organization_scope_label": "Organization",
@@ -2445,9 +2480,6 @@
     "add_new_location": "Add location",
     "no_enrollments_present": "There are no enrollments yet.",
     "not_submitted": "not submitted",
-    "confirmation_push_course_to_next_status": "Do you want to move this offering to its next state?",
-    "set_status_high": "increase status",
-    "please_fill_all_fields": "Please fill out all fields to proceed!",
     "errors": {
       "failed_to_load_location_addresses": "Failed to load location addresses.",
       "certificates": {

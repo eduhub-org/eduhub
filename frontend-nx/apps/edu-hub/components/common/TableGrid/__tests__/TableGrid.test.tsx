@@ -189,6 +189,44 @@ describe('TableGrid per-row options', () => {
     expect(screen.getByText('details Third active')).toBeInTheDocument();
     expect(screen.queryByText('next of Third')).not.toBeInTheDocument();
   });
+
+  it('opens the row it is asked to, again after the user closed it', () => {
+    Element.prototype.scrollIntoView = jest.fn();
+    const grid = (openRowRequest: { rowId: number } | null) => (
+      <TableGrid<TestRow>
+        columns={columns}
+        data={[
+          { id: 1, name: 'First' },
+          { id: 2, name: 'Second' },
+        ]}
+        enablePagination={false}
+        error={undefined}
+        loading={false}
+        pageIndex={0}
+        onPageChange={jest.fn()}
+        refetchQueries={[]}
+        searchFilter=""
+        onSearchFilterChange={jest.fn()}
+        showGlobalSearchField={false}
+        openRowRequest={openRowRequest}
+        expandableRowComponent={({ row }) => <div>details {row.name}</div>}
+      />
+    );
+    const { rerender } = render(grid(null));
+    expect(screen.queryByText(/^details/)).not.toBeInTheDocument();
+
+    const request = { rowId: 2 };
+    rerender(grid(request));
+    expect(screen.getByText('details Second')).toBeInTheDocument();
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.table_grid.collapse_row' }));
+    rerender(grid(request));
+    expect(screen.queryByText('details Second')).not.toBeInTheDocument();
+
+    rerender(grid({ rowId: 2 }));
+    expect(screen.getByText('details Second')).toBeInTheDocument();
+  });
 });
 
 /** jsdom has no matchMedia; answer every query with `matches`. */
