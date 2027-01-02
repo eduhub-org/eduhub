@@ -5,13 +5,14 @@ import { MY_ORG_ADMIN_CAPABILITIES } from '../../../queries/organizationAdmin';
 import { MyOrgAdminCapabilities } from '../../../queries/__generated__/MyOrgAdminCapabilities';
 import { AuthRoles } from '../../../types/enums';
 
-const NO_GRANTS: MyOrgAdminCapabilities['OrganizationAdmin'] = [];
-
 /**
  * The Org Admin's grants, or null for an Admin, who may do everything. Undefined until they are
- * loaded; none when loading them fails.
+ * loaded, and when loading them fails.
  */
-const useOrgAdminGrants = (): MyOrgAdminCapabilities['OrganizationAdmin'] | null | undefined => {
+const useOrgAdminGrants = (): {
+  grants: MyOrgAdminCapabilities['OrganizationAdmin'] | null | undefined;
+  loadFailed: boolean;
+} => {
   const role = useManageRole();
   const userId = useUserId();
   const isAdmin = role === AuthRoles.admin;
@@ -20,8 +21,8 @@ const useOrgAdminGrants = (): MyOrgAdminCapabilities['OrganizationAdmin'] | null
     context: { role },
     skip: isAdmin || !userId,
   });
-  if (isAdmin) return null;
-  return data?.OrganizationAdmin ?? (error ? NO_GRANTS : undefined);
+  const grants = isAdmin ? null : data?.OrganizationAdmin;
+  return { grants, loadFailed: grants === undefined && Boolean(error) };
 };
 
 export default useOrgAdminGrants;

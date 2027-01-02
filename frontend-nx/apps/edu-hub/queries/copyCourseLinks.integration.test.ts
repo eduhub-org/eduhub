@@ -400,16 +400,19 @@ const SETTINGS_ADMIN = { ...NO_CAPABILITY, canManageSettings: true };
     });
 
     it("an Org Admin needs the capability and can't change another organization's course", async () => {
+      await setCapabilities({ ...SETTINGS_ADMIN, canManageCourses: true });
       const other = await existingCourse({}, OTHER_ORG_PROGRAM);
       expect((await add('org_admin', other.itemId)).errors[0].extensions.code).toBe('permission-error');
+      await add('admin', other.itemId);
+      await remove('org_admin', other.itemId);
+      expect(await fundersOf(other.itemId)).toEqual([funder]);
+
       const own = await existingCourse();
       await setCapabilities({ ...NO_CAPABILITY, canManageEvents: true });
       expect((await add('org_admin', own.itemId)).errors[0].extensions.code).toBe('permission-error');
-      for (const { itemId } of [other, own]) {
-        await add('admin', itemId);
-        await remove('org_admin', itemId);
-        expect(await fundersOf(itemId)).toEqual([funder]);
-      }
+      await add('admin', own.itemId);
+      await remove('org_admin', own.itemId);
+      expect(await fundersOf(own.itemId)).toEqual([funder]);
     });
 
     it("an instructor can't change them, nor see who has an API key", async () => {

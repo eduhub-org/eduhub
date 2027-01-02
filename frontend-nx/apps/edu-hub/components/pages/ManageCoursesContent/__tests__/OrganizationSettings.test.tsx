@@ -20,6 +20,7 @@ const SETTINGS_ADMIN = {
   canManageSettings: true,
 };
 let mockGrants: unknown[] | undefined;
+let mockGrantsError: Error | undefined;
 let mockDegrees: unknown[] = [];
 
 jest.mock('next-intl', () => {
@@ -53,7 +54,13 @@ jest.mock('../../../../hooks/authedQuery', () => ({
       MyOrgAdminCapabilities: mockGrants && { OrganizationAdmin: mockGrants },
       DegreeCourses: { Course: mockDegrees },
     };
-    return { data: data[mockOperationName(document) ?? ''], loading: false, refetch: mockRefetch };
+    const name = mockOperationName(document) ?? '';
+    return {
+      data: data[name],
+      error: name === 'MyOrgAdminCapabilities' ? mockGrantsError : undefined,
+      loading: false,
+      refetch: mockRefetch,
+    };
   },
   useLazyRoleQuery: () => [jest.fn(), {}],
 }));
@@ -134,6 +141,7 @@ beforeEach(() => {
   mockCourseTemplates = [];
   mockRole = 'org_admin';
   mockGrants = [SETTINGS_ADMIN];
+  mockGrantsError = undefined;
   mockDegrees = [{ id: 9, title: 'ML', Program: { id: 4, organizationId: 5 } }];
 });
 
@@ -475,6 +483,19 @@ describe('links to groups and degrees', () => {
     expect(screen.getByText('manageCourses.add_ons.locked: Shared')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tech' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Shared' })).not.toBeInTheDocument();
+  });
+
+  it('says so when the grants cannot be loaded, instead of calling the links locked', () => {
+    mockRole = 'org_admin';
+    mockGrants = undefined;
+    mockGrantsError = new Error('offline');
+    renderSettings(ProgramType.COURSES, {
+      CourseGroups: [{ id: 1, CourseGroupOption: { id: 1, title: 'Tech', organizationId: 5 } }],
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('manageCourses.add_ons.load_failed');
+    expect(isOffered(GROUPS)).toBe(false);
+    expect(screen.queryByText(/add_ons\.locked/)).not.toBeInTheDocument();
   });
 
   it('is not locked by an old link to a group that fills itself', () => {

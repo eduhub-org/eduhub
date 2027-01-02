@@ -44,7 +44,7 @@ const AddOnsCard: FC<OrganizationSettingsProps> = ({ course, courseGroupOptions,
       course.registrationType === CourseRegistrationType_enum.DIRECT_WITH_INPUT);
 
   // Org Admins only get the degrees and groups they may link, in the lists and for removing.
-  const grants = useOrgAdminGrants();
+  const { grants, loadFailed } = useOrgAdminGrants();
   const maySetDegree = ({ organizationId }: LinkTag) =>
     grants !== undefined && managesLinksOf(organizationId, grants, ProgramType.DEGREES);
   const maySetGroup = ({ organizationId }: LinkTag) =>
@@ -84,6 +84,11 @@ const AddOnsCard: FC<OrganizationSettingsProps> = ({ course, courseGroupOptions,
   return (
     <section aria-label={t('manageCourses.add_ons.title')}>
       <Card title={t('manageCourses.add_ons.title')} description={t('manageCourses.add_ons.help_text')}>
+        {loadFailed && (
+          <p role="alert" className="text-sm text-error">
+            {t('manageCourses.add_ons.load_failed')}
+          </p>
+        )}
         {supportsGuestRegistration && (
           <AddOn
             label={t('manageCourse.guest_registration.label')}

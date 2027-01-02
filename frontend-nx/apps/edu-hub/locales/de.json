@@ -1692,6 +1692,7 @@
       "title": "Zusätze",
       "help_text": "Schalte nur ein, was dieses Angebot braucht.",
       "switch_off": "Ausschalten",
+      "load_failed": "Deine Berechtigungen konnten nicht geladen werden, deshalb fehlen hier Einstellungen. Bitte lade die Seite neu.",
       "locked": "Diese Zuordnungen können nur Admins ändern: {names}",
       "description": {
         "degrees": "Das Angebot wird dort angerechnet.",
