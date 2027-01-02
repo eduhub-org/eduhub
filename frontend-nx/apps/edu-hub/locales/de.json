@@ -301,6 +301,7 @@
       "certificate_generation_failed": "Fehler beim Erstellen der Leistungsnachweise. Bitte versuche es erneut.",
       "delete_restricted_by_relationship": "{parent} können nicht gelöscht werden, wenn sie mit {child} verknüpft sind. Bitte lösche diese zuerst.",
       "delete_restricted_by_relationships": "{table} können nicht gelöscht werden, wenn sie mit anderen Einträgen verknüpft sind. Bitte lösche zuerst die anderen Einträge.",
+      "degree_has_courses": "Ein Degree kann nicht gelöscht werden, solange noch Kurse damit verknüpft sind. Bitte entferne zuerst diese Verknüpfungen.",
       "generic_error": "Ein Fehler ist aufgetreten. Bitte versuche es erneut.",
       "last_settings_admin": "Diese Organisation muss mindestens einen Nutzer mit Rechten zur Nutzer- und Einstellungsverwaltung behalten. Übertrage diese Rechte zuerst einem anderen Admin.",
       "certificate_deletion_failed": "Fehler beim Löschen der Leistungsnachweise. Bitte versuche es erneut.",
@@ -315,7 +316,6 @@
         "courses": "Kursen",
         "course_enrollments": "Anmeldungen",
         "course_groups": "Kursgruppen",
-        "course_degrees": "Kurs-Degrees",
         "achievement_options": "Leistungsnachweisoptionen",
         "users": "Benutzern"
       }

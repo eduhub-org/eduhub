@@ -5,6 +5,8 @@ interface TableRelationship {
   childTable: string;
   constraintName: string;
   userFriendlyNameKey?: string;
+  /** A message of its own, where "remove all {child} first" would mislead. */
+  messageKey?: string;
 }
 
 // Map of known relationships in your database
@@ -24,8 +26,8 @@ const knownRelationships: TableRelationship[] = [
   {
     parentTable: 'Course',
     childTable: 'CourseDegree',
-    constraintName: 'CourseDegree_courseId_fkey',
-    userFriendlyNameKey: 'error_handling.entities.course_degrees'
+    constraintName: 'CourseDegree_degreeCourseId_fkey',
+    messageKey: 'error_handling.degree_has_courses'
   },
   {
     parentTable: 'Course',
@@ -105,6 +107,10 @@ export const handleForeignKeyError = (error: ApolloError, t: (key: string, optio
         (r.parentTable === tableName && errorMessage.includes(r.childTable))
       );
       
+      if (relationship?.messageKey) {
+        return t(relationship.messageKey);
+      }
+
       if (relationship) {
         return t('error_handling.delete_restricted_by_relationship', {
           parent: t(`error_handling.entities.${relationship.parentTable.toLowerCase()}`),
