@@ -477,6 +477,13 @@ describe('links to groups and degrees', () => {
     expect(screen.queryByRole('button', { name: 'Shared' })).not.toBeInTheDocument();
   });
 
+  it('is not locked by an old link to a group that fills itself', () => {
+    const automatic = { id: 5, CourseGroupOption: { id: 5, title: 'Courses', organizationId: null, programType: 'COURSES' } };
+    render(settings({ CourseGroups: [automatic] }));
+    expect(addOn(GROUPS)).not.toBeChecked();
+    expect(addOn(GROUPS)).toBeEnabled();
+  });
+
   it('shows a linked degree the Org Admin may not even see', () => {
     render(settings({ CourseDegrees: [{ id: 1, degreeCourseId: 12, DegreeCourse: null }] }));
     expect(addOn(DEGREES)).toBeDisabled();

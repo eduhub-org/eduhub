@@ -61,13 +61,15 @@ const AddOnsCard: FC<OrganizationSettingsProps> = ({ course, courseGroupOptions,
     name: title,
     organizationId: Program?.organizationId ?? null,
   }));
-  const courseGroups: LinkTag[] = course.CourseGroups.map(
-    ({ CourseGroupOption: { id, title, organizationId } }) => ({
-      id,
-      name: isKnownCourseGroupOptionTitle(title) ? t(`common.course_group_options.${title}`) : title ?? '—',
-      organizationId,
-    })
-  );
+  // A group tied to a program type holds its courses on its own. An old link to one changes nothing,
+  // so it must not lock the add-on for an Org Admin.
+  const courseGroups: LinkTag[] = course.CourseGroups.filter(
+    ({ CourseGroupOption }) => grants === null || !CourseGroupOption.programType
+  ).map(({ CourseGroupOption: { id, title, organizationId } }) => ({
+    id,
+    name: isKnownCourseGroupOptionTitle(title) ? t(`common.course_group_options.${title}`) : title ?? '—',
+    organizationId,
+  }));
   const namesOf = (tags: { name: string }[]) => ({ names: tags.map((tag) => tag.name).join(', ') });
   const linkProps = (links: LinkTag[], options: LinkTag[], maySet: (tag: LinkTag) => boolean) => ({
     values: links.filter(maySet),
