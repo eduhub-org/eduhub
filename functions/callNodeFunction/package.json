@@ -20,7 +20,7 @@
     "@jest/globals": "^30.5.2",
     "jest": "^30.5.2",
     "jest-environment-node": "^30.5.2",
-    "js-yaml": "^4.3.3",
+    "js-yaml": "^4.4.1",
     "npm-watch": "^0.13.0"
   },
   "watch": {
@@ -38,7 +38,7 @@
     "minimatch": "11.0.33",
     "uuid": "^11.1.1",
     "@istanbuljs/load-nyc-config": {
-      "js-yaml": "^3.15.3"
+      "js-yaml": "^3.16.1"
     }
   }
 }
