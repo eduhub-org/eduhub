@@ -11414,6 +11414,40 @@ export interface OrganizationNewsletterSubscription_variance_order_by {
 }
 
 /**
+ * Boolean expression to filter rows from the table "OrganizationReportAccess". All fields are combined with a logical 'AND'.
+ */
+export interface OrganizationReportAccess_bool_exp {
+  _and?: OrganizationReportAccess_bool_exp[] | null;
+  _not?: OrganizationReportAccess_bool_exp | null;
+  _or?: OrganizationReportAccess_bool_exp[] | null;
+  hasReportAccess?: Boolean_comparison_exp | null;
+  id?: Int_comparison_exp | null;
+}
+
+/**
+ * input type for inserting data into table "OrganizationReportAccess"
+ */
+export interface OrganizationReportAccess_insert_input {
+  hasReportAccess?: boolean | null;
+  id?: number | null;
+}
+
+/**
+ * input type for inserting object relation for remote table "OrganizationReportAccess"
+ */
+export interface OrganizationReportAccess_obj_rel_insert_input {
+  data: OrganizationReportAccess_insert_input;
+}
+
+/**
+ * Ordering options when selecting data from "OrganizationReportAccess".
+ */
+export interface OrganizationReportAccess_order_by {
+  hasReportAccess?: order_by | null;
+  id?: order_by | null;
+}
+
+/**
  * Boolean expression to filter rows from the table "OrganizationSettings". All fields are combined with a logical 'AND'.
  */
 export interface OrganizationSettings_bool_exp {
@@ -11642,6 +11676,7 @@ export interface Organization_bool_exp {
   Programs_aggregate?: Program_aggregate_bool_exp | null;
   Projects?: Project_bool_exp | null;
   Projects_aggregate?: Project_aggregate_bool_exp | null;
+  ReportAccess?: OrganizationReportAccess_bool_exp | null;
   Settings?: OrganizationSettings_bool_exp | null;
   Users?: User_bool_exp | null;
   Users_aggregate?: User_aggregate_bool_exp | null;
@@ -11717,6 +11752,7 @@ export interface Organization_insert_input {
   OrganizationType?: OrganizationType_obj_rel_insert_input | null;
   Programs?: Program_arr_rel_insert_input | null;
   Projects?: Project_arr_rel_insert_input | null;
+  ReportAccess?: OrganizationReportAccess_obj_rel_insert_input | null;
   Settings?: OrganizationSettings_obj_rel_insert_input | null;
   Users?: User_arr_rel_insert_input | null;
   addressLine1?: string | null;
@@ -11902,6 +11938,7 @@ export interface Organization_order_by {
   OrganizationType?: OrganizationType_order_by | null;
   Programs_aggregate?: Program_aggregate_order_by | null;
   Projects_aggregate?: Project_aggregate_order_by | null;
+  ReportAccess?: OrganizationReportAccess_order_by | null;
   Settings?: OrganizationSettings_order_by | null;
   Users_aggregate?: User_aggregate_order_by | null;
   addressLine1?: order_by | null;

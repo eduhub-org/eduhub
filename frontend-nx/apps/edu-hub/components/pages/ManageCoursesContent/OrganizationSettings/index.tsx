@@ -9,7 +9,7 @@ import TitleAndImageCard from './TitleAndImageCard';
 export interface OrganizationSettingsProps {
   course: AdminCourseList_Course;
   /** The course groups a course can be added to, and which of them are sliders on the homepage. */
-  courseGroupOptions: { id: number; name: string }[];
+  courseGroupOptions: { id: number; name: string; organizationId: number | null }[];
   sliderCourseGroupIds: number[];
 }
 

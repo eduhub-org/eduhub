@@ -17,6 +17,16 @@ object_relationships:
         remote_table:
           name: OrganizationSettings
           schema: public
+  # Whether the organization can fetch participant reports, without its API key.
+  - name: ReportAccess
+    using:
+      manual_configuration:
+        column_mapping:
+          id: id
+        insertion_order: null
+        remote_table:
+          name: OrganizationReportAccess
+          schema: public
   - name: OrganizationType
     using:
       foreign_key_constraint_on: type

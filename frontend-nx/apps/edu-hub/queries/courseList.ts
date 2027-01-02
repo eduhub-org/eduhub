@@ -146,6 +146,10 @@ export const ADMIN_COURSE_LIST = gql`
           description
           type
           logo
+          ReportAccess {
+            id
+            hasReportAccess
+          }
         }
       }
       InstructorPayment {
@@ -174,6 +178,8 @@ export const ADMIN_COURSE_LIST = gql`
         CourseGroupOption {
           id
           title
+          organizationId
+          programType
         }
       }
       CourseDegrees {
@@ -184,6 +190,10 @@ export const ADMIN_COURSE_LIST = gql`
         }
         DegreeCourse {
           title
+          Program {
+            id
+            organizationId
+          }
         }
       }
       # Latest session whose attendance has been checked, for the attendance column.
@@ -240,6 +250,7 @@ export const ADMIN_COURSE_LIST = gql`
       order
       sliderGroup
       programType
+      organizationId
       contentType
     }
   }

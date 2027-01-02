@@ -25,6 +25,7 @@ import { useDeferredBulkAction, usePersistedPageSize, useTableGrid } from '../..
 import { createMultiWordSearchCondition, NULLS_LAST } from '../../common/TableGrid/utils';
 import { useManageQuery } from '../../../hooks/authedQuery';
 import { useManageRole } from '../../../hooks/authentication';
+import { useUserId } from '../../../hooks/user';
 import { useManageCourseWhere } from '../../../hooks/manageScope';
 import { ADMIN_COURSE_LIST, COURSE_TEXTS } from '../../../queries/courseList';
 import { CourseTexts, CourseTextsVariables } from '../../../queries/__generated__/CourseTexts';
@@ -55,12 +56,19 @@ import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import { SelectProgramDialog } from './SelectProgramDialog';
 import { COPY_COURSES_TO_PROGRAM } from '../../../queries/copyCourse';
+import { MY_ORG_ADMIN_CAPABILITIES } from '../../../queries/organizationAdmin';
+import {
+  MyOrgAdminCapabilities,
+  MyOrgAdminCapabilitiesVariables,
+} from '../../../queries/__generated__/MyOrgAdminCapabilities';
+import { splitLinksForCopy } from './copyableLinks';
 import NotificationSnackbar from '../../common/dialogs/NotificationSnackbar';
+import { InfoDialog } from '../../common/dialogs/InfoDialog';
 import { MdMarkEmailRead, MdOpenInNew, MdSettings } from 'react-icons/md';
 
 import { ProgramsMenubar } from '../../layout/ProgramsMenubar';
 import type { StaticComponentProperty } from '../../../types/UIComponents';
-import { ProgramType } from '../../../types/enums';
+import { AuthRoles, ProgramType } from '../../../types/enums';
 import { useRausgegangenUnpublishPrompt } from '../ManageCourseContent/useRausgegangenUnpublishPrompt';
 import {
   formatAttendedPercent,
@@ -142,6 +150,7 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
   // Management role (admin for super-admins, org_admin otherwise) and the organization scope that
   // restricts org admins to courses of programs in their own organizations (empty for super-admins).
   const manageRole = useManageRole();
+  const userId = useUserId();
   const orgCourseWhere = useManageCourseWhere();
 
   // Scopes every course query — including the "All" tab, which applies no program filter — to the
@@ -396,6 +405,8 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
   // Dialog state for program selection
   const [showProgramDialog, setShowProgramDialog] = useState(false);
   const [coursesToCopy, setCoursesToCopy] = useState<AdminCourseList_Course[]>([]);
+  // One text per copied course that lists the links its copy did not get.
+  const [leftOutLinks, setLeftOutLinks] = useState<string[]>([]);
 
   // Notification state
   const [showSuccessNotification, setShowSuccessNotification] = useState(false);
@@ -419,6 +430,11 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
     context: { role: manageRole },
     fetchPolicy: 'network-only',
   });
+  // Copying leaves out the links an Org Admin may not set.
+  const [fetchGrants] = useLazyRoleQuery<MyOrgAdminCapabilities, MyOrgAdminCapabilitiesVariables>(
+    MY_ORG_ADMIN_CAPABILITIES,
+    { context: { role: manageRole }, fetchPolicy: 'network-only' }
+  );
   // The list leaves out the long texts, so copying loads them.
   const [fetchCourseTexts] = useLazyRoleQuery<CourseTexts, CourseTextsVariables>(COURSE_TEXTS, {
     context: { role: manageRole },
@@ -606,6 +622,12 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
     { value: 'generate_instructor_certificates', label: t('bulk_action.generate_instructor_certificates') },
   ];
 
+  const courseGroupName = useCallback(
+    (title: string | null) =>
+      isKnownCourseGroupOptionTitle(title) ? tCommon(`course_group_options.${title}`) : title ?? '—',
+    [tCommon]
+  );
+
   const courseGroupOptions = useMemo(() => {
     if (data && !loading && !error) {
       return (
@@ -617,17 +639,16 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
             (option: { programType: string | null; contentType: string }) =>
               option.programType == null && option.contentType === 'COURSE'
           )
-          .map((option: { id: number; title: string | null }) => ({
+          .map((option: { id: number; title: string | null; organizationId: number | null }) => ({
             id: option.id,
-            name: isKnownCourseGroupOptionTitle(option.title)
-              ? tCommon(`course_group_options.${option.title}`)
-              : option.title ?? '—',
+            name: courseGroupName(option.title),
+            organizationId: option.organizationId,
           })) || []
       );
     } else {
       return [];
     }
-  }, [tCommon, data, loading, error]);
+  }, [courseGroupName, data, loading, error]);
 
   const sliderCourseGroupIds = useMemo(() => {
     if (data && !loading && !error) {
@@ -702,6 +723,14 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
           });
           if (textError || !textData) throw textError ?? new Error('Could not load the course texts');
 
+          let grants: MyOrgAdminCapabilities['OrganizationAdmin'] | null = null;
+          if (manageRole !== AuthRoles.admin) {
+            const { data: grantsData, error: grantsError } = await fetchGrants({ variables: { userId } });
+            if (grantsError || !grantsData) throw grantsError ?? new Error('Could not load the admin grants');
+            grants = grantsData.OrganizationAdmin;
+          }
+          const leftOutOfCopies: string[] = [];
+
           // Prepare course data for copying
           const coursesToInsert = copyable.map((course) => {
             const texts = textData.Course.find(({ id }) => id === course.id);
@@ -711,17 +740,15 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
               ? targetProgram.defaultApplicationEnd
               : new Date().toISOString().split('T')[0];
 
-            // Copy tile slider groups (CourseGroups)
-            const courseGroups =
-              course.CourseGroups?.map((cg) => ({
-                groupOptionId: cg.groupOptionId,
-              })) || [];
-
-            // Copy degree relationships (CourseDegrees)
-            const courseDegrees =
-              course.CourseDegrees?.map((cd) => ({
-                degreeCourseId: cd.degreeCourseId,
-              })) || [];
+            const { courseGroups, courseDegrees, leftOut } = splitLinksForCopy(course, grants, programType);
+            const groupNames = leftOut.courseGroups.map(courseGroupName);
+            const degreeNames = leftOut.degrees.map((title) => title ?? t('copy_left_out_dialog.hidden'));
+            if (groupNames.length || degreeNames.length) {
+              const lines = [course.title];
+              if (groupNames.length) lines.push(`${t('course_group.label')}: ${groupNames.join(', ')}`);
+              if (degreeNames.length) lines.push(`${tCommon('degrees')}: ${degreeNames.join(', ')}`);
+              leftOutOfCopies.push(lines.join('\n'));
+            }
 
             return {
               title: course.title,
@@ -776,6 +803,7 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
             )
           );
           setShowSuccessNotification(true);
+          setLeftOutLinks(leftOutOfCopies);
           if (skippedTitles.length) {
             setErrorMessage(
               t(`notifications.copy_titles_taken.${messageKey}`, {
@@ -800,7 +828,22 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
 
       setCoursesToCopy([]);
     },
-    [copyBulkAction, coursesToCopy, copyCourses, fetchCourseTexts, t, messageKey, enforceUniqueTitles, courseTitlesIn]
+    [
+      copyBulkAction,
+      coursesToCopy,
+      copyCourses,
+      fetchCourseTexts,
+      fetchGrants,
+      manageRole,
+      userId,
+      programType,
+      courseGroupName,
+      t,
+      tCommon,
+      messageKey,
+      enforceUniqueTitles,
+      courseTitlesIn,
+    ]
   );
 
   const getStatusCounts = useCallback((course: AdminCourseList_Course) => {
@@ -1215,6 +1258,13 @@ const ManageCoursesContent: FC<IProps> = ({ programs, programType, organizationI
         programs={sortedPrograms}
         onClose={handleProgramDialogClose}
         programType={programType}
+      />
+
+      <InfoDialog
+        open={leftOutLinks.length > 0}
+        onClose={() => setLeftOutLinks([])}
+        title={t('copy_left_out_dialog.title')}
+        content={[t('copy_left_out_dialog.text'), ...leftOutLinks].join('\n\n')}
       />
 
       <NotificationSnackbar

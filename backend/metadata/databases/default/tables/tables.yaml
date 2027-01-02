@@ -88,6 +88,7 @@
 - "!include public_OrganizationFeature.yaml"
 - "!include public_OrganizationFeatureOption.yaml"
 - "!include public_OrganizationNewsletterSubscription.yaml"
+- "!include public_OrganizationReportAccess.yaml"
 - "!include public_OrganizationSettings.yaml"
 - "!include public_OrganizationType.yaml"
 - "!include public_Program.yaml"

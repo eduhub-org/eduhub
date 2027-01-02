@@ -20,6 +20,8 @@ Kurse verwaltest Du an zwei Stellen:
 - **Kurse verwalten** (Menüpunkt **Kurse**, für Org-Admins und Admins): die Liste aller Kurse eines Programms. Hier legst Du Kurse an, kopierst und veröffentlichst sie und änderst Einstellungen wie Anmeldeart, Preis und Zertifikate. Klicke auf eine Zeile, um sie aufzuklappen.
 - **Die Verwaltungsseite eines Kurses**: erreichbar aus der Liste oder von der Kursseite. Sie hat die Reiter **Beschreibung**, **Termine** (bei Events: **Programm**), **Ticket** (Kurse mit direkter Anmeldung oder mit Bewerbung und Zahlung, siehe [Ein Ticket einrichten](ticket.md)), den Anmeldereiter (**Bewerbungen**, **Registrierungen** oder **Registrierungen und Zahlungen**) und **Teilnahmen**.
 
+Eine Kopie behält die Slider- und Widget-Gruppen und die Degrees des Originals. Als Org-Admin kannst Du nur Gruppen Deiner Organisation übernehmen und Degrees, die Du selbst verwalten darfst. Gruppen ohne Organisation, zum Beispiel **Tech & Coding** auf der Startseite, setzen nur Admins. Fehlt der Kopie etwas davon, zeigt EduHub Dir nach dem Kopieren unter **Nicht alle Zuordnungen kopiert**, was. Degrees, die Du nicht sehen kannst, stehen dort ohne Namen als „(für Dich nicht sichtbar)“.
+
 Admins und Org-Admins, die Kurse oder Events verwalten, finden die Projekte all ihrer Kurse außerdem in einer Liste unter dem Menüpunkt **Projekte** (siehe [Projektübersicht](projects-overview.md)).
 
 Kursleitungen bestätigen beim ersten Öffnen der Verwaltungsseite eines Kurses einen Hinweis zur Vertraulichkeit.

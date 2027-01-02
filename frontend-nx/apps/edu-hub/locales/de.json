@@ -1546,6 +1546,11 @@
       "copy": "In Programm kopieren",
       "generate_instructor_certificates": "Zertifikate für Kursleitung erstellen"
     },
+    "copy_left_out_dialog": {
+      "title": "Nicht alle Zuordnungen kopiert",
+      "text": "Die Kopien sind angelegt. Diese Zuordnungen fehlen darin, weil Du sie nicht setzen darfst. Bitte bei Bedarf eine:n Admin, sie zu ergänzen.",
+      "hidden": "(für Dich nicht sichtbar)"
+    },
     "copy_to_program_dialog": {
       "title": {
         "courses": "Kurse in Programm kopieren",
@@ -1687,6 +1692,8 @@
       "title": "Zusätze",
       "help_text": "Schalte nur ein, was dieses Angebot braucht.",
       "switch_off": "Ausschalten",
+      "load_failed": "Deine Berechtigungen konnten nicht geladen werden, deshalb fehlen hier Einstellungen. Bitte lade die Seite neu.",
+      "locked": "Diese Zuordnungen können nur Admins ändern: {names}",
       "description": {
         "degrees": "Das Angebot wird dort angerechnet.",
         "chat": "Ein Chat für alle, die teilnehmen.",

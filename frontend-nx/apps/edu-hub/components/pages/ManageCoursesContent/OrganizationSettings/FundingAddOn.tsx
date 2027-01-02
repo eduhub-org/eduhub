@@ -2,12 +2,16 @@ import { FC, useCallback, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { useManageMutation } from '../../../../hooks/authedMutation';
+import { useManageRole } from '../../../../hooks/authentication';
 import useErrorHandler from '../../../../hooks/useErrorHandler';
 import {
   DELETE_COURSE_FUNDING_ORGANIZATION,
   INSERT_COURSE_FUNDING_ORGANIZATION,
 } from '../../../../queries/mutateCourseFundingOrganization';
-import { AdminCourseList_Course } from '../../../../queries/__generated__/AdminCourseList';
+import {
+  AdminCourseList_Course,
+  AdminCourseList_Course_CourseFundingOrganizations,
+} from '../../../../queries/__generated__/AdminCourseList';
 import {
   DeleteCourseFundingOrganization,
   DeleteCourseFundingOrganizationVariables,
@@ -17,15 +21,21 @@ import {
   InsertCourseFundingOrganizationVariables,
 } from '../../../../queries/__generated__/InsertCourseFundingOrganization';
 import { OrganizationList_Organization } from '../../../../queries/__generated__/OrganizationList';
+import { AuthRoles } from '../../../../types/enums';
 import { ErrorMessageDialog } from '../../../common/dialogs/ErrorMessageDialog';
 import { SelectOrganizationDialog } from '../../../common/dialogs/SelectOrganizationDialog';
 import EntityListManager from '../../../inputs/EntityListManager';
 import AddOn from '../AddOn';
 import FieldHint from '../FieldHint';
 
+const WITHOUT_REPORT_ACCESS = { ReportAccess: { hasReportAccess: { _eq: false } } };
+
 /**
  * Who pays for a course. An event created from a course session shows the course's funding
  * organizations, synced by the database, and they can only be changed on the course.
+ *
+ * Organizations with an API key can fetch the participant reports of the courses they fund, so only
+ * Admins add and remove them. Mirrors public_CourseFundingOrganization.yaml.
  */
 const FundingAddOn: FC<{ course: AdminCourseList_Course }> = ({ course }) => {
   const t = useTranslations();
@@ -33,9 +43,16 @@ const FundingAddOn: FC<{ course: AdminCourseList_Course }> = ({ course }) => {
   const [fundingOrgDialogOpen, setFundingOrgDialogOpen] = useState(false);
   const fundingOrganizations = course.CourseFundingOrganizations ?? [];
   const isSynced = course.sourceSessionId != null;
+  const isAdmin = useManageRole() === AuthRoles.admin;
+  const isLocked = useCallback(
+    ({ Organization }: AdminCourseList_Course_CourseFundingOrganizations) =>
+      !isAdmin && Organization.ReportAccess?.hasReportAccess !== false,
+    [isAdmin]
+  );
+  const lockedNames = fundingOrganizations.filter(isLocked).map((cfo) => cfo.Organization.name);
 
   const renderFundingOrganization = useCallback(
-    (fundingOrg: any, onDelete: (id: number) => void) => (
+    (fundingOrg: AdminCourseList_Course_CourseFundingOrganizations, onDelete: (id: number) => void) => (
       <div className="flex items-center justify-between bg-bg-secondary p-2 rounded">
         <div className="flex-1">
           <div className="font-medium text-label-primary">
@@ -46,12 +63,14 @@ const FundingAddOn: FC<{ course: AdminCourseList_Course }> = ({ course }) => {
             <div className="text-xs text-label-secondary mt-1">{fundingOrg.Organization.type}</div>
           </div>
         </div>
-        <button onClick={() => onDelete(fundingOrg.Organization.id)} className="text-error hover:text-error p-1">
-          ×
-        </button>
+        {!isLocked(fundingOrg) && (
+          <button onClick={() => onDelete(fundingOrg.Organization.id)} className="text-error hover:text-error p-1">
+            ×
+          </button>
+        )}
       </div>
     ),
-    []
+    [isLocked]
   );
 
   const [insertCourseFundingOrg] = useManageMutation<
@@ -119,7 +138,7 @@ const FundingAddOn: FC<{ course: AdminCourseList_Course }> = ({ course }) => {
       label={t('manageCourses.funding_organizations.label')}
       description={t('manageCourses.add_ons.description.funding')}
       inUse={fundingOrganizations.length > 0}
-      disabled={isSynced}
+      disabled={isSynced || lockedNames.length > 0}
       discardQuestion={t('manageCourses.add_ons.discard.funding', {
         names: fundingOrganizations.map((cfo) => cfo.Organization.name).join(', '),
       })}
@@ -154,6 +173,7 @@ const FundingAddOn: FC<{ course: AdminCourseList_Course }> = ({ course }) => {
               onClose={addFundingOrgHandler}
               open={fundingOrgDialogOpen}
               title={t('manageCourses.funding_organizations.add')}
+              where={isAdmin ? undefined : WITHOUT_REPORT_ACCESS}
             />
           }
           dialogOpen={fundingOrgDialogOpen}
@@ -169,6 +189,9 @@ const FundingAddOn: FC<{ course: AdminCourseList_Course }> = ({ course }) => {
           buildDeleteVariables={(courseId, organizationId) => ({ courseId, organizationId })}
           refetchQueries={['AdminCourseList']}
         />
+      )}
+      {!isSynced && lockedNames.length > 0 && (
+        <FieldHint>{t('manageCourses.add_ons.locked', { names: lockedNames.join(', ') })}</FieldHint>
       )}
       {error && <ErrorMessageDialog errorMessage={error} open={!!error} onClose={resetError} />}
     </AddOn>

@@ -351,6 +351,8 @@ def build_event_sql(user_pool: list[CourseParticipant]) -> EventSeed:
         'INSERT INTO public."CourseDegree" (id, "courseId", "degreeCourseId", created_at, updated_at) VALUES\n  '
         + values_sql([(7050 + i, course_id, DEGREE_ID, SEEDED_AT, SEEDED_AT) for i, course_id in enumerate(degree_links, 1)])
         + "\nON CONFLICT (id) DO NOTHING;\n"
+        "SELECT pg_catalog.setval(pg_get_serial_sequence('public.\"CourseDegree\"', 'id'), "
+        '(SELECT max(id) FROM public."CourseDegree"), true);\n'
     )
     sql.append(
         '-- The degree is organized by the Coding.Waterkant team (shown as "Team Coding.Waterkant" with its homepage).\n'

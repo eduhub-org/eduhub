@@ -1564,6 +1564,11 @@
       "copy": "Copy to Program",
       "generate_instructor_certificates": "Generate instructor certificates"
     },
+    "copy_left_out_dialog": {
+      "title": "Not all links copied",
+      "text": "The copies have been created. They are missing these links, because you are not allowed to set them. If you need them, ask an admin to add them.",
+      "hidden": "(not visible to you)"
+    },
     "copy_to_program_dialog": {
       "title": {
         "courses": "Copy Courses to Program",
@@ -1705,6 +1710,8 @@
       "title": "Add-ons",
       "help_text": "Only switch on what this offering needs.",
       "switch_off": "Switch off",
+      "load_failed": "Your permissions could not be loaded, so some settings are missing here. Please reload the page.",
+      "locked": "Only admins can change these links: {names}",
       "description": {
         "degrees": "The offering counts towards them.",
         "chat": "A chat for everyone taking part.",

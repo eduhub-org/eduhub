@@ -16,6 +16,10 @@ export const DEGREE_COURSES = gql`
     Course(where: {Program: {type: {_eq: "DEGREES"}}}) {
       id
       title
+      Program {
+        id
+        organizationId
+      }
     }
   }
 `;
