@@ -56,7 +56,6 @@ const renderSection = (course: AdminCourseList_Course, isEventCourse: boolean) =
     <CertificatesSection
       course={course}
       isEventCourse={isEventCourse}
-      degreeCourses={[]}
       onSetAttendanceCertificatePossible={onAttendance}
       onSetAchievementCertificatePossible={onAchievement}
     />

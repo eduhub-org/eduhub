@@ -40,8 +40,10 @@ checks the token and role on every call; the server adds no rights of its own.
 - Apply refuses a proposal whose part of the course (texts/settings, or the
   Sessions) changed since it was proposed (`STALE`), one made by another user or
   role, an altered one, and one older than 24 hours.
-- Settings a role can't update in Hasura (e.g. `applicationEnd` for instructors)
-  are refused at propose, read from Hasura's schema for that role.
+- Texts and settings a role can't update in Hasura are refused at propose and at
+  apply, read from Hasura's schema for that role. For instructors that is what
+  the organization manages, e.g. `title`, `learningGoals` or `applicationEnd`
+  (`MANAGED_BY_ORGANIZATION`).
 - Course mails (`get_mail_templates`, `propose_mail_template`): the mails a
   course sends for its registration type, as on the course's email templates
   section (`utils/getEditableEmailTemplateTypes.ts`), each from the course's own

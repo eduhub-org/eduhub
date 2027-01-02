@@ -14,6 +14,7 @@
  * translate them.
  */
 
+import { ticketFromRow } from './rows.js';
 import { rightOfWithdrawalOf } from './withdrawal.js';
 
 /**
@@ -169,6 +170,41 @@ export function publishProblems(ticket, { isEvent }) {
   if (paid && rightOfWithdrawalOf(ticket, { isEvent }) === null) out.push({ code: 'withdrawalUndecided' });
 
   return out;
+}
+
+/**
+ * Whether a course of this Registration Type sells Tickets, and so has a Ticket tab, publish checks
+ * and tier prices: every course with direct registration (ADR 0015) and applications with payment
+ * (#2339). Free applications have no Ticket; external registrations sell elsewhere.
+ * @param {string | null | undefined} registrationType
+ * @returns {boolean}
+ */
+export const sellsTickets = (registrationType) =>
+  !!registrationType?.startsWith('DIRECT') || registrationType === 'APPROVAL_WITH_INPUT_AND_PAYMENT';
+
+/**
+ * Whether a course needs a Ticket: with payment there is no other price and no other way in. Free
+ * direct registration works without one.
+ * @param {string | null | undefined} registrationType
+ * @returns {boolean}
+ */
+export const requiresTicket = (registrationType) => !!registrationType?.endsWith('_AND_PAYMENT');
+
+/**
+ * What its Ticket has to do with publishing a course: the problems that block it, or null when the
+ * course sells no Ticket. One left over from an earlier Registration Type does not matter, and free
+ * direct registration without a Ticket registers as before. With payment a missing Ticket is a
+ * problem.
+ * @param {object} course
+ * @param {string | null | undefined} course.registrationType
+ * @param {string | null | undefined} course.programType `Program.type`
+ * @param {import('./rows.js').TicketRow | null | undefined} course.ticket the stored Ticket
+ * @returns {Problem[] | null}
+ */
+export function coursePublishProblems({ registrationType, programType, ticket }) {
+  if (!sellsTickets(registrationType)) return null;
+  if (!ticket && !requiresTicket(registrationType)) return null;
+  return publishProblems(ticketFromRow(ticket), { isEvent: programType === 'EVENTS' });
 }
 
 /**

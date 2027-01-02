@@ -16,12 +16,14 @@ import { InsertEmailTemplate, InsertEmailTemplateVariables } from '../../../quer
 import { DeleteEmailTemplate, DeleteEmailTemplateVariables } from '../../../queries/__generated__/DeleteEmailTemplate';
 import { CourseRegistrationType_enum } from '../../../__generated__/globalTypes';
 import { getEditableEmailTemplateTypes } from '../../../utils/getEditableEmailTemplateTypes';
-import Card from '../../common/Card';
+import AddOn from './AddOn';
+import settleAll from './settleAll';
+import useSaveCourse from './useSaveCourse';
 import { DialogShell } from '../../common/dialogs/DialogShell';
 import { QuestionConfirmationDialog } from '../../common/dialogs/QuestionConfirmationDialog';
 import { ErrorMessageDialog } from '../../common/dialogs/ErrorMessageDialog';
 import ManageEmailTemplateEditor from '../ManageEmailTemplateEditor';
-import SessionReminderLeadTimeSelect from './SessionReminderLeadTimeSelect';
+import SessionReminderLeadTimeSelect, { DEFAULT_SESSION_REMINDER_LEAD_HOURS } from './SessionReminderLeadTimeSelect';
 import useErrorHandler from '../../../hooks/useErrorHandler';
 
 interface CourseEmailTemplatesSectionProps {
@@ -55,7 +57,9 @@ const CourseEmailTemplatesSection: FC<CourseEmailTemplatesSectionProps> = ({ cou
 
   const isExternalRegistration = course.registrationType === CourseRegistrationType_enum.EXTERNAL_REGISTRATION;
 
-  const { data: courseTemplatesData, refetch: refetchCourseTemplates } = useRoleQuery<
+  const saveCourse = useSaveCourse(course.id);
+
+  const { data: courseTemplatesData, loading: courseTemplatesLoading, refetch: refetchCourseTemplates } = useRoleQuery<
     EmailTemplatesList,
     EmailTemplatesListVariables
   >(EMAIL_TEMPLATES_LIST, {
@@ -157,6 +161,17 @@ const CourseEmailTemplatesSection: FC<CourseEmailTemplatesSectionProps> = ({ cou
     }
   }, [resetCandidate, deleteEmailTemplate, refetchCourseTemplates, handleError]);
 
+  // Back to the standard: no copies of its own, and the reminder at its usual time.
+  const handleSwitchOff = async () => {
+    await saveCourse({ sessionReminderLeadHours: DEFAULT_SESSION_REMINDER_LEAD_HOURS });
+    try {
+      await settleAll(courseTemplates.map(({ id }) => deleteEmailTemplate({ variables: { id } })));
+    } finally {
+      // Also when one fails, so that the others are not offered for editing any more.
+      await refetchCourseTemplates();
+    }
+  };
+
   const editingTemplate = courseTemplates.find((template) => template.id === editingTemplateId);
   // The lead time belongs to the course, not to its copy of the template, so it can be set
   // without customizing the mail and survives a reset.
@@ -219,18 +234,26 @@ const CourseEmailTemplatesSection: FC<CourseEmailTemplatesSectionProps> = ({ cou
   };
 
   return (
-    <Card title={t('label')} description={isExternalRegistration ? t('external_registration_note') : t('help_text')}>
-      {!isExternalRegistration && (
-        <>
-          <ul>{editableTypes.map(renderRow)}</ul>
-          {otherCustomizedTemplates.length > 0 && (
-            <div className="pt-2">
-              <p className="text-xs font-medium text-label-secondary">{t('other_customized')}</p>
-              <ul>{otherCustomizedTemplates.map((template) => renderRow(template.type as string))}</ul>
-            </div>
-          )}
-        </>
-      )}
+    <AddOn
+      label={t('label')}
+      description={isExternalRegistration ? t('external_registration_note') : t('help_text')}
+      inUse={
+        !isExternalRegistration &&
+        (courseTemplates.length > 0 || course.sessionReminderLeadHours !== DEFAULT_SESSION_REMINDER_LEAD_HOURS)
+      }
+      disabled={isExternalRegistration || courseTemplatesLoading}
+      discardQuestion={t('discard_question')}
+      onSwitchOff={handleSwitchOff}
+    >
+      <div>
+        <ul>{editableTypes.map(renderRow)}</ul>
+        {otherCustomizedTemplates.length > 0 && (
+          <div className="pt-2">
+            <p className="text-xs font-medium text-label-secondary">{t('other_customized')}</p>
+            <ul>{otherCustomizedTemplates.map((template) => renderRow(template.type as string))}</ul>
+          </div>
+        )}
+      </div>
 
       <DialogShell
         open={!!editingTemplate}
@@ -257,7 +280,7 @@ const CourseEmailTemplatesSection: FC<CourseEmailTemplatesSectionProps> = ({ cou
       />
 
       {error && <ErrorMessageDialog errorMessage={error} open={!!error} onClose={resetError} />}
-    </Card>
+    </AddOn>
   );
 };
 

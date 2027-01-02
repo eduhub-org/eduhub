@@ -124,7 +124,7 @@ export interface ProgramList_Program {
   /**
    * Origins (e.g. https: // example.org) a buyer may be sent back to after a Ticket checkout.
    */
-  allowedReturnOrigins: any;
+  allowedReturnOrigins: string[];
   /**
    * Organization that owns the program. References Organization.id (0 = platform default)
    */

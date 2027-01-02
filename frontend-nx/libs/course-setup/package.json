@@ -1,0 +1,7 @@
+{
+  "name": "@opencampus/course-setup",
+  "private": true,
+  "description": "The Setup Points of a course (what it should have before people see it). Imported by edu-hub (tsconfig alias) and by callNodeFunction (./courseSetup symlink). Uses the Ticket rules next door; no other dependencies allowed.",
+  "type": "module",
+  "main": "index.js"
+}

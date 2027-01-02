@@ -1,4 +1,4 @@
-import { FC, useCallback, useMemo, useState } from 'react';
+import { FC, ReactNode, useCallback, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { MdCalendarMonth, MdCheck, MdIosShare } from 'react-icons/md';
 
@@ -32,6 +32,16 @@ const railButtonClassName =
   'border-2 border-border-primary hover:border-brand hover:text-brand text-sm font-semibold ' +
   'text-label-primary transition-colors';
 
+interface RegistrationRailViewProps {
+  course: Course_Course_by_pk;
+  /** The way into the course, or where the viewer's registration stands. */
+  registration: ReactNode;
+  /** Null when there is nothing to export. */
+  onExportICal: (() => void) | null;
+  onShare: () => void;
+  linkCopied?: boolean;
+}
+
 /**
  * Everything a visitor needs in order to act on the course, in one object:
  * the facts, the call to action, the deadline, the guest route in, and the
@@ -41,7 +51,71 @@ const railButtonClassName =
  * itself, and on a long agenda the call to action scrolled out of reach. The
  * caller makes this sticky on wide screens; stacked, it sits directly under the
  * tagline so the facts arrive before the agenda that details them.
+ *
+ * Only what it looks like: loading, registering and sharing are passed in, so the manage page's live
+ * preview can show it without any of them.
  */
+export const RegistrationRailView: FC<RegistrationRailViewProps> = ({
+  course,
+  registration,
+  onExportICal,
+  onShare,
+  linkCopied = false,
+}) => {
+  const t = useTranslations('course');
+  const instructors = course.CourseInstructors ?? [];
+
+  return (
+    <aside className="w-full rounded-2xl bg-fill-primary text-label-primary light p-6">
+      <CourseFacts course={course} />
+
+      <Divider />
+
+      {registration}
+
+      <Divider />
+      <div className="flex gap-2">
+        {onExportICal && (
+          <button type="button" onClick={onExportICal} className={railButtonClassName}>
+            <MdCalendarMonth aria-hidden="true" />
+            {t('sessions.add_to_calendar_short')}
+          </button>
+        )}
+        <button type="button" onClick={onShare} className={railButtonClassName}>
+          {linkCopied ? (
+            <>
+              <MdCheck aria-hidden="true" />
+              {t('general.link_copied')}
+            </>
+          ) : (
+            <>
+              <MdIosShare aria-hidden="true" />
+              {t('general.share')}
+            </>
+          )}
+        </button>
+      </div>
+
+      {instructors.length > 0 && (
+        <>
+          <Divider />
+          <div className="flex flex-col gap-4">
+            {instructors.map((instructor) => (
+              <UserCard
+                className="flex items-center"
+                key={`instructor-${instructor.id || instructor.User?.id}`}
+                user={instructor.User}
+                size="compact"
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </aside>
+  );
+};
+
+/** The card on the public course page, with the viewer's own registration. */
 export const RegistrationRail: FC<RegistrationRailProps> = ({
   course,
   courseEnrollment,
@@ -51,7 +125,6 @@ export const RegistrationRail: FC<RegistrationRailProps> = ({
   onCancellationRequested,
   onApplicationWithdrawn,
 }) => {
-  const t = useTranslations('course');
   const isAdmin = useIsAdmin();
   const isInstructor = useIsInstructor();
   const [shareState, setShareState] = useState<'idle' | 'copied'>('idle');
@@ -98,63 +171,26 @@ export const RegistrationRail: FC<RegistrationRailProps> = ({
     }
   }, [course.title]);
 
-  const instructors = course.CourseInstructors ?? [];
-
   return (
-    <aside className="w-full rounded-2xl bg-fill-primary text-label-primary light p-6">
-      <CourseFacts course={course} />
-
-      <Divider />
-
-      <Registration
-        course={course}
-        courseEnrollment={courseEnrollment}
-        onRegistrationSuccess={onRegistrationSuccess}
-        onParticipationExit={onParticipationExit}
-        onCancellationRequested={onCancellationRequested}
-        onApplicationWithdrawn={onApplicationWithdrawn}
-      />
-      <CourseWithdrawalLink courseId={course.id} />
-
-      <Divider />
-      <div className="flex gap-2">
-        {handleExportICal && (
-          <button type="button" onClick={handleExportICal} className={railButtonClassName}>
-            <MdCalendarMonth aria-hidden="true" />
-            {t('sessions.add_to_calendar_short')}
-          </button>
-        )}
-        <button type="button" onClick={handleShare} className={railButtonClassName}>
-          {shareState === 'copied' ? (
-            <>
-              <MdCheck aria-hidden="true" />
-              {t('general.link_copied')}
-            </>
-          ) : (
-            <>
-              <MdIosShare aria-hidden="true" />
-              {t('general.share')}
-            </>
-          )}
-        </button>
-      </div>
-
-      {instructors.length > 0 && (
+    <RegistrationRailView
+      course={course}
+      registration={
         <>
-          <Divider />
-          <div className="flex flex-col gap-4">
-            {instructors.map((instructor) => (
-              <UserCard
-                className="flex items-center"
-                key={`instructor-${instructor.id || instructor.User?.id}`}
-                user={instructor.User}
-                size="compact"
-              />
-            ))}
-          </div>
+          <Registration
+            course={course}
+            courseEnrollment={courseEnrollment}
+            onRegistrationSuccess={onRegistrationSuccess}
+            onParticipationExit={onParticipationExit}
+            onCancellationRequested={onCancellationRequested}
+            onApplicationWithdrawn={onApplicationWithdrawn}
+          />
+          <CourseWithdrawalLink courseId={course.id} />
         </>
-      )}
-    </aside>
+      }
+      onExportICal={handleExportICal}
+      onShare={handleShare}
+      linkCopied={shareState === 'copied'}
+    />
   );
 };
 

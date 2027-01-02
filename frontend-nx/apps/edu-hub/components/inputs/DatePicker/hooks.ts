@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { useRoleMutation } from '../../../hooks/authedMutation';
 import { useDebouncedCallback } from 'use-debounce';
 import useErrorHandler from '../../../hooks/useErrorHandler';
@@ -13,6 +14,7 @@ export const useDatePickerLogic = (
   onValueUpdated: (value: unknown) => void,
   refetchQueries: string[]
 ) => {
+  const t = useTranslations('common');
   const [localValue, setLocalValue] = useState<Date | null>(value);
   const { error, handleError, resetError } = useErrorHandler();
   const [showSavedNotification, setShowSavedNotification] = useState(false);
@@ -26,7 +28,10 @@ export const useDatePickerLogic = (
       }
     `,
     {
-      onError: (error) => handleError(error.message),
+      onError: (error) => {
+        console.error('Error saving a date:', error);
+        handleError(t('input_field.save_failed'));
+      },
       onCompleted: (data) => {
         if (onValueUpdated) onValueUpdated(data);
         setShowSavedNotification(true);

@@ -15,7 +15,7 @@ A person's enrollment in a course, whatever its state. Direct registration needs
 _Avoid_: Sign-up (in code and copy)
 
 **Registration Type**:
-How people get into a course: by direct registration or by application, each free or paid, or by registering on an external site. It says whether the course sells a **Ticket**. Admins, and **Org Admins** once #2384 is done, can change it by hand at any time; a **Proposed Change** can change it only while nobody has registered yet (planned, #2385).
+How people get into a course: by direct registration or by application, each free or paid, or by registering on an external site. It says whether the course sells a **Ticket**. **Admins** and **Org Admins** can change it by hand at any time; a **Proposed Change** can change it only while nobody has registered yet (planned, #2385).
 _Avoid_: registration mode, enrollment type
 
 **Place**:
@@ -48,6 +48,21 @@ _Avoid_: Withdrawing (that ends an undecided application), cancelling
 **Event**:
 A Course whose Program has type `EVENTS`. It follows every Course rule; it is not a separate concept.
 _Avoid_: treating externally synced listings (e.g. Rausgegangen) as Events
+
+**Setup Point**:
+One thing a Course should have before people see it, such as a cover image or a first Session. It is either **needed to publish** or **recommended**, and which ones apply depends on the kind of Course (course, **Event** or degree) and its **Registration Type**. Always worked out from the Course itself, never stored.
+_Avoid_: Requirement, task, todo
+
+**Setup Status**:
+How many of a Course's **Setup Points** are done, per tab of its manage page. Shown as a pie in the course list. (Planned, see #2405: a Course can only be published when every point needed to publish is done; a Course published before stays published and shows what is missing.)
+_Avoid_: Course status (the old `Course.status`, which nothing updates), progress
+
+**Course Phase**:
+Where a Course stands: draft, registration open, registration closed, running or finished. Worked out from whether it is published, its registration deadline and its **Sessions**. (Planned.)
+_Avoid_: Course status
+
+**Next Step**:
+The one thing an **Organizer** should do next for a Course, shown in the course list: deciding on applications, checking attendance, a missing **Setup Point**, or publishing. (Planned.)
 
 **Course Group**:
 A named set of Courses. A Course Group tied to a Program type holds all its published Courses on its own; the others hold the Courses put into them by hand. Only Course Groups owned by no organization can be rows on the start page; an organization's own Course Groups appear only in its course widget.
@@ -212,7 +227,7 @@ _Avoid_: Team confirmation (it is the project that is confirmed, not only the te
 A submitted project that a review returned to its **Project Team** for changes. It stops being sent back once the team submits it again.
 
 **Needs Attention**:
-The projects waiting for a decision that the viewer can make: a **Project Confirmation**, a review, and, for **Admins** only, publication.
+The projects waiting for a decision that the viewer can make: a **Project Confirmation**, a review, and, for **Admins** only, publication. In the course list: the Courses whose **Next Step** is waiting. (The course list is planned.)
 
 ### Communication
 

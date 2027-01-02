@@ -151,7 +151,7 @@ export const HelpContent: FC<HelpContentProps> = ({ page, sections, isFallback, 
             <p className="mb-6 text-sm text-label-secondary">
               {t('audience_label')}: {page.audience.map((audience) => t(`audience.${audience}`)).join(', ')}
             </p>
-            <div className="prose max-w-none break-words prose-headings:text-label-primary prose-headings:scroll-mt-24 prose-p:text-label-primary prose-li:text-label-primary prose-strong:text-label-primary prose-a:text-brand">
+            <div className="prose max-w-none break-words prose-headings:text-label-primary prose-headings:scroll-mt-24 prose-p:text-label-primary prose-li:text-label-primary prose-td:text-label-primary prose-th:text-label-primary prose-strong:text-label-primary prose-a:text-brand">
               <ReactMarkdown remarkPlugins={[remarkGfm]} components={manualComponents(page.slug)}>
                 {page.body}
               </ReactMarkdown>

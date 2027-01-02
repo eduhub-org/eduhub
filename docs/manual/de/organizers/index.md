@@ -11,7 +11,7 @@ summary: Wer Organisator:innen sind, was Kursleitungen, Org-Admins und Admins je
 
 | Rolle | Was sie tun |
 |-------|-------------|
-| Kursleitung | Arbeitet an den eigenen Kursen: Texte, Termine, Anmeldungen, Anwesenheit. |
+| Kursleitung | Arbeitet an den eigenen Kursen: Beschreibung, Termine, Ticket, Anmeldungen, Anwesenheit. Titel, Titelbild und die Einstellungen in der Kursliste verwaltet die Organisation. |
 | Org-Admin | Verwaltet die Programme einer Organisation (Kurse, Events oder Degrees, soweit erlaubt): legt Kurse an, veröffentlicht sie und ändert ihre Anmeldeeinstellungen. |
 | Admin | Kann alles, in jeder Organisation, auch Zertifikate ausstellen. |
 

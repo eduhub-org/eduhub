@@ -86,7 +86,8 @@ actions:
         - name: Function-Name
           value: createMatrixRoom
     permissions:
-      - role: instructor_access
+      # As for saveCourseImage: org admins, not instructors (#2402).
+      - role: org_admin
     comment: Creates Matrix program space and course room, then stores matrix ids in Hasura
   - name: createTestEnrollment
     definition:
@@ -487,7 +488,10 @@ actions:
         - name: sizes
           value: '[460, 640, 768, 1024, 1280, 1536]'
     permissions:
-      - role: instructor_access
+      # Org admins on the manage courses page; instructors can't change this (#2402).
+      # Listed as org_admin itself: the inherited role does not pick up an
+      # org_admin_access action permission. The handler checks the grant.
+      - role: org_admin
   - name: saveProjectDocumentationInstruction
     definition:
       kind: synchronous
@@ -763,7 +767,10 @@ actions:
         - name: name
           value: saveCourseFormbricksEnrollmentSurvey
     permissions:
-      - role: instructor_access
+      # Org admins on the manage courses page; instructors can't change this (#2402).
+      # Listed as org_admin itself: the inherited role does not pick up an
+      # org_admin_access action permission. The handler checks the grant.
+      - role: org_admin
     comment: Saves a course Formbricks survey URL after validating URL format and API token access
   - name: registerGuestForCourse
     definition:

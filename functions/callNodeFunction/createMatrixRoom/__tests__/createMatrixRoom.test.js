@@ -63,7 +63,8 @@ beforeEach(() => {
     MATRIX_ADMIN_USER_ID: '@bot:test',
     MATRIX_SERVER_NAME: 'test',
   });
-  request.mockImplementation(async ({ document }) => {
+  request.mockImplementation(async (arg) => {
+    const document = arg.document ?? arg;
     const name = Object.keys(hasuraResponses).find((key) => document.includes(key));
     return hasuraResponses[name];
   });
@@ -127,4 +128,43 @@ it('lets only the bot change the settings that would break or open up the room',
   // Pinning is not listed, so instructors (50) keep it via state_default.
   expect(powerLevels.events['m.room.pinned_events']).toBeUndefined();
   expect(powerLevels.state_default).toBe(50);
+});
+
+const callAs = (role) =>
+  createMatrixRoom(
+    { body: { ...req.body, session_variables: { 'x-hasura-role': role, 'x-hasura-user-id': 'u1' } } },
+    logger
+  );
+
+/** The caller's grants on the organization course 7 (a course program) belongs to. */
+const mockGrants = (grants) => {
+  hasuraResponses.GetCourseOrgAdminGrants = {
+    Course_by_pk: { Program: { type: 'COURSES', Organization: { OrganizationAdmins: grants } } },
+  };
+};
+
+it('lets an Org Admin who manages the course create the room', async () => {
+  mockHomeserver('12');
+  mockGrants([{ canManageCourses: true }]);
+
+  expect(await callAs('org_admin')).toMatchObject({ success: true, roomId: '!course:test' });
+});
+
+it.each([
+  ['of another organization', []],
+  ['who only manages events', [{ canManageEvents: true }]],
+])('refuses an Org Admin %s', async (_label, grants) => {
+  mockHomeserver('12');
+  mockGrants(grants);
+
+  expect(await callAs('org_admin')).toMatchObject({ success: false, messageKey: 'MATRIX_UNAUTHORIZED' });
+  expect(global.fetch).not.toHaveBeenCalled();
+});
+
+it.each(['instructor', 'instructor_access'])('refuses %s, even on their own course', async (role) => {
+  mockHomeserver('12');
+  hasuraResponses.CheckInstructorAssignment = { CourseInstructor: [{ courseId: 7 }] };
+
+  expect(await callAs(role)).toMatchObject({ success: false, messageKey: 'MATRIX_UNAUTHORIZED' });
+  expect(global.fetch).not.toHaveBeenCalled();
 });

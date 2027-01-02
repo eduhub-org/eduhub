@@ -1273,6 +1273,7 @@
     "course-end": "Kursende"
   },
   "manageCourses": {
+    "save_failed": "Die Änderung konnte nicht gespeichert werden. Bitte versuche es noch einmal.",
     "table_header": {
       "published": "Veröffent- licht",
       "title": "Titel",
@@ -1285,12 +1286,47 @@
       "unrated_rated_not_informed": "Unbewertet / Bewertet aber nicht informiert",
       "application_end": "Anmelde- schluss",
       "program": "Programm",
-      "status": "Status",
+      "setup": "Einrichtung",
       "email_templates": "Vorlagen",
       "has_custom_templates": {
         "courses": "Dieser Kurs hat eigene E-Mail-Vorlagen",
         "events": "Dieses Event hat eigene E-Mail-Vorlagen",
         "degrees": "Dieses Degree hat eigene E-Mail-Vorlagen"
+      }
+    },
+    "setup": {
+      "title": "Einrichtung",
+      "progress": "{done} von {total} erledigt",
+      "missing_count": "{count, plural, one {# Punkt fehlt} other {# Punkte fehlen}}",
+      "legend_hint": "Ein Stück pro Reiter. Klicke auf das Diagramm, um alle Punkte zu sehen.",
+      "state": {
+        "done": "Erledigt",
+        "missing": "Fehlt",
+        "open": "Empfohlen"
+      },
+      "tabs": {
+        "organization": "Einstellungen der Organisation",
+        "description": "Beschreibung",
+        "sessions": "Termine",
+        "sessions_event": "Programm",
+        "ticket": "Ticket"
+      },
+      "points": {
+        "title": "Titel",
+        "coverImage": "Titelbild",
+        "instructor": "Leitung",
+        "instructor_event": "Organisator:in",
+        "registrationLink": "Link zur externen Anmeldung",
+        "imageCredits": "Bildnachweis",
+        "learningGoals": "Lernziele",
+        "shortDescription": "Kurzbeschreibung",
+        "details": "Info-Block mit Überschrift und Text",
+        "address": "Adresse",
+        "onlineLink": "Link zum Online-Meeting",
+        "maxParticipants": "Max. Teilnehmendenanzahl",
+        "firstSession": "Erster Termin",
+        "sessionTitles": "Titel aller Termine",
+        "ticket": "Ticket ohne offene Punkte"
       }
     },
     "organization_scope_label": "Organisation",
@@ -1383,7 +1419,7 @@
     },
     "certificates": {
       "enable": "Bescheinigungen vergeben",
-      "disabled_hint": "Aktiviere dies, wenn Teilnehmende einen Teilnahmenachweis oder ein Leistungszertifikat erhalten sollen."
+      "help_text": "Teilnahmenachweis oder Leistungszertifikat für die Teilnehmenden."
     },
     "possible_certificates": {
       "attendance_certificate": "Teilnahmenachweis",
@@ -1463,7 +1499,8 @@
         "lead_48": "48 Stunden vor der ersten Sitzung",
         "lead_72": "72 Stunden vor der ersten Sitzung",
         "lead_168": "1 Woche vor der ersten Sitzung"
-      }
+      },
+      "discard_question": "Setzt den Zeitpunkt der Terminerinnerung auf 24 Stunden vor der ersten Sitzung zurück und löscht alle angepassten E-Mail-Vorlagen dieses Angebots. Danach werden wieder die Standardvorlagen verschickt."
     },
     "ects": {
       "label": "ECTS-Punkte",
@@ -1572,8 +1609,6 @@
         "events": "Die Massenaktion für die ausgewählten Events ist fehlgeschlagen. Bitte versuche es erneut.",
         "degrees": "Die Massenaktion für die ausgewählten Degrees ist fehlgeschlagen. Bitte versuche es erneut."
       },
-      "attendance_certificate_update_failed": "Fehler beim Aktualisieren der Teilnahmebescheinigung-Einstellung",
-      "achievement_certificate_update_failed": "Fehler beim Aktualisieren der Leistungsbescheinigung-Einstellung",
       "application_end_update_failed": "Fehler beim Aktualisieren des Anmeldeschlusses",
       "copied_success_singular": {
         "courses": "{count} Kurs erfolgreich in {programTitle} kopiert",
@@ -1645,9 +1680,50 @@
       "generated": "{count, plural, =0 {Keine Zertifikate erstellt.} one {# Zertifikat für die Kursleitung erstellt.} other {# Zertifikate für die Kursleitung erstellt.}}",
       "skipped": "{count, plural, one {# Kurs wurde übersprungen} other {# Kurse wurden übersprungen}} (keine Vorlage im Programm, fehlendes Hintergrundbild oder keine Berechtigung).",
       "failed": "Die Zertifikate für die Kursleitung konnten nicht erstellt werden."
-    }
+    },
+    "title_and_image": "Titel und Bild",
+    "how_people_join": "So melden sich Leute an",
+    "add_ons": {
+      "title": "Zusätze",
+      "help_text": "Schalte nur ein, was dieses Angebot braucht.",
+      "switch_off": "Ausschalten",
+      "description": {
+        "degrees": "Das Angebot wird dort angerechnet.",
+        "chat": "Ein Chat für alle, die teilnehmen.",
+        "chat_exists": "Dieses Angebot hat einen Chat. Er lässt sich hier nicht ausschalten.",
+        "groups": "Zeigt das Angebot zusätzlich auf der Startseite oder in Widgets.",
+        "series": "Verbindet mehrere Durchläufe desselben Angebots.",
+        "funding": "Wer das Angebot finanziert."
+      },
+      "discard": {
+        "degrees": "Das Angebot zählt dann nicht mehr zu: {names}.",
+        "degree_requirements": "Die Anforderungen und Lernziele werden gelöscht.",
+        "groups": "Das Angebot wird entfernt aus: {names}.",
+        "series": "Das Angebot gehört dann zu keiner Reihe mehr.",
+        "funding": "Diese Förderorganisationen werden entfernt: {names}."
+      }
+    },
+    "registration_deadline": "Anmeldeschluss"
   },
   "manageCourse": {
+    "live_preview": {
+      "heading": "So sehen andere die Seite",
+      "view": "Ansicht",
+      "edit": "Bearbeiten",
+      "preview": "Vorschau",
+      "device": "Größe der Vorschau",
+      "desktop": "Desktop",
+      "phone": "Handy",
+      "inactive_hint": "Knöpfe und Links sind in der Vorschau ohne Funktion."
+    },
+    "description_cards": {
+      "introduction": "Einleitung",
+      "introduction_hint": "Der erste Text auf der Seite.",
+      "details": "Details",
+      "details_hint": "Zwei Textblöcke weiter unten auf der Seite. Lass einen leer, um ihn auszublenden.",
+      "when_and_where": "Wann und wo",
+      "where": "Wo"
+    },
     "description": "Beschreibung",
     "sessions": "Termine",
     "programme": "Programm",
@@ -2199,6 +2275,7 @@
       "errors": {
         "FORMBRICKS_NOT_CONFIGURED": "Formbricks ist nicht konfiguriert. Bitte wende dich an die Administration.",
         "INVALID_SURVEY_URL": "Bitte gib eine gültige Formbricks Link-Survey-URL aus einer vertrauenswürdigen Formbricks-Domain ein.",
+        "FORMBRICKS_UNAUTHORIZED": "Du darfst den Fragebogen dieses Angebots nicht ändern.",
         "FORMBRICKS_AUTH_ERROR": "Der konfigurierte Formbricks API-Token hat keinen Zugriff auf diesen Survey.",
         "FORMBRICKS_SURVEY_NOT_FOUND": "Der Formbricks Survey wurde nicht gefunden oder ist mit dem API-Token nicht erreichbar.",
         "FORMBRICKS_FETCH_ERROR": "Der Formbricks Survey konnte nicht geprüft werden. Bitte versuche es erneut.",
@@ -2427,9 +2504,6 @@
     "add_new_location": "Ort hinzufügen",
     "no_enrollments_present": "Es wurden noch keine Teilnehmenden zugelassen.",
     "not_submitted": "nicht eingereicht",
-    "confirmation_push_course_to_next_status": "Möchtest du das Angebot in den nächsten Status schieben?",
-    "set_status_high": "Status hochsetzen",
-    "please_fill_all_fields": "Bitte fülle alle Felder aus, um fortzufahren!",
     "errors": {
       "failed_to_load_location_addresses": "Veranstaltungsadressen konnten nicht geladen werden.",
       "certificates": {
@@ -2840,7 +2914,7 @@
         },
         "page_label": "Adresse der Seite mit dem Button (optional)",
         "page_hint": "Damit kann EduHub nach dem Kauf einen Link zurück zu Deiner Seite zeigen.",
-        "page_invalid": "Gib eine Webadresse ein, z. B. https://example.org/event.",
+        "page_invalid": "Gib eine Webadresse ein, z. B. https://example.org/tickets.",
         "page_allowed": "Nach dem Kauf zeigt EduHub einen Link zurück zu {site}.",
         "page_not_allowed": "{site} ist für dieses Programm noch nicht freigegeben. Der Button funktioniert, aber der Link zurück fehlt. Admins und Org-Admins geben Websites unter Programme frei.",
         "preview": "Vorschau",
@@ -4497,6 +4571,7 @@
       "FEEDBACK_CONSENT_REQUIRED": "Ohne Deine Einwilligung speichern wir das Gespräch nicht.",
       "PROPOSAL_UNAUTHENTICATED": "Deine Anmeldung ist abgelaufen. Bitte melde Dich neu an und übernimm die Änderung dann noch einmal.",
       "PROPOSAL_FORBIDDEN": "Mit Deiner aktuellen Rolle kannst Du diesen Kurs nicht ändern.",
+      "PROPOSAL_MANAGED_BY_ORGANIZATION": "Das verwaltet Deine Organisation. Bitte einen Org-Admin, es zu ändern.",
       "PROPOSAL_NOT_FOUND": "Den Kurs oder Eintrag zu dieser Änderung gibt es nicht mehr.",
       "PROPOSAL_INVALID": "Diese Änderung kann nicht übernommen werden. Bitte den Assistant um einen neuen Vorschlag.",
       "PROPOSAL_NO_CHANGE": "Diese Änderung enthält nichts Neues für den Kurs.",

@@ -2,7 +2,8 @@
 
 ## Status
 Accepted; for external clients, ADR 0016 revises points 2 and 4 and the
-consequence that Proposed Changes leave no record on the server (not built yet)
+consequence that Proposed Changes leave no record on the server (not built yet).
+Narrowed for instructors by #2402 (see point 3).
 
 ## Context
 
@@ -30,6 +31,11 @@ course-setup rules.
    hand and send the Session Change Notification themselves. Creating a course
    stays limited to Org Admins and Admins, as in Hasura today; instructors use
    the Assistant to fill in a course they were assigned to.
+   *Narrowed by #2402:* instructors can only propose what they can change on the
+   tabs of the manage page: short description, info blocks, language, weekday
+   and times, maximum participants, and Sessions. Title, learning goals and the
+   other settings are managed by the organization; the tools refuse them for
+   instructors (`MANAGED_BY_ORGANIZATION`) at propose and at apply.
    Actions on people (moving up, invitations, attendance) and emails are out of
    scope.
 4. **Where it runs and how it remembers proposals:** it is a Next.js API route

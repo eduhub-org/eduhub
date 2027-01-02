@@ -11,7 +11,7 @@ summary: Who Organizers are, what instructors, Org Admins and Admins can each do
 
 | Role | What they do |
 |------|--------------|
-| Instructor | Works on their own courses: texts, Sessions, registrations, attendance. |
+| Instructor | Works on their own courses: description, Sessions, Ticket, registrations, attendance. Title, cover image and the settings in the course list are managed by the organization. |
 | Org Admin | Manages the programs of one organization (courses, events or degrees, as allowed): creates and publishes courses and changes their registration settings. |
 | Admin | Can do everything, in every organization, including issuing certificates. |
 

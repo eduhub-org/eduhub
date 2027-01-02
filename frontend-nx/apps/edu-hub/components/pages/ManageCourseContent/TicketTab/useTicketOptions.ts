@@ -80,15 +80,18 @@ interface Options {
  */
 export const useTicketOptions = ({ owner, ticketId, onTicketCreated, fail, track }: Options) => {
   const locale = useLocale();
+  // The course's tiers and prices also show in the preview of the Description tab.
+  const refresh = 'courseId' in owner ? { refetchQueries: ['ManagedCourse'] } : {};
   const [insertTicket] = useRoleMutation<
     InsertTicketWithOption | InsertProgramTicketTemplateWithOption,
     InsertTicketWithOptionVariables | InsertProgramTicketTemplateWithOptionVariables
-  >('programId' in owner ? INSERT_PROGRAM_TICKET_TEMPLATE_WITH_OPTION : INSERT_TICKET_WITH_OPTION);
-  const [insertOption] = useRoleMutation<InsertTicketOption, InsertTicketOptionVariables>(INSERT_TICKET_OPTION);
-  const [updateOption] = useRoleMutation<UpdateTicketOption, UpdateTicketOptionVariables>(UPDATE_TICKET_OPTION);
-  const [deleteOption] = useRoleMutation<DeleteTicketOption, DeleteTicketOptionVariables>(DELETE_TICKET_OPTION);
+  >('programId' in owner ? INSERT_PROGRAM_TICKET_TEMPLATE_WITH_OPTION : INSERT_TICKET_WITH_OPTION, refresh);
+  const [insertOption] = useRoleMutation<InsertTicketOption, InsertTicketOptionVariables>(INSERT_TICKET_OPTION, refresh);
+  const [updateOption] = useRoleMutation<UpdateTicketOption, UpdateTicketOptionVariables>(UPDATE_TICKET_OPTION, refresh);
+  const [deleteOption] = useRoleMutation<DeleteTicketOption, DeleteTicketOptionVariables>(DELETE_TICKET_OPTION, refresh);
   const [reorderOptions] = useRoleMutation<ReorderTicketOptions, ReorderTicketOptionsVariables>(
-    REORDER_TICKET_OPTIONS
+    REORDER_TICKET_OPTIONS,
+    refresh
   );
 
   // Tiers and add-ons as edited here; filled once from the server, then kept in step with each save.

@@ -148,7 +148,6 @@ export const ADMIN_COURSE_FRAGMENT = gql`
   fragment AdminCourseFragment on Course {
     ...CourseFragment
     learningGoals
-    status
     published
     achievementCertificatePossible
     attendanceCertificatePossible

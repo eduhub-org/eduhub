@@ -29,13 +29,13 @@ If you'd rather not answer, tell it to go ahead. It then uses the usual defaults
 
 ## What it can do
 
-- **Course texts** in German and English: title, short description, learning goals and the two info blocks. You can paste your notes and let it draft the texts from them.
-- **Course settings**: maximum participants, deadline, maximum missed Sessions, language, weekday and times, the Session reminder, whether available places are shown, and which certificates the course can award.
+- **Course texts** in German and English: short description and the two info blocks; for Org Admins and Admins also the title and the learning goals. You can paste your notes and let it draft the texts from them.
+- **Course settings**: maximum participants, language, weekday and times; for Org Admins and Admins also the deadline, the maximum missed Sessions, the Session reminder, whether available places are shown, and which certificates the course can award.
 - **Sessions**: add, change and delete Sessions and their Session Locations, but only while nobody has registered for the course yet, in any state (applied, invited, on the waitlist or confirmed). After that, change Sessions by hand on the **Dates** tab and send the Session change notification.
 - **Creating a course**: only for Org Admins and Admins, as in the course list. [Course titles must be unique](course-setup.md#course-titles-must-be-unique) here too.
 - **Email templates**: it shows you what the course's emails say, for example the registration confirmation, and drafts changes to their subject and text. An applied change only applies to this course: it gets its own template, and the default template stays as it is. Only Org Admins and Admins can change them; instructors can have the emails shown to them. EduHub fills in the date, place and calendar file from the Sessions when the email is sent.
 
-Settings your role can't change by hand, it can't change either.
+What your role can't change by hand, it can't change either. If you ask it as an instructor for something your organization manages, such as a new title, it tells you so; ask an Org Admin to change it.
 
 ## What it can't do
 

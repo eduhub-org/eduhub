@@ -2,6 +2,7 @@ import {
   canOrderForOthers,
   centsToEuroInput,
   coursesWithTicketProblems,
+  hasTicketTab,
   isApplicationWithPayment,
   sellsTickets,
   parseEuroToCents,
@@ -24,6 +25,19 @@ const row = (overrides: Partial<TicketOptionRow> = {}): TicketOptionRow => ({
   onlyWith: [],
   sortOrder: 0,
   ...overrides,
+});
+
+describe('hasTicketTab', () => {
+  it.each([
+    ['COURSES', 'DIRECT_CONFIRMATION', null, true],
+    ['COURSES', 'APPROVAL_WITH_INPUT', null, false],
+    // A link kept from an earlier external registration hides the tab, unless a Ticket is required.
+    ['COURSES', 'DIRECT_CONFIRMATION', 'https://example.com', false],
+    ['COURSES', 'DIRECT_CONFIRMATION_AND_PAYMENT', 'https://example.com', true],
+    ['DEGREES', 'DIRECT_CONFIRMATION_AND_PAYMENT', null, false],
+  ])('%s with %s and the link %s: %s', (type, registrationType, externalRegistrationLink, expected) => {
+    expect(hasTicketTab({ Program: { type }, registrationType, externalRegistrationLink })).toBe(expected);
+  });
 });
 
 describe('parseEuroToCents', () => {

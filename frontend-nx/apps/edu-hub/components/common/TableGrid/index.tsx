@@ -155,6 +155,7 @@ const TableGrid = <T extends BaseRow,>({
   generateDeletionConfirmationQuestion,
   error,
   expandableRowComponent,
+  openRowRequest,
   loading,
   enablePagination = true,
   pageSize = 15,
@@ -225,6 +226,14 @@ const TableGrid = <T extends BaseRow,>({
   const [activeRowId, setActiveRowId] = useState<number | null>(null);
   const [scrollToRowId, setScrollToRowId] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const [visibleWidth, setVisibleWidth] = useState<number | null>(null);
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => setVisibleWidth(container.clientWidth));
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
   const [internalSorting, setInternalSorting] = useState<SortingState>([]);
   const settledPageRef = useRef<{
     data: T[];
@@ -416,6 +425,14 @@ const TableGrid = <T extends BaseRow,>({
     setActiveRowId(toRowId);
     setScrollToRowId(toRowId);
   }, []);
+
+  useEffect(() => {
+    if (!openRowRequest) return;
+    const { rowId } = openRowRequest;
+    setExpandedRows((prev) => new Set(prev).add(rowId));
+    setActiveRowId(rowId);
+    setScrollToRowId(rowId);
+  }, [openRowRequest]);
 
   useEffect(() => {
     if (scrollToRowId == null) return;
@@ -782,10 +799,12 @@ const TableGrid = <T extends BaseRow,>({
   const hasRowEndStrip = Boolean(expandableRowComponent || navigateMode);
 
   // The table is a rounded frame: a header bar, white rows separated by divider lines, and a grey
-  // strip closing each row. The delete bin sits outside the frame, next to its row.
+  // strip closing each row. The delete bin sits outside the frame, next to its row. When the table
+  // scrolls sideways the strip stays at the right edge; the frame therefore clips (overflow-clip)
+  // instead of hiding, which would make it the scroll container the strip sticks to.
   const tableHeaderRow = (
     <div className="flex items-stretch">
-      <div className="flex-grow min-w-0 flex items-stretch rounded-t-xl overflow-hidden bg-bg-secondary text-label-secondary text-sm font-semibold">
+      <div className="flex-grow min-w-0 flex items-stretch rounded-t-xl overflow-clip bg-bg-secondary text-label-secondary text-sm font-semibold">
         <div
           className={`flex-grow min-w-0 flex gap-3 ${!showCheckbox ? 'pl-3' : ''}`}
           style={{ minWidth: `${rowContentMinWidth}px`, width: '100%' }}
@@ -824,7 +843,7 @@ const TableGrid = <T extends BaseRow,>({
             </React.Fragment>
           ))}
         </div>
-        {hasRowEndStrip && <div className="w-10 flex-shrink-0" />}
+        {hasRowEndStrip && <div className="sticky right-0 w-10 flex-shrink-0 bg-bg-secondary" />}
       </div>
       {showDeleteColumn && <div className="w-20 flex-shrink-0" />}
     </div>
@@ -940,7 +959,7 @@ const TableGrid = <T extends BaseRow,>({
           {/* Primary Row */}
           <div className="flex items-stretch scroll-mt-4" data-row-id={row.original.id}>
             <div
-              className={`flex-grow min-w-0 flex items-stretch overflow-hidden light text-label-primary ${rowSurface} ${
+              className={`flex-grow min-w-0 flex items-stretch overflow-clip light text-label-primary ${rowSurface} ${
                 rowIndex > 0 ? 'border-t border-table-divider' : ''
               } ${isLastRow && !isExpanded ? 'rounded-b-xl' : ''} ${rowClassName?.(row.original) ?? ''}`}
             >
@@ -963,7 +982,7 @@ const TableGrid = <T extends BaseRow,>({
                 </div>
               </div>
               {navigateMode && !expandableRowComponent && (
-                <div className="w-10 flex-shrink-0 flex items-stretch bg-table-expand">
+                <div className="sticky right-0 w-10 flex-shrink-0 flex items-stretch bg-table-expand">
                   <button
                     type="button"
                     onClick={() => handleRowNavigate(row.original)}
@@ -976,7 +995,7 @@ const TableGrid = <T extends BaseRow,>({
               )}
               {expandableRowComponent && !rowExpandable && <div className="w-10 flex-shrink-0" />}
               {expandableRowComponent && rowExpandable && (
-                <div className="w-10 flex-shrink-0 flex items-stretch bg-table-expand">
+                <div className="sticky right-0 w-10 flex-shrink-0 flex items-stretch bg-table-expand">
                   <button
                     type="button"
                     onClick={() => toggleRowExpansion(row.original.id)}
@@ -999,13 +1018,14 @@ const TableGrid = <T extends BaseRow,>({
           {expandableRowComponent && rowExpandable && isExpanded && (
             <div className="flex items-stretch">
               <div
-                className={`flex-grow min-w-0 overflow-x-auto light bg-fill-primary text-label-primary border-t border-table-divider ${
+                className={`flex-grow min-w-0 light bg-fill-primary text-label-primary border-t border-table-divider ${
                   isLastRow ? 'rounded-b-xl' : ''
                 }`}
               >
+                {/* As wide as what is visible of the table, and staying there while it scrolls. */}
                 <div
-                  className="flex items-stretch"
-                  style={{ minWidth: `${mainRowContentWidth - (showDeleteColumn ? 80 : 0)}px`, width: '100%' }}
+                  className="sticky left-0 flex items-stretch overflow-x-auto"
+                  style={{ width: visibleWidth ? `min(100%, ${visibleWidth}px)` : '100%' }}
                 >
                   <ExpandableRowWrapper
                     key={`expandableRow-${row.id}`}
