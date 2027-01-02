@@ -15,12 +15,43 @@ covers the email handlers and the test setup.
 Automatically sends emails when course enrollment status changes. Triggered by Hasura event triggers.
 
 **Supported Status Changes:**
-- `APPLIED` → APPLICATION_RECEIVED email
+- `APPLIED` → APPLICATION_RECEIVED email (not on courses with application and
+  payment, see sendApplicationReceivedEmail)
 - `CONFIRMED` → REGISTRATION_CONFIRMED for direct registration;
   APPLICATION_CONFIRMED for application workflows
 - `INVITED` → INVITE email
 - `REJECTED` → DECLINE email
+- `CANCELLED` → ENROLLMENT_CANCELLED email
+- a paid application that ends undecided → APPLICATION_DECLINED_PAID or
+  APPLICATION_WITHDRAWN_PAID instead, with the refund (`applicationRefund.js`)
 - `REGISTERED` → REGISTRATION_CONFIRMED email
+
+### sendApplicationReceivedEmail
+Mails an applicant on a course with application and payment once their Order is
+`COMPLETED` (event trigger on `Order.status`): APPLICATION_RECEIVED_PAID with
+the Ticket's total, or APPLICATION_RECEIVED when it costs nothing. Once per Order.
+
+### sendTicketOrderConfirmedEmail
+Mails TICKET_ORDER_CONFIRMED to a buyer on a course with direct registration once their Order is
+`COMPLETED` (event trigger on `Order.status`), if they only bought for others or their own Ticket was
+free while others cost something: every Ticket, the total and the terms (AGB). Once per Order.
+
+### revokeOrder
+Hasura action of the withdrawal function (Widerruf, § 356a BGB, #2358): the buyer withdraws from the
+contract of an Order. Only records `Order.revokedAt`, so a withdrawal counts even if Stripe or the mail
+is down. Who may, and until when, is `isRevocable` in `ticketRules`.
+
+### settleRevokedOrder
+Event trigger `order_revoked` on `Order.revokedAt`: mails the receipt ORDER_REVOKED once, cancels every
+registration of the Order and refunds it in full. Hasura retries it until all of that is done.
+
+### settleUndecidedApplications
+Daily cron job (`settle_undecided_applications`) for paid applications nobody has
+decided on (issue #2357, ADR 0015). A week before the first Session each organizer
+gets UNDECIDED_APPLICATIONS_REMINDER once; on the day of the first Session the rest
+are declined and refunded in full through `endRegistrations` (the code of
+`cancelEnrollments`). A course without a Session is only reminded, two weeks after
+its application deadline. Berlin calendar days; running twice changes nothing.
 
 ### sendSessionReminders
 Sends automated session reminder emails for the **first session only** of each course.

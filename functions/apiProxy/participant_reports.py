@@ -79,7 +79,7 @@ query GetFundedCoursesFallback($orgId: Int!) {
 
 _REGISTRATIONS_QUERY = """
 query GetCourseRegistrations($courseId: Int!) {
-    CourseEnrollment(where: {courseId: {_eq: $courseId}}) {
+    CourseEnrollment(where: {courseId: {_eq: $courseId}, isUnpaidApplication: {_eq: false}}) {
         id
         courseId
         status

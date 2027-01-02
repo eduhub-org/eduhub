@@ -67,11 +67,16 @@ const GET_COURSE = `
       contentDescriptionField2
       coverImage
       coverImageCredits
-      basePrice
+      registrationType
       cost
       published
       maxParticipants
       externalRegistrationLink
+      Ticket {
+        TicketOptions(where: { kind: { _eq: TIER }, hidden: { _eq: false } }) {
+          price
+        }
+      }
       RausgegangenListing {
         id
         enabled

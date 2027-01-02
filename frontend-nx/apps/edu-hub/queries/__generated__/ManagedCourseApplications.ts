@@ -3,11 +3,38 @@
 // @generated
 // This file was automatically generated and should not be edited.
 
-import { CourseEnrollment_bool_exp, CourseEnrollment_order_by, CourseRegistrationType_enum, CourseEnrollmentStatus_enum, InvoiceStatus_enum, MotivationRating_enum, UserStatus_enum } from "./../../__generated__/globalTypes";
+import { CourseEnrollment_bool_exp, CourseEnrollment_order_by, CourseRegistrationType_enum, TicketOptionKind_enum, CourseEnrollmentStatus_enum, InvoiceStatus_enum, MotivationRating_enum, UserStatus_enum } from "./../../__generated__/globalTypes";
 
 // ====================================================
 // GraphQL query operation: ManagedCourseApplications
 // ====================================================
+
+export interface ManagedCourseApplications_Course_by_pk_Ticket_TicketOptions {
+  __typename: "TicketOption";
+  id: number;
+  kind: TicketOptionKind_enum;
+  name: string;
+}
+
+export interface ManagedCourseApplications_Course_by_pk_Ticket_TicketQuestions {
+  __typename: "TicketQuestion";
+  id: number;
+  label: string;
+  sortOrder: number;
+}
+
+export interface ManagedCourseApplications_Course_by_pk_Ticket {
+  __typename: "Ticket";
+  id: number;
+  /**
+   * An array relationship
+   */
+  TicketOptions: ManagedCourseApplications_Course_by_pk_Ticket_TicketOptions[];
+  /**
+   * An array relationship
+   */
+  TicketQuestions: ManagedCourseApplications_Course_by_pk_Ticket_TicketQuestions[];
+}
 
 export interface ManagedCourseApplications_Course_by_pk_TakenPlaces_aggregate {
   __typename: "CourseEnrollment_aggregate_fields";
@@ -57,6 +84,13 @@ export interface ManagedCourseApplications_Course_by_pk_CourseEnrollments_Invoic
    * Stripe-hosted PDF download URL
    */
   stripeInvoicePdfUrl: string | null;
+}
+
+export interface ManagedCourseApplications_Course_by_pk_CourseEnrollments_TicketAddons {
+  __typename: "CourseEnrollmentTicketAddon";
+  id: number;
+  orderId: number;
+  ticketOptionId: number;
 }
 
 export interface ManagedCourseApplications_Course_by_pk_CourseEnrollments_User_Organization {
@@ -242,6 +276,46 @@ export interface ManagedCourseApplications_Course_by_pk_CourseEnrollments {
    */
   questionnaireResponse: any | null;
   /**
+   * When the applicant withdrew their application with payment themselves. Null when an organizer cancelled, and once the status is no longer CANCELLED. Written by the node functions only.
+   */
+  withdrawnAt: any | null;
+  /**
+   * Whether this is an unfinished checkout of an application with payment
+   */
+  isUnpaidApplication: boolean | null;
+  /**
+   * Gross cents of this registration's failed refunds; null when none failed
+   */
+  failedRefundAmount: number | null;
+  /**
+   * The part of failedRefundAmount that can be tried again (retryRefund); null when none can
+   */
+  refundToRetryAmount: number | null;
+  /**
+   * The Order this Ticket was last bought through (ADR 0015).
+   */
+  orderId: number | null;
+  /**
+   * The Ticket Tier chosen.
+   */
+  ticketOptionId: number | null;
+  /**
+   * Answers to the Ticket Questions by question id: text, a choice, a list of choices or true (ADR 0015).
+   */
+  ticketAnswers: any;
+  /**
+   * An array relationship
+   */
+  TicketAddons: ManagedCourseApplications_Course_by_pk_CourseEnrollments_TicketAddons[];
+  /**
+   * Name of whoever bought this Ticket, when it is not the participant
+   */
+  buyerName: string | null;
+  /**
+   * Email of whoever bought this Ticket, when it is not the participant
+   */
+  buyerEmail: string | null;
+  /**
    * An object relationship
    */
   User: ManagedCourseApplications_Course_by_pk_CourseEnrollments_User;
@@ -380,6 +454,10 @@ export interface ManagedCourseApplications_Course_by_pk {
    * Participant limit; NULL means no limit (0 or less is stored as NULL)
    */
   maxParticipants: number | null;
+  /**
+   * An object relationship
+   */
+  Ticket: ManagedCourseApplications_Course_by_pk_Ticket | null;
   /**
    * An aggregate relationship
    */

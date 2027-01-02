@@ -53,6 +53,9 @@ import {
 } from '../../../queries/__generated__/loadParticipationData';
 import InputField from '../../inputs/InputField';
 import ProgramSessionsCard from './ProgramSessionsCard';
+import { TicketTemplateEditor } from '../ManageCourseContent/TicketTab';
+import { ReturnWebsitesCard } from './ReturnWebsitesCard';
+import { ManagementRoleProvider } from '../../../hooks/managementRole';
 import { Button } from '../../common/Button';
 import FileUploadField from '../../inputs/FileUploadField';
 import NotificationSnackbar from '../../common/dialogs/NotificationSnackbar';
@@ -653,6 +656,27 @@ const ExpandableProgramRow: FC<ExpandableProgramRowProps> = ({ program }) => {
               Degree course pages list courses instead of sessions, so degree
               programs do not get any. */}
           {program.type !== 'DEGREES' && <ProgramSessionsCard program={program} />}
+
+          {/* Ticket template (#2340): copied into a course once, when it first sells Tickets.
+              Degree courses sell none, so degree programs get no template. */}
+          {program.type !== 'DEGREES' && (
+            <div className="bg-fill-primary border border-border-primary rounded-lg p-4 space-y-3 md:col-span-2 min-w-0">
+              <div>
+                <h4 className="text-sm font-medium text-label-primary">{t('TicketTemplate.title')}</h4>
+                <p className="text-xs text-label-secondary mt-1">{t('TicketTemplate.help_text')}</p>
+              </div>
+              <ManagementRoleProvider>
+                <TicketTemplateEditor programId={program.id} programType={program.type} />
+              </ManagementRoleProvider>
+            </div>
+          )}
+
+          {/* Where buyers may return to after buying from a button on another website (ADR 0015). */}
+          {program.type !== 'DEGREES' && (
+            <ManagementRoleProvider>
+              <ReturnWebsitesCard programId={program.id} origins={program.allowedReturnOrigins} />
+            </ManagementRoleProvider>
+          )}
         </div>
       </div>
     </div>

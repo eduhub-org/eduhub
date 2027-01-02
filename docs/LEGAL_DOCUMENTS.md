@@ -8,7 +8,20 @@ truth for wording that applies to both sites:
 
 - **Privacy Policy (Datenschutz) text:** `frontend-nx/apps/edu-hub/components/legal/PrivacySections.tsx`
 - **Imprint text:** `frontend-nx/apps/edu-hub/components/legal/ImprintContent.tsx`
-- **Terms & Conditions (AGB), EduHub:** `frontend-nx/apps/edu-hub/pages/terms/index.tsx`
+- **Terms & Conditions (AGB), EduHub:** `frontend-nx/libs/legal-texts/index.js`.
+  `/terms` renders them, and the mails `REGISTRATION_CONFIRMED_PAID`,
+  `APPLICATION_RECEIVED_PAID` and `TICKET_ORDER_CONFIRMED` carry them in full, in the version valid when the
+  mail is sent (placeholder `[System:Terms]`). A link alone would not do: buyers
+  get the terms in text form. Mails customized per course do so too, unless their terms were reworded.
+- **Withdrawal function (§ 356a BGB):** `/withdrawal`, linked in the footer of
+  every page. The two button labels ("Vertrag widerrufen", "Widerruf
+  bestätigen") are the law's; don't reword them. § 6 of the AGB, the notice on
+  the buying page (`course.TicketPurchase.withdrawal_*`) and the mail
+  `ORDER_REVOKED` describe the same rule (`libs/ticket-rules/withdrawal.js`):
+  change them together.
+- **Order button (§ 312j (3) BGB):** on the buying page it reads
+  "Zahlungspflichtig bestellen" (`course.TicketPurchase.order_with_payment`),
+  the wording the law names. A vaguer label can leave the buyer not bound.
 - **Terms & Conditions (AGB), StuJo:** `frontend-nx/apps/stujo/pages/agb.tsx`
 
 The pages that render them are thin frames (title, page chrome, section order):
@@ -82,7 +95,8 @@ because it is per organization and can be withdrawn independently.
 1. **Edit the document content** in the respective file
 2. **Update the version date.** For the privacy policy that is
    `PRIVACY_POLICY_VERSION` in `components/legal/privacyPolicyVersion.ts`,
-   which `PrivacyAsOfDate` displays; the AGB pages carry their own stamp:
+   which `PrivacyAsOfDate` displays; for the EduHub AGB it is `TERMS_VERSION`
+   in `libs/legal-texts/index.js`; the StuJo AGB page carries its own stamp:
    ```tsx
    {isEnglish ? 'As of: [NEW DATE]' : 'Stand: [NEW DATE]'}
    ```
@@ -180,6 +194,17 @@ update (only `PRIVACY_POLICY_VERSION` was bumped). Whoever writes the next
     Statistiken bleiben und nach Kursstandort getrennt berichtet werden." / "We also explain in
     more detail that your course registrations remain in these statistics without your name and
     email address and are reported separately for each course site."
+- **Tickets** (policy version 2027-01-05, ADR 0015, issue #2358): EduHub collects the details of a
+  ticket booking or application itself instead of through Formbricks, and one person can book
+  tickets for others by entering their name, email address and answers. Changed practice (new),
+  worded as such. Direct registrations no longer use Formbricks either (#2341); they ask for a short
+  text in EduHub. Deliberately deferred (decided 2026-12-28). Guests have no account, so the in-app
+  notice does not reach them; the mail `TICKET_BOUGHT_FOR_YOU` is their notice. Draft:
+  "**Tickets:** Buchst du ein Ticket, erheben wir deine Angaben jetzt direkt in EduHub statt über
+  einen externen Fragebogen. Außerdem können andere dich mit anmelden; wir sagen dir dann per
+  E-Mail, wer das war." / "**Tickets:** When you book a ticket, we now collect your details directly
+  in EduHub instead of through an external questionnaire. Others can also register you; we then tell
+  you by email who did."
 
 The policy has no public change history: GDPR asks for the current policy and
 for telling users about material changes, not for a changelog. What applied
@@ -236,9 +261,10 @@ sich geändert"):
    same day, which the user never accepted.
 2. Use git to find the document version at that time:
    ```bash
-   # AGB (EduHub)
-   git log --until="YYYY-MM-DDTHH:MM:SSZ" -1 -- frontend-nx/apps/edu-hub/pages/terms/index.tsx
-   git show <commit-hash>:frontend-nx/apps/edu-hub/pages/terms/index.tsx
+   # AGB (EduHub); before the text moved to libs/legal-texts (TERMS_VERSION
+   # 2027-01-05 and later) it was in frontend-nx/apps/edu-hub/pages/terms/index.tsx
+   git log --until="YYYY-MM-DDTHH:MM:SSZ" -1 -- frontend-nx/libs/legal-texts/index.js
+   git show <commit-hash>:frontend-nx/libs/legal-texts/index.js
    # AGB (StuJo job postings)
    git log --until="YYYY-MM-DDTHH:MM:SSZ" -1 -- frontend-nx/apps/stujo/pages/agb.tsx
    # Privacy policy (both sites; the version file carries the "Stand" date)
@@ -267,3 +293,5 @@ All legal pages support both German and English translations. The language is au
 | 2026-11-25 | Privacy         | Added the AI Assistant section (edu-hub only, ADR 0005/0008): what goes to the language model (messages, role, page context, data fetched with the user's own rights), IONOS Cloud GmbH as processor in Germany (no logging or training per IONOS; DPA), search text of `search_knowledge` embedded with Google Vertex AI in the EU (index holds public content only), no stored conversations (tab-only session storage, cleared on logout; content-free metrics), 👎 conversations kept with consent for 30 days without account reference (Art. 6(1)(a)); answering on Art. 6(1)(b). The widget's privacy link now points to `/privacy#assistant`. No one-time notice: the processing is new and voluntary, and the widget links the section where it is used |
 | 2026-11-26 | Privacy (same version as 2026-11-25, before deploy) | Assistant processor named as IONOS Cloud GmbH. Course chat: replaced "processed exclusively in Germany" with server and backups in Germany plus Cloudflare, Inc. (USA) as proxy in front of `matrix.opencampus.sh` (EU-US Data Privacy Framework and SCCs, DPA); added the backup rotation (deleted accounts and messages leave the backups after 6 months at the latest). The AVV with Scheurer Technologies UG rests on Annex 1 of the Start & Connect AGB, which Campus Business Box e.V. still has to accept by mail (tech-support-docs `legal/data-processing-agreements.md`) |
 | 2026-12-10 | Privacy         | Guest registration: organizers (instructors, responsible org admins) and platform admins can enroll a guest directly with name, email address and optional organization (ADR 0012). No double opt-in; the registration is confirmed at once and the guest gets an information mail in the course's or event's name with date, place, privacy policy link and their manage link, no newsletter. An address with an account enrolls that account. Art. 6(1)(f) with the right to object; same retention as other guest data. Worded as changed practice. No one-time notice (deferred, see above) |
+| 2027-01-05 | AGB (#2358) | Tickets (ADR 0015): § 1 open to companies and organizations, § 3 the buyer alone is the contracting party for all tickets of an order, acceptance in EduHub confirms participation, AGB come with the mail confirming the booking or application; § 4 final prices with VAT where it applies, fee includes extras, refunds go to the buyer, direct debits once received; § 5 Formbricks only for applications to free offerings (#2341); § 6 whether there is a right of withdrawal is set per ticket and shown before paying (none only for leisure events on a fixed date, § 312g (2) no. 9 BGB), online withdrawal function (§ 356a BGB) at `/withdrawal`, refund in full, the right ends early only after full performance, with consent and confirmed knowledge; § 7 proof of a lower loss, naming a substitute, retracting an application (also by deleting the account), cancelling single tickets. Text moved to `libs/legal-texts`; mails insert it when sent. Legal check completed |
+| 2027-01-05 | Privacy (#2358) | Added "Tickets": details collected in EduHub (Art. 6(1)(b)); people someone else books for (Art. 6(1)(f), data from the buyer, right to object, guest retention). Formbricks only for applications to free offerings, no longer for tickets or direct registrations (#2341). No one-time notice (deferred, see above). Legal check completed |

@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { FC } from 'react';
 import { useTranslations } from 'next-intl';
+import { ClientOnly } from '@opencampus/shared-components';
 
 export const Footer: FC = () => {
   const t = useTranslations('footer');
@@ -77,6 +78,9 @@ export const Footer: FC = () => {
                 <Link href="/privacy">{t('privacy')}</Link>
               </p>
               <p>
+                <Link href="/withdrawal">{t('withdraw_from_contract')}</Link>
+              </p>
+              <p>
                 <Link href="/help">{t('manual')}</Link>
               </p>
               <p>
@@ -94,7 +98,10 @@ export const Footer: FC = () => {
         </div>
 
         <div className="flex justify-between items-end mt-8 min-w-0 gap-4">
-          <span className="text-sm font-light shrink-0">© 2010 — {new Date().getFullYear()}</span>
+          {/* Most pages are rendered at build time, which may be in an earlier year. */}
+          <span className="text-sm font-light shrink-0">
+            © 2010 — <ClientOnly>{new Date().getFullYear()}</ClientOnly>
+          </span>
           <div className="flex items-center shrink-0">
             <a
               href="https://norden.social/@opencampus_sh"

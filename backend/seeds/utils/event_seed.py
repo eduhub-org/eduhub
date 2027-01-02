@@ -229,7 +229,7 @@ def _render(course_rows: list, enrollment_rows: list, invoice_rows: list) -> lis
             '"achievementCertificatePossible", "attendanceCertificatePossible", "maxMissedSessions", "weekDay", "coverImage", '
             'created_at, updated_at, "programId", "headingDescriptionField1", "headingDescriptionField2", '
             '"contentDescriptionField1", "contentDescriptionField2", "learningGoals", "chatLink", "maxParticipants", '
-            '"endTime", "startTime", published, "externalRegistrationLink", "registrationType", "basePrice", currency, '
+            '"endTime", "startTime", published, "externalRegistrationLink", "registrationType", '
             '"guestRegistrationEnabled", "showAvailablePlaces", "registrationButtonLabelDe", "registrationButtonLabelEn", '
             '"sourceSessionId") VALUES\n  '
             + values_sql(course_rows) + "\nON CONFLICT (id) DO NOTHING;\n"
@@ -275,7 +275,7 @@ def build_event_sql(user_pool: list[CourseParticipant]) -> EventSeed:
              "Worum geht es?", None, event.description, None, None,
              "https://chat.opencampus.sh", event.max_participants,
              SqlRaw(f"'{end_hour:02d}:00'::time"), SqlRaw(f"'{start_hour:02d}:00'::time"), True,
-             event.external_link, event.registration_type, event.base_price, "EUR", event.guests,
+             event.external_link, event.registration_type, event.guests,
              event.show_places, event.button_de, event.button_en, event.source_session_id)
         )
         if event.in_degree:

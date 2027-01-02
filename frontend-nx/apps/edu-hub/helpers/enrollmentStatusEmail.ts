@@ -8,6 +8,8 @@ const DIRECT_REGISTRATION_TYPES: string[] = [
 ];
 
 const PAID_REGISTRATION_TYPES: string[] = [
+  // Nobody is invited on this type; only for invitations from before a course was switched to it.
+  CourseRegistrationType_enum.APPROVAL_WITH_INPUT_AND_PAYMENT,
   CourseRegistrationType_enum.DIRECT_CONFIRMATION_AND_PAYMENT,
   CourseRegistrationType_enum.DIRECT_WITH_INPUT_AND_PAYMENT,
 ];
@@ -19,6 +21,8 @@ interface StatusChange {
   registrationType?: CourseRegistrationType_enum | string | null;
   /** The enrollment's latest invoice is paid. */
   isPaid?: boolean;
+  /** The change ends an undecided application with payment, so the full amount goes back. */
+  refundsApplication?: boolean;
 }
 
 /**
@@ -36,6 +40,7 @@ export const enrollmentStatusMailTemplate = ({
   newStatus,
   registrationType,
   isPaid = false,
+  refundsApplication = false,
 }: StatusChange): MailTemplateType_enum | null => {
   // On a paid course an invitation is accepted by paying, whoever it went to.
   if (newStatus === CourseEnrollmentStatus_enum.INVITED && PAID_REGISTRATION_TYPES.includes(registrationType ?? '')) {
@@ -45,6 +50,13 @@ export const enrollmentStatusMailTemplate = ({
   if (oldStatus === CourseEnrollmentStatus_enum.WAITLIST) {
     if (newStatus === CourseEnrollmentStatus_enum.INVITED) return MailTemplateType_enum.WAITLIST_PROMOTED;
     if (newStatus === CourseEnrollmentStatus_enum.CONFIRMED) return MailTemplateType_enum.WAITLIST_CONFIRMED;
+  }
+
+  if (
+    refundsApplication &&
+    (newStatus === CourseEnrollmentStatus_enum.REJECTED || newStatus === CourseEnrollmentStatus_enum.CANCELLED)
+  ) {
+    return MailTemplateType_enum.APPLICATION_DECLINED_PAID;
   }
 
   switch (newStatus) {

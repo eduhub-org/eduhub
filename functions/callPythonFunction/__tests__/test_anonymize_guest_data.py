@@ -47,6 +47,10 @@ def test_a_failed_anonymization_does_not_stop_the_others(monkeypatch):
     assert anonymized == ["g1", "g2", "g3"]
 
 
+def test_the_answers_to_ticket_questions_go_with_the_person():
+    assert "ticketAnswers: {}" in mod.ANONYMIZE_GUEST
+
+
 def test_a_failed_delete_does_not_stop_the_others(monkeypatch):
     client = FakeClient(failing={"a1"})
 

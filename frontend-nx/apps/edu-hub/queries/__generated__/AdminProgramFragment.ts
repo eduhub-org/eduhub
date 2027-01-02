@@ -108,4 +108,8 @@ export interface AdminProgramFragment {
    * Matrix room id for the program-wide instructor Element chat (!room:server); invites are sent via admin API.
    */
   matrixInstructorRoomId: string | null;
+  /**
+   * Origins (e.g. https: // example.org) a buyer may be sent back to after a Ticket checkout.
+   */
+  allowedReturnOrigins: string[];
 }

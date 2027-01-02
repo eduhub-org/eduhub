@@ -8,7 +8,7 @@ import {
 import { REQUEST_ENROLLMENT_CANCELLATION } from '../../../../queries/insertEnrollment';
 import { CourseWithEnrollment_Course_by_pk_CourseEnrollments } from '../../../../queries/__generated__/CourseWithEnrollment';
 import { Course_Course_by_pk_Sessions } from '../../../../queries/__generated__/Course';
-import { hasPaidInvoice } from '../../../../utils/invoicePaymentStatus';
+import { isEnrollmentPaid } from '../../../../utils/invoicePaymentStatus';
 import { useRoleMutation } from '../../../../hooks/authedMutation';
 import { useDisplayDate } from '../../../../helpers/dateTimeHelpers';
 import { Button } from '../../../common/Button';
@@ -64,10 +64,10 @@ export const CancellationRequestButton: FC<CancellationRequestButtonProps> = ({
       canRequestCancellation({
         status,
         sessions,
-        hasPaidInvoice: hasPaidInvoice(courseEnrollment.Invoices),
+        hasPaidInvoice: isEnrollmentPaid(courseEnrollment),
         cancellationRequestedAt,
       }),
-    [status, sessions, courseEnrollment.Invoices, cancellationRequestedAt]
+    [status, sessions, courseEnrollment, cancellationRequestedAt]
   );
 
   const handleSubmit = useCallback(async () => {

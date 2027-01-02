@@ -87,7 +87,11 @@ export const DEGREE_PARTICIPANTS_WITH_DEGREE_ENROLLMENTS = gql`
           lastName
           email
           CourseEnrollments(
-            where: { isTest: { _eq: false }, Course: { CourseDegrees: { degreeCourseId: { _eq: $degreeCourseId } } } }
+            where: {
+              isTest: { _eq: false }
+              isUnpaidApplication: { _eq: false }
+              Course: { CourseDegrees: { degreeCourseId: { _eq: $degreeCourseId } } }
+            }
           ) {
             id
             status

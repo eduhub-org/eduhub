@@ -1,0 +1,7 @@
+{
+  "name": "@opencampus/legal-texts",
+  "private": true,
+  "description": "The EduHub terms (AGB). Rendered by edu-hub (tsconfig alias) and put into mails by callNodeFunction (./legalTexts symlink). No dependencies allowed.",
+  "type": "module",
+  "main": "index.js"
+}

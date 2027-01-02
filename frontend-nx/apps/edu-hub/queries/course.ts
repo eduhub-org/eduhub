@@ -141,6 +141,20 @@ export const MANAGED_COURSE_APPLICATIONS = gql`
       guestRegistrationEnabled
       matrixRoomId
       maxParticipants
+      # The Ticket's tiers and questions, for the Ticket columns (ADR 0015, #2336).
+      Ticket {
+        id
+        TicketOptions {
+          id
+          kind
+          name
+        }
+        TicketQuestions {
+          id
+          label
+          sortOrder
+        }
+      }
       # Places taken, counted like course_active_participant_count. Organizers may
       # overbook; the dialogs warn when an action takes more than are free.
       TakenPlaces: CourseEnrollments_aggregate(
@@ -166,17 +180,42 @@ export const MANAGED_COURSE_APPLICATIONS = gql`
         id
         startDateTime
       }
+      # Someone who left the checkout unpaid has not applied (#2361): in no list, count or bulk action.
+      # Except in this list while the refund of an earlier application failed (#2368): it stays
+      # visible and can be tried again.
       CourseEnrollments(
         limit: $limit
         offset: $offset
-        where: { _and: [{ isTest: { _eq: false } }, $filter] }
+        where: {
+          _and: [
+            { isTest: { _eq: false } }
+            { _or: [{ isUnpaidApplication: { _eq: false } }, { failedRefundAmount: { _gt: 0 } }] }
+            $filter
+          ]
+        }
         order_by: $order_by
       ) {
         ...AdminEnrollmentFragment
         questionnaireResponse
+        withdrawnAt
+        isUnpaidApplication
+        failedRefundAmount
+        refundToRetryAmount
+        orderId
+        ticketOptionId
+        ticketAnswers
+        # Add-ons of every Order this person was in; those of orderId count.
+        TicketAddons {
+          id
+          orderId
+          ticketOptionId
+        }
+        # Who bought the Ticket, when it is someone else (#2337).
+        buyerName
+        buyerEmail
         User {
           ...UserFragment
-          CourseEnrollments(where: { isTest: { _eq: false } }) {
+          CourseEnrollments(where: { isTest: { _eq: false }, isUnpaidApplication: { _eq: false } }) {
             ...EnrollmentHistoryFragment
           }
           status
@@ -187,18 +226,28 @@ export const MANAGED_COURSE_APPLICATIONS = gql`
           }
         }
       }
-      CourseEnrollments_aggregate(where: { _and: [{ isTest: { _eq: false } }, $filter] }) {
+      CourseEnrollments_aggregate(
+        where: {
+          _and: [
+            { isTest: { _eq: false } }
+            { _or: [{ isUnpaidApplication: { _eq: false } }, { failedRefundAmount: { _gt: 0 } }] }
+            $filter
+          ]
+        }
+      ) {
         aggregate {
           count
         }
       }
-      TotalCourseEnrollments: CourseEnrollments_aggregate(where: { isTest: { _eq: false } }) {
+      TotalCourseEnrollments: CourseEnrollments_aggregate(
+        where: { isTest: { _eq: false }, isUnpaidApplication: { _eq: false } }
+      ) {
         aggregate {
           count
         }
       }
       ApprovedCourseEnrollments: CourseEnrollments_aggregate(
-        where: { isTest: { _eq: false }, motivationRating: { _eq: INVITE } }
+        where: { isTest: { _eq: false }, isUnpaidApplication: { _eq: false }, motivationRating: { _eq: INVITE } }
       ) {
         aggregate {
           count
@@ -268,7 +317,7 @@ export const MANAGED_COURSE_APPLICATIONS = gql`
         }
       }
       PendingCourseEnrollments: CourseEnrollments_aggregate(
-        where: { isTest: { _eq: false }, status: { _in: [APPLIED, INVITED] } }
+        where: { isTest: { _eq: false }, isUnpaidApplication: { _eq: false }, status: { _in: [APPLIED, INVITED] } }
       ) {
         aggregate {
           count
@@ -310,9 +359,10 @@ export const MANAGED_COURSE_APPLICATION_RECIPIENTS = gql`
           count
         }
       }
+      # Someone who left the checkout unpaid has not applied (#2361): in no list, count or bulk action.
       CourseEnrollments(
         limit: $limit
-        where: { _and: [{ isTest: { _eq: false } }, $filter] }
+        where: { _and: [{ isTest: { _eq: false }, isUnpaidApplication: { _eq: false } }, $filter] }
         order_by: [{ User: { lastName: asc } }, { User: { firstName: asc } }, { id: asc }]
       ) {
         id
@@ -326,7 +376,7 @@ export const MANAGED_COURSE_APPLICATION_RECIPIENTS = gql`
           email
         }
       }
-      CourseEnrollments_aggregate(where: { _and: [{ isTest: { _eq: false } }, $filter] }) {
+      CourseEnrollments_aggregate(where: { _and: [{ isTest: { _eq: false }, isUnpaidApplication: { _eq: false } }, $filter] }) {
         aggregate {
           count
         }
@@ -903,18 +953,6 @@ export const UPDATE_COURSE_MAX_MISSED_SESSION = gql`
   }
 `;
 
-export const UPDATE_COURSE_REGISTRATION_TYPE = gql`
-  mutation UpdateCourseRegistrationType($itemId: Int!, $value: CourseRegistrationType_enum!) {
-    update_Course_by_pk(
-      pk_columns: { id: $itemId }
-      _set: { registrationType: $value }
-    ) {
-      id
-      registrationType
-    }
-  }
-`;
-
 export const SAVE_COURSE_FORMBRICKS_ENROLLMENT_SURVEY = gql`
   mutation UpdateCourseFormbricksEnrollmentSurvey(
     $itemId: Int!
@@ -930,30 +968,6 @@ export const SAVE_COURSE_FORMBRICKS_ENROLLMENT_SURVEY = gql`
       courseId
       surveyId
       formbricksEnrollmentSurveyUrl
-    }
-  }
-`;
-
-export const UPDATE_COURSE_BASE_PRICE = gql`
-  mutation UpdateCourseBasePrice($itemId: Int!, $text: Int!) {
-    update_Course_by_pk(
-      pk_columns: { id: $itemId }
-      _set: { basePrice: $text }
-    ) {
-      id
-      basePrice
-    }
-  }
-`;
-
-export const UPDATE_COURSE_CURRENCY = gql`
-  mutation UpdateCourseCurrency($itemId: Int!, $value: String!) {
-    update_Course_by_pk(
-      pk_columns: { id: $itemId }
-      _set: { currency: $value }
-    ) {
-      id
-      currency
     }
   }
 `;
@@ -982,6 +996,19 @@ export const MANAGED_COURSE_PARTICIPANT_EXPORT = gql`
     Course_by_pk(id: $id) {
       id
       title
+      # The Ticket's tiers and questions, for the Ticket columns (ADR 0015, #2336).
+      Ticket {
+        id
+        TicketOptions {
+          id
+          name
+        }
+        TicketQuestions {
+          id
+          label
+          sortOrder
+        }
+      }
       Sessions(order_by: { startDateTime: asc }, limit: 1) {
         id
         startDateTime
@@ -992,6 +1019,11 @@ export const MANAGED_COURSE_PARTICIPANT_EXPORT = gql`
       ) {
         id
         status
+        ticketOptionId
+        ticketAnswers
+        # Who bought the Ticket, when it is someone else (#2337).
+        buyerName
+        buyerEmail
         User {
           id
           firstName

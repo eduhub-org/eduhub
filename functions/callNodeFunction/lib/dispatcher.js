@@ -80,7 +80,6 @@ const redactForLogging = (response) => {
   if (response.filePath) summary.hasFilePath = true;
   if (response.accessUrl) summary.hasAccessUrl = true;
   if (response.sessionId) summary.hasSessionId = true;
-  if (response.selectedAddons) summary.addonCount = response.selectedAddons.length;
   return summary;
 };
 

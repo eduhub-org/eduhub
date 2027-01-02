@@ -62,6 +62,7 @@ export const ADMIN_PROGRAM_FRAGMENT = gql`
     defaultFormbricksEnrollmentSurveyUrl
     matrixSpaceId
     matrixInstructorRoomId
+    allowedReturnOrigins
     showExtendedApplicationPeriodBanner
   }
 `;

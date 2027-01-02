@@ -33,7 +33,7 @@ it there too; that option is preselected.
 
 | Rausgegangen | EduHub |
 |---|---|
-| Event | The course: title, cover image and `coverImageCredits`, category and tags from `RausgegangenListing`, description, price (`basePrice`/`cost`) |
+| Event | The course: title, cover image and `coverImageCredits`, category and tags from `RausgegangenListing`, description, price (the Ticket's, when all ticket types cost the same; otherwise from `cost`) |
 | Show | Exactly **one** per event: the first in-person session, with its location and the registration link. `end_date` is sent only for single-session events. |
 | Location | The session's `LocationAddress`, using the structured fields (street, zip code, city, coordinates, …) |
 

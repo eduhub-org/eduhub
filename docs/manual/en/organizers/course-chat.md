@@ -28,6 +28,6 @@ An instructor cannot change the room's settings, such as who may join, whether i
 
 ## Switching the course chat on for course pages (admins)
 
-The course chat only appears on course pages once an admin switches it on under **Settings** → **Course chat** with **Show the course chat on course pages**. The switch applies to every course with a course chat. While it is off, the course page only has the **GO TO CHAT** button to the Element app.
+The course chat only appears on course pages once an admin switches it on under **Settings** → **Chat** with **Show the course chat on course pages**. The switch applies to every course with a course chat. While it is off, the course page only has the **GO TO CHAT** button to the Element app.
 
 Anyone viewing a course page as another person sees no course chat there. Admins only see a course's chat if they are an instructor or participant in that course.

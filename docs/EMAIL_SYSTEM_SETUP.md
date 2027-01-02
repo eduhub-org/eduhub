@@ -14,13 +14,38 @@ The email system consists of:
 ### Automated Registration Process Emails
 - **Trigger**: Database event triggers on `CourseEnrollment` table
 - **Function**: `sendEnrollmentEmail` function in `callNodeFunction`
-- **Templates**: `APPLICATION_RECEIVED`, `APPLICATION_CONFIRMED`, `INVITE`, `DECLINE`, `REGISTRATION_CONFIRMED`
+- **Templates**: `APPLICATION_RECEIVED`, `APPLICATION_RECEIVED_PAID`, `APPLICATION_CONFIRMED`, `INVITE`, `DECLINE`, `REGISTRATION_CONFIRMED`, `REGISTRATION_CONFIRMED_PAID`, `APPLICATION_DECLINED_PAID`, `APPLICATION_WITHDRAWN_PAID`
 - **Status Changes**: 
-  - `APPLIED` → Sends `APPLICATION_RECEIVED` email
-  - `CONFIRMED` → Sends `APPLICATION_CONFIRMED` email
+  - `APPLIED` → Sends `APPLICATION_RECEIVED` email; nothing when the enrollment comes from a Ticket checkout, see the two sections below
+  - `CONFIRMED` → Sends `APPLICATION_CONFIRMED` email, on courses with direct registration `REGISTRATION_CONFIRMED` or `REGISTRATION_CONFIRMED_PAID`
   - `INVITED` → Sends `INVITE` email
-  - `REJECTED` → Sends `DECLINE` email
+  - `REJECTED` → Sends `DECLINE` email, for a paid application `APPLICATION_DECLINED_PAID`
+  - `CANCELLED` → Sends `ENROLLMENT_CANCELLED` email; for a paid application nobody has accepted, see below
   - `REGISTERED` → Sends `REGISTRATION_CONFIRMED` email
+
+### Application Received on Courses with Payment
+- **Trigger**: `application_received_email` on `Order.status`. On `APPROVAL_WITH_INPUT_AND_PAYMENT` the enrollment is written when the checkout opens, so only the `COMPLETED` Order says that someone has applied
+- **Function**: `sendApplicationReceivedEmail` in `callNodeFunction`
+- **When**: the checkout is paid, a direct debit is confirmed at checkout (its invoice is still `ISSUED`), or a free tier is chosen. Never for a checkout that is open, abandoned or released, nor for an applicant decided about before the event arrives
+- **Templates**: `APPLICATION_RECEIVED_PAID` when the Ticket costs something, otherwise `APPLICATION_RECEIVED`
+- **Amounts**: the prices stored with the Ticket at purchase. `[Course:BasePrice]` is the tier's price, `[Enrollment:Addons]` its add-ons, `[Enrollment:TotalCost]` their sum. `[Enrollment:CreatedAt]` is the date of the Order
+- **Once per Order**: `MailLog.metadata` holds `{ "type": "APPLICATION_RECEIVED", "orderId": 700 }`; an event delivered again finds it, and the unique index `MailLog_application_received_order_unique` stops two deliveries at the same moment. If the mail can't be queued, Hasura tries again every minute, up to 10 times
+
+### End of a Paid Application
+- **Trigger**: the enrollment's status, as above, when it goes from `APPLIED`, `WAITLIST` or `INVITED` to `REJECTED` or `CANCELLED`
+- **Function**: `sendEnrollmentEmail` in `callNodeFunction` (`applicationRefund.js`)
+- **Templates**: `APPLICATION_WITHDRAWN_PAID` when the applicant withdrew (`withdrawnAt`), otherwise `APPLICATION_DECLINED_PAID`, also when an organizer cancels the undecided application. They replace `DECLINE` and `ENROLLMENT_CANCELLED`, which stay for free ticket types, applications without payment and accepted people, whose refund the organizers decide
+- **Amount**: `[Refund:Amount]` is read from the `Refund` row written together with the status, under the Order in the event. It stays right when the person has applied again before the mail is written
+- **Direct debit**: `[#if:RefundAfterDebit]…[/if:RefundAfterDebit]` is kept only while the refund is `OWED`, i.e. the money has not been collected
+- **Wording**: the mail announces the refund and must not say that it has been made. It can follow later or fail at first; the credit note mail (`CREDIT_NOTE_ISSUED`) comes once it has succeeded
+
+### Buying a Ticket on Courses with Direct Registration
+- **Trigger**: the enrollment's status, as above. `buyTicket` writes it as `APPLIED` when the checkout opens, which sends nothing; once the Order is `COMPLETED` (paid, direct debit confirmed, or free tier) it becomes `CONFIRMED`
+- **Function**: `sendEnrollmentEmail` in `callNodeFunction`
+- **Templates**: for the buyer's own Ticket `REGISTRATION_CONFIRMED_PAID` when the Ticket with its add-ons costs something, otherwise `REGISTRATION_CONFIRMED`. The invoice doesn't matter: it is written after the confirmation, and a direct debit's stays `ISSUED` for days. A buyer whom organizers add again after a cancellation gets `REGISTRATION_CONFIRMED`. People the buyer registered get `TICKET_BOUGHT_FOR_YOU`
+- **The buyer of Tickets for others**: `TICKET_ORDER_CONFIRMED` with every Ticket, the total and the AGB (`ticket_order_confirmed_email` on `Order.status`, `sendTicketOrderConfirmedEmail`), if the buyer takes no part, or their own Ticket was free while others cost something. Other buyers get the AGB with `REGISTRATION_CONFIRMED_PAID`. Once per Order, like the mail for applications above
+- **Amounts**: the prices stored with the Ticket at purchase, as for applications above
+- **Without a Ticket**: `REGISTRATION_CONFIRMED`, also on a course with payment (someone added by an organizer)
 
 ### Session Reminder Emails
 - **Trigger**: Hasura scheduled event (every 15 minutes) or manual Hasura action
@@ -51,6 +76,20 @@ User applies (APPLIED)
     ├── ✅ Automatic: SESSION_REMINDER emails (24h, 1h, 15min before)
     └── ✅ Triggered by Hasura scheduled event every 15 minutes
 
+Course Registration Type: APPROVAL_WITH_INPUT_AND_PAYMENT (Application with payment)
+User opens the checkout (APPLIED, Order OPEN)
+├── No email, also when the checkout is left unpaid
+│
+└── Order COMPLETED (paid, direct debit confirmed, or free tier)
+    └── ✅ Automatic: APPLICATION_RECEIVED_PAID or, when the Ticket costs nothing, APPLICATION_RECEIVED
+
+Course Registration Type: any DIRECT_* type, with a Ticket
+User opens the checkout (APPLIED, Order OPEN)
+├── No email, also when the checkout is left unpaid
+│
+└── Order COMPLETED (paid, direct debit confirmed, or free tier), status CONFIRMED
+    └── ✅ Automatic: REGISTRATION_CONFIRMED_PAID or, when the Ticket costs nothing, REGISTRATION_CONFIRMED
+
 Course Registration Type: DIRECT_WITH_INPUT / DIRECT_CONFIRMATION (Direct Registration)
 User registers (REGISTERED)
 ├── ✅ Automatic: REGISTRATION_CONFIRMED email sent
@@ -65,11 +104,16 @@ User registers (REGISTERED)
 The system includes the following email templates:
 
 ### Registration Templates
-- **`APPLICATION_RECEIVED`**: Sent when a user applies for a course (status: `APPLIED`)
+- **`APPLICATION_RECEIVED`**: Sent when a user applies for a course (status: `APPLIED`), or with a Ticket that costs nothing on a course with application and payment
+- **`APPLICATION_RECEIVED_PAID`**: Sent when a user has applied with a paid Ticket, with the Ticket's total
 - **`APPLICATION_CONFIRMED`**: Sent when a user's participation is confirmed (status: `CONFIRMED`)
 - **`INVITE`**: Sent when admin invites users (status: `INVITED`)
-- **`DECLINE`**: Sent when admin rejects applications (status: `REJECTED`)
-- **`REGISTRATION_CONFIRMED`**: Sent when a user directly registers for a course/event (status: `REGISTERED`)
+- **`DECLINE`**: Sent when admin rejects applications (status: `REJECTED`), unless the application was paid
+- **`APPLICATION_DECLINED_PAID`**: Sent when a paid application is declined, or cancelled before the organizers accepted it, announcing the full refund
+- **`APPLICATION_WITHDRAWN_PAID`**: Sent when an applicant withdraws their paid application, announcing the full refund
+- **`ORDER_REVOKED`**: Sent when a buyer withdraws from the contract of an Order (Widerruf, § 356a BGB), with its content, date and time (`order_revoked` on `Order.revokedAt`, `settleRevokedOrder`)
+- **`REGISTRATION_CONFIRMED`**: Sent when a user directly registers for a course/event (status: `REGISTERED` for guests, `CONFIRMED` for accounts), or with a Ticket that costs nothing
+- **`REGISTRATION_CONFIRMED_PAID`**: Sent when a user has bought their own Ticket on a course with direct registration, with the Ticket's total. With a direct debit the money is still to be collected, so the text must not say that it has arrived
 
 ### Session Templates
 - **`SESSION_REMINDER`**: Sent before sessions start (24h, 1h, 15min before)
@@ -152,6 +196,9 @@ The scheduled event will automatically call the `sendSessionReminders` function 
 The email templates are automatically inserted via migration. You can customize them by updating the `MailTemplate` table:
 
 - `APPLICATION_RECEIVED`: Sent when a user applies for a course
+- `APPLICATION_RECEIVED_PAID`: Sent when a user has applied with a paid Ticket
+- `REGISTRATION_CONFIRMED_PAID`: Sent when a user has registered directly with a paid Ticket
+- `APPLICATION_DECLINED_PAID`, `APPLICATION_WITHDRAWN_PAID`: Sent when a paid application is declined or withdrawn
 - `APPLICATION_CONFIRMED`: Sent when a user's participation is confirmed
 - `SESSION_REMINDER`: Sent before sessions start
 
@@ -352,6 +399,11 @@ The system supports different registration workflows based on the `Course.regist
 - Admins review and approve/reject applications
 - Multi-step process: `APPLIED` → `INVITED`/`REJECTED` → `CONFIRMED`
 - Suitable for selective courses, workshops with limited capacity
+
+### Applications with Payment (`APPROVAL_WITH_INPUT_AND_PAYMENT`)
+- Users apply by buying a Ticket: they pay when they apply and stay `APPLIED`, also on a free ticket type
+- The application-received email goes out when the Order is `COMPLETED`, not when the enrollment is written
+- No invitations and no waitlist: `APPLIED` → `CONFIRMED`/`REJECTED` (accepting and declining are being built, #2339)
 
 ### Direct Registration Courses (`DIRECT_WITH_INPUT`, `DIRECT_CONFIRMATION`)
 - Users register directly without admin approval

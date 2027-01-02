@@ -29,7 +29,7 @@ area.
   configurable HTML templates ([manual](./docs/CERTIFICATES_USER_MANUAL.md))
 - **Payments** — Stripe checkout for paid courses and job postings
   ([docs](./docs/STRIPE_INTEGRATION.md))
-- **Surveys** — Formbricks integration for questionnaires and pricing add-ons
+- **Surveys** — Formbricks questionnaires for applications to free courses
   ([docs](./docs/FORMBRICKS_INTEGRATION.md))
 - **Chat** — Matrix/Element spaces and rooms created per program and course
 - **Automated emails** — registration mails and session reminders

@@ -61,6 +61,7 @@ select_permissions:
     permission:
       columns:
         - achievementRecordUploadDeadline
+        - allowedReturnOrigins
         - visibility
         - applicationStart
         - organizationId
@@ -94,6 +95,7 @@ select_permissions:
     permission:
       columns:
         - achievementRecordUploadDeadline
+        - allowedReturnOrigins
         - applicationStart
         - attendanceCertificateTemplateId
         - instructorInvoiceTemplateId
@@ -136,6 +138,7 @@ update_permissions:
     permission:
       columns:
         - achievementRecordUploadDeadline
+        - allowedReturnOrigins
         - applicationStart
         - attendanceCertificateTemplateId
         - instructorInvoiceTemplateId
@@ -245,6 +248,7 @@ insert_permissions:
     permission:
       columns:
         - achievementRecordUploadDeadline
+        - allowedReturnOrigins
         - applicationStart
         - attendanceCertificateTemplateId
         - instructorInvoiceTemplateId

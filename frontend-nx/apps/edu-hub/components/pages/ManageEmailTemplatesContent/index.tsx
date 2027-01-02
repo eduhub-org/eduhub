@@ -80,7 +80,7 @@ const ManageEmailTemplatesContent: FC<ManageEmailTemplatesContentProps> = ({
 }) => {
   const t = useTranslations('manageEmailTemplates');
   const router = useRouter();
-  const [activeCategory, setActiveCategory] = useState<EmailTemplateCategory | 'all'>('application');
+  const [activeCategory, setActiveCategory] = useState<EmailTemplateCategory | 'all'>('all');
 
   // Determine the courseId to filter by (default templates use NULL)
   const filterCourseId = courseId !== undefined ? courseId : null;
@@ -88,8 +88,9 @@ const ManageEmailTemplatesContent: FC<ManageEmailTemplatesContentProps> = ({
   const { data, loading, initialLoading, error, searchFilter, setSearchFilter } = useTableGrid({
     queryHook: useRoleQuery,
     query: EMAIL_TEMPLATES_LIST,
-    pageSize: 50, // Fixed page size since pagination is disabled
     queryVariables: {
+      // No limit: there is no pagination, and search and tab counts run on the loaded rows.
+      limit: null,
       filter: filterCourseId !== null
         ? { courseId: { _eq: filterCourseId } }
         : { courseId: { _is_null: true } },

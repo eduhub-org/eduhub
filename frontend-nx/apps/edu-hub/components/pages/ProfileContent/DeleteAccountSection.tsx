@@ -105,6 +105,7 @@ const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({ email }) => {
         }
       >
         <p>{t('confirmation_description')}</p>
+        <p className="mt-3">{t('paid_registrations')}</p>
         <p className="mt-3 font-semibold text-error">{t('certificates_warning')}</p>
         <p className="mt-3">{t('connected_services')}</p>
         <p className="mt-3 text-sm">{t('retained_records')}</p>
