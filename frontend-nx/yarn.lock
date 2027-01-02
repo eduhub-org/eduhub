@@ -5830,14 +5830,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"axios@npm:^1.22.0":
-  version: 1.22.0
-  resolution: "axios@npm:1.22.0"
+"axios@npm:^1.23.0":
+  version: 1.23.0
+  resolution: "axios@npm:1.23.0"
   dependencies:
     follow-redirects: ^1.16.2
     form-data: ^4.0.6
     https-proxy-agent: ^5.0.1
-  checksum: 4e90fb01eb56e1930075dbe98cf2d5b3fa86d171f4d8bfd781d9c40876aafaa23eec135256662caf1426913b1b91ff6914a406cae2f605e0758ca4b8ee68ec35
+  checksum: 55bb4a1846fe4b288bf32e88c335899110c9fc66012ea59d1524a224cfa1031d07b42ed3a6436c9e8e1d90a54a3aa6acf089ba35dbb672eea86ab069ae7a1043
   languageName: node
   linkType: hard
 
@@ -7705,15 +7705,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dompurify@npm:^3.5.2":
-  version: 3.5.2
-  resolution: "dompurify@npm:3.5.2"
+"dompurify@npm:^3.5.3":
+  version: 3.5.3
+  resolution: "dompurify@npm:3.5.3"
   dependencies:
     "@types/trusted-types": ^2.0.7
   dependenciesMeta:
     "@types/trusted-types":
       optional: true
-  checksum: f7e548faaf81be13b7043f641a4bc5b00825ed80b5f85b797ad1cbc576d2c36140a0404ebfda6dc8e00d85c2ed99017589925c4ff4ee728f6885b2fa53c95307
+  checksum: 807717d06e5d546fd69e4560f20f020622096b37c80bffbaa5bb645a7618fbc56b3ea0f8de154ae1b890e52d3179e3c9ae5dbaecf7a2ec21577ef238ae974e94
   languageName: node
   linkType: hard
 
@@ -11949,26 +11949,26 @@ __metadata:
   languageName: node
   linkType: hard
 
-"js-yaml@npm:^3.15.2":
-  version: 3.15.2
-  resolution: "js-yaml@npm:3.15.2"
+"js-yaml@npm:^3.16.1":
+  version: 3.16.1
+  resolution: "js-yaml@npm:3.16.1"
   dependencies:
     argparse: ^1.0.7
     esprima: ^4.0.0
   bin:
     js-yaml: bin/js-yaml.js
-  checksum: 774d62285fa9aad3883603a7186c58619b582f0257ccf4d7b518dc2dc5c7f88f14b649c1149112b4494da832ba824c35a3e2fda776a12dbe02e99f7adc3a8a47
+  checksum: 3424e79eed4d3b77fac4cd78cbb40b8ff31dd47c3f491aa96d2c1a724f8146b0c1a3dd5b6067b38e28769c31ae5ca42cbb5f72ec3f4d0b836275b94a534fe733
   languageName: node
   linkType: hard
 
-"js-yaml@npm:^4.3.2":
-  version: 4.3.2
-  resolution: "js-yaml@npm:4.3.2"
+"js-yaml@npm:^4.4.1":
+  version: 4.4.1
+  resolution: "js-yaml@npm:4.4.1"
   dependencies:
     argparse: ^2.0.1
   bin:
     js-yaml: bin/js-yaml.js
-  checksum: 3c9294448ed83fec340f017f2be056dab05bcba3fc742468a80275d264e982dfd94350a93640eb810e0fdf283bef7c1c810690cc69b7b04a187f781e079d2555
+  checksum: 75e209d1515b37cd30918f1a1d8b3f590e4e08662e6e06d0c8cb7666ae645f8cd7e68532764f82f7a48f3e65a99584af8f6212e7c0c2004606ba0297dd5380ab
   languageName: node
   linkType: hard
 
@@ -14818,12 +14818,12 @@ __metadata:
     "@types/react-dom": ^19
     apollo: ^2.34.0
     autoprefixer: ^10.4.20
-    axios: ^1.22.0
+    axios: ^1.23.0
     clsx: ^2.1.1
     cookie: ^0.7.0
     date-fns: ^3.6.0
     date-fns-tz: ^3.1.3
-    dompurify: ^3.5.2
+    dompurify: ^3.5.3
     eslint: ^9.39.5
     eslint-config-next: 16.2.10
     eslint-plugin-react: ^7.37.5

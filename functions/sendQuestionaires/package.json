@@ -20,7 +20,7 @@
     "start": "npx @google-cloud/functions-framework --target=sendQuestionaires"
   },
   "overrides": {
-    "minimatch": "11.0.14",
+    "minimatch": "11.0.33",
     "uuid": "^11.1.1"
   }
 }
